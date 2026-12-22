@@ -27,6 +27,7 @@ from fastapi import HTTPException
 from mongomock_motor import AsyncMongoMockClient
 
 import server
+from spa_catch_all import catch_all_index
 
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend"
 
@@ -747,8 +748,8 @@ class TestItIsActuallyServed:
         sources = [r["source"] for r in vercel["rewrites"]]
         assert f"{server.LANDING_PATH}/:slug" in sources
         # Above the catch-all, or it is dead config that looks live.
-        assert sources.index(f"{server.LANDING_PATH}/:slug") < sources.index(
-            "/((?!api/).*)"
+        assert sources.index(f"{server.LANDING_PATH}/:slug") < catch_all_index(
+            vercel["rewrites"]
         )
 
     def test_the_module_docstring_says_why_we_do_not_generate_all_of_them(self):

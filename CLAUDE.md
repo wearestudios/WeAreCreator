@@ -2457,6 +2457,28 @@ hostname it avoided:
   **driven in node** over deep paths and a query string beside the marker,
   because every structural assertion in that file passed while the forwarded
   URL was wrong — the `_refuse_if_disputed` lesson, in another file.
+- **Then the rewrite rewrote itself, which is the same lesson a third time.**
+  Every destination is `/api` with a query, and the API source was
+  `/api/:path*` — `*` allows zero segments, so a bare `/api` matched it. Each
+  forwarded request was rewritten again, the marker was rebuilt empty, and the
+  backend was asked for `/api` whatever the browser wanted: `/api/health`,
+  `GET /api/auth/login` (which would be a 405 if it arrived) and `/c/{id}` all
+  answered with one generic `{"detail":"Not Found"}` — a backend's own 404,
+  which is why it read as a backend fault for two deploys. `:path+` requires a
+  segment. **The catch-all had the same hole**: `(?!api/)` does not exclude
+  `/api`, so once the API rule stopped matching, the second pass served the
+  SPA instead; it is `(?!api)` now. `test_no_rewrite_destination_is_itself_
+  rewritten` matches every destination against every source the way
+  path-to-regexp 6 does — measured in node before it was written, `*` matches
+  `/api` and `+` does not — and both spellings are break-tested.
+- **`x-weare-forwarded-path` on every response, set before the
+  `BACKEND_ORIGIN` check.** The path asked for was the one fact nobody had,
+  and it cost two deploys of guessing; the header carries the path and never
+  the address, and setting it first means a preview with no address still
+  reports the routing. The one reader stays `req.url` — the guard against
+  reading Vercel's own route parameters is unchanged, and a `req.query`
+  fallback was written and then dropped for being a second source of truth
+  nothing had asked for.
 - `robots.txt` names the **site** origin for the sitemap now, which the
   forwarder makes correct and which was the broken shape before. It is still a
   static file no variable can template, so the comment above the line says so
