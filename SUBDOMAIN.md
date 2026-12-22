@@ -1,215 +1,156 @@
-# Putting WeAre Creators on a subdomain of the studio's domain
+# creators.wearestudios.in
 
-The goal: a creator or a brand types one address, lands on the product, and can
-register. Today the frontend is on a Vercel-generated hostname and the backend
-is on its own hosting-provider hostname, which is why every link we send looks
-like infrastructure rather than like us.
+The product sits on a Vercel-generated hostname today, so every link we send a
+brand or a creator reads as infrastructure. It moves to
+**`creators.wearestudios.in`** — a subdomain of the studio's own domain, which
+costs nothing, needs no new registration, and says what the thing is.
 
-Throughout, replace:
-
-- `STUDIO` — the studio's registrable domain, e.g. `wearestudios.com`
-- `creator.STUDIO` — the site people visit
-- `api.creator.STUDIO` — the API
-
-Two names, not one, and **both must sit under the same registrable domain**.
-That is the one decision in here that is not cosmetic; see "Why the API needs a
-sibling subdomain" below.
+This is the operator's half: the record to add, the settings to change, and
+the one thing that has to be true before anybody can actually register. The
+code half — routing the API through the site's own address, share links and
+auth cookies — is being built in its own thread and is not described here, so
+that one arrangement is not written down twice in two states of
+half-correctness.
 
 ---
 
-## The records to add at the DNS provider
+## The record to add
 
-Only the person who owns the DNS zone can add these. Two records, plus whatever
-certificate-validation record the backend host asks for.
+One record, at whoever hosts DNS for `wearestudios.in`.
 
 | Host / name | Type | Value | TTL |
 | --- | --- | --- | --- |
-| `creator` | `CNAME` | `cname.vercel-dns.com.` | automatic / 300 |
-| `api.creator` | `CNAME` | *the hostname the backend host gives you* | automatic / 300 |
+| `creators` | `CNAME` | `cname.vercel-dns.com.` | automatic / 300 |
 
-Notes that cost an afternoon if missed:
+Then in Vercel: Project → Settings → Domains → Add `creators.wearestudios.in`.
+It verifies the record and issues the certificate itself.
 
-- **The "name" field is the label, not the full address.** At most providers
-  (Cloudflare, GoDaddy, Namecheap, Hostinger, BigRock) typing `creator` yields
-  `creator.STUDIO`. Typing `creator.STUDIO` yields
-  `creator.STUDIO.STUDIO`, which resolves to nothing and looks like a
-  propagation delay.
-- **On Cloudflare, set both records to "DNS only" (grey cloud), not proxied.**
-  An orange-cloud record puts Cloudflare's certificate in front of Vercel's,
-  which breaks Vercel's own domain verification, and in front of the API, which
-  breaks the `307` redirect to signed S3 URLs.
-- The backend host's value differs by provider: Railway gives a
-  `*.up.railway.app` hostname to `CNAME` to, Render gives
-  `*.onrender.com`, Fly gives you an `A`/`AAAA` pair instead. Use what the
-  host's "custom domain" screen prints — do not guess.
-- Nothing here needs an apex (`STUDIO` itself) record, so the studio's own
-  site is untouched.
+Three things that cost an afternoon if missed:
 
-Then, in each dashboard:
-
-- **Vercel** → Project → Settings → Domains → Add `creator.STUDIO`. It
-  verifies the CNAME and issues the certificate itself.
-- **The backend host** → Settings → Custom domain → Add `api.creator.STUDIO`,
-  and add whatever `TXT`/`CNAME` validation record it asks for.
+- **The "name" field is the label, not the whole address.** At most providers
+  — Cloudflare, GoDaddy, Namecheap, Hostinger, BigRock — typing `creators`
+  gives you `creators.wearestudios.in`. Typing the full address gives you
+  `creators.wearestudios.in.wearestudios.in`, which resolves to nothing and
+  looks exactly like a propagation delay.
+- **On Cloudflare, set it to "DNS only" (grey cloud), not proxied.** An
+  orange-cloud record puts Cloudflare's certificate in front of Vercel's and
+  breaks Vercel's own domain verification.
+- **Nothing here touches the apex.** `wearestudios.in` itself keeps whatever
+  records it has, so the studio's site is untouched.
 
 ---
 
-## Why the API needs a sibling subdomain
+## Why there is no `api.` subdomain
 
-The session cookies are set with `SameSite=None; Secure` (`_set_auth_cookies`
-in `backend/server.py`). That is correct for a cross-site setup, but
-`SameSite=None` is not a guarantee that the cookie arrives — it is permission
-to send it, which the browser can still refuse.
+The obvious shape is a second subdomain for the backend, and it was what this
+document originally said to do. The reason was the session cookies: they are
+set `SameSite=None; Secure`, which is permission to send a cookie across
+sites rather than a guarantee that it arrives. Safari blocks third-party
+cookies outright and Brave and Firefox partition them, so with the API on a
+hosting-provider hostname the sign-in request would return `200` and the next
+request would arrive signed out — no error, just a login screen that never
+sticks, for an audience that is mostly on phones.
 
-Safari blocks third-party cookies outright, and Brave and Firefox partition
-them. With the site on `creator.STUDIO` and the API on a provider hostname,
-every cookie the API sets is third-party, so on an iPhone the sign-in request
-would succeed, return `200`, and the next request would arrive signed out. That
-is the worst shape of the failure: no error, just a login screen that never
-sticks — for an audience that is mostly on phones.
+A sibling subdomain fixes that. **Routing the API through the site's own
+address fixes it better**, and that is what is being built: Vercel forwards
+`/api/*` to the backend, reading the backend's address from a `BACKEND_ORIGIN`
+variable rather than from anything committed here. The browser then only ever
+talks to `creators.wearestudios.in`, so the cookie is plainly first-party — no
+browser has a policy to apply to it — and there is one DNS record, one
+certificate and one origin instead of two of each.
 
-Put the API on `api.creator.STUDIO` and the two are the same site. The cookie
-is first-party, no browser partitions it, and nothing in the code has to
-change.
+It also moves the backend's address out of the repository and into a variable,
+which is what lets the host change without a commit.
 
 ---
 
-## Environment variables to change
+## What to set, and who sets it
 
-### Backend
+### Yours — the Vercel project and the backend's own settings
 
-| Variable | Value |
-| --- | --- |
-| `CORS_ORIGINS` | `https://creator.STUDIO` — exact origin, no trailing slash, no `*`. |
-| `PUBLIC_SHARE_BASE_URL` | `https://creator.STUDIO` **if** the Vercel rewrites below are repointed. Otherwise `https://api.creator.STUDIO`. |
-| `APP_ENV` | `production`, set explicitly. |
+| Where | Variable | Value |
+| --- | --- | --- |
+| Vercel | `BACKEND_ORIGIN` | The backend's current origin, e.g. `https://<app>.up.railway.app`. No trailing slash. |
+| Backend | `APP_ENV` | `production`, set explicitly. Unset reads as production anyway, but the explicit value is what stops a future `development` default from being a surprise. |
+| Backend | `CORS_ORIGINS` | `https://creators.wearestudios.in` — exact origin, no trailing slash, never `*`. |
 
-If the studio's own site should also be able to call the API later,
-`CORS_ORIGINS` takes a comma-separated list. Add origins one at a time; never
-`*`, because the cookie is credentialed.
+`CORS_ORIGINS` is worth setting even though the forwarder means the browser
+never makes a cross-origin call: `_share_base()` falls back to it when
+`PUBLIC_SHARE_BASE_URL` is unset, so it is doing a second job.
 
-### Frontend (Vercel — build-time, so redeploy after changing)
+### The forwarder thread's — don't set these from here
 
-| Variable | Value |
-| --- | --- |
-| `REACT_APP_BACKEND_URL` | `https://api.creator.STUDIO` — the bare origin; the app appends `/api` itself. |
-| `REACT_APP_SHARE_BASE_URL` | `https://creator.STUDIO` |
-| `REACT_APP_STUDIO_URL` | `https://STUDIO` — makes the "A WeAre Studios offering" line a real link. |
+`REACT_APP_BACKEND_URL`, `PUBLIC_SHARE_BASE_URL`, the seven server-rendered
+rewrites in `frontend/vercel.json` and the `Sitemap:` line in
+`frontend/public/robots.txt` are all part of one arrangement, and that
+arrangement is being made in the thread building the forwarder. Setting half
+of it from here is how a deploy ends up with share links on one origin and
+pages on another.
 
-These are inlined into the bundle at build time. Changing one in the Vercel UI
-does nothing until the next deploy.
+### Registered with somebody else, against the old origin
 
-### Everything else that names a hostname
-
-Each of these is registered with a third party against the old origin and will
+Each of these names a hostname somewhere outside this repository and will
 start refusing requests the moment the site moves:
 
-- **Google Maps browser key** — the HTTP-referrer restriction is the only thing
-  protecting it. Add `https://creator.STUDIO/*`. Without this the address
-  field silently falls back to a plain textarea.
-- **`INSTAGRAM_REDIRECT_URI`** and the matching value on the Meta app — these
-  must match byte for byte, scheme and trailing slash included.
-- **S3 bucket CORS** — `AllowedOrigins` gains `https://creator.STUDIO`, or
-  verification documents and drafts fail to open in the console with a CORS
-  error while `curl` against the same signed URL works.
+- **The Google Maps browser key.** The HTTP-referrer restriction is the only
+  thing protecting it. Add `https://creators.wearestudios.in/*` in the Google
+  Cloud console. Without it the creator address field silently falls back to a
+  plain textarea — no error, just no map.
+- **`INSTAGRAM_REDIRECT_URI`, and its twin on the Meta app.** These must match
+  byte for byte, scheme and trailing slash included.
+- **The S3 bucket's CORS `AllowedOrigins`.** A private file is served as a
+  `307` to a signed URL, so the browser fetches the object from the bucket
+  itself — that request is cross-origin whatever the forwarder does. Without
+  the new origin listed, verification documents and drafts fail to open in the
+  console with a CORS error while `curl` against the same signed URL works.
 
 ---
 
-## The seven rewrites, which can finally be repointed
+## The domain is not what stops people registering
 
-Seven paths are rendered by the backend, not by the React app: `/c/:id`,
-`/brands/:id`, `/work`, `/work/:slug`, `/sitemap.xml`, `/survey` and
-`/influencer-marketing/:slug`. They are the pages a crawler reads and the
-pages a WhatsApp preview is built from.
+Worth being plain about, because the subdomain is necessary and not
+sufficient. Public sign-up is the WhatsApp OTP flow — a number, then a code.
+`/auth/register` is email and password and is staff only.
 
-`frontend/vercel.json` currently points all seven at `/index.html`, which is
-what the catch-all below them does anyway — they are inert, and the deploy
-relies on `PUBLIC_SHARE_BASE_URL` pointing at the API host instead. The reason
-recorded in `PREVIEW.md` is that **Vercel parses `vercel.json` at deploy time,
-before the build runs**, so a destination cannot come from an environment
-variable; it has to be a literal hostname committed to this repository, and
-nothing here knew the API origin.
-
-**A fixed subdomain answers that.** `api.creator.STUDIO` is ours, it does not
-change when the hosting provider does, and committing it costs nothing. With
-the seven repointed, every public link reads `creator.STUDIO` rather than the
-API hostname — which is the half of this change a brand actually sees.
-
-That edit is deliberately **not** in this document's change: it needs the real
-domain, and a placeholder hostname committed to `vercel.json` is a deploy that
-404s rather than one that is obviously unfinished.
-
-When it is made, three files move together or none do:
-
-1. `frontend/vercel.json` — the seven destinations.
-2. `frontend/public/robots.txt` — the `Sitemap:` line, which is static and
-   which no environment variable can set.
-3. `PREVIEW.md` — the record of which arrangement is live.
-
-Verify by asking for the sitemap rather than by reading the config, because an
-inert rewrite and a working one look identical in the file:
-
-```bash
-curl -sS https://creator.STUDIO/sitemap.xml | head -c 200
-```
-
-XML means it reached the backend. `<!doctype html>` means it did not.
-
----
-
-## Can people actually register once this is done?
-
-The subdomain is necessary and not sufficient. Public sign-up is the WhatsApp
-OTP flow — `POST /auth/otp/request` then `/auth/otp/verify` — and
-`/auth/register` (email and password) is staff only. So:
-
-- **`AISENSY_API_KEY` and `AISENSY_CAMPAIGN_NAME` must be set.** Without an
-  AiSensy credential the server refuses to issue a code and returns `503`;
-  the sign-up screen reads as broken. This is the one hard blocker between a
-  working subdomain and a creator with an account.
+- **`AISENSY_API_KEY` and `AISENSY_CAMPAIGN_NAME` have to be set.** Without an
+  AiSensy credential the server refuses to issue a code and returns `503`, and
+  the sign-up screen reads as broken rather than as unconfigured. This is the
+  one hard blocker between a working domain and a creator with an account.
 - **`ALLOW_OTP_SIMULATION` and `OTP_TEST_CODE` must stay unset.** Both are
-  refused outright when `APP_ENV` reads as production, and the boot log says
-  so, but a box with either set is handing out a login bypass to anyone who
-  knows a phone number.
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD` must be set, or nobody can sign in at
-  `/admin` to verify the creators and brands who register.
-- Storage must be S3, not local disk — `DEPLOYMENT.md` covers why, and the
-  process refuses to start in production otherwise.
+  refused outright when `APP_ENV` reads as production and the boot log says
+  so, but a box with either set is handing a login bypass to anyone who knows
+  a phone number.
+- **`ADMIN_EMAIL` and `ADMIN_PASSWORD` have to be set**, or nobody can sign in
+  at `/admin` to verify the creators and brands who do register.
+- **Storage has to be S3.** `DEPLOYMENT.md` covers why; the process refuses to
+  start in production on local disk.
 
 ---
 
 ## In order
 
-1. Add the two DNS records.
-2. Add `creator.STUDIO` in Vercel and `api.creator.STUDIO` on the backend host;
-   wait for both certificates.
-3. Set `CORS_ORIGINS`, `PUBLIC_SHARE_BASE_URL` and `APP_ENV` on the backend and
-   restart it.
-4. Set the three `REACT_APP_*` variables in Vercel and redeploy.
-5. Update the Maps referrer restriction, the Instagram redirect URI and the S3
+1. Add the `creators` CNAME.
+2. Add `creators.wearestudios.in` in Vercel; wait for the certificate.
+3. Set `BACKEND_ORIGIN` in Vercel, and `APP_ENV` and `CORS_ORIGINS` on the
+   backend; restart the backend and redeploy the frontend.
+4. Update the Maps referrer restriction, the Instagram redirect URI and the S3
    CORS origins.
-6. Confirm AiSensy is configured, then register a real account end to end from
-   a phone.
-7. Optionally repoint the seven rewrites and move `PUBLIC_SHARE_BASE_URL` to
-   the site origin.
+5. Confirm AiSensy is configured.
+6. Register a real account end to end, from a phone.
 
-### Checks worth making before calling it done
+### Before calling it done
 
 ```bash
 # The site answers on the new name.
-curl -sI https://creator.STUDIO | head -1
+curl -sI https://creators.wearestudios.in | head -1
 
-# The API answers, and the certificate is for our name.
-curl -sI https://api.creator.STUDIO/api/public/proof | head -1
-
-# CORS names the exact origin and not a wildcard.
-curl -sS -o /dev/null -D- -H "Origin: https://creator.STUDIO" \
-  https://api.creator.STUDIO/api/public/proof | grep -i access-control-allow
+# The API answers through the site's own address, not a second hostname.
+curl -s https://creators.wearestudios.in/api/public/proof | head -c 200
 
 # Private uploads are still not public. Must be 403 or 404.
 curl -sI "https://YOUR-BUCKET.s3.REGION.amazonaws.com/private/x.pdf" | head -1
 ```
 
-Then sign in on an **iPhone, in Safari**, not only in Chrome on a laptop. That
-is the browser the cookie arrangement above exists for, and it is the one that
-fails quietly.
+Then **sign in on an iPhone, in Safari** — not only in Chrome on a laptop.
+Safari's cookie policy is the thing the whole single-origin arrangement above
+exists for, and it is the one that fails quietly.

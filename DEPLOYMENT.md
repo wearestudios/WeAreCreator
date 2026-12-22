@@ -28,9 +28,10 @@ APP_ENV=production
 
 Everything else has a default that is safe to deploy with.
 
-**Putting it on your own domain** — DNS records, why the API wants a sibling
-subdomain rather than the hosting provider's hostname, and the handful of
-third-party registrations that name a hostname: `SUBDOMAIN.md`.
+**Putting it on `creators.wearestudios.in`** — the DNS record, why there is no
+`api.` subdomain, and the handful of third-party registrations that name a
+hostname and will refuse requests the moment the origin changes:
+`SUBDOMAIN.md`.
 
 ---
 
