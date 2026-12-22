@@ -2479,6 +2479,13 @@ hostname it avoided:
   reading Vercel's own route parameters is unchanged, and a `req.query`
   fallback was written and then dropped for being a second source of truth
   nothing had asked for.
+- **The modifier belongs to the source and the name belongs to the
+  destination.** `:path+` in the source says one segment or more; the
+  destination substitutes the capture by name and the `+` is then a literal
+  `+` in a query value, which form decoding reads as a **space** — so the
+  first thing the header reported was `/api/health `, a route the backend has
+  never had. The destination is `:path`; a test refuses a `+` anywhere in a
+  destination's query, and the function trims as the belt.
 - `robots.txt` names the **site** origin for the sitemap now, which the
   forwarder makes correct and which was the broken shape before. It is still a
   static file no variable can template, so the comment above the line says so

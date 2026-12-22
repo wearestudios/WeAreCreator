@@ -317,6 +317,13 @@ Full list with comments: `backend/.env.example`.
 > and because it is set before the check, a preview with no address still
 > reports the routing.
 >
+> **The modifier belongs to the source, never to the destination.** The source
+> says how much to match (`:path+`); the destination substitutes the capture by
+> name (`:path`). Spelled in both, the capture was substituted and the `+` was
+> left standing in a query value — where form decoding reads it as a space, so
+> the backend was asked for `/api/health ` with a trailing space. The header
+> above is the only reason that was visible rather than guessed at.
+>
 > **It was `api/[...path].js` reading `req.query.path`, and both halves were
 > wrong on a real deployment.** Outside Next.js, Vercel generates a route for
 > that filename matching a *single* segment, so `/api/__public/c/abc123` met

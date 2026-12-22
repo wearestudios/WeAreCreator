@@ -110,7 +110,13 @@ function targetPath(req) {
     const cut = raw.indexOf("?");
     const params = new URLSearchParams(cut === -1 ? "" : raw.slice(cut + 1));
 
-    let path = params.get(PATH_PARAM);
+    // Trimmed because a path with whitespace on either end is never a path
+    // somebody meant, and this is how the last one arrived: the destination
+    // said `:path+`, the `+` was substituted literally, and form decoding
+    // turned it into a trailing space — `/api/health ` reaching the backend as
+    // a route it has never had. The destination is spelled `:path` now; this
+    // is the belt, and `x-weare-forwarded-path` is what made it visible.
+    let path = (params.get(PATH_PARAM) || "").trim();
     params.delete(PATH_PARAM);
     if (!path) path = cut === -1 ? raw : raw.slice(0, cut);
     if (!path.startsWith("/")) path = `/${path}`;
