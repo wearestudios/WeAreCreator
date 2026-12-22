@@ -6,6 +6,7 @@ import OtpForm from "@/components/OtpForm";
 import { HERO_EYEBROW } from "@/lib/siteNav";
 import PlaceholderImage from "@/components/marketing/PlaceholderImage";
 import useWide from "@/lib/useWide";
+import { readNext } from "@/lib/nextPath";
 import Logo from "@/components/brand/Logo";
 
 export default function Login() {
@@ -15,7 +16,10 @@ export default function Login() {
     const [phone, setPhone] = useState("");
     const wide = useWide();
 
-    const from = location.state?.from || "/dashboard";
+    // The query first, because a sign-in is usually a fresh page load and
+    // router state does not survive one. The state is kept as a fallback for
+    // any caller still passing it.
+    const from = readNext(location.search) || location.state?.from || "/dashboard";
 
     return (
         <div data-testid="login-page" className="grid min-h-screen grid-cols-1 md:grid-cols-2">

@@ -678,9 +678,18 @@ class TestUploadSniffing:
 
 
 class TestUploadSizeLimit:
-    def test_defaults_to_five_megabytes(self, monkeypatch):
+    def test_defaults_below_the_platform_limit(self, monkeypatch):
+        """It was 5 MB, and 5 MB is above what the deploy can carry.
+
+        `/api` is forwarded through a Vercel function so the auth cookie is
+        first-party, and a Vercel function refuses a request body over
+        4.5 MB — at the edge, before any of this runs. The browser's own
+        pre-flight check reads this number, so at 5 it told a brand a scan
+        was fine and the upload then died with a 413 nothing here raised.
+        """
         monkeypatch.delenv("MAX_UPLOAD_MB", raising=False)
-        assert server.max_upload_bytes() == 5 * 1024 * 1024
+        assert server.max_upload_bytes() == 4 * 1024 * 1024
+        assert server.max_upload_bytes() < 4.5 * 1024 * 1024
 
     @pytest.mark.parametrize(
         "raw,expected_mb",
@@ -690,7 +699,7 @@ class TestUploadSizeLimit:
             ("400", 25),        # clamped down: disk is not free
             ("0", 0.1),         # clamped up: zero would reject every upload
             ("-3", 0.1),
-            ("not a number", 5),
+            ("not a number", 4),   # the default, not a second opinion about it
         ],
     )
     def test_environment_value_is_clamped_to_something_sane(

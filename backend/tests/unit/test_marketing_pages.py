@@ -1884,27 +1884,35 @@ def test_the_dev_server_proxies_the_same_paths_vercel_does():
 
 
 def test_the_proxy_decision_is_written_down_and_is_no_longer_pending():
-    """**Inverted, because the decision was taken.**
+    """**Inverted twice, and the record of both is the point.**
 
-    This used to require the words "pending decision" in `PREVIEW.md`: the
-    rewrites pointed at `/index.html`, which is what the catch-all does
-    anyway, so they were placeholders and an inert rewrite is
-    indistinguishable from a working one by reading the file.
+    First it required the words "pending decision": the rewrites pointed at
+    `/index.html`, which is what the catch-all does anyway, so they were
+    placeholders — and an inert rewrite is indistinguishable from a working
+    one by reading the file. Then it pinned `PUBLIC_SHARE_BASE_URL` as the
+    arrangement chosen.
 
-    The arrangement chosen is `PUBLIC_SHARE_BASE_URL` rather than the
-    rewrites, for a reason that is a property of the platform rather than a
-    preference: **Vercel parses `vercel.json` at deploy time, before the build
-    runs**, so a rewrite destination cannot come from an environment variable
-    and has to be a literal hostname committed here. So the assertion moves
-    from "say this is unfinished" to "say which way it went, and what it
-    costs" — and the paths are still all named, because a page added to the
-    server-rendered set with no line in the record is the next silent one.
+    That was reversed in December 2026 and the forwarder is the arrangement
+    now, so what is asserted here is the *current* decision plus the reasoning
+    that survived it: Vercel still parses `vercel.json` at deploy time, which
+    is exactly why the address is read by a function rather than written into
+    a destination. The two costs that drove the reversal are named, because a
+    reversal with no stated reason is one somebody reverses back.
     """
     preview = (FRONTEND.parent / "PREVIEW.md").read_text()
     low = preview.lower()
-    # Which way it went, and the cost stated rather than glossed.
-    assert "public_share_base_url" in low
+    # Which way it went now, and the variable an operator has to set.
+    assert "backend_origin" in low
+    assert "api/[...path].js" in low
+    # The reasoning that outlived the old decision.
     assert "deploy time" in low
+    # Both costs of the old arrangement, named rather than glossed.
+    assert "samesite=none" in low
+    assert "safari" in low
+    # And the cost of the new one, which is a hard platform limit.
+    assert "4.5 mb" in low
+    # The fallback is still documented rather than deleted.
+    assert "public_share_base_url" in low
     # The static file nothing can template, named where somebody will read it.
     assert "robots.txt" in low
     # And every server-rendered path still appears, the half worth keeping.
@@ -1912,17 +1920,26 @@ def test_the_proxy_decision_is_written_down_and_is_no_longer_pending():
         assert path in preview, path
 
 
-def test_robots_txt_does_not_claim_the_site_origin_serves_the_sitemap():
-    """Under `PUBLIC_SHARE_BASE_URL` the sitemap is served by the API host.
+def test_robots_txt_names_the_site_origin_for_the_sitemap():
+    """**Inverted with the decision above.**
 
-    A `Sitemap:` line pointing at the site origin sends a crawler to the SPA's
-    catch-all, which answers 200 with HTML — the worst shape of failure,
-    because nothing looks broken. The file is static, so no environment
-    variable can fix it; the comment above the line has to say so.
+    Under `PUBLIC_SHARE_BASE_URL` the sitemap was served by the API host, so a
+    `Sitemap:` line pointing at the site origin sent a crawler to the SPA's
+    catch-all — 200, HTML, nothing visibly broken. The site origin forwards
+    `/sitemap.xml` now, so naming it here is correct and naming the API host
+    would be the broken one.
+
+    The file is static either way, so no environment variable can set it, and
+    the comment above the line has to say so — that is what makes the next
+    domain change a thing somebody does rather than discovers.
     """
     robots = (FRONTEND.parent / "frontend" / "public" / "robots.txt").read_text()
-    assert "PUBLIC_SHARE_BASE_URL" in robots
-    assert "static file" in robots, path
+    line = [x for x in robots.splitlines() if x.startswith("Sitemap:")]
+    assert len(line) == 1, line
+    assert line[0].endswith("/sitemap.xml"), line
+    # Not the API host, which is the shape this used to require.
+    assert "BACKEND_ORIGIN" not in line[0]
+    assert "static file" in robots
 
 
 def test_there_is_one_easing_curve_and_it_is_used_everywhere():

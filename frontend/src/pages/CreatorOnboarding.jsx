@@ -16,7 +16,8 @@
 // The percentage and the missing list both come from the server, so the submit
 // button and the rule behind it can never disagree.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { readNext } from "@/lib/nextPath";
 import { notifySuccess } from "@/lib/feedback";
 import { PAYOUT_METHODS } from "@/lib/payout";
 import { motion, useReducedMotion } from "framer-motion";
@@ -236,6 +237,9 @@ const inputClass = "mt-2 h-12 border-border bg-card/60 focus-visible:ring-primar
 export default function CreatorOnboarding() {
     const { user, refresh } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+    // Where they were headed when they were sent here to build a profile.
+    const backTo = readNext(location.search);
     const still = useReducedMotion();
 
     const [loading, setLoading] = useState(true);
@@ -457,7 +461,14 @@ export default function CreatorOnboarding() {
         try {
             await api.post("/creator/profile/submit-for-review");
             notifySuccess("Sent to the WeAre team — we'll come back within 48 hours");
-            navigate("/dashboard", { replace: true, state: { justOnboarded: true } });
+            // Back to the brief they arrived from, where the page already says
+            // a pitch will be held until we have approved them. The dashboard
+            // is right for somebody who came here under their own steam and
+            // has nothing in particular to go back to.
+            navigate(backTo || "/dashboard", {
+                replace: true,
+                state: { justOnboarded: true },
+            });
         } catch (err) {
             setError(formatApiError(err));
             refreshCompleteness();

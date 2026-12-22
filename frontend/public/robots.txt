@@ -37,10 +37,10 @@ Disallow: /survey
 
 # Point this at the host that actually serves the sitemap.
 #
-# The deploy uses PUBLIC_SHARE_BASE_URL rather than Vercel rewrites (see
-# PREVIEW.md), so /sitemap.xml is served by the API host and not by this one.
-# A crawler asking for it here gets the SPA's catch-all, which is XML-shaped
-# only in the sense that HTML has angle brackets. This is a static file, so no
-# environment variable can set it — change it by hand to the same origin as
-# PUBLIC_SHARE_BASE_URL.
-Sitemap: https://wearecreators.in/sitemap.xml
+# The deploy forwards /sitemap.xml through this site's own origin (a Vercel
+# function; see PREVIEW.md), so the site origin is the right host to name —
+# which it was not under the older PUBLIC_SHARE_BASE_URL arrangement, where
+# the API host served it and a crawler asking here got the SPA's catch-all:
+# 200, HTML, nothing visibly broken. This is a static file, so no environment
+# variable can set it — if the deployed domain changes, change this by hand.
+Sitemap: https://creators.wearestudios.in/sitemap.xml

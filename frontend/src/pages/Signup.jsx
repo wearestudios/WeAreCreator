@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { CONTACT_ROLES, OTHER_ROLE } from "@/lib/contactRoles";
 import Logo from "@/components/brand/Logo";
+import { NEXT_PARAM, safeNext, withNext } from "@/lib/nextPath";
 
 const ROLE_OPTIONS = [
     {
@@ -44,6 +45,14 @@ export default function Signup() {
         const r = params.get("role");
         return r === "brand" ? "brand" : "creator";
     }, [params]);
+
+    // Where they were headed before they were asked to sign up — the brief
+    // they opened from a WhatsApp link, most of the time. It is carried into
+    // the builder rather than followed now: a brand-new creator with an empty
+    // profile cannot pitch yet, so dropping them straight back on the brief
+    // would be a page telling them to go somewhere else. The builder sends
+    // them on when they submit.
+    const next = useMemo(() => safeNext(params.get(NEXT_PARAM)), [params]);
 
     const [role, setRole] = useState(initialRole);
     const wide = useWide();
@@ -225,13 +234,13 @@ export default function Signup() {
                         })}
                         onVerified={(user) => {
                             notifySuccess("Account created — welcome to WeAre.");
-                            const next =
+                            const home =
                                 user?.role === "creator"
                                     ? "/onboarding/creator"
                                     : isBrandSide(user?.role)
                                     ? "/onboarding/brand"
                                     : "/dashboard";
-                            navigate(next, { replace: true });
+                            navigate(withNext(home, next), { replace: true });
                         }}
                         hint="We'll WhatsApp a 6-digit code to verify this number."
                         extraTop={

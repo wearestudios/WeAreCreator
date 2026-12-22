@@ -2385,40 +2385,101 @@ rest. A `NEEDS A LAWYER` block above it names what review is still owed. If
 the operation starts running finance campaigns, `CATEGORY_LITERAL` moves and
 this moves with it.
 
-### The deploy arrangement, and why it is not the rewrites
+### The deploy arrangement: everything behind one origin
 
 `frontend/vercel.json` rewrote `/sitemap.xml`, `/work`, `/work/:slug`,
 `/c/:id` and `/brands/:id` to `/index.html` — which is what the catch-all
 below them already does, so every server-rendered page was served as the SPA
 and a crawler asking for the sitemap got the React shell.
 
-**The chosen fix is `PUBLIC_SHARE_BASE_URL`, not repointing them**, and the
-reason is a property of the platform rather than a preference: **Vercel parses
-`vercel.json` at deploy time, before the build runs**, so a rewrite
-destination cannot come from an environment variable and has to be a literal
-hostname committed to the repository. Nothing here knows the API origin —
-`frontend/.env.example` has `http://localhost:8001` and that is all.
+The first fix was `PUBLIC_SHARE_BASE_URL` — point every generated link
+straight at the backend — on a reason that is a property of the platform
+rather than a preference: **Vercel parses `vercel.json` at deploy time, before
+the build runs**, so a rewrite destination cannot come from an environment
+variable and has to be a literal hostname committed to the repository.
 
-So `PUBLIC_SHARE_BASE_URL` is set to the backend's own origin and every link
-the server generates — shared briefs, brand pages, case studies, landing
-pages, every `<loc>` and every canonical — points straight at the host that
-serves them. The cost is that the URL a brand reads is the API hostname.
-`setupProxy.js` still carries all six paths so `docker compose up` behaves
-like the deployed site, and the inert `vercel.json` entries are kept as the
-record of the other route.
+**That was reversed in December 2026, and the reasoning is what chose the
+replacement.** `frontend/api/[...path].js` is a Vercel function that forwards
+`/api/*` and the seven public paths to `BACKEND_ORIGIN`, read from the
+environment **at runtime** — which is precisely what a rewrite destination
+cannot do, so the deploy-time fact is why this is a function rather than a
+config line. The address is then in neither the repository nor the browser.
+Two costs of the old arrangement turned out to be larger than the committed
+hostname it avoided:
 
-**One static file cannot be templated and so has to be changed by hand:**
-`frontend/public/robots.txt` ends with `Sitemap: https://wearecreators.in/sitemap.xml`,
-which under this arrangement sends a crawler to the SPA's catch-all — a 200
-with HTML, the worst shape of failure because nothing looks broken. A test
-requires the file to name `PUBLIC_SHARE_BASE_URL` and say it is static, so the
-next person reads the instruction where the problem is.
+- **The auth cookie is `SameSite=None; Secure`.** With the API on another host
+  it is a third-party cookie and Safari discards those silently, so an iPhone
+  creator signed in and was signed straight out with nothing on screen saying
+  why. Forwarding makes it first-party and **no backend change was needed**.
+- **`/c/{id}` is the link we send creators on WhatsApp.** Pointed at the site
+  origin with the rewrites inert it fell through to the catch-all and opened
+  the SPA, which has no route for it — so the shared link showed the designed
+  404. That is the first thing a creator sees, so nothing downstream of it
+  mattered.
 
-`test_the_pending_proxy_decision_is_written_down` **used to require the words
-"pending decision" in `PREVIEW.md`** and has been inverted: it now asserts
-which way it went, that the deploy-time parsing reason is stated, and that
-`robots.txt` is named — while still checking every server-rendered path
-appears, which is the half worth keeping.
+- **Three settings and no more**: `BACKEND_ORIGIN` on Vercel,
+  `REACT_APP_BACKEND_URL` **unset** there (it is baked into the bundle, so a
+  value publishes the address and makes every call cross-site — blank reads as
+  same-origin in `lib/api.js`, where it used to interpolate as the string
+  `"undefined"`), and `CORS_ORIGINS` on the backend set to the site's origin.
+  `_share_base()` falls back to the first `CORS_ORIGINS` entry, so that one
+  variable is what every generated link and every "Sign up to apply" button is
+  built from. `PUBLIC_SHARE_BASE_URL` stays unset and is the documented
+  fallback if the forwarder is ever removed.
+- **`MAX_UPLOAD_MB` defaults to 4 because of this.** A Vercel function refuses
+  a request body over 4.5 MB, at the edge, before the app sees it — and the
+  browser's pre-flight check reads the server's number, so at 5 it told a
+  brand a scan was fine and the upload died with a 413 nothing here raised.
+- **`Set-Cookie` is forwarded through `getSetCookie()`**, not the ordinary
+  header iteration, which joins repeats with a comma and so sets no cookie at
+  all. The body is forwarded unparsed (`bodyParser: false`) or every upload
+  becomes a JSON error. `host` is dropped and `x-forwarded-host` sent, or the
+  backend builds absolute links against the wrong name.
+- **The destination is now asserted, not just the source.**
+  `test_marketing_pages.py` checked that every server-rendered path had a
+  rewrite and sat above the catch-all, and both passed for years while the
+  destinations were `/index.html` — the file could not tell an inert rewrite
+  from a working one. `test_vercel_proxy.py` pins the destinations, that the
+  `__public` prefix the function strips is the one the rewrites use, that no
+  literal hostname is committed to either file, and the upload ceiling.
+- `robots.txt` names the **site** origin for the sitemap now, which the
+  forwarder makes correct and which was the broken shape before. It is still a
+  static file no variable can template, so the comment above the line says so
+  — and `test_robots_txt_names_the_site_origin_for_the_sitemap` was inverted
+  with the decision rather than deleted.
+
+`setupProxy.js` still carries the seven paths so `docker compose up` behaves
+like the deployed site. It does not exist in a production build, so it cannot
+mask a missing rewrite.
+
+### Coming back to the brief you were sent
+
+A creator opens a campaign link on WhatsApp, signs up, and ends up in the
+profile builder with no sign of what they had been looking at. The link did
+its job right up to the moment somebody acted on it.
+
+- **`lib/nextPath.js` is the one reader and the one writer.** The destination
+  has to survive three hops — the server-rendered `/c/{id}` page, the sign-up
+  screen, the builder — and two of those are full page loads, so router state
+  cannot carry it and a query parameter does.
+- **It is validated as an internal path, not merely read.** A `next` handed to
+  `navigate()` is an open redirect, and the one place a crafted link would be
+  clicked is the one place creators have been told to expect a link from us.
+  A scheme, `//host`, a backslash (some browsers normalise it to `/`, so
+  `/\evil.example` *is* protocol-relative by the time it is followed) and a
+  control character are all refused, each by name in `nextPath.test.js`.
+- **`ProtectedRoute` carries where they were going.** It redirected to a bare
+  `/login`, which made `Login`'s own `location.state?.from` dead code — so
+  every signed-out visitor was dropped on their dashboard having lost the page
+  they asked for.
+- **Sign-up carries it into the builder rather than following it.** A
+  brand-new creator cannot pitch yet, so landing them back on the brief would
+  be a page telling them to go somewhere else; the builder sends them on when
+  they submit for review, where the brief already explains that a pitch is
+  held until we have approved them.
+- The share page's **own** buttons carry it (`/signup?role=creator&next=…`),
+  which is the hop that matters most, because that one is a different origin
+  and a cold page load.
 
 ## A picture on the brief, a mark on the brand
 
