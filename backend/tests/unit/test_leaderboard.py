@@ -28,6 +28,7 @@ from fastapi import HTTPException, params
 from mongomock_motor import AsyncMongoMockClient
 
 import server
+from leak_search import leaked, render_for_search
 
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend" / "src"
 SOURCE = Path(server.__file__).read_text()
@@ -420,9 +421,9 @@ class TestTheCardCarriesNoMoneyAndNoWayToReachAnybody:
             await _floor(db)
             return await _row(db)
 
-        rendered = repr(run(body))
+        rendered = render_for_search(run(body))
         for label, value in PLANTED.items():
-            assert str(value) not in rendered, f"{label} leaked onto a public card"
+            assert not leaked(value, rendered), f"{label} leaked onto a public card"
 
     def test_the_forbidden_keys_are_not_keys_either(self):
         async def body(db):
