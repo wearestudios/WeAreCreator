@@ -1,6 +1,15 @@
 import axios from "axios";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+// **Blank means same-origin, and that is the deployed shape.** The value is
+// baked into the bundle at build time, so naming the backend here publishes
+// its address to everybody who opens the site — and, more to the point, makes
+// every API call cross-site, which turns the auth cookie into a third-party
+// cookie that Safari drops without a word. Left unset, the browser talks to
+// `/api` on the origin it is already on and Vercel forwards it (see
+// `frontend/api/[...path].js`). An absent value used to interpolate as the
+// string "undefined", which is a URL that fails at the first request rather
+// than at the build.
+const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").trim().replace(/\/$/, "");
 export const API_BASE = `${BACKEND_URL}/api`;
 
 export const api = axios.create({

@@ -239,39 +239,73 @@ Full list with comments: `backend/.env.example`.
 
 ### The three server-rendered pages, and the deploy step they need
 
-> **The decision has been taken, and it is the second option below:
-> `PUBLIC_SHARE_BASE_URL`, not the rewrites.**
+> **The decision was reversed in December 2026. Everything public now goes
+> through this site's own origin, forwarded by `frontend/api/[...path].js`.**
 >
-> Set `PUBLIC_SHARE_BASE_URL` to the backend's own origin. Every link the
-> server generates — a shared brief, a brand page, a case study, a landing
-> page, every `<loc>` in the sitemap and every `<link rel="canonical">` — is
-> then built from that origin and points straight at the API host, which
-> serves those pages itself. **No proxying is required and the six rewrite
-> entries below stay inert.**
+> Three settings and no more:
 >
-> Why not the rewrites: **Vercel parses `vercel.json` at deploy time, before
-> the build runs**, so a destination cannot come from an environment variable
-> and has to be a literal URL committed to the repository. Nothing in this
-> repository knows the API origin — `frontend/.env.example` has
-> `http://localhost:8001` and that is all — so repointing them means hardcoding
-> a production hostname here. That is the trade that was declined.
+> - **Vercel** — `BACKEND_ORIGIN` = the backend's own origin. Read at runtime
+>   by the function, so it is in neither this repository nor the browser.
+> - **Vercel** — `REACT_APP_BACKEND_URL` **unset**. It is baked into the
+>   bundle, so a value here publishes the address and makes every call
+>   cross-site. Blank means same-origin.
+> - **Backend** — `CORS_ORIGINS` = the site's own origin, first in the list.
+>   `_share_base()` falls back to it, so this one variable is what every
+>   generated link and every "Sign up to apply" button is built from.
+>   `PUBLIC_SHARE_BASE_URL` stays **unset**; setting it to the backend would
+>   undo the masking.
 >
-> **What it costs:** the URLs a brand reads are the API hostname rather than
-> `wearecreators.in`, which is uglier to read out over the phone. Nothing else
-> changes — the pages are identical, the previews are identical, and search
-> indexes them normally.
+> The browser then talks only to this site: `/api/...` and the seven paths
+> below are forwarded, and nothing names the backend anywhere.
 >
-> **One thing to change by hand:** `frontend/public/robots.txt` ends with
-> `Sitemap: https://wearecreators.in/sitemap.xml`, and under this arrangement
-> the sitemap is served by the API host instead. Point that line at the same
-> origin you set `PUBLIC_SHARE_BASE_URL` to, or a crawler asking for the
-> sitemap at the site origin gets the SPA's catch-all. It is a static file, so
-> no environment variable can do it for you.
+> **Why it was reversed.** `PUBLIC_SHARE_BASE_URL` was chosen because Vercel
+> parses `vercel.json` at deploy time, before the build runs, so a rewrite
+> destination cannot read an environment variable and has to be a literal
+> hostname committed here — a trade that was declined. That reasoning still
+> holds and is why this is a **function** rather than a rewrite destination: a
+> function reads `process.env` at runtime, so the address is set once in the
+> dashboard and is in neither the repository nor the browser. What changed is
+> that two costs of the old arrangement turned out to be larger than the one
+> it avoided:
 >
-> The seven entries in `frontend/vercel.json` point at `/index.html`, which is
-> exactly what the catch-all below them already does — so they are inert
-> placeholders, kept as the record of the other route and in case the
-> hostname question is ever answered. (They used to carry `"//"` keys
+> - **The auth cookie is `SameSite=None; Secure`.** With the API on another
+>   host it is a third-party cookie, and Safari discards those silently — so
+>   an iPhone creator signed in and was signed straight out again, with
+>   nothing on screen to say why. Forwarding through this origin makes it
+>   first-party, and nothing in the backend had to change.
+> - **`/c/{id}` is the link we send creators on WhatsApp.** Pointed at the
+>   site origin with the rewrites inert, it fell through to the catch-all and
+>   opened the React app, which has no route for it — so the shared link
+>   showed "page not found". That is the first thing a creator sees.
+>
+> **What it costs.** A Vercel function refuses a request body over 4.5 MB, so
+> `MAX_UPLOAD_MB` must stay below that — it is set to 4. An upload larger than
+> that fails with a 413 at the edge, before the backend sees it. The other
+> cost is a hop: every API call is forwarded, which adds the function's own
+> latency to each one.
+>
+> **`PUBLIC_SHARE_BASE_URL` still works** and is the fallback if the forwarder
+> is ever removed: set it to the backend's origin and links point straight
+> there, at the price of the API hostname being the URL a brand reads, the
+> cookie being third-party again, and `robots.txt` needing to name that host.
+>
+> **Every route into the function is an explicit rewrite**, and the path it
+> should ask the backend for travels in a `__path` query parameter, which the
+> function takes off before forwarding. The eight entries in
+> `frontend/vercel.json` — the seven public pages plus `/api/:path*` — must
+> stay **above** the catch-all, and the catch-all's `(?!api/)` is what stops
+> the SPA swallowing `/api/*`.
+>
+> **It was `api/[...path].js` reading `req.query.path`, and both halves were
+> wrong on a real deployment.** Outside Next.js, Vercel generates a route for
+> that filename matching a *single* segment, so `/api/__public/c/abc123` met
+> Vercel's own `404 NOT_FOUND` before any code ran; and `req.query.path` was
+> not populated, so `/api/health` forwarded as a bare `/api/` and came back as
+> the backend's generic `Not Found`. Every structural test passed throughout.
+> The function is `api/index.js`, flat and declared under `functions` so a
+> build that cannot find it fails loudly, and `test_vercel_proxy.py` now
+> *runs* the path builder in node over deep paths and query strings.
+> (The rewrites used to carry `"//"` keys
 > explaining themselves inline; Vercel rejects unknown properties on a rewrite
 > object, so the notes live here instead.)
 

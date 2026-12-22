@@ -4845,11 +4845,21 @@ _IMAGE_SIGNATURES = (
 )
 
 
+# **4, not 5, and the number comes from the deploy rather than from taste.**
+# The frontend forwards `/api` through a Vercel function so the auth cookie is
+# first-party (see PREVIEW.md), and a Vercel function refuses a request body
+# over 4.5 MB — at the edge, before any of this runs. At 5 the browser's
+# pre-flight check said a scan was fine and the upload then died with a 413
+# nothing in this codebase raised and nothing here could explain. The ceiling
+# is still an env var, so an operator who stops forwarding can raise it.
+_DEFAULT_MAX_UPLOAD_MB = 4.0
+
+
 def max_upload_bytes() -> int:
     try:
-        mb = float(os.environ.get("MAX_UPLOAD_MB", "5"))
+        mb = float(os.environ.get("MAX_UPLOAD_MB", str(_DEFAULT_MAX_UPLOAD_MB)))
     except ValueError:
-        mb = 5.0
+        mb = _DEFAULT_MAX_UPLOAD_MB
     return int(max(0.1, min(mb, 25)) * 1024 * 1024)
 
 
@@ -41973,6 +41983,13 @@ def _share_page_html(
     summary = e(_share_summary(campaign, brand))
     url = e(_share_url(cid))
     app_base = e((os.environ.get("CORS_ORIGINS", "").split(",")[0] or "").strip().rstrip("/"))
+    # **The brief travels with the button.** This page is the one we send a
+    # creator on WhatsApp, and without it "Sign up to apply" dropped them in a
+    # profile builder with no record of what they had been looking at — so the
+    # link did its job right up to the moment somebody acted on it. The app
+    # validates `next` as an internal path before following it; this end is a
+    # path we built ourselves, encoded as a query value.
+    back_to = e(quote(f"/campaigns/{cid}", safe=""))
     money = (
         "Barter"
         if _is_barter(campaign)
@@ -42089,8 +42106,8 @@ a{{color:inherit}}
 <div class="card"><dl style="margin:0">{rows}</dl></div>
 <div class="brief">{e(campaign.get("brief") or "")}</div>
 <div class="cta">
-  <a class="btn primary" href="{app_base}/signup?role=creator">Sign up to apply</a>
-  <a class="btn ghost" href="{app_base}/login">Log in</a>
+  <a class="btn primary" href="{app_base}/signup?role=creator&amp;next={back_to}">Sign up to apply</a>
+  <a class="btn ghost" href="{app_base}/login?next={back_to}">Log in</a>
 </div>
 <footer>
   You need a verified WeAre Creators account to pitch on this brief.
