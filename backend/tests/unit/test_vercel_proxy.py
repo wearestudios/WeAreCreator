@@ -16,6 +16,8 @@ back into either file is what the last tests here look for.
 """
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -23,7 +25,7 @@ import pytest
 import server
 
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend"
-PROXY = FRONTEND / "api" / "[...path].js"
+PROXY = FRONTEND / "api" / "index.js"
 VERCEL = FRONTEND / "vercel.json"
 
 # The paths the backend renders itself. Spelled here rather than imported so a
@@ -67,7 +69,9 @@ def test_every_server_rendered_path_is_forwarded_rather_than_swallowed(path):
         f"{path} is rewritten to the SPA, which is what the catch-all already "
         "does — this is the inert shape, not a working one."
     )
-    assert destination.startswith("/api/__public/"), destination
+    assert destination.startswith("/api?"), (
+        f"{path} does not reach the function: {destination}"
+    )
 
 
 @pytest.mark.parametrize("path", SERVER_RENDERED)
@@ -84,18 +88,51 @@ def test_a_forwarded_path_keeps_its_own_parameters(path):
         )
 
 
-def test_the_prefix_the_function_strips_is_the_prefix_the_rewrites_use():
+def test_the_marker_the_function_reads_is_the_marker_the_rewrites_write():
     """Two halves of one decision, in two files and two languages.
 
-    If they drift, every public page 404s at the backend — which looks like a
-    backend fault and is a config one.
+    If they drift, every forwarded path arrives at the backend as a bare
+    `/api` — which looks like a backend fault and is a config one.
     """
-    match = re.search(r'PUBLIC_PREFIX\s*=\s*"([^"]+)"', proxy_source())
-    assert match, "the function does not declare a PUBLIC_PREFIX"
-    prefix = match.group(1)
+    match = re.search(r'PATH_PARAM\s*=\s*"([^"]+)"', proxy_source())
+    assert match, "the function does not declare a PATH_PARAM"
+    marker = match.group(1)
     for rule in rewrites():
-        if rule["destination"].startswith("/api/__public/"):
-            assert rule["destination"].startswith(f"/api/{prefix}/"), rule
+        if rule["destination"].startswith("/api?"):
+            assert rule["destination"].startswith(f"/api?{marker}="), rule
+
+
+def test_the_function_carries_no_dynamic_filename_segment():
+    """**The failure that cost a preview, written down as a rule.**
+
+    `api/[...path].js` reads as a Next.js catch-all and is not one here:
+    outside Next.js, Vercel generates a route for it that matches a single
+    segment, so a rewrite into a deeper `/api/...` path answers with Vercel's
+    own `404 NOT_FOUND` before any code runs. Measured on the PR 69 preview.
+    Every route in is an explicit rewrite now, so the filename must stay flat.
+    """
+    names = sorted(p.name for p in (FRONTEND / "api").iterdir())
+    assert names == ["index.js"], names
+
+
+def test_every_path_the_function_serves_has_a_rewrite_naming_it():
+    """Nothing is left to Vercel's own routing conventions.
+
+    `/api/:path*` is the one that matters most: it is every call the app
+    makes, and it is also the one the old shape silently truncated.
+    """
+    sources = [r["source"] for r in rewrites()]
+    assert "/api/:path*" in sources, sources
+    by_source = {r["source"]: r["destination"] for r in rewrites()}
+    assert by_source["/api/:path*"].endswith("=/api/:path*"), by_source["/api/:path*"]
+
+
+def test_the_function_is_declared_rather_than_detected():
+    """A committed function that is silently not built answers with Vercel's
+    own 404 and says nothing about why — which is how this shipped broken the
+    first time. A pattern matching nothing fails the build instead."""
+    functions = json.loads(VERCEL.read_text()).get("functions", {})
+    assert "api/index.js" in functions, functions
 
 
 def test_the_catch_all_still_lets_api_through():
@@ -168,4 +205,80 @@ def test_uploads_stay_under_the_platform_limit():
     """
     assert server.max_upload_bytes() <= 4.5 * 1024 * 1024, (
         "the upload ceiling is above Vercel's 4.5 MB request body limit"
+    )
+
+
+# --- Driven, not read ------------------------------------------------------
+#
+# Everything above reads the two files. That is the right instrument for a
+# rewrite quietly going inert, and it is blind to the failure that actually
+# shipped: the function asked the backend for the wrong URL. So the path
+# builder is run, in node, against the shapes that broke it.
+
+CASES = [
+    # (request url as the function receives it, path the backend must be asked)
+    ("/api?__path=/api/health", "/api/health"),
+    # Deep, which the old single-segment route never delivered at all.
+    ("/api?__path=/api/auth/otp/request", "/api/auth/otp/request"),
+    ("/api?__path=/api/admin/brands/65f/documents/12", "/api/admin/brands/65f/documents/12"),
+    # A server-rendered page, with its parameter substituted by Vercel.
+    ("/api?__path=/c/65f1a2b3c4d5e6f708091a2b", "/c/65f1a2b3c4d5e6f708091a2b"),
+    ("/api?__path=/sitemap.xml", "/sitemap.xml"),
+    # Vercel merges the request's own query with the destination's, so the
+    # marker has to come off and the rest has to survive. A filter dropped
+    # here is a brief feed that ignores every filter a creator picks.
+    ("/api?__path=/api/campaigns&city=bengaluru&page=2", "/api/campaigns?city=bengaluru&page=2"),
+    ("/api?city=bengaluru&__path=/api/campaigns", "/api/campaigns?city=bengaluru"),
+    # Nothing rewrote it: the URL is the path, and it is still forwarded.
+    ("/api/health", "/api/health"),
+]
+
+
+def test_the_path_the_backend_is_asked_for(tmp_path):
+    """Run `targetPath` rather than reading it.
+
+    The first version read `req.query.path`, which Vercel does not populate
+    outside Next.js — so `/api/health` forwarded as `/api/` and came back as
+    the backend's generic `Not Found`. Every assertion in this file passed
+    while that was true, because the shape was right and the value was wrong.
+    """
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+
+    # Imported as ESM: the file is `.js` with no `type: module` beside it, so
+    # node reads it as CommonJS unless the extension says otherwise.
+    module = tmp_path / "proxy.mjs"
+    module.write_text(proxy_source())
+    script = tmp_path / "run.mjs"
+    script.write_text(
+        "import { targetPath } from './proxy.mjs';\n"
+        f"const cases = {json.dumps([c[0] for c in CASES])};\n"
+        "console.log(JSON.stringify(cases.map((url) => targetPath({ url }))));\n"
+    )
+
+    out = subprocess.run(
+        [node, str(script)], capture_output=True, text=True, cwd=tmp_path, timeout=60
+    )
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout.strip().splitlines()[-1])
+
+    for (url, expected), actual in zip(CASES, got):
+        assert actual == expected, f"{url} -> {actual}, expected {expected}"
+
+
+def test_the_path_is_not_read_off_vercels_own_route_parameters():
+    """`req.query.path` is the thing that was not there.
+
+    Field reports disagree about whether the key is `path` or `...path`, which
+    is reason enough for this function never to ask for either.
+    """
+    # Whole comment lines come out first: the reasoning above necessarily
+    # names the thing it stopped using, the cut `copy_of` already makes.
+    code = "\n".join(
+        line for line in proxy_source().splitlines()
+        if not line.lstrip().startswith("//")
+    )
+    assert "req.query" not in code, (
+        "the forwarder is reading Vercel's route parameters again"
     )

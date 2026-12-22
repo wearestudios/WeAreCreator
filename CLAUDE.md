@@ -2440,8 +2440,23 @@ hostname it avoided:
   rewrite and sat above the catch-all, and both passed for years while the
   destinations were `/index.html` — the file could not tell an inert rewrite
   from a working one. `test_vercel_proxy.py` pins the destinations, that the
-  `__public` prefix the function strips is the one the rewrites use, that no
+  `__path` marker the function reads is the one the rewrites write, that no
   literal hostname is committed to either file, and the upload ceiling.
+- **A dynamic filename was the wrong half to lean on, and the preview said so
+  rather than a test.** It was `api/[...path].js` reading `req.query.path`:
+  outside Next.js Vercel generates a route for that name matching a **single**
+  segment, so a rewrite into a deeper `/api/...` path answered with Vercel's
+  own `404 NOT_FOUND` before any code ran — and `req.query.path` was not
+  populated either, so `/api/health` forwarded as a bare `/api/` and came back
+  as the backend's generic `Not Found`. Two failures that look like a backend
+  fault and are a routing one. Now **every route in is an explicit rewrite**
+  (the seven pages plus `/api/:path*`), the path travels in a `__path` query
+  parameter the function strips, the file is flat (`api/index.js`) and
+  **declared under `functions`** so a build that cannot find it fails loudly
+  instead of deploying a site with no API. The path builder is `export`ed and
+  **driven in node** over deep paths and a query string beside the marker,
+  because every structural assertion in that file passed while the forwarded
+  URL was wrong — the `_refuse_if_disputed` lesson, in another file.
 - `robots.txt` names the **site** origin for the sitemap now, which the
   forwarder makes correct and which was the broken shape before. It is still a
   static file no variable can template, so the comment above the line says so

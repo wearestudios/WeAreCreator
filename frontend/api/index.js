@@ -18,12 +18,26 @@
 
 const ORIGIN = (process.env.BACKEND_ORIGIN || "").trim().replace(/\/$/, "");
 
-// Paths that reach the backend but do not live under `/api`: the
-// server-rendered public pages. `vercel.json` rewrites each into this function
-// under the prefix below, and the prefix comes back off here, so the backend
-// sees the path it actually serves. Keep the two lists in step — PREVIEW.md
-// says so too, and `test_vercel_proxy.py` fails them if they drift.
-const PUBLIC_PREFIX = "__public";
+// **Every route into this function is an explicit rewrite, and the path it
+// should ask the backend for arrives in this query parameter.**
+//
+// The first version was `api/[...path].js`, reading the segments off
+// `req.query.path`, and both halves of that failed on a real deployment:
+//
+//   - Outside Next.js, Vercel generates a filesystem route for that filename
+//     that matches **one** segment, so `/api/__public/c/abc123` never reached
+//     the function at all — the edge answered with its own `404 NOT_FOUND`
+//     before any code ran. Measured on the PR 69 preview.
+//   - `req.query.path` was not populated either, so `/api/health` forwarded as
+//     a bare `/api/` and came back as the backend's generic `Not Found`. Field
+//     reports disagree about whether the key is `path` or `...path`, which is
+//     reason enough never to depend on it.
+//
+// So the filename carries no dynamic segment, `vercel.json` names each path it
+// forwards, and the path is read from the URL. Nothing here infers a route
+// from Vercel's own conventions. Keep the two in step — PREVIEW.md says so
+// too, and `test_vercel_proxy.py` fails them if they drift.
+const PATH_PARAM = "__path";
 
 // Hop-by-hop headers belong to one connection and must not be forwarded.
 // `host` above all: sending this origin's host to the backend is how a
@@ -59,17 +73,35 @@ export const config = {
     },
 };
 
+// The path the backend should be asked for, built from the request's own URL.
+//
+// Vercel merges the incoming query string with the destination's, so a request
+// for `/api/campaigns?city=bengaluru` arrives here as
+// `/api?__path=/api/campaigns&city=bengaluru`: the marker comes off and
+// everything else is forwarded untouched.
+//
+// A request that arrives without the marker is one nothing rewrote, so its own
+// URL is the path. That is also what makes a crafted `?__path=` harmless: the
+// worst it can do is ask the backend for a path the sender could have asked
+// for directly, and every one of them is behind the same guard it always was.
 function targetPath(req) {
-    const url = req.url || "/";
-    const query = url.includes("?") ? url.slice(url.indexOf("?")) : "";
-    const segments = [].concat(req.query?.path || []);
-    const joined = segments.join("/");
+    const raw = req.url || "/";
+    const cut = raw.indexOf("?");
+    const params = new URLSearchParams(cut === -1 ? "" : raw.slice(cut + 1));
 
-    if (segments[0] === PUBLIC_PREFIX) {
-        return `/${segments.slice(1).join("/")}${query}`;
-    }
-    return `/api/${joined}${query}`;
+    let path = params.get(PATH_PARAM);
+    params.delete(PATH_PARAM);
+    if (!path) path = cut === -1 ? raw : raw.slice(0, cut);
+    if (!path.startsWith("/")) path = `/${path}`;
+
+    const rest = params.toString();
+    return rest ? `${path}?${rest}` : path;
 }
+
+// Exported so `test_vercel_proxy.py` can drive it in node against the shapes
+// that broke the first version — a deep path, and a path with a query string
+// beside the marker. A structural test cannot see either.
+export { targetPath };
 
 async function readBody(req) {
     if (req.method === "GET" || req.method === "HEAD") return undefined;

@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.js": {
+      "memory": 1024
+    }
+  },
   "redirects": [
     {
       "source": "/how-it-works",
@@ -15,31 +20,35 @@
   "rewrites": [
     {
       "source": "/c/:id",
-      "destination": "/api/__public/c/:id"
+      "destination": "/api?__path=/c/:id"
     },
     {
       "source": "/brands/:id",
-      "destination": "/api/__public/brands/:id"
+      "destination": "/api?__path=/brands/:id"
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/__public/sitemap.xml"
+      "destination": "/api?__path=/sitemap.xml"
     },
     {
       "source": "/work",
-      "destination": "/api/__public/work"
+      "destination": "/api?__path=/work"
     },
     {
       "source": "/work/:slug",
-      "destination": "/api/__public/work/:slug"
+      "destination": "/api?__path=/work/:slug"
     },
     {
       "source": "/influencer-marketing/:slug",
-      "destination": "/api/__public/influencer-marketing/:slug"
+      "destination": "/api?__path=/influencer-marketing/:slug"
     },
     {
       "source": "/survey",
-      "destination": "/api/__public/survey"
+      "destination": "/api?__path=/survey"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api?__path=/api/:path*"
     },
     {
       "source": "/((?!api/).*)",

@@ -289,10 +289,23 @@ Full list with comments: `backend/.env.example`.
 > there, at the price of the API hostname being the URL a brand reads, the
 > cookie being third-party again, and `robots.txt` needing to name that host.
 >
-> The seven entries in `frontend/vercel.json` point into the function under
-> the `__public` prefix, which it strips before forwarding. They must stay
-> **above** the catch-all, and the catch-all's `(?!api/)` is what lets
-> `/api/*` reach the function at all. (They used to carry `"//"` keys
+> **Every route into the function is an explicit rewrite**, and the path it
+> should ask the backend for travels in a `__path` query parameter, which the
+> function takes off before forwarding. The eight entries in
+> `frontend/vercel.json` — the seven public pages plus `/api/:path*` — must
+> stay **above** the catch-all, and the catch-all's `(?!api/)` is what stops
+> the SPA swallowing `/api/*`.
+>
+> **It was `api/[...path].js` reading `req.query.path`, and both halves were
+> wrong on a real deployment.** Outside Next.js, Vercel generates a route for
+> that filename matching a *single* segment, so `/api/__public/c/abc123` met
+> Vercel's own `404 NOT_FOUND` before any code ran; and `req.query.path` was
+> not populated, so `/api/health` forwarded as a bare `/api/` and came back as
+> the backend's generic `Not Found`. Every structural test passed throughout.
+> The function is `api/index.js`, flat and declared under `functions` so a
+> build that cannot find it fails loudly, and `test_vercel_proxy.py` now
+> *runs* the path builder in node over deep paths and query strings.
+> (The rewrites used to carry `"//"` keys
 > explaining themselves inline; Vercel rejects unknown properties on a rewrite
 > object, so the notes live here instead.)
 
