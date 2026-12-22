@@ -124,7 +124,7 @@ def test_every_path_the_function_serves_has_a_rewrite_naming_it():
     sources = [r["source"] for r in rewrites()]
     assert "/api/:path+" in sources, sources
     by_source = {r["source"]: r["destination"] for r in rewrites()}
-    assert by_source["/api/:path+"].endswith("=/api/:path+"), by_source["/api/:path+"]
+    assert by_source["/api/:path+"].endswith("=/api/:path"), by_source["/api/:path+"]
 
 
 def _source_regex(source: str) -> "re.Pattern":
@@ -354,3 +354,26 @@ def test_the_path_asked_for_is_reported_on_every_response():
     origin_at = code.index("if (!ORIGIN)")
     assert header_at < origin_at, "the header is set after the refusal, so a preview cannot report the path"
     assert "BACKEND_ORIGIN" not in code[header_at:header_at + 200], "the header must carry the path, never the address"
+
+
+def test_the_modifier_belongs_to_the_source_and_not_to_the_destination():
+    """**A `+` in the destination is a literal `+`, and that is a space.**
+
+    The source says how much to match (`:path+`, one segment or more); the
+    destination says which capture to substitute, by name. Spelling the
+    modifier in the destination too — `__path=/api/:path+` — substituted the
+    capture and then left the `+` standing in a query value, where form
+    decoding reads it as a space: the backend was asked for `/api/health `,
+    with a trailing space, which is a route it has never had. Measured on the
+    live site from `x-weare-forwarded-path`, which is the only reason it was
+    visible at all.
+    """
+    for rule in rewrites():
+        destination = rule["destination"]
+        if "?" not in destination:
+            continue
+        query = destination.split("?", 1)[1]
+        assert "+" not in query, (
+            f"{rule['source']} puts a literal + in its destination query "
+            f"({destination}) — it decodes to a space in the path"
+        )

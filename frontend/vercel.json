@@ -48,7 +48,7 @@
     },
     {
       "source": "/api/:path+",
-      "destination": "/api?__path=/api/:path+"
+      "destination": "/api?__path=/api/:path"
     },
     {
       "source": "/((?!api).*)",
