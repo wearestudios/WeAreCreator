@@ -16,7 +16,37 @@
 //
 // What a creator's browser sees is this origin and nothing else.
 
-const ORIGIN = (process.env.BACKEND_ORIGIN || "").trim().replace(/\/$/, "");
+// **Only the scheme and the host are used, whatever the variable says.**
+// A dashboard field is typed by a person, and the two spellings that reach it
+// are a trailing slash and a path — `host/api` with a scheme on the front,
+// written by somebody reasoning that the API lives under `/api`. Either one
+// is appended to a path
+// that already carries it, so the backend is asked for `/api/api/health` and
+// answers with its own generic 404: the forwarder looks broken and the value
+// looks right. Measured against the real backend — `/api/health` is 200 and
+// `/api/api/health` is that 404. Quotes are stripped for the same reason:
+// pasting a value with them is a thing that happens, and a quoted host is
+// not a host. (The examples here carry no scheme because a literal `https://`
+// in this file is what `test_no_hostname_is_committed_in_either_file` sweeps
+// for, and the one it must keep catching is a real address.)
+//
+// `new URL` is what decides, so there is no second parser here: `.origin` is
+// scheme, host and port and nothing else. A value with no scheme is read as
+// `https://`, which is the only scheme this can be. An unusable value leaves
+// `ORIGIN` empty and the refusal below says so, rather than being forwarded
+// somewhere unintended.
+function backendOrigin(raw) {
+    const value = (raw || "").trim().replace(/^["']|["']$/g, "").trim();
+    if (!value) return "";
+    try {
+        return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`)
+            .origin;
+    } catch {
+        return "";
+    }
+}
+
+const ORIGIN = backendOrigin(process.env.BACKEND_ORIGIN);
 
 // **Every route into this function is an explicit rewrite, and the path it
 // should ask the backend for arrives in this query parameter.**
@@ -48,6 +78,18 @@ const ORIGIN = (process.env.BACKEND_ORIGIN || "").trim().replace(/\/$/, "");
 // a routing one. `:path+` requires at least one segment, so `/api` no longer
 // matches and the loop cannot close. Measured against path-to-regexp 6, the
 // version Vercel matches with: `*` matches `/api`, `+` does not.
+//
+// **Every capture in `vercel.json` is named `__path`, including this marker,
+// and that is deliberate rather than untidy.** Vercel appends a source's
+// captured groups to the destination's query, so with the captures named
+// `:id`, `:slug` and `:path` the backend was asked for `/api/health` *with
+// `?path=health` on it* — a query parameter nobody sent, forwarded to every
+// route, visible in `x-weare-forwarded-path`. Deleting it by name is not
+// enough on its own: `id` and `path` are perfectly ordinary query parameters
+// a real caller might send, and dropping those would be a second bug. Sharing
+// one name with the marker means one `delete` takes the marker and the leak
+// together, and the only parameter it can swallow is one literally called
+// `__path`, which was already true.
 const PATH_PARAM = "__path";
 
 // The path this function asked the backend for, echoed on every response.
@@ -110,13 +152,21 @@ function targetPath(req) {
     const cut = raw.indexOf("?");
     const params = new URLSearchParams(cut === -1 ? "" : raw.slice(cut + 1));
 
+    // The marker arrives twice — the destination's own, which is the path, and
+    // the capture Vercel appends, which is one segment of it — so which of the
+    // two is read must not rest on which Vercel happened to write first. The
+    // marker is always an absolute path and the capture never is, so that is
+    // what picks it. Both are then deleted, the appended one being the leak
+    // this is here to stop.
+    //
     // Trimmed because a path with whitespace on either end is never a path
     // somebody meant, and this is how the last one arrived: the destination
     // said `:path+`, the `+` was substituted literally, and form decoding
     // turned it into a trailing space — `/api/health ` reaching the backend as
-    // a route it has never had. The destination is spelled `:path` now; this
+    // a route it has never had. The destination carries no modifier now; this
     // is the belt, and `x-weare-forwarded-path` is what made it visible.
-    let path = (params.get(PATH_PARAM) || "").trim();
+    const marked = params.getAll(PATH_PARAM).map((v) => v.trim());
+    let path = marked.find((v) => v.startsWith("/")) || marked[0] || "";
     params.delete(PATH_PARAM);
     if (!path) path = cut === -1 ? raw : raw.slice(0, cut);
     if (!path.startsWith("/")) path = `/${path}`;
@@ -125,10 +175,11 @@ function targetPath(req) {
     return rest ? `${path}?${rest}` : path;
 }
 
-// Exported so `test_vercel_proxy.py` can drive it in node against the shapes
-// that broke the first version — a deep path, and a path with a query string
-// beside the marker. A structural test cannot see either.
-export { targetPath };
+// Exported so `test_vercel_proxy.py` can drive them in node against the shapes
+// that broke each version — a deep path, a path with a query string beside the
+// marker, the appended capture, and an origin with `/api` on the end. A
+// structural test cannot see any of them.
+export { targetPath, backendOrigin };
 
 async function readBody(req) {
     if (req.method === "GET" || req.method === "HEAD") return undefined;

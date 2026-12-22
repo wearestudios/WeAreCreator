@@ -31,12 +31,12 @@ VERCEL = FRONTEND / "vercel.json"
 # The paths the backend renders itself. Spelled here rather than imported so a
 # path quietly dropped from the other list still fails something.
 SERVER_RENDERED = [
-    "/c/:id",
-    "/brands/:id",
+    "/c/:__path",
+    "/brands/:__path",
     "/sitemap.xml",
     "/work",
-    "/work/:slug",
-    "/influencer-marketing/:slug",
+    "/work/:__path",
+    "/influencer-marketing/:__path",
     "/survey",
 ]
 
@@ -122,9 +122,36 @@ def test_every_path_the_function_serves_has_a_rewrite_naming_it():
     and it is also the one the old shape silently truncated.
     """
     sources = [r["source"] for r in rewrites()]
-    assert "/api/:path+" in sources, sources
+    assert "/api/:__path+" in sources, sources
     by_source = {r["source"]: r["destination"] for r in rewrites()}
-    assert by_source["/api/:path+"].endswith("=/api/:path"), by_source["/api/:path+"]
+    assert by_source["/api/:__path+"].endswith("=/api/:__path"), (
+        by_source["/api/:__path+"]
+    )
+
+
+def test_every_capture_is_named_after_the_marker():
+    """**Vercel appends a source's captures to the destination's query.**
+
+    So with the captures named `:id`, `:slug` and `:path`, every forwarded
+    request carried a parameter nobody sent — `/api/health?path=health`, read
+    off `x-weare-forwarded-path` on the live site. Deleting it by name is not
+    a fix on its own: `id` and `path` are ordinary parameters a real caller
+    may send, and dropping those would be a second bug. Naming every capture
+    after the marker means one `delete` takes both, and the only parameter it
+    can swallow is one literally called `__path`.
+    """
+    match = re.search(r'PATH_PARAM\s*=\s*"([^"]+)"', proxy_source())
+    assert match, "the function does not declare a PATH_PARAM"
+    marker = match.group(1)
+    for rule in rewrites():
+        if not rule["destination"].startswith("/api?"):
+            continue
+        for name in re.findall(r":(\w+)", rule["source"]):
+            assert name == marker, (
+                f"{rule['source']} captures :{name}, which Vercel appends to "
+                f"the forwarded query as a parameter nobody sent — name it "
+                f":{marker} so one delete takes it with the marker"
+            )
 
 
 def _source_regex(source: str) -> "re.Pattern":
@@ -218,6 +245,11 @@ def test_no_hostname_is_committed_in_either_file():
         urls = [
             u for u in re.findall(r"https?://[^\s\"'`)]+", text)
             if "openapi.vercel.sh" not in u
+            # A template whose host is an interpolation is not an address:
+            # `https://${value}` is how a dashboard value with no scheme of
+            # its own is given one. Exempted by shape, so a literal host
+            # beside it is still caught.
+            and not u.startswith("https://${")
         ]
         assert not urls, f"a literal URL is committed: {urls}"
 
@@ -285,6 +317,12 @@ CASES = [
     # here is a brief feed that ignores every filter a creator picks.
     ("/api?__path=/api/campaigns&city=bengaluru&page=2", "/api/campaigns?city=bengaluru&page=2"),
     ("/api?city=bengaluru&__path=/api/campaigns", "/api/campaigns?city=bengaluru"),
+    # Vercel also appends the source's own capture, under the same name now,
+    # so one delete takes both — and which of the two is the path is decided
+    # by its leading slash rather than by the order Vercel wrote them in.
+    ("/api?__path=/api/health&__path=health", "/api/health"),
+    ("/api?__path=health&__path=/api/health", "/api/health"),
+    ("/api?__path=/c/65f&__path=65f&utm=x", "/c/65f?utm=x"),
     # Nothing rewrote it: the URL is the path, and it is still forwarded.
     ("/api/health", "/api/health"),
 ]
@@ -321,6 +359,67 @@ def test_the_path_the_backend_is_asked_for(tmp_path):
 
     for (url, expected), actual in zip(CASES, got):
         assert actual == expected, f"{url} -> {actual}, expected {expected}"
+
+
+ORIGINS = [
+    # (what the dashboard field holds, what the backend is asked)
+    ("https://backend.example.app", "https://backend.example.app"),
+    # The two spellings a person actually types. Both were appended to a path
+    # that already carried it, so the backend was asked for `/api/api/health`
+    # and answered with its own generic 404 — the forwarder looked broken and
+    # the value looked right.
+    ("https://backend.example.app/", "https://backend.example.app"),
+    ("https://backend.example.app/api", "https://backend.example.app"),
+    ("https://backend.example.app/api/", "https://backend.example.app"),
+    # Pasted with its quotes, and with the spaces a paste brings along.
+    ('  "https://backend.example.app/api"  ', "https://backend.example.app"),
+    # No scheme is the only other shape a host field attracts, and https is
+    # the only scheme this can be.
+    ("backend.example.app", "https://backend.example.app"),
+    # A port is part of the origin and must survive.
+    ("https://backend.example.app:8001/api", "https://backend.example.app:8001"),
+    # Unusable: empty, so the function's own refusal says the variable is not
+    # set rather than forwarding somewhere unintended.
+    ("", ""),
+    ("not a url at all", ""),
+]
+
+
+def test_only_the_scheme_and_host_of_the_variable_are_used(tmp_path):
+    """**A path on the end of `BACKEND_ORIGIN` is the quiet failure.**
+
+    `https://host/api` is what somebody writes reasoning that the API lives
+    under `/api`, and it is appended to a path that already carries it: the
+    backend is asked for `/api/api/health`, which it answers with the same
+    generic 404 it answers any unknown path with. Nothing distinguishes that
+    from the wrong host, from a backend that is down, or from a routing fault
+    — two deploys were spent on exactly that confusion. Measured against the
+    real backend: `/api/health` is 200 and `/api/api/health` is the 404.
+
+    Driven rather than read, because every structural assertion in this file
+    passed while the value was wrong.
+    """
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+
+    module = tmp_path / "proxy.mjs"
+    module.write_text(proxy_source())
+    script = tmp_path / "origins.mjs"
+    script.write_text(
+        "import { backendOrigin } from './proxy.mjs';\n"
+        f"const cases = {json.dumps([c[0] for c in ORIGINS])};\n"
+        "console.log(JSON.stringify(cases.map(backendOrigin)));\n"
+    )
+
+    out = subprocess.run(
+        [node, str(script)], capture_output=True, text=True, cwd=tmp_path, timeout=60
+    )
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout.strip().splitlines()[-1])
+
+    for (raw, expected), actual in zip(ORIGINS, got):
+        assert actual == expected, f"{raw!r} -> {actual!r}, expected {expected!r}"
 
 
 def test_the_path_is_not_read_off_vercels_own_route_parameters():

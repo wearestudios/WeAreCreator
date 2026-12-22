@@ -246,6 +246,11 @@ Full list with comments: `backend/.env.example`.
 >
 > - **Vercel** — `BACKEND_ORIGIN` = the backend's own origin. Read at runtime
 >   by the function, so it is in neither this repository nor the browser.
+>   **Only its scheme and host are used**, whatever the field holds: a
+>   trailing slash or a path such as `/api` is dropped, and so are quotes and
+>   spaces. A path there is appended to a path that already carries one, so
+>   the backend is asked for `/api/api/health` and answers with its own
+>   generic 404 — the forwarder looks broken and the value looks right.
 > - **Vercel** — `REACT_APP_BACKEND_URL` **unset**. It is baked into the
 >   bundle, so a value here publishes the address and makes every call
 >   cross-site. Blank means same-origin.
@@ -292,7 +297,7 @@ Full list with comments: `backend/.env.example`.
 > **Every route into the function is an explicit rewrite**, and the path it
 > should ask the backend for travels in a `__path` query parameter, which the
 > function takes off before forwarding. The eight entries in
-> `frontend/vercel.json` — the seven public pages plus `/api/:path+` — must
+> `frontend/vercel.json` — the seven public pages plus `/api/:__path+` — must
 > stay **above** the catch-all, and the catch-all's `(?!api)` is what stops
 > the SPA swallowing `/api/*`.
 >
@@ -303,7 +308,8 @@ Full list with comments: `backend/.env.example`.
 > came back as `/api` and the backend was asked for `/api` whatever had been
 > requested — `/api/health`, `GET /api/auth/login` (a 405 if it arrived) and
 > `/c/{id}` all answering with one generic `{"detail":"Not Found"}`, which
-> reads as a backend fault and is a routing one. `:path+` requires a segment.
+> reads as a backend fault and is a routing one. `:__path+` requires a
+> segment.
 > The catch-all's lookahead was `(?!api/)`, which does not exclude `/api`
 > either, so the second pass fell through to it and served the React app. Both
 > are pinned by `test_no_rewrite_destination_is_itself_rewritten`, which
@@ -317,9 +323,18 @@ Full list with comments: `backend/.env.example`.
 > and because it is set before the check, a preview with no address still
 > reports the routing.
 >
+> **Every capture is named `__path`, the same as the marker.** Vercel appends
+> a source's captured groups to the destination's query, so with the captures
+> named `:id`, `:slug` and `:path` every forwarded request carried a parameter
+> nobody sent — `/api/health?path=health`, read off the header below. Deleting
+> it by name alone would be a second bug, since `id` and `path` are ordinary
+> parameters a real caller may send; sharing the marker's name means one
+> delete takes both, and the marker is told from the appended capture by its
+> leading slash rather than by the order Vercel wrote them in.
+>
 > **The modifier belongs to the source, never to the destination.** The source
-> says how much to match (`:path+`); the destination substitutes the capture by
-> name (`:path`). Spelled in both, the capture was substituted and the `+` was
+> says how much to match (`:__path+`); the destination substitutes the capture
+> by name (`:__path`). Spelled in both, the capture was substituted and the `+` was
 > left standing in a query value — where form decoding reads it as a space, so
 > the backend was asked for `/api/health ` with a trailing space. The header
 > above is the only reason that was visible rather than guessed at.

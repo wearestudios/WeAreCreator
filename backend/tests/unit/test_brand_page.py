@@ -23,12 +23,14 @@ address is where the company is registered. Only the first is public, and the
 brand types them separately for exactly that reason.
 """
 import inspect
+import json
 import re
 from pathlib import Path
 
 import pytest
 
 import server
+from spa_catch_all import source_shape
 
 BACKEND = Path(server.__file__).resolve()
 FRONTEND = BACKEND.parents[1] / "frontend" / "src"
@@ -325,10 +327,11 @@ def test_robots_allows_the_public_pages_and_not_the_console():
 def test_the_proxy_is_documented_for_every_server_rendered_path():
     """A rewrite that ships for /c/:id and not /brands/:id is a link into a
     page that does not exist."""
-    vercel = (REPO / "frontend" / "vercel.json").read_text()
+    rewrites = json.loads((REPO / "frontend" / "vercel.json").read_text())["rewrites"]
+    sources = [source_shape(r["source"]) for r in rewrites]
 
     for path in ("/c/:id", "/brands/:id", "/sitemap.xml"):
-        assert f'"{path}"' in vercel
+        assert source_shape(path) in sources, path
 
 
 # --- The brand's half of the profile ----------------------------------------

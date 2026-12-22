@@ -40,7 +40,7 @@ from bson import ObjectId
 from mongomock_motor import AsyncMongoMockClient
 
 import server
-from spa_catch_all import catch_all_index
+from spa_catch_all import catch_all_index, source_shape
 
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend"
 
@@ -1847,9 +1847,9 @@ def _rewrites():
 def test_vercel_has_a_rewrite_for_every_server_rendered_path():
     """Three now, not five: /for-brands and /for-creators are React routes, so
     a rewrite pointing them at the backend would shadow the pages."""
-    sources = [r["source"] for r in _rewrites()]
+    sources = [source_shape(r["source"]) for r in _rewrites()]
     for path in SERVER_RENDERED_PATHS:
-        assert path in sources, path
+        assert source_shape(path) in sources, path
     assert "/for-brands" not in sources
     assert "/for-creators" not in sources
 
@@ -1857,10 +1857,10 @@ def test_vercel_has_a_rewrite_for_every_server_rendered_path():
 def test_every_server_rendered_rewrite_sits_above_the_catch_all():
     """Vercel takes the first match. Below the catch-all a rewrite is dead
     config that looks live."""
-    sources = [r["source"] for r in _rewrites()]
+    sources = [source_shape(r["source"]) for r in _rewrites()]
     catch_all = catch_all_index(_rewrites())
     for path in SERVER_RENDERED_PATHS:
-        assert sources.index(path) < catch_all, path
+        assert sources.index(source_shape(path)) < catch_all, path
 
 
 def test_no_rewrite_carries_a_comment_key():
