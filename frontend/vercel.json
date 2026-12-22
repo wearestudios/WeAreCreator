@@ -19,12 +19,12 @@
   ],
   "rewrites": [
     {
-      "source": "/c/:id",
-      "destination": "/api?__path=/c/:id"
+      "source": "/c/:__path",
+      "destination": "/api?__path=/c/:__path"
     },
     {
-      "source": "/brands/:id",
-      "destination": "/api?__path=/brands/:id"
+      "source": "/brands/:__path",
+      "destination": "/api?__path=/brands/:__path"
     },
     {
       "source": "/sitemap.xml",
@@ -35,20 +35,20 @@
       "destination": "/api?__path=/work"
     },
     {
-      "source": "/work/:slug",
-      "destination": "/api?__path=/work/:slug"
+      "source": "/work/:__path",
+      "destination": "/api?__path=/work/:__path"
     },
     {
-      "source": "/influencer-marketing/:slug",
-      "destination": "/api?__path=/influencer-marketing/:slug"
+      "source": "/influencer-marketing/:__path",
+      "destination": "/api?__path=/influencer-marketing/:__path"
     },
     {
       "source": "/survey",
       "destination": "/api?__path=/survey"
     },
     {
-      "source": "/api/:path+",
-      "destination": "/api?__path=/api/:path"
+      "source": "/api/:__path+",
+      "destination": "/api?__path=/api/:__path"
     },
     {
       "source": "/((?!api).*)",

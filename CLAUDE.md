@@ -2471,6 +2471,29 @@ hostname it avoided:
   rewritten` matches every destination against every source the way
   path-to-regexp 6 does — measured in node before it was written, `*` matches
   `/api` and `+` does not — and both spellings are break-tested.
+- **Every capture is named `__path`, the same as the marker, and that is a
+  fix rather than untidiness.** Vercel appends a source's captured groups to
+  the destination's query, so with the captures named `:id`, `:slug` and
+  `:path` the backend was asked for `/api/health` **with `?path=health` on
+  it** — a parameter nobody sent, forwarded to every route, visible only
+  because of the header below. Deleting it by name alone would be a second
+  bug: `id` and `path` are ordinary parameters a real caller may send. One
+  name means one `delete` takes the marker and the leak together, and the two
+  are told apart by the marker's leading slash rather than by the order
+  Vercel wrote them in.
+- **Only the scheme and host of `BACKEND_ORIGIN` are used**, through
+  `new URL(...).origin` after trimming spaces and quotes, because the field is
+  typed by a person and the two spellings it attracts are a trailing slash and
+  a path such as `/api` — written by somebody reasoning that the API lives
+  there. Either is appended to a path that already carries it, so the backend
+  is asked for `/api/api/health` and answers with its own generic 404: the
+  forwarder looks broken and the value looks right, which is indistinguishable
+  from the wrong host, a backend that is down, or a routing fault. A value
+  with no scheme is read as `https://`; an unusable one leaves the origin
+  empty so the function's own refusal says the variable is not set, rather
+  than forwarding somewhere unintended. Driven in node, like the path builder,
+  because every structural assertion in that file passed while the value was
+  wrong.
 - **`x-weare-forwarded-path` on every response, set before the
   `BACKEND_ORIGIN` check.** The path asked for was the one fact nobody had,
   and it cost two deploys of guessing; the header carries the path and never
