@@ -46,6 +46,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
+import ConfirmEmailNotice from "@/components/ConfirmEmailNotice";
 import { Navbar } from "@/components/Navbar";
 import { CREATOR_ONBOARDING as IDS } from "@/constants/testIds";
 import InstagramConnect from "@/components/creator/InstagramConnect";
@@ -510,6 +511,7 @@ export default function CreatorOnboarding() {
                 <p className="text-label text-primary">
                     Creator · Your profile
                 </p>
+                <ConfirmEmailNotice className="my-6" />
                 <h1 className="app-title mt-4">
                     Tell us about you.
                 </h1>

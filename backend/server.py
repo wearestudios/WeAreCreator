@@ -6,6 +6,8 @@ load_dotenv(ROOT_DIR / ".env")
 
 import asyncio
 import csv
+import functools
+import hashlib
 import io
 import json
 from html import escape as html_escape
@@ -26,6 +28,7 @@ from bson import ObjectId
 from fastapi import (
     FastAPI,
     APIRouter,
+    BackgroundTasks,
     HTTPException,
     Depends,
     File,
@@ -44,6 +47,7 @@ from starlette.responses import (
 from fastapi.encoders import jsonable_encoder
 from starlette.staticfiles import StaticFiles
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 from pydantic import (
     BaseModel,
@@ -94,6 +98,8 @@ _ENV_PRODUCTION = (
     ("ADMIN_EMAIL", "no admin account is seeded, so nobody can sign in at /admin"),
     ("ADMIN_PASSWORD", "no admin account is seeded, so nobody can sign in at /admin"),
     ("CORS_ORIGINS", "the browser will block every call from the frontend"),
+    ("RESEND_API_KEY", "no confirmation or password reset email can be sent"),
+    ("EMAIL_FROM", "email goes out from Resend's test address, which reaches only you"),
 )
 
 
@@ -157,6 +163,7 @@ import ai  # noqa: E402
 import campaign_summary  # noqa: E402
 import niche_tagging  # noqa: E402
 import brief_writer  # noqa: E402
+import emailer  # noqa: E402
 
 ai.configure(lambda: db)
 
@@ -238,6 +245,7 @@ def create_access_token(user_id: str, email: str, role: str) -> str:
         "email": email,
         "role": role,
         "exp": datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_MIN),
+        "iat": time.time(),
         "type": "access",
     }
     return jwt.encode(payload, _jwt_secret(), algorithm=JWT_ALGORITHM)
@@ -247,9 +255,32 @@ def create_refresh_token(user_id: str) -> str:
     payload = {
         "sub": user_id,
         "exp": datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_DAYS),
+        "iat": time.time(),
         "type": "refresh",
     }
     return jwt.encode(payload, _jwt_secret(), algorithm=JWT_ALGORITHM)
+
+
+def _session_predates_password(claims: dict, user: dict) -> bool:
+    """Whether this token was issued before the account's password last changed.
+
+    There is no session store, so this is what makes a password change end the
+    sessions that came before it: somebody resetting because an account was
+    taken over needs the other person signed out, not merely unable to sign in
+    again. `iat` is a float rather than whole seconds so the session issued by
+    the reset itself, moments later, is not caught by it.
+
+    An account whose password has never changed is unaffected, which is every
+    account that existed before this and every WhatsApp one. A token with no
+    `iat` predates the field, so on an account that *has* changed its password
+    it is by definition an old one.
+    """
+    changed = user.get("password_changed_at")
+    if not changed:
+        return False
+    if changed.tzinfo is None:
+        changed = changed.replace(tzinfo=timezone.utc)
+    return float(claims.get("iat") or 0) < changed.timestamp()
 
 
 def _set_auth_cookies(response: Response, access: str, refresh: str) -> None:
@@ -383,11 +414,18 @@ class UserPublic(BaseModel):
 
 class RegisterInput(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    # Loose on purpose: `_password_refusal` holds the real bounds and answers in
+    # a sentence with a code, where a pydantic bound answers with a type error.
+    password: str = Field(min_length=1, max_length=256)
     name: str = Field(min_length=1, max_length=80)
     role: Literal["creator", "brand"]  # admins can only be seeded
     phone: Optional[str] = Field(default=None, max_length=20)
     accept_terms: bool = False
+    # A brand's one named person, as on the WhatsApp door. See
+    # BRAND_CONTACT_FIELDS.
+    manager_name: Optional[str] = Field(default=None, max_length=80)
+    manager_designation: Optional[str] = Field(default=None, max_length=80)
+    manager_email: Optional[EmailStr] = None
 
 
 # Bumped whenever the terms change, so we can tell who accepted what.
@@ -4047,7 +4085,7 @@ async def get_current_user(request: Request) -> dict:
             target = None
         if target:
             target["_id"] = str(target["_id"])
-            target.pop("password_hash", None)
+            target["has_password"] = bool(target.pop("password_hash", None))
             target["_impersonation"] = {
                 "actor_id": claim.get("act"),
                 "actor_name": claim.get("act_name"),
@@ -4080,8 +4118,12 @@ async def get_current_user(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Invalid token")
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    if _session_predates_password(payload, user):
+        raise HTTPException(status_code=401, detail="Please sign in again.")
     user["_id"] = str(user["_id"])
-    user.pop("password_hash", None)
+    # Whether, never what: the menu offers "Change password" only to somebody
+    # who has one.
+    user["has_password"] = bool(user.pop("password_hash", None))
     return user
 
 
@@ -6440,116 +6482,887 @@ async def health():
 # --- Auth endpoints --------------------------------------------------------
 
 
+# ---------------------------------------------------------------------------
+# Email and password: the second front door
+# ---------------------------------------------------------------------------
+#
+# Until this existed the public doors were WhatsApp OTP and nothing else, which
+# meant the product could not take a single creator until an AiSensy credential
+# arrived — and `POST /auth/register` was a door that led nowhere: it set a
+# password, and `/auth/login` then refused the role it had just created, so
+# anybody who registered through it could never sign in again.
+#
+# **So this is that route made real rather than a second one beside it.** It
+# keeps its path, because a second registration endpoint would be a second
+# answer to "what is a new account", and this file has spent a lot of comments
+# on not having two of those. What changed is that it maps the signup word to
+# the stored role, builds the profile stub through the shared helper, confirms
+# the address, and that login lets the account it made back in.
+#
+# What email sign-up does **not** claim:
+#
+#   - **It does not prove anything about the person.** Neither did a WhatsApp
+#     code. Verification of a creator is still the admin's queue, and applying
+#     to a brief is still gated on it.
+#   - **An unconfirmed address does not lock anybody out.** Confirmation is
+#     what makes a mailbox trustworthy enough to reset a password through; it
+#     is not a gate on signing in. Blocking sign-in on it would mean a mistyped
+#     address, or a deploy with no `RESEND_API_KEY`, stranding somebody who has
+#     no WhatsApp fallback — the exact failure this feature exists to remove.
+#   - **It does not prove the number.** The form asks for one because the
+#     operation runs on WhatsApp, and it is stored `phone_verified: False`.
+#     The WhatsApp door will not sign anybody into such an account: the person
+#     holding a phone would otherwise land in whatever account somebody else
+#     had typed their number into, with that somebody still holding the
+#     password.
+
+
+def _auth_error(status: int, code: str, message: str, **extra):
+    """The `_otp_error` shape, for the password door. See its docstring."""
+    return HTTPException(
+        status_code=status, detail={"message": message, "code": code, **extra}
+    )
+
+
+PASSWORD_MIN_LENGTH = 8
+# **72, because bcrypt reads no further.** A longer limit would accept a
+# password whose tail does nothing, so two different ones would both open the
+# account. Counted in bytes below, which is what bcrypt counts.
+PASSWORD_MAX_LENGTH = 72
+
+
+# Length is the only rule worth keeping as a rule — the rest of the classic
+# complexity requirements buy very little and cost people a password they
+# cannot type on a phone. Beside the length, this catches the handful
+# that are long enough and still worthless, and refusing one is kinder than
+# the account it would protect.
+_WORST_PASSWORDS = frozenset(
+    {
+        "password", "password1", "password123", "passw0rd", "12345678",
+        "123456789", "1234567890", "qwertyui", "qwerty123", "iloveyou",
+        "letmein1", "welcome1", "abc12345", "11111111", "00000000",
+        "asdfghjk", "football", "princess", "sunshine", "whatsapp",
+    }
+)
+
+
+def _password_refusal(password: str, *, email: str = "", name: str = "") -> Optional[str]:
+    """Why this password cannot be used, or None.
+
+    **Returns the sentence rather than raising**, the `_scheduling_refusal`
+    shape, because three routes ask the question and one of them wants to put
+    the answer beside a field rather than refuse a request.
+
+    The two personal checks are the ones that actually matter: a password that
+    is the local part of the address it protects, or the name on the account,
+    is the first thing anybody guesses and the only thing they need.
+    """
+    value = password or ""
+    if len(value) < PASSWORD_MIN_LENGTH:
+        return f"Use at least {PASSWORD_MIN_LENGTH} characters."
+    if len(value.encode("utf-8")) > PASSWORD_MAX_LENGTH:
+        return f"Use at most {PASSWORD_MAX_LENGTH} characters."
+    if value.strip() != value:
+        return "Passwords can't start or end with a space."
+    lowered = value.lower()
+    if lowered in _WORST_PASSWORDS:
+        return "That is one of the most-guessed passwords. Pick another."
+    local = (email or "").split("@")[0].strip().lower()
+    if local and len(local) >= 4 and lowered == local:
+        return "Don't use your email address as your password."
+    if name and lowered == name.strip().lower():
+        return "Don't use your own name as your password."
+    return None
+
+
+# --- Single-use links ------------------------------------------------------
+#
+# `email_tokens`, one collection for both kinds, because they are one mechanism
+# and two spellings of it would drift. Each row is a hash and never the secret.
+#
+# **SHA-256 rather than bcrypt, and that is a departure from `_hash_otp_code`
+# on purpose.** The OTP is six digits, so it is guessable and the slow hash is
+# what makes guessing it expensive. These are 256 bits of `secrets` output:
+# there is nothing to guess, and the thing a fast hash has to resist — an
+# offline attack against a stolen database — needs the token to be guessable to
+# begin with. What a fast hash buys is a direct lookup by hash, which is what
+# makes "consume this token" a single conditional update rather than a scan.
+EMAIL_TOKEN_PURPOSES = ("verify", "reset")
+
+
+def _email_verify_ttl_hours() -> int:
+    return max(1, int(os.environ.get("EMAIL_VERIFY_TTL_HOURS", "48")))
+
+
+def _password_reset_ttl_minutes() -> int:
+    """Short, because a reset link in a mailbox is a password until it expires.
+
+    Long enough that somebody who reads email on a phone, on mobile data, in
+    the evening still gets there.
+    """
+    return max(5, int(os.environ.get("PASSWORD_RESET_TTL_MINUTES", "60")))
+
+
+def _email_token_lifetime(purpose: str) -> timedelta:
+    if purpose == "verify":
+        return timedelta(hours=_email_verify_ttl_hours())
+    return timedelta(minutes=_password_reset_ttl_minutes())
+
+
+def _hash_email_token(secret: str) -> str:
+    return hashlib.sha256(secret.encode("utf-8")).hexdigest()
+
+
+async def _issue_email_token(user_id: ObjectId, purpose: str, now: datetime) -> str:
+    """Mint a link secret and store only its hash. Returns the secret.
+
+    Every earlier token for the same person and purpose is dropped first, so a
+    second "send it again" invalidates the first link rather than leaving two
+    live. Somebody who asks twice is somebody who is holding the newer email.
+    """
+    assert purpose in EMAIL_TOKEN_PURPOSES
+    await db.email_tokens.delete_many({"user_id": user_id, "purpose": purpose})
+    secret = _secrets.token_urlsafe(32)
+    await db.email_tokens.insert_one(
+        {
+            "user_id": user_id,
+            "purpose": purpose,
+            "token_hash": _hash_email_token(secret),
+            "created_at": now,
+            "expires_at": now + _email_token_lifetime(purpose),
+        }
+    )
+    return secret
+
+
+def _live_token(row: Optional[dict], now: datetime) -> bool:
+    expires_at = (row or {}).get("expires_at")
+    if not expires_at:
+        return False
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    return expires_at > now
+
+
+async def _email_token_user(secret: str, purpose: str, now: datetime) -> Optional[dict]:
+    """Whose link this is, without spending it.
+
+    For a caller that has something else to check first: a refused password
+    must not cost somebody the link they would try the next one with.
+    """
+    row = await db.email_tokens.find_one(
+        {"token_hash": _hash_email_token(secret.strip()), "purpose": purpose}
+    )
+    return await db.users.find_one({"_id": row["user_id"]}) if _live_token(row, now) else None
+
+
+async def _consume_email_token(secret: str, purpose: str, now: datetime) -> Optional[dict]:
+    """Spend a link. Returns the user, or None if it was never valid.
+
+    **The delete is the claim.** `find_one_and_delete` on the hash means two
+    requests racing with the same link, a double tap being the ordinary one,
+    resolve inside the database and exactly one of them wins. A
+    read-then-delete would let both through, and for a reset link that means
+    the second sets a password nobody chose.
+    """
+    row = await db.email_tokens.find_one_and_delete(
+        {"token_hash": _hash_email_token(secret.strip()), "purpose": purpose}
+    )
+    return await db.users.find_one({"_id": row["user_id"]}) if _live_token(row, now) else None
+
+
+# --- The links the emails carry --------------------------------------------
+#
+# Built from `_share_base()`, the one origin every generated link in this
+# product is built from — so a deploy that moved does not have to remember this
+# file as well. All three are ordinary SPA routes rather than server-rendered
+# pages: the forwarder proxies seven paths and these are not among them, so the
+# catch-all serves the app, which is what should happen when somebody clicks a
+# link into a form.
+
+VERIFY_EMAIL_PATH = "/verify-email"
+RESET_PASSWORD_PATH = "/reset-password"
+FORGOT_PASSWORD_PATH = "/forgot-password"
+
+
+def _auth_link(path: str, token: Optional[str] = None) -> str:
+    base = _share_base()
+    if not token:
+        return f"{base}{path}"
+    return f"{base}{path}?token={quote(token, safe='')}"
+
+
+async def _send_auth_email(to: str, message: tuple, tag: str) -> str:
+    """Send one of `emailer`'s messages. Returns the outcome, never raises.
+
+    **The simulation gate is `_simulation_allowed()`, the one the OTP uses.**
+    A simulated email writes a live link into the log, which is as good as a
+    password for as long as it lasts, so on a production box with no key the
+    message is dropped and said to be dropped rather than printed.
+    """
+    subject, html, text = message
+    return await emailer.send_email(
+        to=to,
+        subject=subject,
+        html=html,
+        text=text,
+        tag=tag,
+        simulate=_simulation_allowed(),
+    )
+
+
+def _email_available() -> bool:
+    return emailer.email_configured() or _simulation_allowed()
+
+
+async def _send_verification_email(user: dict, now: datetime) -> str:
+    """Issue a confirmation link and send it. Returns the delivery outcome.
+
+    Never raises: the caller is usually mid-registration and an account that
+    exists with no email sent is a recoverable state, where a failed
+    registration is not.
+    """
+    email = (user.get("email") or "").strip()
+    if not email:
+        return emailer.FAILED
+    token = await _issue_email_token(user["_id"], "verify", now)
+    message = emailer.verification_email(
+        name=user.get("name") or "",
+        link=_auth_link(VERIFY_EMAIL_PATH, token),
+        hours=_email_verify_ttl_hours(),
+    )
+    return await _send_auth_email(email, message, "email confirmation")
+
+
+# --- Guessing at a password -------------------------------------------------
+#
+# There was no protection at all: `/auth/login` compared a bcrypt hash and
+# answered, as many times a second as anybody cared to ask. bcrypt makes each
+# guess expensive, which is not the same as making a thousand of them
+# impossible, and the accounts behind this door now include creators rather
+# than only staff who picked a password out of a generator.
+#
+# **The counter lives on the user document, not in a module dict.** The
+# contact form's in-memory bucket is right for an address that must never be
+# stored; this is a fact about an account, it has to survive a restart (a
+# process that restarts under load is exactly when somebody is hammering it),
+# and it is the thing an admin needs to see when a creator rings up locked out.
+
+
+def _login_max_attempts() -> int:
+    return max(3, int(os.environ.get("LOGIN_MAX_ATTEMPTS", "8")))
+
+
+def _login_lockout_minutes() -> int:
+    return max(1, int(os.environ.get("LOGIN_LOCKOUT_MINUTES", "15")))
+
+
+def _login_lock_remaining(user: dict, now: datetime) -> int:
+    """Seconds this account is still locked for, or 0.
+
+    Reads the stamp rather than a boolean, so a lock expires by the clock and
+    nothing has to sweep it.
+    """
+    until = user.get("login_locked_until")
+    if not until:
+        return 0
+    if until.tzinfo is None:
+        until = until.replace(tzinfo=timezone.utc)
+    if until <= now:
+        return 0
+    return max(1, int((until - now).total_seconds()))
+
+
+async def _record_failed_login(user: dict, now: datetime) -> int:
+    """Count a wrong password and lock the account at the limit.
+
+    The window is the lockout itself: a failure more than that long after the
+    last one starts the count again, so somebody who mistypes once a month is
+    never near the limit and somebody working through a list is.
+
+    **Counted with `$inc`, not from the row the caller read.** Guesses sent in
+    parallel all read the same number, and writing back that number plus one
+    would count fifty tries as one.
+    """
+    window = timedelta(minutes=_login_lockout_minutes())
+    counted = await db.users.find_one_and_update(
+        {"_id": user["_id"], "failed_login_at": {"$gt": now - window}},
+        {"$inc": {"failed_login_count": 1}, "$set": {"failed_login_at": now}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if not counted:
+        await db.users.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"failed_login_count": 1, "failed_login_at": now}},
+        )
+        return 1
+    count = counted["failed_login_count"]
+    if count >= _login_max_attempts():
+        await db.users.update_one(
+            {"_id": user["_id"]}, {"$set": {"login_locked_until": now + window}}
+        )
+    return count
+
+
+async def _clear_failed_logins(user: dict) -> None:
+    """Forget the wrong tries once the right password arrives."""
+    if not (
+        user.get("failed_login_count")
+        or user.get("failed_login_at")
+        or user.get("login_locked_until")
+    ):
+        return
+    await db.users.update_one(
+        {"_id": user["_id"]},
+        {
+            "$unset": {
+                "failed_login_count": "",
+                "failed_login_at": "",
+                "login_locked_until": "",
+            }
+        },
+    )
+
+
+def _account_payload(user: dict) -> dict:
+    """What every door answers with. One shape, four callers."""
+    return {
+        "id": str(user["_id"]),
+        "email": user.get("email"),
+        "name": user.get("name"),
+        "role": user.get("role"),
+        "phone": user.get("phone"),
+        "status": user.get("status"),
+        "email_verified": bool(user.get("email_verified")) or not user.get("email"),
+        "has_password": bool(user.get("password_hash")),
+        "created_at": _iso(user.get("created_at")),
+    }
+
+
+def _start_session(response: Response, user: dict) -> None:
+    user_id = str(user["_id"])
+    _set_auth_cookies(
+        response,
+        create_access_token(user_id, user.get("email") or "", user["role"]),
+        create_refresh_token(user_id),
+    )
+
+
+@auth_router.get("/methods")
+async def sign_in_methods():
+    """Which doors are open besides email and password, which always is.
+
+    The WhatsApp button is drawn only where a code can actually be sent.
+    Without this a deployment with no AiSensy credential offers a door whose
+    only answer is "we couldn't send your code".
+    """
+    return {"whatsapp": _otp_available()}
+
+
 @auth_router.post("/register")
 async def register(payload: RegisterInput, response: Response):
+    """Create a creator or brand account from an email and a password."""
     email = payload.email.lower().strip()
+    name = payload.name.strip()
+    now = datetime.now(timezone.utc)
+
     if not payload.accept_terms:
         raise HTTPException(
             status_code=400,
             detail="Please accept the terms and privacy policy to create an account.",
         )
-    existing = await db.users.find_one({"email": email})
-    if existing:
-        raise HTTPException(status_code=409, detail="Email already registered")
 
-    now = datetime.now(timezone.utc)
-    doc = {
-        "email": email,
-        "password_hash": hash_password(payload.password),
-        "name": payload.name.strip(),
-        "role": payload.role,
-        "phone": (payload.phone or "").strip() or None,
-        "status": "pending",
-        "terms_accepted_at": now,
-        "terms_version": TERMS_VERSION,
-        "created_at": now,
-    }
-    result = await db.users.insert_one(doc)
-    user_id = result.inserted_id
+    refusal = _password_refusal(payload.password, email=email, name=name)
+    if refusal:
+        raise _auth_error(400, "weak_password", refusal)
 
-    # Auto-create the role-specific profile stub so relationships are wired up.
-    if payload.role == "creator":
-        await db.creator_profiles.insert_one(
-            {
-                "user_id": user_id,
-                "reference": await _next_reference("creator"),
-                "name": doc["name"],
-                "instagram_handle": None,
-                "instagram_profile_url": None,
-                "email": email,
-                "address": None,
-                "niches": [],
-                "base_rate": None,
-                "follower_count": None,
-                "verification_status": "pending",
-                "created_at": now,
-                "updated_at": now,
-            }
-        )
-    elif payload.role == "brand":
-        await db.brand_profiles.insert_one(
-            {
-                "user_id": user_id,
-                "reference": await _next_reference("brand"),
-                "business_name": doc["name"],
-                "category": None,
-                "areas": [],
-                "verified": False,
-                "created_at": now,
-                "updated_at": now,
-            }
+    if await db.users.find_one({"email": email}):
+        # Says the address is taken, which is an enumeration oracle and the
+        # right trade on a registration form: the alternative is somebody who
+        # already has an account being told nothing and quietly getting no
+        # second one. Sign-in and the reset form, where guessing costs
+        # somebody something, give nothing away.
+        raise _auth_error(
+            409,
+            "email_taken",
+            "That email is already registered. Log in instead, or reset your password.",
         )
 
-    user_id_str = str(user_id)
-    access = create_access_token(user_id_str, email, payload.role)
-    refresh = create_refresh_token(user_id_str)
-    _set_auth_cookies(response, access, refresh)
+    phone = _normalize_phone(payload.phone) if (payload.phone or "").strip() else None
+    if phone and await db.users.find_one({"phone": phone}):
+        raise _auth_error(
+            409,
+            "phone_taken",
+            "That number is already registered. Log in instead.",
+        )
+
+    contact = _brand_contact_from(payload)
+    if payload.role == "brand":
+        # The address they sign in with, unless they gave another for work.
+        contact["manager_email"] = contact.get("manager_email") or email
+
+    try:
+        user = await _create_signup_account(
+            name=name,
+            role=payload.role,
+            now=now,
+            phone=phone,
+            email=email,
+            password=payload.password,
+            contact=contact,
+        )
+    except DuplicateKeyError:
+        # A double tap: both requests passed the reads above and the unique
+        # index let one through.
+        raise _auth_error(
+            409,
+            "email_taken",
+            "That email or number is already registered. Log in instead.",
+        )
+
+    delivery = await _send_verification_email(user, now)
+    _start_session(response, user)
 
     return {
-        "id": user_id_str,
-        "email": email,
-        "name": doc["name"],
-        "role": doc["role"],
-        "phone": doc["phone"],
-        "status": doc["status"],
-        "created_at": _iso(doc.get("created_at")),
+        **_account_payload(user),
+        # What happened to it, so the screen says "check your inbox" only when
+        # there is something in the inbox.
+        "verification_email": delivery,
     }
+
+
+@functools.lru_cache(maxsize=1)
+def _absent_password_hash() -> str:
+    """A real hash of nothing in particular, for an address nobody has."""
+    return hash_password(_secrets.token_urlsafe(16))
 
 
 @auth_router.post("/login")
 async def login(payload: LoginInput, response: Response):
-    """Email + password login. Reserved for admin users only.
-    Creators and brands must sign in via WhatsApp OTP (/auth/otp/*).
+    """Email + password sign-in, for anybody who has set a password.
+
+    **The role allow-list is gone, and its job is done by the password.** It
+    used to refuse `creator` and `brand_manager` outright, which was right
+    while the only way to have a password was to be staff — and wrong the
+    moment creators could set one, because it refused the account the
+    registration route had just made. What is actually being protected is that
+    an OTP-only account has `password_hash: None` and so cannot be signed into
+    with a password at all; that is a property of the row, it is checked below,
+    and it does not need a list of roles to restate it.
+
+    So a creator or brand with no password still gets "use your WhatsApp
+    number" — which is the useful sentence, and now it is said because it is
+    true of them rather than because of what they are.
     """
     email = payload.email.lower().strip()
+    now = datetime.now(timezone.utc)
     user = await db.users.find_one({"email": email})
-    if not user or not user.get("password_hash") or not verify_password(payload.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    # Staff sign in here; creators and brands use WhatsApp OTP.
-    # Staff sign in with a password; creators and brands use WhatsApp OTP only.
-    # `weare_team` is staff — it reads creators' phone numbers on the brands it
-    # runs, which is exactly the reason this list is an allow-list.
-    if user.get("role") not in ("admin", "campaign_manager", "weare_team"):
-        raise HTTPException(
-            status_code=403,
-            detail="Please sign in with your WhatsApp number.",
+    if not user:
+        # Spend the same time a real comparison takes, or the quick answer says
+        # which addresses are registered.
+        verify_password(payload.password, _absent_password_hash())
+        raise _auth_error(401, "bad_credentials", "Invalid email or password")
+
+    locked_for = _login_lock_remaining(user, now)
+    if locked_for:
+        # Checked before the comparison, or the lock would only stop somebody
+        # who is still guessing wrong. It does tell a guesser the address
+        # exists — after eight wrong tries, which is a worse oracle than the
+        # registration form hands out for free.
+        minutes = max(1, round(locked_for / 60))
+        raise _auth_error(
+            429,
+            "locked_out",
+            f"Too many failed attempts. Try again in {minutes} "
+            f"{'minute' if minutes == 1 else 'minutes'}, or reset your password.",
+            retry_after=locked_for,
         )
 
-    user_id = str(user["_id"])
-    access = create_access_token(user_id, email, user["role"])
-    refresh = create_refresh_token(user_id)
-    _set_auth_cookies(response, access, refresh)
+    if not user.get("password_hash"):
+        if is_brand_side(user) or user.get("role") == "creator":
+            raise _auth_error(
+                403,
+                "use_whatsapp",
+                "Please sign in with your WhatsApp number, or reset your "
+                "password to set one.",
+            )
+        raise _auth_error(401, "bad_credentials", "Invalid email or password")
 
-    return {
-        "id": user_id,
-        "email": user["email"],
-        "name": user["name"],
-        "role": user["role"],
-        "phone": user.get("phone"),
-        "status": user.get("status"),
-        "created_at": _iso(user.get("created_at")),
-    }
+    if not verify_password(payload.password, user["password_hash"]):
+        count = await _record_failed_login(user, now)
+        remaining = _login_max_attempts() - count
+        if remaining <= 0:
+            minutes = _login_lockout_minutes()
+            raise _auth_error(
+                429,
+                "locked_out",
+                f"Too many failed attempts. Try again in {minutes} minutes, or "
+                "reset your password.",
+                retry_after=minutes * 60,
+            )
+        raise _auth_error(401, "bad_credentials", "Invalid email or password")
+
+    await _clear_failed_logins(user)
+    _start_session(response, user)
+    return _account_payload(user)
+
+
+# --- Confirming the address ------------------------------------------------
+
+
+class EmailTokenPayload(BaseModel):
+    token: str = Field(min_length=10, max_length=256)
+
+
+@auth_router.post("/email/verify")
+async def verify_email_address(payload: EmailTokenPayload):
+    """Spend a confirmation link.
+
+    Unauthenticated on purpose: somebody opens this link in whichever browser
+    their mail app hands it to, which is routinely not the one they are signed
+    in on. The link is the credential, which is why it is single-use and why
+    nothing it can do is worth more than the mailbox it was sent to.
+    """
+    now = datetime.now(timezone.utc)
+    user = await _consume_email_token(payload.token, "verify", now)
+    if not user:
+        raise _auth_error(
+            400,
+            "invalid_token",
+            "That confirmation link has expired or has already been used. "
+            "Sign in and we'll send you another.",
+        )
+    if not user.get("email_verified"):
+        await db.users.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"email_verified": True, "email_verified_at": now}},
+        )
+        await audit(
+            user,
+            "auth.email_verified",
+            "user",
+            user["_id"],
+        )
+    return {"success": True, "email": user.get("email")}
+
+
+# One a minute is a person pressing the button again because the first mail is
+# slow; five an hour is somebody using us to send mail to an address that is
+# not theirs.
+VERIFY_RESEND_COOLDOWN_SECONDS = 60
+VERIFY_RESEND_HOURLY_LIMIT = 5
+
+
+@auth_router.post("/email/verify/resend")
+async def resend_verification_email(user: dict = Depends(get_current_user)):
+    """Send the confirmation link again, to the address on the account.
+
+    **To the stored address and never to one in the request.** A route that
+    takes a destination is a route that sends our mail wherever it is pointed.
+    """
+    email = (user.get("email") or "").strip()
+    if not email:
+        raise _auth_error(
+            400,
+            "no_email",
+            "There's no email address on this account yet.",
+        )
+    if user.get("email_verified"):
+        return {"success": True, "already_verified": True, "delivery": None}
+
+    # The session's copy carries `_id` as a string; the rows below are keyed on
+    # the real one.
+    user = {**user, "_id": ObjectId(user["_id"])}
+    now = datetime.now(timezone.utc)
+    recent = await db.email_tokens.find_one(
+        {"user_id": user["_id"], "purpose": "verify"}, sort=[("created_at", -1)]
+    )
+    if recent:
+        created = recent["created_at"]
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        elapsed = (now - created).total_seconds()
+        if elapsed < VERIFY_RESEND_COOLDOWN_SECONDS:
+            retry_after = int(VERIFY_RESEND_COOLDOWN_SECONDS - elapsed)
+            raise _auth_error(
+                429,
+                "cooldown",
+                f"Wait {retry_after}s before asking for another email.",
+                retry_after=retry_after,
+            )
+
+    hour_ago = now - timedelta(hours=1)
+    sent_recently = await db.email_token_sends.count_documents(
+        {"user_id": user["_id"], "purpose": "verify", "at": {"$gte": hour_ago}}
+    )
+    if sent_recently >= VERIFY_RESEND_HOURLY_LIMIT:
+        raise _auth_error(
+            429,
+            "hourly_limit",
+            "That's a few confirmation emails in an hour. Try again later, or "
+            "write to us if none of them arrived.",
+        )
+
+    delivery = await _send_verification_email(user, now)
+    # Counted apart from the tokens themselves, because issuing replaces the
+    # previous row and the limit has to see the attempts rather than the one
+    # link that is currently live.
+    await db.email_token_sends.insert_one(
+        {"user_id": user["_id"], "purpose": "verify", "at": now}
+    )
+    return {"success": True, "already_verified": False, "delivery": delivery}
+
+
+# --- Forgetting a password -------------------------------------------------
+#
+# The first thing in this product that can get somebody back into their own
+# account. There was none, for any role: a creator who forgot a password had
+# nothing, and staff had to ask an admin to re-seed the environment variable.
+
+PASSWORD_RESET_HOURLY_LIMIT = 5
+
+# Per-connection, in memory, forgotten on restart, the address never written —
+# **its own bucket**, for the reason `_CONTACT_RATE` is not `_SURVEY_RATE`:
+# sharing one would let somebody resetting a password throttle a stranger on
+# the same office NAT. It is a second line behind the per-account limit above,
+# and exists because this is an unauthenticated route that spends our email
+# allowance.
+_RESET_RATE: dict = {}
+RESET_MAX_PER_HOUR_PER_IP = 10
+
+
+def _reset_rate_refusal(ip: Optional[str], now: Optional[float] = None) -> Optional[str]:
+    """Whether this connection has asked too often, as a sentence or None."""
+    if not ip:
+        # Allowed through: refusing would turn a proxy configuration into a
+        # wall in front of the one form that unsticks people.
+        return None
+    now = now if now is not None else time.time()
+    seen = [t for t in _RESET_RATE.get(ip, []) if now - t < 3600]
+    if seen:
+        _RESET_RATE[ip] = seen
+    else:
+        _RESET_RATE.pop(ip, None)
+    if len(seen) >= RESET_MAX_PER_HOUR_PER_IP:
+        return (
+            "That is a lot of reset requests from this connection. Please try "
+            "again later."
+        )
+    return None
+
+
+class ForgotPasswordPayload(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordPayload(BaseModel):
+    token: str = Field(min_length=10, max_length=256)
+    password: str = Field(min_length=1, max_length=256)
+
+
+# The same sentence whatever happened, which is the whole design of the route.
+_RESET_SENT_MESSAGE = (
+    "If there's an account for that address, a reset link is on its way. "
+    "Check your spam folder too."
+)
+
+
+async def _send_reset_link(email: str) -> None:
+    """The half of a reset request that depends on whether anybody is there."""
+    user = await db.users.find_one({"email": email})
+    if not user:
+        return
+    now = datetime.now(timezone.utc)
+    sent_recently = await db.email_token_sends.count_documents(
+        {
+            "user_id": user["_id"],
+            "purpose": "reset",
+            "at": {"$gte": now - timedelta(hours=1)},
+        }
+    )
+    if sent_recently >= PASSWORD_RESET_HOURLY_LIMIT:
+        return
+    await db.email_token_sends.insert_one(
+        {"user_id": user["_id"], "purpose": "reset", "at": now}
+    )
+    token = await _issue_email_token(user["_id"], "reset", now)
+    message = emailer.password_reset_email(
+        name=user.get("name") or "",
+        link=_auth_link(RESET_PASSWORD_PATH, token),
+        minutes=_password_reset_ttl_minutes(),
+    )
+    await _send_auth_email(email, message, "password reset")
+    await audit(user, "auth.password_reset_requested", "user", user["_id"])
+
+
+@auth_router.post("/password/forgot")
+async def forgot_password(
+    payload: ForgotPasswordPayload, request: Request, background: BackgroundTasks
+):
+    """Ask for a reset link.
+
+    **It always answers the same thing, and at the same speed.** Telling
+    somebody "no account with that address" turns this form into a way to find
+    out who is registered here. The lookup and the send run after the response,
+    because a reply that waits on Resend only when the account exists says the
+    same thing with a stopwatch.
+
+    The one different answer is that email is not set up at all, which is true
+    of every address alike and is better said than a promise of a link nobody
+    is going to send.
+    """
+    if not _email_available():
+        raise _auth_error(
+            503,
+            "email_unavailable",
+            "We can't send reset emails right now. Please write to us and we'll "
+            "get you back in.",
+        )
+
+    ip = _client_ip(request)
+    refusal = _reset_rate_refusal(ip)
+    if refusal:
+        raise _auth_error(429, "rate_limited", refusal)
+    if ip:
+        _RESET_RATE.setdefault(ip, []).append(time.time())
+
+    background.add_task(_send_reset_link, payload.email.lower().strip())
+    return {"success": True, "message": _RESET_SENT_MESSAGE}
+
+
+async def _set_password(user: dict, password: str, now: datetime, *, via: str) -> None:
+    """Write a new password and tell the person it happened.
+
+    **The lockout is cleared with it.** Somebody who has just proved they hold
+    the mailbox should not then be told to wait fifteen minutes — and the
+    reason the lock existed was that we could not tell them from a guesser,
+    which the link settles.
+
+    `password_changed_at` is what ends every session issued before it, see
+    `_session_predates_password`; the caller issues a new one for the person in
+    front of the screen. Any reset link still outstanding goes too, or the one
+    an intruder asked for would outlive the change made to keep them out.
+
+    Only `via="reset_link"` proves the mailbox. Knowing the old password says
+    nothing about who reads the email.
+    """
+    await db.users.update_one(
+        {"_id": user["_id"]},
+        {
+            "$set": {
+                "password_hash": hash_password(password),
+                "password_changed_at": now,
+                **({"email_verified": True} if via == "reset_link" else {}),
+            },
+            "$unset": {
+                "failed_login_count": "",
+                "failed_login_at": "",
+                "login_locked_until": "",
+            },
+        },
+    )
+    await db.email_tokens.delete_many({"user_id": user["_id"], "purpose": "reset"})
+    await audit(
+        user,
+        "auth.password_changed",
+        "user",
+        user["_id"],
+        after={"via": via},
+    )
+    email = (user.get("email") or "").strip()
+    if email:
+        message = emailer.password_changed_email(
+            name=user.get("name") or "", link=_auth_link(FORGOT_PASSWORD_PATH)
+        )
+        await _send_auth_email(email, message, "password changed")
+
+
+@auth_router.post("/password/reset")
+async def reset_password(payload: ResetPasswordPayload, response: Response):
+    """Spend a reset link and set a new password.
+
+    Signs them in afterwards. The alternative is a form that works and then
+    asks for the password they typed thirty seconds ago, on the one screen
+    reached by people who have just demonstrated they do not remember things.
+    """
+    expired = _auth_error(
+        400,
+        "invalid_token",
+        "That reset link has expired or has already been used. Ask for a new one.",
+    )
+    now = datetime.now(timezone.utc)
+    user = await _email_token_user(payload.token, "reset", now)
+    if not user:
+        raise expired
+
+    # Checked before the link is spent, so a refused password can simply be
+    # corrected and sent again.
+    refusal = _password_refusal(
+        payload.password,
+        email=user.get("email") or "",
+        name=user.get("name") or "",
+    )
+    if refusal:
+        raise _auth_error(400, "weak_password", refusal)
+
+    if not await _consume_email_token(payload.token, "reset", now):
+        raise expired
+
+    await _set_password(user, payload.password, now, via="reset_link")
+    fresh = await db.users.find_one({"_id": user["_id"]})
+    _start_session(response, fresh)
+    return _account_payload(fresh)
+
+
+class ChangePasswordPayload(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    password: str = Field(min_length=1, max_length=256)
+
+
+@auth_router.post("/password/change")
+async def change_password(
+    payload: ChangePasswordPayload,
+    response: Response,
+    session: dict = Depends(get_current_user),
+):
+    """Change a password you already know.
+
+    The current one is required, because a signed-in session left open on a
+    shared laptop is the ordinary way an account is taken over, and the one
+    thing the person at the keyboard would not have is the old password.
+    """
+    now = datetime.now(timezone.utc)
+    # Read again rather than taken off the session, which has the hash stripped.
+    user = await db.users.find_one({"_id": ObjectId(session["_id"])})
+    stored = user.get("password_hash")
+    if not stored:
+        raise _auth_error(
+            400,
+            "no_password",
+            "This account signs in with WhatsApp. Use the reset link to set a "
+            "password.",
+        )
+    # The same count and the same lock as the login form, or this is the place
+    # to guess from.
+    if _login_lock_remaining(user, now):
+        raise _auth_error(
+            429, "locked_out", "Too many failed attempts. Try again later."
+        )
+    if not verify_password(payload.current_password, stored):
+        await _record_failed_login(user, now)
+        # 400 rather than 401: the session is fine, the box is wrong.
+        raise _auth_error(400, "bad_credentials", "That current password isn't right.")
+
+    refusal = _password_refusal(
+        payload.password, email=user.get("email") or "", name=user.get("name") or ""
+    )
+    if refusal:
+        raise _auth_error(400, "weak_password", refusal)
+
+    await _set_password(user, payload.password, now, via="account_settings")
+    _start_session(response, user)
+    return {"success": True}
 
 
 @auth_router.post("/logout")
@@ -6681,6 +7494,11 @@ async def me(user: dict = Depends(get_current_user)):
         "phone": user.get("phone"),
         "status": user.get("status"),
         "created_at": _iso(user.get("created_at")),
+        # False only where there is an address and nobody has confirmed it, so
+        # an account that arrived over WhatsApp is never asked to confirm one
+        # it does not have.
+        "email_verified": bool(user.get("email_verified")) or not user.get("email"),
+        "has_password": bool(user.get("has_password")),
         # **The console's theme, against the account rather than the browser.**
         # `localStorage` would mean an admin who works from a laptop and a
         # desk machine sets it twice and loses it on a new browser; a
@@ -6762,6 +7580,8 @@ async def refresh_token(request: Request, response: Response):
     user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    if _session_predates_password(payload, user):
+        raise HTTPException(status_code=401, detail="Please sign in again.")
     access = create_access_token(str(user["_id"]), user["email"], user["role"])
     response.set_cookie(
         key="access_token",
@@ -6803,6 +7623,14 @@ def _simulation_allowed() -> bool:
         return True
     env = os.environ.get("APP_ENV", os.environ.get("ENV", "")).strip().lower()
     return env in ("dev", "development", "local", "test")
+
+
+def _otp_available() -> bool:
+    """Whether asking for a code would get one: what `_send_aisensy_otp` needs."""
+    return _simulation_allowed() or bool(
+        os.environ.get("AISENSY_API_KEY", "").strip()
+        and os.environ.get("AISENSY_CAMPAIGN_NAME", "").strip()
+    )
 
 
 def _aisensy_configured() -> bool:
@@ -6932,6 +7760,18 @@ def warn_about_fixed_test_otp() -> None:
 def _otp_error(status: int, code: str, message: str, **extra):
     return HTTPException(
         status_code=status, detail={"message": message, "code": code, **extra}
+    )
+
+
+def _unproven_number_error():
+    """A number typed into the email form, which nobody has shown to be theirs.
+
+    Signing in by code would put whoever holds the phone into an account
+    somebody else may have made and still has the password to.
+    """
+    return _otp_error(
+        403, "use_password",
+        "That account signs in with email and password.",
     )
 
 
@@ -7294,6 +8134,124 @@ async def notify_campaign_manager(campaign: dict, event: str, *, title: str, bod
     )
 
 
+async def _create_signup_account(
+    *,
+    name: str,
+    role: str,
+    now: datetime,
+    phone: Optional[str] = None,
+    email: Optional[str] = None,
+    password: Optional[str] = None,
+    contact: Optional[dict] = None,
+) -> dict:
+    """Make a creator or brand account and its profile stub. Returns the user.
+
+    **The only definition of what a new account is**, extracted out of
+    `verify_otp` when email sign-up arrived so that the two doors could not
+    answer the question differently. The rule this codebase keeps relearning is
+    that a second implementation becomes a second definition: here it would be
+    a creator with a profile missing half its keys, or a brand whose
+    `brand_id` was never written, found later by whichever reader assumed the
+    field was there.
+
+    `role` is the signup word — `creator` or `brand` — and the stored role is
+    derived from it, because **a brand's login is its one named manager** and
+    `brand_manager` is what every guard reads. The caller passes the signup
+    word so neither door has to remember the mapping.
+
+    `phone` and `email` are both optional and at least one is always present in
+    practice, but which one is is the whole difference between the two doors:
+    WhatsApp sign-up has a verified number and no address, email sign-up has an
+    unverified address and often a number nobody has checked. Neither is
+    treated as proof of anything here — `email_verified` starts false, and
+    verification of the *person* is the admin's queue, as it always was.
+    """
+    contact = contact or {}
+    stored_role = "brand_manager" if role == "brand" else role
+
+    user_doc = {
+        "email": email,
+        "password_hash": hash_password(password) if password else None,
+        # False rather than absent, so "nobody has confirmed this" and "there
+        # is no address" are told apart by `email` rather than by this.
+        "email_verified": False,
+        "name": name,
+        "role": stored_role,
+        "phone": phone,
+        # Only the WhatsApp door proves a number, and it is the door that sets
+        # no password. Absent reads as proven: every account before this field
+        # arrived through a code.
+        **({"phone_verified": password is None} if phone else {}),
+        "status": "pending",
+        "terms_accepted_at": now,
+        "terms_version": TERMS_VERSION,
+        "created_at": now,
+    }
+    result = await db.users.insert_one(user_doc)
+    user_id = result.inserted_id
+
+    if role == "brand":
+        # Self-registered, so the brand it manages is itself. Stored
+        # explicitly rather than inferred, because `_brand_scope` reads it and
+        # an implicit rule is one refactor away from being wrong.
+        await db.users.update_one(
+            {"_id": user_id}, {"$set": {"brand_id": user_id, **contact}}
+        )
+        await db.brand_profiles.insert_one(
+            {
+                "user_id": user_id,
+                "reference": await _next_reference("brand"),
+                "business_name": name,
+                "category": None,
+                "areas": [],
+                "verified": False,
+                "verification_state": "unsubmitted",
+                # The person who signed up is the brand's manager, and the
+                # same three facts are what verification asks for — so they
+                # land on the profile straight away rather than being typed
+                # twice. `contact_phone` is the login number by definition,
+                # and on the email door there may not be one yet.
+                "contact_person_name": contact.get("manager_name") or None,
+                "contact_person_designation": contact.get("manager_designation"),
+                "contact_email": contact.get("manager_email") or email,
+                "contact_phone": phone,
+                "created_at": now,
+                "updated_at": now,
+            }
+        )
+    else:
+        await db.creator_profiles.insert_one(
+            {
+                "user_id": user_id,
+                # A short name for this creator, allocated once and never
+                # reissued. See REFERENCE_PREFIXES.
+                "reference": await _next_reference("creator"),
+                "name": name,
+                # Signup asks for a name and a way to reach them. Everything
+                # else is the profile builder's job, so the stub is
+                # deliberately empty rather than half-guessed.
+                "instagram_handle": None,
+                "instagram_profile_url": None,
+                "youtube_url": None,
+                "email": email,
+                "city": None,
+                "address": None,
+                "full_address": None,
+                "niches": [],
+                "genres": [],
+                "platforms": [],
+                "base_rate": None,
+                "follower_count": None,
+                "verification_status": "pending",
+                "pending_review": False,
+                "created_at": now,
+                "updated_at": now,
+            }
+        )
+
+    return await db.users.find_one({"_id": user_id})
+
+
 @auth_router.post("/otp/request")
 async def request_otp(payload: OtpRequestInput):
     """Generate a 6-digit code and deliver it to the phone over WhatsApp."""
@@ -7308,6 +8266,8 @@ async def request_otp(payload: OtpRequestInput):
                 404, "no_account",
                 "No account found for this number. Sign up first.",
             )
+        if existing_user.get("phone_verified") is False:
+            raise _unproven_number_error()
         if existing_user.get("role") == "admin":
             raise _otp_error(
                 403, "admin_uses_password",
@@ -7466,6 +8426,8 @@ async def verify_otp(payload: OtpVerifyInput, response: Response):
         user = await db.users.find_one({"phone": phone})
         if not user:
             raise _otp_error(404, "no_account", "Account not found. Sign up first.")
+        if user.get("phone_verified") is False:
+            raise _unproven_number_error()
         if user.get("role") == "admin":
             raise _otp_error(
                 403, "admin_uses_password",
@@ -7493,82 +8455,20 @@ async def verify_otp(payload: OtpVerifyInput, response: Response):
         # the one that sticks.
         contact = {**_brand_contact_from(record), **_brand_contact_from(payload)}
 
-        user_doc = {
-            "email": None,
-            "password_hash": None,
-            "name": signup_name,
-            # A brand's login is its one named manager. Signing up is the only
-            # way to become one — there is no endpoint that mints a second.
-            "role": "brand_manager" if signup_role == "brand" else signup_role,
-            "phone": phone,
-            "status": "pending",
-            "terms_accepted_at": now,
-            "terms_version": TERMS_VERSION,
-            "created_at": now,
-        }
-        result = await db.users.insert_one(user_doc)
-        user_id = result.inserted_id
-        if signup_role == "brand":
-            # Self-registered, so the brand it manages is itself. Stored
-            # explicitly rather than inferred, because `_brand_scope` reads it
-            # and an implicit rule is one refactor away from being wrong.
-            await db.users.update_one(
-                {"_id": user_id}, {"$set": {"brand_id": user_id, **contact}}
-            )
-
-        if signup_role == "creator":
-            await db.creator_profiles.insert_one(
-                {
-                    "user_id": user_id,
-                    # A short name for this creator, allocated once and never
-                    # reissued. See REFERENCE_PREFIXES.
-                    "reference": await _next_reference("creator"),
-                    "name": signup_name,
-                    # Signup asks for a name and a number. Everything else is
-                    # the profile builder's job, so the stub is deliberately
-                    # empty rather than half-guessed.
-                    "instagram_handle": None,
-                    "instagram_profile_url": None,
-                    "youtube_url": None,
-                    "email": None,
-                    "city": None,
-                    "address": None,
-                    "full_address": None,
-                    "niches": [],
-                    "genres": [],
-                    "platforms": [],
-                    "base_rate": None,
-                    "follower_count": None,
-                    "verification_status": "pending",
-                    "pending_review": False,
-                    "created_at": now,
-                    "updated_at": now,
-                }
-            )
-        else:
-            await db.brand_profiles.insert_one(
-                {
-                    "user_id": user_id,
-                    "reference": await _next_reference("brand"),
-                    "business_name": signup_name,
-                    "category": None,
-                    "areas": [],
-                    "verified": False,
-                    "verification_state": "unsubmitted",
-                    # The person who signed up is the brand's manager, and the
-                    # same three facts are what verification asks for — so they
-                    # land on the profile straight away rather than being typed
-                    # twice. `contact_phone` is the login number by definition.
-                    "contact_person_name": contact.get("manager_name") or None,
-                    "contact_person_designation": contact.get("manager_designation"),
-                    "contact_email": contact.get("manager_email"),
-                    "contact_phone": phone,
-                    "created_at": now,
-                    "updated_at": now,
-                }
-            )
-
-        user = await db.users.find_one({"_id": user_id})
+        # **One definition of what a new account is.** Email sign-up lands on
+        # exactly this helper, so a creator who arrived by WhatsApp and one who
+        # arrived by email are the same row with the same profile stub and the
+        # same reference. A second implementation would be a second answer to
+        # "what does a creator look like on their first day", and the one that
+        # got missed would be the half-built profile a brand finds on a
+        # shortlist.
+        user = await _create_signup_account(
+            name=signup_name,
+            role=signup_role,
+            now=now,
+            phone=phone,
+            contact=contact,
+        )
 
     user_id_str = str(user["_id"])
     access = create_access_token(user_id_str, user.get("email") or "", user["role"])
@@ -31287,6 +32187,11 @@ async def _erase_personal_data(account: dict) -> dict:
     )
     erased["collections"].append("users")
 
+    # A live link would let the old mailbox set a password on the tombstone.
+    await db.email_tokens.delete_many({"user_id": oid})
+    await db.email_token_sends.delete_many({"user_id": oid})
+    erased["collections"] += ["email_tokens", "email_token_sends"]
+
     if role == "creator":
         await db.creator_profiles.update_one(
             {"user_id": oid},
@@ -44727,6 +45632,13 @@ async def _startup():
     # otp_codes (TTL cleans up expired docs automatically)
     await db.otp_codes.create_index("expires_at", expireAfterSeconds=0)
     await db.otp_codes.create_index([("phone", 1), ("created_at", -1)])
+
+    # Confirmation and reset links, looked up by hash and swept once dead. The
+    # sends beside them only have to outlive the hour the limits count.
+    await db.email_tokens.create_index("expires_at", expireAfterSeconds=0)
+    await db.email_tokens.create_index("token_hash", unique=True)
+    await db.email_token_sends.create_index("at", expireAfterSeconds=2 * 60 * 60)
+    await db.email_token_sends.create_index([("user_id", 1), ("purpose", 1), ("at", -1)])
 
     # creator_profiles (1:1 with users)
     await db.creator_profiles.create_index("user_id", unique=True)

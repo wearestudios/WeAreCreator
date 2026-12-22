@@ -29,6 +29,10 @@ Disallow: /profile
 Disallow: /manager
 Disallow: /login
 Disallow: /signup
+Disallow: /account/
+Disallow: /verify-email
+Disallow: /forgot-password
+Disallow: /reset-password
 # The anonymous creator research survey. **Research, not a page we want
 # indexed**: a survey in a search index collects answers from whoever wandered
 # in, which is a different population from the one we are asking about. The

@@ -9,9 +9,9 @@
 // of this kind, so an avatar there would open onto nothing.
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { LogOut, User } from "lucide-react";
+import { KeyRound, LogOut, User } from "lucide-react";
 
-import { NAV } from "@/constants/testIds";
+import { EMAIL_AUTH, NAV } from "@/constants/testIds";
 
 /** Initials, for a creator who hasn't uploaded a photo yet. */
 const initials = (name) =>
@@ -95,6 +95,18 @@ export default function CreatorAvatarMenu({ user, profileImageUrl, onLogout }) {
                         <User className="h-4 w-4 text-muted-foreground" />
                         My profile
                     </Link>
+                    {user?.has_password && (
+                        <Link
+                            to="/account/password"
+                            role="menuitem"
+                            data-testid={EMAIL_AUTH.changeLink}
+                            onClick={() => setOpen(false)}
+                            className="flex min-h-[2.75rem] items-center gap-2.5 px-4 text-meta transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:bg-muted"
+                        >
+                            <KeyRound className="h-4 w-4" aria-hidden="true" />
+                            Change password
+                        </Link>
+                    )}
                     <button
                         type="button"
                         role="menuitem"

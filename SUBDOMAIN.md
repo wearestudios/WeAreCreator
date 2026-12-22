@@ -109,13 +109,13 @@ start refusing requests the moment the site moves:
 ## The domain is not what stops people registering
 
 Worth being plain about, because the subdomain is necessary and not
-sufficient. Public sign-up is the WhatsApp OTP flow — a number, then a code.
-`/auth/register` is email and password and is staff only.
+sufficient. Creators and brands sign up with an email and a password.
 
-- **`AISENSY_API_KEY` and `AISENSY_CAMPAIGN_NAME` have to be set.** Without an
-  AiSensy credential the server refuses to issue a code and returns `503`, and
-  the sign-up screen reads as broken rather than as unconfigured. This is the
-  one hard blocker between a working domain and a creator with an account.
+- **`RESEND_API_KEY` and `EMAIL_FROM` have to be set**, and `EMAIL_FROM` has to
+  be on a domain verified in Resend. Without them people can still sign up and
+  log in, but nobody can confirm an address or reset a forgotten password.
+- **`AISENSY_API_KEY` and `AISENSY_CAMPAIGN_NAME` are optional.** They add
+  WhatsApp codes as a second way in; without them the screens do not offer it.
 - **`ALLOW_OTP_SIMULATION` and `OTP_TEST_CODE` must stay unset.** Both are
   refused outright when `APP_ENV` reads as production and the boot log says
   so, but a box with either set is handing a login bypass to anyone who knows

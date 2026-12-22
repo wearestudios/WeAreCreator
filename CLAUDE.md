@@ -32,26 +32,67 @@ async def get_brand_dashboard(user: dict = Depends(require_roles(*BRAND_ROLES)))
 ```
 
 `get_current_user` decodes the cookie (or `Authorization: Bearer`) and returns the
-user document with `password_hash` stripped. **Staff sign in with email +
-password** — admin, `campaign_manager` and `weare_team`, which `/auth/login`
-holds as an allow-list; creators and brands use WhatsApp OTP only.
+user document with `password_hash` stripped. **Anybody with a password
+signs in with email + password**, staff, creators and brands alike. Creators and
+brands can also use a WhatsApp code where the deployment can send one.
 
 Ownership is checked separately from role: `_own_campaign_or_404` and
 `_brand_collab_or_404` return 404 (not 403) for another brand's records.
 
+## Email and password
+
+The first door on `/login` and `/signup`. WhatsApp is the second, behind
+`MethodSwitch`, and `GET /auth/methods` decides whether it is drawn at all: a
+box with no AiSensy credential and no simulation cannot send a code, so it does
+not offer one. `backend/emailer.py` is the only code that talks to Resend, and
+`test_email_auth.py` drives every rule here over HTTP.
+
+- **The password decides who may sign in, not the role.** An account made over
+  WhatsApp has `password_hash: None` and is refused with `use_whatsapp`; a reset
+  gives it a password. `_create_signup_account` is the one writer behind both
+  doors, so the two cannot make different accounts.
+- **An email sign-up's phone number is unproven** (`phone_verified: False`), and
+  `/auth/otp/request` refuses it with `use_password`. Otherwise whoever holds
+  that phone signs in to an account somebody else made and still has the
+  password to.
+- **Confirming the address blocks nothing.** Somebody opened a campaign link to
+  apply; an email that lands in spam is not a reason to stop them.
+  `ConfirmEmailNotice` asks until it is done. Resetting a password confirms the
+  address too, because it proves the same thing.
+- **Links are single use and stored only as a hash** (`email_tokens`).
+  `_consume_email_token` deletes as its claim. A reset checks the new password
+  *before* spending the link. They are built on `_share_base()`, so
+  `CORS_ORIGINS` must lead with the public address.
+- **`/auth/password/forgot` answers the same for every address**, including one
+  over its hourly limit, and sends in a background task so timing says nothing
+  either.
+- **Changing or resetting a password ends every earlier session**:
+  `_session_predates_password` compares the token's `iat` with
+  `password_changed_at`, in `get_current_user` and in `/auth/refresh`.
+- Wrong guesses are counted on the account (`LOGIN_MAX_ATTEMPTS`, 8) and lock it
+  for `LOGIN_LOCKOUT_MINUTES` (15), on the change-password form as well. A reset
+  clears the lock.
+- With no `RESEND_API_KEY`, a simulated email prints its link to the log. In
+  production it is dropped and reported as `unconfigured`: a live reset link in
+  a log is a password in a log.
+- The campaign somebody came from rides on `next` through sign-up, log-in and
+  forgot links. The reset email opens a cold page, so `lib/resetNext.js` keeps
+  it in this browser for an hour.
+- Refusals carry a `code` (`_auth_error`), like the OTP ones below.
+
 ## The OTP front door
 
-Login and signup are the same two steps — a number, then a code — and share
-one component, `frontend/src/components/OtpForm.jsx`. `Login.jsx` is that
-component and nothing else; `Signup.jsx` wraps it with the fields a new account
-needs and blocks the send until they are valid, passing `blockedReason` so the
-disabled button says why.
+The WhatsApp half of login and signup is two steps, a number then a code, in
+one component, `frontend/src/components/OtpForm.jsx`. `Signup.jsx` wraps it with
+the fields a new account needs and blocks the send until they are valid, passing
+`blockedReason` so the disabled button says why. A bare ten-digit Indian mobile
+is read as `+91` by `normalizePhone`.
 
 **Every OTP refusal carries a `code`, and the form dispatches on the code, not
 on the prose.** `_otp_error(status, code, message, **extra)` builds them —
 `{"detail": {"message", "code", ...}}`, the same shape the Instagram and
 impersonation refusals use, read by `formatApiError` / `apiErrorCode` in
-`lib/api.js`. Eleven codes, listed in `tests/unit/test_otp_errors.py`, which
+`lib/api.js`. Twelve codes, listed in `tests/unit/test_otp_errors.py`, which
 fails if the set changes.
 
 The codes exist because the form has to *decide something*, and deciding it by

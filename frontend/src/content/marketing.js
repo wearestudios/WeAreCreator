@@ -747,7 +747,7 @@ export const CREATORS = {
         aiLine: "Briefs are matched to what you post — cuisine, language and neighbourhood.",
         // The brief's second chip was "ID-verified creators only". A person
         // reviews every profile; no ID document is collected.
-        chips: ["Any follower count", "Verified creators only", "Paid within 7 days of approval", "Sign in with WhatsApp"],
+        chips: ["Any follower count", "Verified creators only", "Paid within 7 days of approval", "Sign up by email"],
     },
     briefs: {
         label: "Briefs that fit",
@@ -817,7 +817,7 @@ export const CREATORS = {
             { title: "PAN on file", line: "Needed before your first payout, and seen only by our team." },
             // The brief: "an exportable statement". None exists.
             { title: "Every payment, listed", line: "Paid and pending, side by side on your dashboard." },
-            { title: "No password", line: "Sign in with a code sent to your WhatsApp." },
+            { title: "A quick sign-up", line: "An email, a password, and you're in." },
         ],
     },
     record: {

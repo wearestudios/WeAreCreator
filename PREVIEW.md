@@ -74,9 +74,8 @@ first if the database holds data you care about.
 
 ## Demo data, and the accounts that come with it
 
-Creators, brands and campaign managers sign in by WhatsApp OTP only, so until
-AiSensy is configured there is no way into any of those accounts. One script
-clears the database and fills it with a marketplace that has a history:
+The demo creators and brands have no password, so they sign in with a WhatsApp
+code, which simulation prints to the log. One script clears the database and fills it with a marketplace that has a history:
 
 ```bash
 cd backend

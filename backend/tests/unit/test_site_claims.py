@@ -259,14 +259,17 @@ class TestCreatorPromises:
         paid = next(i for i in content()["HOME"]["processSpine"]["steps"]["creators"] if i["key"] == "paid")
         assert f"within {server.CREATOR_PAYOUT_DAYS} days of approval" in paid["line"]
 
-    def test_creators_sign_in_with_whatsapp(self):
+    def test_creators_sign_up_with_an_email_or_whatsapp(self):
         """"Sign in with WhatsApp" / "a code sent to your WhatsApp": creators
-        are not on the password allow-list, and the OTP form says WhatsApp."""
-        login = inspect.getsource(server.login)
-        assert 'if user.get("role") not in ("admin", "campaign_manager", "weare_team"):' in login
+        can, and the OTP form says WhatsApp. It is one of two doors now, so the
+        site may not say it is the only one, or that there is no password."""
+        assert "/api/auth/otp/request" in {r.path for r in server.app.routes}
+        assert "/api/auth/register" in {r.path for r in server.app.routes}
+        words = json.dumps(content()).lower()
+        assert "no password" not in words
         form = (FRONTEND / "src" / "components" / "OtpForm.jsx").read_text()
         assert "WhatsApp" in form
-        assert "Sign in with WhatsApp" in content()["CREATORS"]["hero"]["chips"]
+        assert "Sign up by email" in content()["CREATORS"]["hero"]["chips"]
 
     def test_every_send_back_needs_a_reason(self):
         for fn in (server.brand_request_changes, server._request_draft_changes_decision):

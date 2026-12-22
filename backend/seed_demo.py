@@ -135,6 +135,8 @@ WIPED = (
     "notifications",
     "audit_log",
     "otp_codes",
+    "email_tokens",
+    "email_token_sends",
     "instagram_connections",
     "instagram_oauth_states",
     "instagram_stats_cache",

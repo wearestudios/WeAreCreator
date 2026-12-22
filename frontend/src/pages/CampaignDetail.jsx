@@ -312,8 +312,8 @@ function AppliedCard({ application, outstanding }) {
                     ? outstanding?.message ||
                       "We'll put this in front of the brand the moment your profile is verified."
                     : application.state === "applied"
-                    ? "Our team is reviewing your pitch before it goes to the brand. We'll message you on WhatsApp as it moves."
-                    : "Your pitch is with the brand. We'll message you on WhatsApp as it moves."}
+                    ? "Our team is reviewing your pitch before it goes to the brand. You'll see it move on your dashboard."
+                    : "Your pitch is with the brand. You'll see it move on your dashboard."}
             </p>
             {held && outstanding?.waiting_on === "you" && (
                 <Link

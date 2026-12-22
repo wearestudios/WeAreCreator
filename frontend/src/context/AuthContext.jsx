@@ -15,6 +15,23 @@ const publishLogContext = (user) =>
         impersonating: Boolean(user && user !== false && user.impersonation),
     });
 
+/** A refused request, in the one shape every sign-in form reads. */
+const refused = (e) => ({
+    ok: false,
+    error: formatApiError(e),
+    // The form branches on this rather than on the prose. A copy edit to a
+    // server message must not change what a button does.
+    code: apiErrorCode(e),
+    // Structured extras travel too: retry_after seeds the cooldown, remaining
+    // says how many tries are left.
+    retryAfter: e?.response?.data?.detail?.retry_after ?? null,
+    remaining: e?.response?.data?.detail?.remaining ?? null,
+    // No response at all means the request never landed — a different thing
+    // from the server refusing it.
+    offline: Boolean(e && !e.response),
+    status: e?.response?.status,
+});
+
 const AuthContext = createContext(null);
 
 /**
@@ -80,14 +97,74 @@ export const AuthProvider = ({ children }) => {
         publishLogContext(user);
     }, [user]);
 
-    // Admin-only email/password login
-    const loginAdmin = async (email, password) => {
+    // Email and password, for anybody who has set one: staff, and every
+    // creator or brand that signed up with an address.
+    const login = async (email, password) => {
         try {
             const { data } = await api.post("/auth/login", { email, password });
             setUser(data);
             return { ok: true, user: data };
         } catch (e) {
-            return { ok: false, error: formatApiError(e) };
+            return refused(e);
+        }
+    };
+
+    const register = async (fields) => {
+        try {
+            const { data } = await api.post("/auth/register", fields);
+            setUser(data);
+            return { ok: true, user: data };
+        } catch (e) {
+            return refused(e);
+        }
+    };
+
+    const verifyEmail = async (token) => {
+        try {
+            const { data } = await api.post("/auth/email/verify", { token });
+            return { ok: true, ...data };
+        } catch (e) {
+            return refused(e);
+        }
+    };
+
+    const resendVerification = async () => {
+        try {
+            const { data } = await api.post("/auth/email/verify/resend");
+            return { ok: true, ...data };
+        } catch (e) {
+            return refused(e);
+        }
+    };
+
+    const requestPasswordReset = async (email) => {
+        try {
+            const { data } = await api.post("/auth/password/forgot", { email });
+            return { ok: true, ...data };
+        } catch (e) {
+            return refused(e);
+        }
+    };
+
+    const resetPassword = async (token, password) => {
+        try {
+            const { data } = await api.post("/auth/password/reset", { token, password });
+            setUser(data);
+            return { ok: true, user: data };
+        } catch (e) {
+            return refused(e);
+        }
+    };
+
+    const changePassword = async (currentPassword, password) => {
+        try {
+            await api.post("/auth/password/change", {
+                current_password: currentPassword,
+                password,
+            });
+            return { ok: true };
+        } catch (e) {
+            return refused(e);
         }
     };
 
@@ -117,21 +194,7 @@ export const AuthProvider = ({ children }) => {
             });
             return { ok: true, ...data };
         } catch (e) {
-            return {
-                ok: false,
-                error: formatApiError(e),
-                // The form branches on this rather than on the prose. A copy
-                // edit to a server message must not change what a button does.
-                code: apiErrorCode(e),
-                // Structured extras travel too: retry_after seeds the cooldown,
-                // remaining says how many tries are left.
-                retryAfter: e?.response?.data?.detail?.retry_after ?? null,
-                remaining: e?.response?.data?.detail?.remaining ?? null,
-                // No response at all means the request never landed — a
-                // different thing from the server refusing it.
-                offline: Boolean(e && !e.response),
-                status: e?.response?.status,
-            };
+            return refused(e);
         }
     };
 
@@ -162,21 +225,7 @@ export const AuthProvider = ({ children }) => {
             setUser(data);
             return { ok: true, user: data };
         } catch (e) {
-            return {
-                ok: false,
-                error: formatApiError(e),
-                // The form branches on this rather than on the prose. A copy
-                // edit to a server message must not change what a button does.
-                code: apiErrorCode(e),
-                // Structured extras travel too: retry_after seeds the cooldown,
-                // remaining says how many tries are left.
-                retryAfter: e?.response?.data?.detail?.retry_after ?? null,
-                remaining: e?.response?.data?.detail?.remaining ?? null,
-                // No response at all means the request never landed — a
-                // different thing from the server refusing it.
-                offline: Boolean(e && !e.response),
-                status: e?.response?.status,
-            };
+            return refused(e);
         }
     };
 
@@ -209,7 +258,13 @@ export const AuthProvider = ({ children }) => {
         <AuthContext.Provider
             value={{
                 user,
-                loginAdmin,
+                login,
+                register,
+                verifyEmail,
+                resendVerification,
+                requestPasswordReset,
+                resetPassword,
+                changePassword,
                 requestOtp,
                 verifyOtp,
                 logout,

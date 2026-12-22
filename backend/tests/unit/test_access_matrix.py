@@ -895,9 +895,12 @@ class TestNoScopeIsAppliedOnlyInTheClient:
 
 
 class TestGettingIn:
-    def test_staff_sign_in_with_a_password_and_the_two_sides_do_not(self):
+    def test_an_account_with_no_password_cannot_sign_in_with_one(self):
+        """What the old role allow-list protected. Creators and brands can set
+        a password now, so the rule is the stored hash rather than the role;
+        test_email_auth.py drives it for every role."""
         src = inspect.getsource(server.login)
-        assert '"admin", "campaign_manager", "weare_team"' in src
+        assert src.index('if not user.get("password_hash")') < src.index("_start_session(")
 
     def test_a_scoped_console_is_worth_looking_through(self):
         """The one thing view-as adds that an admin cannot get otherwise."""

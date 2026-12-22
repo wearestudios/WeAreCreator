@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/NotificationBell";
 import CreatorAvatarMenu from "@/components/CreatorAvatarMenu";
 import AdminAccountMenu from "@/components/admin/AdminAccountMenu";
+import { EMAIL_AUTH } from "@/constants/testIds";
 import { api } from "@/lib/api";
 import Logo from "@/components/brand/Logo";
 import {
@@ -243,6 +244,16 @@ export const Navbar = () => {
                                     onLogout={handleLogout}
                                 />
                             ) : (
+                                <>
+                                {user.has_password && (
+                                    <Link
+                                        to="/account/password"
+                                        data-testid={EMAIL_AUTH.changeLink}
+                                        className="hidden text-meta text-muted-foreground transition-colors duration-200 hover:text-foreground lg:inline"
+                                    >
+                                        Password
+                                    </Link>
+                                )}
                                 <Button
                                     data-testid="nav-logout-btn"
                                     onClick={handleLogout}
@@ -251,6 +262,7 @@ export const Navbar = () => {
                                 >
                                     Log out
                                 </Button>
+                                </>
                             )}
                         </>
                     ) : (
@@ -377,6 +389,18 @@ export const Navbar = () => {
                                             className="h-11 w-full animate-pulse rounded-full bg-muted"
                                         />
                                     ) : signedIn ? (
+                                        <>
+                                        {user.has_password && (
+                                            <SheetClose asChild>
+                                                <Link
+                                                    to="/account/password"
+                                                    data-testid={`${EMAIL_AUTH.changeLink}-mobile`}
+                                                    className="mb-3 flex min-h-[2.75rem] items-center text-meta text-muted-foreground transition-colors duration-200 hover:text-foreground"
+                                                >
+                                                    Change password
+                                                </Link>
+                                            </SheetClose>
+                                        )}
                                         <Button
                                             data-testid="nav-logout-btn-mobile"
                                             onClick={handleLogout}
@@ -385,6 +409,7 @@ export const Navbar = () => {
                                         >
                                             Log out
                                         </Button>
+                                        </>
                                     ) : (
                                         <div className="flex flex-col gap-3">
                                             <SheetClose asChild>

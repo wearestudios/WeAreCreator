@@ -52,6 +52,10 @@ const Home = load(() => import(/* webpackChunkName: "landing" */ "@/pages/Home")
 const Login = load(() => import(/* webpackChunkName: "auth" */ "@/pages/Login"));
 const Signup = load(() => import(/* webpackChunkName: "auth" */ "@/pages/Signup"));
 const AdminLogin = load(() => import(/* webpackChunkName: "auth" */ "@/pages/AdminLogin"));
+const VerifyEmail = load(() => import(/* webpackChunkName: "auth" */ "@/pages/VerifyEmail"));
+const ForgotPassword = load(() => import(/* webpackChunkName: "auth" */ "@/pages/ForgotPassword"));
+const ResetPassword = load(() => import(/* webpackChunkName: "auth" */ "@/pages/ResetPassword"));
+const ChangePassword = load(() => import(/* webpackChunkName: "auth" */ "@/pages/ChangePassword"));
 
 // The rest of the marketing site, plus the two legal pages and the 404. Read
 // once by somebody who is not signed in, and never again.
@@ -299,6 +303,19 @@ function App() {
                         <Route path="/login" element={<Login />} />
                         <Route path="/signup" element={<Signup />} />
                         <Route path="/admin/login" element={<AdminLogin />} />
+                        {/* The paths the emails link to; `VERIFY_EMAIL_PATH`
+                            and its two siblings in server.py. */}
+                        <Route path="/verify-email" element={<VerifyEmail />} />
+                        <Route path="/forgot-password" element={<ForgotPassword />} />
+                        <Route path="/reset-password" element={<ResetPassword />} />
+                        <Route
+                            path="/account/password"
+                            element={
+                                <ProtectedRoute>
+                                    <ChangePassword />
+                                </ProtectedRoute>
+                            }
+                        />
                         <Route path="/terms" element={<Terms />} />
                         <Route path="/privacy" element={<Privacy />} />
                         <Route path="/for-brands" element={<ForBrands />} />
