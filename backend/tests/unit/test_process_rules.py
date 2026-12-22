@@ -2004,8 +2004,11 @@ class TestCampaignManagerRole:
     def test_managers_sign_in_with_a_password_like_admins(self):
         import inspect
 
-        src = inspect.getsource(server.login)
-        assert '"admin", "campaign_manager"' in src
+        # There is no role list any more: the password is what lets somebody in,
+        # and the route that makes a manager always sets one. Driven end to end
+        # in test_email_auth.py.
+        assert '"password_hash": hash_password(' in inspect.getsource(server.create_manager_account)
+        assert 'user.get("role") not in' not in inspect.getsource(server.login)
 
     def test_a_manager_only_reaches_their_own_campaigns(self):
         import inspect
@@ -3204,7 +3207,7 @@ class TestSignupAsksForAlmostNothing:
         # still built from the name alone.
         import inspect
 
-        src = inspect.getsource(server.verify_otp)
+        src = inspect.getsource(server._create_signup_account)
         stub = src[src.index("db.creator_profiles.insert_one"):][:1200]
         for field in server.BRAND_CONTACT_FIELDS:
             assert field not in stub
@@ -3219,7 +3222,7 @@ class TestSignupAsksForAlmostNothing:
         # A half-guessed stub would show up as progress the creator never made.
         import inspect
 
-        src = inspect.getsource(server.verify_otp)
+        src = inspect.getsource(server._create_signup_account)
         start = src.index("db.creator_profiles.insert_one")
         block = src[start : start + 1200]
         for field in ("instagram_handle", "email", "city", "genres", "platforms"):
@@ -4594,13 +4597,18 @@ class TestBrandManagerRole:
     def test_a_brand_signup_becomes_a_manager_not_a_bare_brand(self):
         import inspect
 
-        src = inspect.getsource(server.verify_otp)
-        assert '"brand_manager" if signup_role == "brand" else signup_role' in src
+        src = inspect.getsource(server._create_signup_account)
+        assert '"brand_manager" if role == "brand" else role' in src
+        # Neither door inserts an account of its own.
+        for door in (server.verify_otp, server.register):
+            body = inspect.getsource(door)
+            assert "_create_signup_account(" in body
+            assert "db.users.insert_one" not in body
 
     def test_the_signup_records_who_the_login_belongs_to(self):
         import inspect
 
-        src = inspect.getsource(server.verify_otp)
+        src = inspect.getsource(server._create_signup_account)
         # Both halves: the account carries the person, and the profile carries
         # the same three facts verification will ask for.
         assert '"brand_id": user_id' in src

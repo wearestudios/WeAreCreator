@@ -1,25 +1,56 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { notifySuccess } from "@/lib/feedback";
-import { useAuth } from "@/context/AuthContext";
+import { homePathFor, useAuth } from "@/context/AuthContext";
 import OtpForm from "@/components/OtpForm";
+import {
+    AuthError,
+    AuthField,
+    MethodSwitch,
+    PasswordField,
+    SubmitButton,
+} from "@/components/auth/Fields";
+import { LOGIN as IDS } from "@/constants/testIds";
+import useWhatsappSignIn from "@/lib/useWhatsappSignIn";
 import { HERO_EYEBROW } from "@/lib/siteNav";
 import PlaceholderImage from "@/components/marketing/PlaceholderImage";
 import useWide from "@/lib/useWide";
-import { readNext } from "@/lib/nextPath";
+import { readNext, withNext } from "@/lib/nextPath";
 import Logo from "@/components/brand/Logo";
 
 export default function Login() {
-    const { requestOtp, verifyOtp } = useAuth();
+    const { login, requestOtp, verifyOtp } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const [phone, setPhone] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    // Email first; WhatsApp is offered only where a code can be sent.
+    const [method, setMethod] = useState("email");
+    const whatsapp = useWhatsappSignIn();
     const wide = useWide();
 
     // The query first, because a sign-in is usually a fresh page load and
     // router state does not survive one. The state is kept as a fallback for
     // any caller still passing it.
-    const from = readNext(location.search) || location.state?.from || "/dashboard";
+    const next = readNext(location.search) || location.state?.from || null;
+
+    const welcome = (user) => {
+        notifySuccess(`Welcome back, ${user.name}`);
+        navigate(next || homePathFor(user.role), { replace: true });
+    };
+
+    const submit = async (e) => {
+        e.preventDefault();
+        setError("");
+        setBusy(true);
+        const res = await login(email.trim(), password);
+        setBusy(false);
+        if (res.ok) welcome(res.user);
+        else setError(res.error);
+    };
 
     return (
         <div data-testid="login-page" className="grid min-h-screen grid-cols-1 md:grid-cols-2">
@@ -102,12 +133,12 @@ export default function Login() {
                         Welcome back
                     </p>
                     <h1 className="mt-5 font-serif text-fluid-5xl leading-[0.95] tracking-tight">
-                        Log in with <span className="italic">WhatsApp</span>
+                        Log in
                     </h1>
                     <p className="mt-4 text-sm text-muted-foreground">
                         New here?{" "}
                         <Link
-                            to="/signup"
+                            to={withNext("/signup", next)}
                             data-testid="link-to-signup"
                             className="text-primary underline-offset-4 hover:underline"
                         >
@@ -115,17 +146,54 @@ export default function Login() {
                         </Link>
                     </p>
 
-                    <OtpForm
-                        phone={phone}
-                        setPhone={setPhone}
-                        onRequest={(p) => requestOtp({ phone: p, purpose: "login" })}
-                        onVerify={(code) => verifyOtp({ phone: phone.trim().replace(/[\s\-()]/g, ""), code, purpose: "login" })}
-                        onVerified={(user) => {
-                            notifySuccess(`Welcome back, ${user.name}`);
-                            navigate(from, { replace: true });
-                        }}
-                        hint="Use the WhatsApp number linked to your account."
-                    />
+                    {method === "email" ? (
+                        <form onSubmit={submit} noValidate className="mt-8 space-y-5">
+                            <AuthField
+                                id="login-email"
+                                label="Email"
+                                testId={IDS.emailInput}
+                                type="email"
+                                autoComplete="email"
+                                value={email}
+                                onChange={setEmail}
+                            />
+                            <PasswordField
+                                id="login-password"
+                                label="Password"
+                                testId={IDS.passwordInput}
+                                autoComplete="current-password"
+                                value={password}
+                                onChange={setPassword}
+                            />
+                            <AuthError>{error}</AuthError>
+                            <SubmitButton
+                                data-testid={IDS.submitButton}
+                                busy={busy}
+                                busyLabel="Logging in…"
+                                disabled={!email.trim() || !password}
+                            >
+                                Log in
+                            </SubmitButton>
+                            <Link
+                                to={withNext("/forgot-password", next)}
+                                state={{ email }}
+                                data-testid={IDS.forgotPasswordLink}
+                                className="inline-flex min-h-[2.75rem] items-center text-meta text-primary underline-offset-4 hover:underline"
+                            >
+                                Forgot your password?
+                            </Link>
+                        </form>
+                    ) : (
+                        <OtpForm
+                            phone={phone}
+                            setPhone={setPhone}
+                            onRequest={(p) => requestOtp({ phone: p, purpose: "login" })}
+                            onVerify={(code) => verifyOtp({ phone: phone.trim().replace(/[\s\-()]/g, ""), code, purpose: "login" })}
+                            onVerified={welcome}
+                            hint="Use the WhatsApp number linked to your account."
+                        />
+                    )}
+                    <MethodSwitch available={whatsapp} method={method} setMethod={setMethod} />
 
                     <p className="mt-8 text-xs text-muted-foreground">
                         Team admin?{" "}
@@ -134,7 +202,7 @@ export default function Login() {
                             data-testid="link-to-admin-login"
                             className="text-primary underline-offset-4 hover:underline"
                         >
-                            Use email login
+                            Go to the console
                         </Link>
                     </p>
                 </div>

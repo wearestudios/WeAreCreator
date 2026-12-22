@@ -8,7 +8,16 @@ import { useAuth, isBrandSide } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import OtpForm from "@/components/OtpForm";
+import OtpForm, { normalizePhone, validatePhone } from "@/components/OtpForm";
+import {
+    AuthError,
+    AuthField,
+    MethodSwitch,
+    PasswordField,
+    SubmitButton,
+} from "@/components/auth/Fields";
+import { emailProblem, passwordProblem } from "@/lib/passwords";
+import useWhatsappSignIn from "@/lib/useWhatsappSignIn";
 import PlaceholderImage from "@/components/marketing/PlaceholderImage";
 import useWide from "@/lib/useWide";
 import {
@@ -38,7 +47,7 @@ const ROLE_OPTIONS = [
 ];
 
 export default function Signup() {
-    const { requestOtp, verifyOtp } = useAuth();
+    const { register, requestOtp, verifyOtp } = useAuth();
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const initialRole = useMemo(() => {
@@ -58,6 +67,14 @@ export default function Signup() {
     const wide = useWide();
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    // Email first; WhatsApp is offered only where a code can be sent.
+    const [method, setMethod] = useState("email");
+    const byEmail = method === "email";
+    const whatsapp = useWhatsappSignIn();
     // A brand registers one named person, who becomes its only login. Asked
     // here rather than later because the audit log should say a name from the
     // first action, and because verification asks for exactly these three.
@@ -89,7 +106,7 @@ export default function Signup() {
     // Advice, not a refusal: the server does not require a work email, and a
     // café on Gmail is a real business.
     const managerEmailProblem =
-        isBrand && managerEmail.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(managerEmail.trim())
+        isBrand && !byEmail && managerEmail.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(managerEmail.trim())
             ? "That doesn't look like an email address."
             : null;
     const termsProblem = !acceptedTerms ? "Accept the terms to continue." : null;
@@ -105,9 +122,284 @@ export default function Signup() {
         ? {
               manager_name: managerName.trim() || undefined,
               manager_designation: managerDesignation.trim() || undefined,
-              manager_email: managerEmail.trim() || undefined,
+              // On the email door the address they sign in with is the one.
+              manager_email: (!byEmail && managerEmail.trim()) || undefined,
           }
         : {};
+
+    const enter = (user) => {
+        notifySuccess(
+            user.verification_email === "sent"
+                ? "Account created. We've emailed you a link to confirm your address."
+                : "Account created — welcome to WeAre.",
+        );
+        const home =
+            user?.role === "creator"
+                ? "/onboarding/creator"
+                : isBrandSide(user?.role)
+                ? "/onboarding/brand"
+                : "/dashboard";
+        navigate(withNext(home, next), { replace: true });
+    };
+
+    // In the order the boxes are on the page. The number is required here and
+    // not by the server, because the operation runs on WhatsApp and this is
+    // the one moment everybody is asked for it.
+    const emailBlockedReason =
+        [
+            nameProblem,
+            managerNameProblem,
+            emailProblem(email),
+            passwordProblem(password),
+            validatePhone(phone),
+            termsProblem,
+        ].find(Boolean) || null;
+
+    const submitEmail = async (e) => {
+        e.preventDefault();
+        setError("");
+        setBusy(true);
+        const res = await register({
+            email: email.trim(),
+            password,
+            name: name.trim(),
+            role,
+            phone: normalizePhone(phone),
+            accept_terms: acceptedTerms,
+            ...brandContact,
+        });
+        setBusy(false);
+        if (res.ok) enter(res.user);
+        else setError(res.error);
+    };
+
+    // Who they are, and what they agree to. The same on both doors; what sits
+    // between them is the email boxes or the WhatsApp number.
+    const whoFields = (
+        <>
+            <div>
+                <Label htmlFor="name" className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
+                    {role === "brand" ? "Brand name" : "Full name"}
+                </Label>
+                <Input
+                    id="name"
+                    data-testid={SIGNUP.nameInput}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    onBlur={() => touch("name")}
+                    aria-invalid={(touched.name && Boolean(nameProblem)) || undefined}
+                    className={
+                        "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
+                        (touched.name && nameProblem
+                            ? "border-destructive/60"
+                            : "border-border")
+                    }
+                    placeholder={isBrand ? "e.g. Toit Brewpub" : "e.g. Priya Rao"}
+                />
+                {touched.name && nameProblem && (
+                    <p
+                        data-testid={SIGNUP.nameError}
+                        className="mt-2 text-xs text-destructive"
+                    >
+                        {nameProblem}
+                    </p>
+                )}
+            </div>
+
+            {isBrand && (
+                <div
+                    data-testid="signup-brand-contact"
+                    className="flex flex-col gap-4 rounded-md border border-border bg-card/40 p-4"
+                >
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                        One person runs the account. These details are their
+                        login, and their name is what creators and our
+                        team see on your campaigns.
+                    </p>
+                    <div>
+                        <Label
+                            htmlFor="manager-name"
+                            className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
+                        >
+                            Your full name
+                        </Label>
+                        <Input
+                            id="manager-name"
+                            data-testid={SIGNUP.managerNameInput}
+                            value={managerName}
+                            onChange={(e) => setManagerName(e.target.value)}
+                            onBlur={() => touch("managerName")}
+                            aria-invalid={
+                                (touched.managerName &&
+                                    Boolean(managerNameProblem)) ||
+                                undefined
+                            }
+                            className={
+                                "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
+                                (touched.managerName && managerNameProblem
+                                    ? "border-destructive/60"
+                                    : "border-border")
+                            }
+                            placeholder="e.g. Priya Rao"
+                        />
+                        {touched.managerName && managerNameProblem && (
+                            <p
+                                data-testid={SIGNUP.managerNameError}
+                                className="mt-2 text-xs text-destructive"
+                            >
+                                {managerNameProblem}
+                            </p>
+                        )}
+                    </div>
+                    <div>
+                        <Label
+                            htmlFor="manager-designation"
+                            className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
+                        >
+                            Your role there
+                        </Label>
+                        <Select
+                            value={roleOption}
+                            onValueChange={setRoleOption}
+                        >
+                            <SelectTrigger
+                                id="manager-designation"
+                                data-testid="signup-manager-designation-input"
+                                className="mt-2 h-11 border-border bg-card/60 focus:ring-primary"
+                            >
+                                <SelectValue placeholder="Pick one" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {CONTACT_ROLES.map((r) => (
+                                    <SelectItem
+                                        key={r}
+                                        value={r}
+                                        data-testid={`signup-role-${r
+                                            .toLowerCase()
+                                            .replace(/\s+/g, "-")}`}
+                                    >
+                                        {r}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        {/* "Other" stored as the word
+                            "Other" tells a reviewer
+                            nothing, so it opens a box
+                            instead of ending the
+                            question. */}
+                        {roleOption === OTHER_ROLE && (
+                            <Input
+                                data-testid="signup-manager-role-other"
+                                value={roleOther}
+                                onChange={(e) => setRoleOther(e.target.value)}
+                                className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
+                                placeholder="e.g. Head of Partnerships"
+                            />
+                        )}
+                    </div>
+                    {!byEmail && (
+                        <div>
+                            <Label
+                                htmlFor="manager-email"
+                                className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
+                            >
+                                Work email
+                            </Label>
+                            <Input
+                                id="manager-email"
+                                type="email"
+                                inputMode="email"
+                                autoComplete="email"
+                                data-testid={SIGNUP.managerEmailInput}
+                                value={managerEmail}
+                                onChange={(e) => setManagerEmail(e.target.value)}
+                                onBlur={() => touch("managerEmail")}
+                                aria-invalid={
+                                    (touched.managerEmail &&
+                                        Boolean(managerEmailProblem)) ||
+                                    undefined
+                                }
+                                className={
+                                    "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
+                                    (touched.managerEmail && managerEmailProblem
+                                        ? "border-destructive/60"
+                                        : "border-border")
+                                }
+                                placeholder="e.g. priya@toit.in"
+                            />
+                            {touched.managerEmail && managerEmailProblem && (
+                                <p
+                                    data-testid={SIGNUP.managerEmailError}
+                                    className="mt-2 text-xs text-destructive"
+                                >
+                                    {managerEmailProblem}
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
+        </>
+    );
+    const agreement = (
+        <>
+            {/* **The one rule that ends an account, above
+                the box that agrees to it.** It is the
+                heaviest consequence on this platform, so
+                burying it behind a link to /terms would
+                make it a rule somebody only meets when it
+                is applied to them — which is a rule they
+                can fairly say they never read. Creators
+                only: a brand leaving loses very little
+                and nothing here is enforced against them.
+                Mirrored from `CIRCUMVENTION_TERMS`, with
+                a drift test, because this screen renders
+                before any account exists to fetch for. */}
+            {!isBrand && (
+                <p
+                    data-testid={CIRCUMVENTION.terms}
+                    className="rounded-lg border border-border bg-card p-4 text-xs leading-relaxed text-muted-foreground"
+                >
+                    <span className="mb-1.5 block text-[10px] uppercase tracking-[0.2em] text-primary">
+                        One rule worth reading
+                    </span>
+                    {CIRCUMVENTION_TERMS}
+                </p>
+            )}
+            <label
+                htmlFor="accept-terms"
+                className="-my-2 flex min-h-[2.75rem] cursor-pointer items-start gap-3 py-2 text-xs leading-relaxed text-muted-foreground"
+            >
+                <Checkbox
+                    id="accept-terms"
+                    data-testid="signup-terms-checkbox"
+                    checked={acceptedTerms}
+                    onCheckedChange={(v) => setAcceptedTerms(v === true)}
+                    className="mt-0.5 h-5 w-5 flex-none border-input focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                />
+                <span>
+                    I agree to the{" "}
+                    <Link
+                        to="/terms"
+                        data-testid="signup-terms-link"
+                        className="text-primary underline-offset-4 hover:underline"
+                    >
+                        terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                        to="/privacy"
+                        data-testid="signup-privacy-link"
+                        className="text-primary underline-offset-4 hover:underline"
+                    >
+                        privacy policy
+                    </Link>
+                    , including how WeAre stores my contact details.
+                </span>
+            </label>
+        </>
+    );
 
     return (
         <div data-testid="signup-page" className="grid min-h-screen grid-cols-1 md:grid-cols-2">
@@ -172,7 +464,7 @@ export default function Signup() {
                     <p className="mt-4 text-sm text-muted-foreground">
                         Already a member?{" "}
                         <Link
-                            to="/login"
+                            to={withNext("/login", next)}
                             data-testid="link-to-login"
                             className="text-primary underline-offset-4 hover:underline"
                         >
@@ -208,261 +500,92 @@ export default function Signup() {
                         </div>
                     </div>
 
-                    <OtpForm
-                        phone={phone}
-                        setPhone={setPhone}
-                        canSubmitPhoneStep={!blockedReason}
-                        blockedReason={blockedReason}
-                        onRequest={(p) =>
-                            requestOtp({
-                                phone: p,
+                    {byEmail ? (
+                        <form onSubmit={submitEmail} noValidate className="mt-8 space-y-5">
+                            {whoFields}
+                            <AuthField
+                                id="signup-email"
+                                label="Email"
+                                testId={SIGNUP.emailInput}
+                                type="email"
+                                autoComplete="email"
+                                value={email}
+                                onChange={setEmail}
+                                problem={emailProblem(email)}
+                            />
+                            <PasswordField
+                                id="signup-password"
+                                label="Password"
+                                testId={SIGNUP.passwordInput}
+                                autoComplete="new-password"
+                                value={password}
+                                onChange={setPassword}
+                                problem={passwordProblem(password)}
+                                hint="At least 8 characters."
+                            />
+                            <AuthField
+                                id="signup-phone"
+                                label="WhatsApp number"
+                                testId={SIGNUP.phoneInput}
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="tel"
+                                placeholder="+91 98765 43210"
+                                value={phone}
+                                onChange={setPhone}
+                                problem={validatePhone(phone)}
+                                hint="So our team can reach you about a campaign."
+                            />
+                            {agreement}
+                            <AuthError>{error}</AuthError>
+                            {emailBlockedReason && (
+                                <p
+                                    data-testid={SIGNUP.blockedReason}
+                                    className="text-meta leading-relaxed text-muted-foreground"
+                                >
+                                    {emailBlockedReason}
+                                </p>
+                            )}
+                            <SubmitButton
+                                data-testid={SIGNUP.submitButton}
+                                busy={busy}
+                                busyLabel="Creating your account…"
+                                disabled={Boolean(emailBlockedReason)}
+                            >
+                                Create account
+                            </SubmitButton>
+                        </form>
+                    ) : (
+                        <OtpForm
+                            phone={phone}
+                            setPhone={setPhone}
+                            canSubmitPhoneStep={!blockedReason}
+                            blockedReason={blockedReason}
+                            onRequest={(p) =>
+                                requestOtp({
+                                    phone: p,
+                                    purpose: "signup",
+                                    name: name.trim(),
+                                    role,
+                                    accept_terms: acceptedTerms,
+                                    ...brandContact,
+                                })
+                            }
+                            onVerify={(code) => verifyOtp({
+                                phone: phone.trim().replace(/[\s\-()]/g, ""),
+                                code,
                                 purpose: "signup",
                                 name: name.trim(),
                                 role,
-                                accept_terms: acceptedTerms,
                                 ...brandContact,
-                            })
-                        }
-                        onVerify={(code) => verifyOtp({
-                            phone: phone.trim().replace(/[\s\-()]/g, ""),
-                            code,
-                            purpose: "signup",
-                            name: name.trim(),
-                            role,
-                            ...brandContact,
-                            accept_terms: acceptedTerms,
-                        })}
-                        onVerified={(user) => {
-                            notifySuccess("Account created — welcome to WeAre.");
-                            const home =
-                                user?.role === "creator"
-                                    ? "/onboarding/creator"
-                                    : isBrandSide(user?.role)
-                                    ? "/onboarding/brand"
-                                    : "/dashboard";
-                            navigate(withNext(home, next), { replace: true });
-                        }}
-                        hint="We'll WhatsApp a 6-digit code to verify this number."
-                        extraTop={
-                            <>
-                                <div>
-                                    <Label htmlFor="name" className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
-                                        {role === "brand" ? "Brand name" : "Full name"}
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        data-testid={SIGNUP.nameInput}
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
-                                        onBlur={() => touch("name")}
-                                        aria-invalid={(touched.name && Boolean(nameProblem)) || undefined}
-                                        className={
-                                            "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
-                                            (touched.name && nameProblem
-                                                ? "border-destructive/60"
-                                                : "border-border")
-                                        }
-                                        placeholder={isBrand ? "e.g. Toit Brewpub" : "e.g. Priya Rao"}
-                                    />
-                                    {touched.name && nameProblem && (
-                                        <p
-                                            data-testid={SIGNUP.nameError}
-                                            className="mt-2 text-xs text-destructive"
-                                        >
-                                            {nameProblem}
-                                        </p>
-                                    )}
-                                </div>
-
-                                {isBrand && (
-                                    <div
-                                        data-testid="signup-brand-contact"
-                                        className="flex flex-col gap-4 rounded-md border border-border bg-card/40 p-4"
-                                    >
-                                        <p className="text-xs leading-relaxed text-muted-foreground">
-                                            One person runs the account. This number is their
-                                            login, and their name is what creators and our
-                                            team see on your campaigns.
-                                        </p>
-                                        <div>
-                                            <Label
-                                                htmlFor="manager-name"
-                                                className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
-                                            >
-                                                Your full name
-                                            </Label>
-                                            <Input
-                                                id="manager-name"
-                                                data-testid={SIGNUP.managerNameInput}
-                                                value={managerName}
-                                                onChange={(e) => setManagerName(e.target.value)}
-                                                onBlur={() => touch("managerName")}
-                                                aria-invalid={
-                                                    (touched.managerName &&
-                                                        Boolean(managerNameProblem)) ||
-                                                    undefined
-                                                }
-                                                className={
-                                                    "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
-                                                    (touched.managerName && managerNameProblem
-                                                        ? "border-destructive/60"
-                                                        : "border-border")
-                                                }
-                                                placeholder="e.g. Priya Rao"
-                                            />
-                                            {touched.managerName && managerNameProblem && (
-                                                <p
-                                                    data-testid={SIGNUP.managerNameError}
-                                                    className="mt-2 text-xs text-destructive"
-                                                >
-                                                    {managerNameProblem}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <div>
-                                            <Label
-                                                htmlFor="manager-designation"
-                                                className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
-                                            >
-                                                Your role there
-                                            </Label>
-                                            <Select
-                                                value={roleOption}
-                                                onValueChange={setRoleOption}
-                                            >
-                                                <SelectTrigger
-                                                    id="manager-designation"
-                                                    data-testid="signup-manager-designation-input"
-                                                    className="mt-2 h-11 border-border bg-card/60 focus:ring-primary"
-                                                >
-                                                    <SelectValue placeholder="Pick one" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {CONTACT_ROLES.map((r) => (
-                                                        <SelectItem
-                                                            key={r}
-                                                            value={r}
-                                                            data-testid={`signup-role-${r
-                                                                .toLowerCase()
-                                                                .replace(/\s+/g, "-")}`}
-                                                        >
-                                                            {r}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            {/* "Other" stored as the word
-                                                "Other" tells a reviewer
-                                                nothing, so it opens a box
-                                                instead of ending the
-                                                question. */}
-                                            {roleOption === OTHER_ROLE && (
-                                                <Input
-                                                    data-testid="signup-manager-role-other"
-                                                    value={roleOther}
-                                                    onChange={(e) => setRoleOther(e.target.value)}
-                                                    className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                                    placeholder="e.g. Head of Partnerships"
-                                                />
-                                            )}
-                                        </div>
-                                        <div>
-                                            <Label
-                                                htmlFor="manager-email"
-                                                className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
-                                            >
-                                                Work email
-                                            </Label>
-                                            <Input
-                                                id="manager-email"
-                                                type="email"
-                                                inputMode="email"
-                                                autoComplete="email"
-                                                data-testid={SIGNUP.managerEmailInput}
-                                                value={managerEmail}
-                                                onChange={(e) => setManagerEmail(e.target.value)}
-                                                onBlur={() => touch("managerEmail")}
-                                                aria-invalid={
-                                                    (touched.managerEmail &&
-                                                        Boolean(managerEmailProblem)) ||
-                                                    undefined
-                                                }
-                                                className={
-                                                    "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
-                                                    (touched.managerEmail && managerEmailProblem
-                                                        ? "border-destructive/60"
-                                                        : "border-border")
-                                                }
-                                                placeholder="e.g. priya@toit.in"
-                                            />
-                                            {touched.managerEmail && managerEmailProblem && (
-                                                <p
-                                                    data-testid={SIGNUP.managerEmailError}
-                                                    className="mt-2 text-xs text-destructive"
-                                                >
-                                                    {managerEmailProblem}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                                {/* **The one rule that ends an account, above
-                                    the box that agrees to it.** It is the
-                                    heaviest consequence on this platform, so
-                                    burying it behind a link to /terms would
-                                    make it a rule somebody only meets when it
-                                    is applied to them — which is a rule they
-                                    can fairly say they never read. Creators
-                                    only: a brand leaving loses very little
-                                    and nothing here is enforced against them.
-                                    Mirrored from `CIRCUMVENTION_TERMS`, with
-                                    a drift test, because this screen renders
-                                    before any account exists to fetch for. */}
-                                {!isBrand && (
-                                    <p
-                                        data-testid={CIRCUMVENTION.terms}
-                                        className="rounded-lg border border-border bg-card p-4 text-xs leading-relaxed text-muted-foreground"
-                                    >
-                                        <span className="mb-1.5 block text-[10px] uppercase tracking-[0.2em] text-primary">
-                                            One rule worth reading
-                                        </span>
-                                        {CIRCUMVENTION_TERMS}
-                                    </p>
-                                )}
-                                <label
-                                    htmlFor="accept-terms"
-                                    className="-my-2 flex min-h-[2.75rem] cursor-pointer items-start gap-3 py-2 text-xs leading-relaxed text-muted-foreground"
-                                >
-                                    <Checkbox
-                                        id="accept-terms"
-                                        data-testid="signup-terms-checkbox"
-                                        checked={acceptedTerms}
-                                        onCheckedChange={(v) => setAcceptedTerms(v === true)}
-                                        className="mt-0.5 h-5 w-5 flex-none border-input focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                                    />
-                                    <span>
-                                        I agree to the{" "}
-                                        <Link
-                                            to="/terms"
-                                            data-testid="signup-terms-link"
-                                            className="text-primary underline-offset-4 hover:underline"
-                                        >
-                                            terms
-                                        </Link>{" "}
-                                        and{" "}
-                                        <Link
-                                            to="/privacy"
-                                            data-testid="signup-privacy-link"
-                                            className="text-primary underline-offset-4 hover:underline"
-                                        >
-                                            privacy policy
-                                        </Link>
-                                        , including how WeAre stores my contact details.
-                                    </span>
-                                </label>
-                            </>
-                        }
-                    />
+                                accept_terms: acceptedTerms,
+                            })}
+                            onVerified={enter}
+                            hint="We'll WhatsApp a 6-digit code to verify this number."
+                            extraTop={<>{whoFields}{agreement}</>}
+                        />
+                    )}
+                    <MethodSwitch available={whatsapp} method={method} setMethod={setMethod} />
 
                     <p className="mt-8 text-xs text-muted-foreground">
                         We record when you accepted, so you always know what you agreed to.

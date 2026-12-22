@@ -42,6 +42,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import ConfirmEmailNotice from "@/components/ConfirmEmailNotice";
 import { Navbar } from "@/components/Navbar";
 import {
     FormPageSkeleton,
@@ -599,6 +600,7 @@ export default function BrandOnboarding() {
                 <p className="text-label text-primary">
                     Brand · Onboarding
                 </p>
+                <ConfirmEmailNotice className="mt-6" />
                 <h1 className="app-title mt-4">
                     Tell us about your brand.
                 </h1>
@@ -1211,8 +1213,7 @@ export default function BrandOnboarding() {
                             </p>
                             <p className="mt-2 max-w-xl text-meta leading-relaxed text-muted-foreground">
                                 This account is one named person at the
-                                business. Your WhatsApp number is already your
-                                login — this is the rest of it.
+                                business, and these details are theirs.
                             </p>
                         </div>
 

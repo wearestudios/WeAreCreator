@@ -42,7 +42,8 @@ _SURFACES = {
     # /how-it-works and /why-weare are sections of /for-brands now; Home
     # took Landing's place in the "landing" chunk.
     "marketing": ("ForBrands", "ForCreators", "Contact", "NotFound", "Legal"),
-    "auth": ("Login", "Signup", "AdminLogin"),
+    "auth": ("Login", "Signup", "AdminLogin", "VerifyEmail", "ForgotPassword",
+             "ResetPassword", "ChangePassword"),
     "creator": ("CreatorHome", "CreatorOnboarding", "CreatorProfile", "SelfCheckIn",
                 "InstagramCallback"),
     "brand": ("BrandOnboarding", "PostCampaign",

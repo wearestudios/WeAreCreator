@@ -57,6 +57,7 @@ DOCUMENTED_CODES = {
     "no_account",           # login, number we don't know
     "admin_uses_password",  # admins are not an OTP audience
     "already_registered",   # signup, number we do know
+    "use_password",         # a number typed into the email form, never proved
     "missing_fields",       # signup without a name or a role
     "cooldown",             # 30s between codes — carries retry_after
     "hourly_limit",         # 5 an hour, and no countdown will clear it

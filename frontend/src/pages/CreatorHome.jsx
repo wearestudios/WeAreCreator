@@ -20,6 +20,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Ban, Clock, RotateCw, Send, Sparkles, Wallet, XCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ConfirmEmailNotice from "@/components/ConfirmEmailNotice";
 import { Navbar } from "@/components/Navbar";
 import { api, formatApiError } from "@/lib/api";
 import {
@@ -335,6 +336,7 @@ export default function CreatorHome({ user, justOnboarded }) {
                             </Reveal>
                         </SafeSection>
 
+                        <ConfirmEmailNotice className="mt-8" />
                         <SafeSection name="banners" className="mt-8">
                             <StatusBanners
                                 profile={data.profile}

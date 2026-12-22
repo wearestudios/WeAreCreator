@@ -195,14 +195,32 @@ rewrites the password.
 
 ---
 
-## The OTP front door
+## Email and password
 
-Creators and brands sign in with a WhatsApp code; staff sign in with email and
-password.
+Anybody can sign up and sign in with an email and a password. Two emails hang
+off that, a confirmation link and a password reset, and both go through Resend.
 
 | Variable | Production value |
 | --- | --- |
-| `AISENSY_API_KEY` | Required to send a real code. Without it, nobody outside staff can sign in. |
+| `RESEND_API_KEY` | From resend.com → API Keys, with sending access. Without it sign-up still works, but nobody can confirm an address or reset a password. |
+| `EMAIL_FROM` | The whole From header, e.g. `WeAre Creators <hello@your-domain>`. The domain must show as **Verified** in Resend. Left unset it is Resend's test address, which delivers only to the mailbox that owns the Resend account. |
+| `EMAIL_REPLY_TO` | Optional. Where replies go. |
+| `EMAIL_VERIFY_TTL_HOURS`, `PASSWORD_RESET_TTL_MINUTES`, `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCKOUT_MINUTES` | Defaults are fine. |
+
+**The links in those emails are built from the first entry in `CORS_ORIGINS`**
+(or `PUBLIC_SHARE_BASE_URL` if set), so put the address people actually use
+first.
+
+---
+
+## The OTP front door
+
+Creators and brands can also sign in with a WhatsApp code. The button appears
+only once both AiSensy variables are set.
+
+| Variable | Production value |
+| --- | --- |
+| `AISENSY_API_KEY` | Required to send a real code. Without it the WhatsApp option is hidden and people use email. |
 | `AISENSY_CAMPAIGN_NAME` | The AiSensy campaign the OTP template sits in. |
 | `ALLOW_OTP_SIMULATION` | **Leave unset.** |
 | `OTP_TEST_CODE` | **Leave unset.** |

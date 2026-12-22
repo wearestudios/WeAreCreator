@@ -157,7 +157,8 @@ def test_a_new_record_is_numbered_when_it_is_made_not_when_it_is_read():
         # The insert moved into the shared helper the three application
         # paths go through; the reference is allocated with it.
         server._create_application,
-        server.verify_otp,
+        # Both sign-up doors make their account here.
+        server._create_signup_account,
     ):
         assert "_next_reference(" in inspect.getsource(fn), (
             f"{fn.__name__} creates a record with no reference"

@@ -32,7 +32,7 @@ import { AUTH as IDS } from "@/constants/testIds";
  * usable and how to say that it isn't.
  */
 export function validatePhone(raw) {
-    const v = (raw || "").trim().replace(/[\s\-()]/g, "");
+    const v = normalizePhone(raw);
     if (!v) return "Enter your WhatsApp number.";
     if (!v.startsWith("+")) {
         // The single most common mistake, and the one worth naming precisely:
@@ -48,7 +48,16 @@ export function validatePhone(raw) {
     return null;
 }
 
-export const normalizePhone = (raw) => (raw || "").trim().replace(/[\s\-()]/g, "");
+/**
+ * The number as the server stores it.
+ *
+ * Ten digits starting 6–9 is how everybody in India writes their own mobile,
+ * so it is read as one rather than refused for want of a prefix.
+ */
+export function normalizePhone(raw) {
+    const v = (raw || "").trim().replace(/[\s\-()]/g, "");
+    return /^[6-9]\d{9}$/.test(v) ? `+91${v}` : v;
+}
 
 /**
  * What to say and what to offer, per failure.
@@ -71,6 +80,7 @@ const FAILURES = {
     no_account:     { backToPhone: true },
     already_registered: { backToPhone: true },
     admin_uses_password: { backToPhone: true },
+    use_password: { backToPhone: true },
 };
 
 export default function OtpForm({

@@ -6,10 +6,11 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { LOGIN } from "@/constants/testIds";
 import Logo from "@/components/brand/Logo";
 
 export default function AdminLogin() {
-    const { loginAdmin } = useAuth();
+    const { login } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const [email, setEmail] = useState("");
@@ -23,7 +24,7 @@ export default function AdminLogin() {
         e.preventDefault();
         setError("");
         setSubmitting(true);
-        const res = await loginAdmin(email, password);
+        const res = await login(email, password);
         setSubmitting(false);
         if (res.ok) {
             notifySuccess(`Welcome, ${res.user.name}`);
@@ -46,7 +47,7 @@ export default function AdminLogin() {
                 <p className="mt-4 text-meta text-muted-foreground">
                     Creators and brands, please{" "}
                     <Link to="/login" data-testid="link-to-login" className="text-primary underline-offset-4 hover:underline">
-                        log in with WhatsApp
+                        log in here
                     </Link>
                     .
                 </p>
@@ -90,6 +91,15 @@ export default function AdminLogin() {
                             {error}
                         </p>
                     )}
+
+                    <Link
+                        to="/forgot-password"
+                        state={{ email }}
+                        data-testid={LOGIN.forgotPasswordLink}
+                        className="inline-flex min-h-[2.75rem] items-center text-meta text-primary underline-offset-4 hover:underline"
+                    >
+                        Forgot your password?
+                    </Link>
 
                     <Button
                         type="submit"

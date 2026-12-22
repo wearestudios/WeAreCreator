@@ -283,7 +283,9 @@ export function Privacy() {
             <Section title="What we collect">
                 <p>
                     <span className="text-foreground">Everyone:</span> name, WhatsApp
-                    number, and the time you accepted these terms.
+                    number, the email address you sign in with if you signed up
+                    with one, and the time you accepted these terms. A password is
+                    stored only in scrambled form, which nobody here can read.
                 </p>
                 <p>
                     <span className="text-foreground">Creators:</span> email, profile
@@ -361,7 +363,9 @@ export function Privacy() {
 
             <Section title="Who we share it with">
                 <p>
-                    WhatsApp messages are delivered through AiSensy. Instagram data comes
+                    WhatsApp messages are delivered through AiSensy, and account
+                    emails (confirming your address, resetting a password) through
+                    Resend. Instagram data comes
                     to us from Meta through the official API when you connect your
                     account — we read, and send nothing back. We share what is necessary
                     with tax authorities and our payment providers. Microsoft Clarity

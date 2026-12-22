@@ -9,8 +9,10 @@
 // front of it just as long, so the preference is theirs too — the endpoint
 // behind this is guarded by `CONSOLE_ROLES` for the same reason.
 import React, { useEffect, useRef, useState } from "react";
-import { LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Link } from "react-router-dom";
+import { KeyRound, LogOut, Monitor, Moon, Sun } from "lucide-react";
 
+import { EMAIL_AUTH } from "@/constants/testIds";
 import { api } from "@/lib/api";
 import {
     applyTheme,
@@ -168,6 +170,18 @@ export default function AdminAccountMenu({ user, theme, onThemeChange, onLogout 
                         )}
                     </div>
 
+                    {user?.has_password && (
+                        <Link
+                            to="/account/password"
+                            role="menuitem"
+                            data-testid={EMAIL_AUTH.changeLink}
+                            onClick={() => setOpen(false)}
+                            className="flex w-full items-center gap-2 border-t border-border px-3 py-2.5 text-left text-meta text-muted-foreground transition-colors duration-150 hover:bg-tint/5 hover:text-foreground"
+                        >
+                            <KeyRound className="h-4 w-4" aria-hidden="true" />
+                            Change password
+                        </Link>
+                    )}
                     <button
                         type="button"
                         role="menuitem"

@@ -17,25 +17,44 @@ export const LOGIN = {
 	passwordInput: 'login-password-input',
 	submitButton: 'login-submit-button',
 	forgotPasswordLink: 'login-forgot-password-link',
-	registerLink: 'login-register-link',
 };
 
-export const REGISTER = {
-	nameInput: 'register-name-input',
-	emailInput: 'register-email-input',
-	passwordInput: 'register-password-input',
-	passwordConfirmInput: 'register-password-confirm-input',
-	submitButton: 'register-submit-button',
-	loginLink: 'register-login-link',
+// Around a password, wherever it is asked for: the shared error box and method
+// switch, then the four one-card screens and the notice in the app.
+export const EMAIL_AUTH = {
+	error: 'auth-error',
+	methodSwitch: 'auth-method-switch',
+
+	forgotPage: 'forgot-password-page',
+	forgotEmail: 'forgot-password-email-input',
+	forgotSubmit: 'forgot-password-submit-btn',
+	forgotAgain: 'forgot-password-again-btn',
+
+	resetPage: 'reset-password-page',
+	resetPassword: 'reset-password-input',
+	resetSubmit: 'reset-password-submit-btn',
+	resetAskAgain: 'reset-password-ask-again-link',
+
+	verifyPage: 'verify-email-page',
+	verifyContinue: 'verify-email-continue-link',
+	verifyRetry: 'verify-email-retry-btn',
+
+	changePage: 'change-password-page',
+	changeCurrent: 'change-password-current-input',
+	changeNew: 'change-password-new-input',
+	changeSubmit: 'change-password-submit-btn',
+	changeLink: 'nav-change-password-link',
+
+	confirmNotice: 'confirm-email-notice',
+	confirmResend: 'confirm-email-resend-btn',
+	confirmAnswer: 'confirm-email-answer',
 };
 
 export const LOGOUT = {
 	button: 'logout-button',
 };
 
-// The OTP screens as actually shipped. LOGIN/REGISTER above describe an
-// email+password flow this product does not have — they are kept only because
-// removing them is a separate change, and nothing renders them.
+// The WhatsApp code form.
 //
 // Values are the ones already in the DOM (`otp-*`), so moving the component
 // onto the registry did not invalidate anything that referenced them.
@@ -66,6 +85,11 @@ export const SIGNUP = {
 	roleBrand: 'signup-role-brand',
 	nameInput: 'signup-name-input',
 	nameError: 'signup-name-error',
+	emailInput: 'signup-email-input',
+	passwordInput: 'signup-password-input',
+	phoneInput: 'signup-phone-input',
+	submitButton: 'signup-submit-btn',
+	blockedReason: 'signup-blocked-reason',
 	managerNameInput: 'signup-manager-name-input',
 	managerNameError: 'signup-manager-name-error',
 	managerDesignationInput: 'signup-manager-designation-input',

@@ -28,6 +28,7 @@ import {
     Users,
     XCircle,
 } from "lucide-react";
+import ConfirmEmailNotice from "@/components/ConfirmEmailNotice";
 import { Navbar } from "@/components/Navbar";
 import { api, formatApiError } from "@/lib/api";
 import { formatCompensation, isBarter } from "@/lib/compensation";
@@ -481,6 +482,7 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                         {/* Pending, rejected, lapsed or paused for an
                             overdue invoice — said here, before a brief is
                             written, rather than in a toast after it. */}
+                        <ConfirmEmailNotice className="mt-8" />
                         <StandingNotice
                             verification={data.verification}
                             block={data.publish_block}
