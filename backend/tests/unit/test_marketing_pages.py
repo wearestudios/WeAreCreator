@@ -40,6 +40,7 @@ from bson import ObjectId
 from mongomock_motor import AsyncMongoMockClient
 
 import server
+from spa_catch_all import catch_all_index
 
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend"
 
@@ -1857,7 +1858,7 @@ def test_every_server_rendered_rewrite_sits_above_the_catch_all():
     """Vercel takes the first match. Below the catch-all a rewrite is dead
     config that looks live."""
     sources = [r["source"] for r in _rewrites()]
-    catch_all = sources.index("/((?!api/).*)")
+    catch_all = catch_all_index(_rewrites())
     for path in SERVER_RENDERED_PATHS:
         assert sources.index(path) < catch_all, path
 

@@ -28,6 +28,7 @@ from fastapi import HTTPException, params
 from mongomock_motor import AsyncMongoMockClient
 
 import server
+from spa_catch_all import catch_all_index
 
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend"
 SOURCE = Path(server.__file__).read_text()
@@ -933,7 +934,7 @@ class TestItIsServed:
         sources = [r["source"] for r in vercel["rewrites"]]
         assert server.SURVEY_PATH in sources
         # Above the catch-all, or it is dead config that looks live.
-        assert sources.index(server.SURVEY_PATH) < sources.index("/((?!api/).*)")
+        assert sources.index(server.SURVEY_PATH) < catch_all_index(vercel["rewrites"])
         proxy = (FRONTEND / "src" / "setupProxy.js").read_text()
         assert "survey" in proxy
 

@@ -118,13 +118,63 @@ def test_the_function_carries_no_dynamic_filename_segment():
 def test_every_path_the_function_serves_has_a_rewrite_naming_it():
     """Nothing is left to Vercel's own routing conventions.
 
-    `/api/:path*` is the one that matters most: it is every call the app
-    makes, and it is also the one the old shape silently truncated.
+    The API rule is the one that matters most: it is every call the app makes,
+    and it is also the one the old shape silently truncated.
     """
     sources = [r["source"] for r in rewrites()]
-    assert "/api/:path*" in sources, sources
+    assert "/api/:path+" in sources, sources
     by_source = {r["source"]: r["destination"] for r in rewrites()}
-    assert by_source["/api/:path*"].endswith("=/api/:path*"), by_source["/api/:path*"]
+    assert by_source["/api/:path+"].endswith("=/api/:path+"), by_source["/api/:path+"]
+
+
+def _source_regex(source: str) -> "re.Pattern":
+    """Vercel's rewrite source, as a regex, for the shapes this file uses.
+
+    Built from path-to-regexp 6's rules, which is what Vercel matches with:
+    `:name` is one segment, `:name*` is zero or more, `:name+` is one or more,
+    and a bare group is passed through. The difference between `*` and `+` is
+    the whole of the bug below, and it is invisible by eye.
+    """
+    if source.startswith("/((?!"):  # the catch-all, already a regex
+        return re.compile(f"^{source}$")
+    pattern = ""
+    for part in source.strip("/").split("/"):
+        if part.startswith(":") and part.endswith("*"):
+            pattern += "(?:/[^/]+)*"
+        elif part.startswith(":") and part.endswith("+"):
+            pattern += "(?:/[^/]+)+"
+        elif part.startswith(":"):
+            pattern += "/[^/]+"
+        else:
+            pattern += "/" + re.escape(part)
+    return re.compile(f"^{pattern}$")
+
+
+def test_no_rewrite_destination_is_itself_rewritten():
+    """**The bug this file exists for, in its second form.**
+
+    Every destination here is `/api` with a query. The API source was
+    `/api/:path*`, and `*` allows zero segments — so `/api` matched it, each
+    forwarded request was rewritten again, the marker was rebuilt with an empty
+    path, and the backend was asked for `/api` whatever the browser wanted. One
+    generic `{"detail":"Not Found"}` for `/api/health`, `GET /api/auth/login`
+    (which should be a 405) and `/c/{id}` alike: it reads as a backend fault
+    and is a routing one.
+
+    Measured against path-to-regexp 6 before this was written: `/api/:path*`
+    matches `/api`, `/api/:path+` does not. The structural tests above all
+    passed throughout, because the file was well-formed the whole time.
+    """
+    rules = rewrites()
+    for rule in rules:
+        landing = rule["destination"].split("?", 1)[0]
+        if not landing.startswith("/api"):
+            continue  # the SPA catch-all lands on a file, not on a route
+        for other in rules:
+            assert not _source_regex(other["source"]).match(landing), (
+                f"{rule['source']} lands on {landing}, which {other['source']} "
+                "matches — so it is rewritten a second time and the path is lost"
+            )
 
 
 def test_the_function_is_declared_rather_than_detected():
@@ -140,9 +190,15 @@ def test_the_catch_all_still_lets_api_through():
 
     The negative lookahead in the catch-all is the only thing arranging that,
     and it reads as a typo to anybody tidying this file.
+
+    **It excludes `api` and not `api/`, and the missing slash is load-bearing.**
+    Every rewrite here lands on `/api`, and `(?!api/)` does not exclude that —
+    so on a second pass the catch-all matched the destination and the React app
+    was served in place of the forwarded call. The test below is the general
+    form of that; this one pins the spelling, which looks like the typo.
     """
     sources = [r["source"] for r in rewrites()]
-    assert "/((?!api/).*)" in sources, sources
+    assert "/((?!api).*)" in sources, sources
 
 
 def test_the_backend_address_is_read_from_the_environment():
@@ -282,3 +338,19 @@ def test_the_path_is_not_read_off_vercels_own_route_parameters():
     assert "req.query" not in code, (
         "the forwarder is reading Vercel's route parameters again"
     )
+
+
+def test_the_path_asked_for_is_reported_on_every_response():
+    """A forwarder that reaches the right host and asks the wrong path is
+    answered by the real backend, with the real backend's own 404, and nothing
+    says which path it asked for. Two deploys were spent guessing at that.
+
+    Set before the BACKEND_ORIGIN check, so a preview without the address still
+    reports the path — otherwise the only place to look is production.
+    """
+    code = proxy_source()
+    assert 'x-weare-forwarded-path' in code, "no header names the forwarded path"
+    header_at = code.index("res.setHeader(PATH_HEADER")
+    origin_at = code.index("if (!ORIGIN)")
+    assert header_at < origin_at, "the header is set after the refusal, so a preview cannot report the path"
+    assert "BACKEND_ORIGIN" not in code[header_at:header_at + 200], "the header must carry the path, never the address"

@@ -47,11 +47,11 @@
       "destination": "/api?__path=/survey"
     },
     {
-      "source": "/api/:path*",
-      "destination": "/api?__path=/api/:path*"
+      "source": "/api/:path+",
+      "destination": "/api?__path=/api/:path+"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api).*)",
       "destination": "/index.html"
     }
   ]

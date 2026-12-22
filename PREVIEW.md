@@ -292,9 +292,30 @@ Full list with comments: `backend/.env.example`.
 > **Every route into the function is an explicit rewrite**, and the path it
 > should ask the backend for travels in a `__path` query parameter, which the
 > function takes off before forwarding. The eight entries in
-> `frontend/vercel.json` — the seven public pages plus `/api/:path*` — must
-> stay **above** the catch-all, and the catch-all's `(?!api/)` is what stops
+> `frontend/vercel.json` — the seven public pages plus `/api/:path+` — must
+> stay **above** the catch-all, and the catch-all's `(?!api)` is what stops
 > the SPA swallowing `/api/*`.
+>
+> **No destination may match a source, and two spellings here are the whole of
+> that rule.** Every rewrite lands on `/api` with a query, so anything
+> matching a bare `/api` rewrites the destination a second time and the real
+> path is lost. It was `/api/:path*`, and `*` allows zero segments: the marker
+> came back as `/api` and the backend was asked for `/api` whatever had been
+> requested — `/api/health`, `GET /api/auth/login` (a 405 if it arrived) and
+> `/c/{id}` all answering with one generic `{"detail":"Not Found"}`, which
+> reads as a backend fault and is a routing one. `:path+` requires a segment.
+> The catch-all's lookahead was `(?!api/)`, which does not exclude `/api`
+> either, so the second pass fell through to it and served the React app. Both
+> are pinned by `test_no_rewrite_destination_is_itself_rewritten`, which
+> matches each destination against every source the way path-to-regexp 6 does.
+>
+> **Every response carries `x-weare-forwarded-path`**, set before the
+> `BACKEND_ORIGIN` check. This is the one failure the arrangement cannot
+> otherwise report — a forwarder that reaches the right host and asks the
+> wrong path is answered by the real backend, with its own 404, and nothing
+> says which path it asked for. It carries the path and never the hostname,
+> and because it is set before the check, a preview with no address still
+> reports the routing.
 >
 > **It was `api/[...path].js` reading `req.query.path`, and both halves were
 > wrong on a real deployment.** Outside Next.js, Vercel generates a route for

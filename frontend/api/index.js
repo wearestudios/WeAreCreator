@@ -37,7 +37,28 @@ const ORIGIN = (process.env.BACKEND_ORIGIN || "").trim().replace(/\/$/, "");
 // forwards, and the path is read from the URL. Nothing here infers a route
 // from Vercel's own conventions. Keep the two in step — PREVIEW.md says so
 // too, and `test_vercel_proxy.py` fails them if they drift.
+//
+// **And the destination must not match a source.** The API rewrite was
+// `/api/:path*`, which in Vercel's matcher matches a bare `/api` as well —
+// the `*` allows zero segments — and every destination here *is* `/api` with
+// a query. So each forwarded request was rewritten a second time, the marker
+// was rebuilt with an empty path, and the backend was asked for `/api`
+// whatever had been requested: one generic 404 for `/api/health`,
+// `/c/{id}` and `/sitemap.xml` alike, which reads as a backend fault and is
+// a routing one. `:path+` requires at least one segment, so `/api` no longer
+// matches and the loop cannot close. Measured against path-to-regexp 6, the
+// version Vercel matches with: `*` matches `/api`, `+` does not.
 const PATH_PARAM = "__path";
+
+// The path this function asked the backend for, echoed on every response.
+//
+// The header exists because this is the failure the whole arrangement is
+// prone to and the only one it cannot report: a forwarder that reaches the
+// right host and asks for the wrong path is answered by the real backend,
+// with the real backend's own 404, and nothing anywhere says which path was
+// asked for. Two deploys were spent guessing at that. It carries the path and
+// never the hostname, which is the thing being kept out of the browser.
+const PATH_HEADER = "x-weare-forwarded-path";
 
 // Hop-by-hop headers belong to one connection and must not be forwarded.
 // `host` above all: sending this origin's host to the backend is how a
@@ -112,6 +133,12 @@ async function readBody(req) {
 }
 
 export default async function handler(req, res) {
+    // Set before anything else, so a deployment with no BACKEND_ORIGIN still
+    // reports the path — which is what makes a preview a usable place to check
+    // the routing without the backend's address being set on it.
+    const path = targetPath(req);
+    res.setHeader(PATH_HEADER, path);
+
     if (!ORIGIN) {
         // Said plainly rather than as a 502, because the one way to reach this
         // is a deploy with the variable unset and the fix is a dashboard field.
@@ -139,7 +166,7 @@ export default async function handler(req, res) {
 
     let upstream;
     try {
-        upstream = await fetch(`${ORIGIN}${targetPath(req)}`, {
+        upstream = await fetch(`${ORIGIN}${path}`, {
             method: req.method,
             headers,
             body: await readBody(req),
