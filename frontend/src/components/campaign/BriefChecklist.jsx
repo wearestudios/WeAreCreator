@@ -44,7 +44,7 @@ function Group({ field, rows }) {
     const Icon = ICONS[field];
     return (
         <div data-testid={IDS.group(field)}>
-            <p className="flex items-center gap-1.5 text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-label text-muted-foreground">
                 {Icon && <Icon aria-hidden="true" className="h-3 w-3" />}
                 {BRIEF_LIST_FIELDS[field]}
             </p>
@@ -84,7 +84,7 @@ export default function BriefChecklist({
     const body = (
         <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-eyebrow uppercase tracking-eyebrow text-primary">
+                <p className="text-label text-primary">
                     {title}
                 </p>
                 {count > 0 && (
@@ -105,7 +105,7 @@ export default function BriefChecklist({
 
             {details.caption_guidance && (
                 <div className="mt-4 border-t border-border pt-3">
-                    <p className="flex items-center gap-1.5 text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+                    <p className="flex items-center gap-1.5 text-label text-muted-foreground">
                         <MessageSquareQuote aria-hidden="true" className="h-3 w-3" />
                         Caption
                     </p>
@@ -123,7 +123,7 @@ export default function BriefChecklist({
                     data-testid={IDS.assets}
                     className="mt-4 border-t border-border pt-3"
                 >
-                    <p className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+                    <p className="text-label text-muted-foreground">
                         Brand assets
                     </p>
                     <ul className="mt-1.5 space-y-1">

@@ -21,7 +21,7 @@ export default function ExecutionBadge({ campaign, audience = "default", classNa
             data-testid={EXECUTION.badge(owner)}
             title={audience === "creator" ? meta.creatorNote : undefined}
             className={
-                "inline-flex flex-none items-center rounded-full border px-2.5 py-1 text-eyebrow font-medium uppercase tracking-eyebrow " +
+                "inline-flex flex-none items-center rounded-full border px-2.5 py-1 text-label " +
                 meta.tone +
                 (className ? ` ${className}` : "")
             }

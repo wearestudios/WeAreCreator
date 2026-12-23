@@ -109,14 +109,11 @@
           var path = location.pathname;
           var PRODUCT = [
             "/dashboard", "/onboarding", "/profile", "/admin",
-            "/manager", "/calendar", "/check-in", "/brand/"
+            "/manager", "/calendar", "/check-in", "/campaigns", "/brand/"
           ];
-          var isProduct =
-            path === "/campaigns/new" ||
-            /^\/campaigns\/[^/]+\/edit\/?$/.test(path) ||
-            PRODUCT.some(function (p) {
-              return path === p.replace(/\/$/, "") || path.indexOf(p) === 0;
-            });
+          var isProduct = PRODUCT.some(function (p) {
+            return path === p.replace(/\/$/, "") || path.indexOf(p) === 0;
+          });
 
           /* Home, /for-brands, /for-creators and /about are drawn on the light set —
              exact paths, the same list as LIGHT_MARKETING_PATHS. */

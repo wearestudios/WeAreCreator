@@ -167,10 +167,10 @@ function ApplyDialog({ open, onOpenChange, campaign, onApplied }) {
             >
                 <div className="border-b border-border bg-background/50 px-6 pt-6 pb-5">
                     <DialogHeader className="text-left">
-                        <p className="text-xs uppercase tracking-[0.2em] text-primary">
+                        <p className="text-label text-primary">
                             Apply to campaign
                         </p>
-                        <DialogTitle className="mt-3 font-serif text-fluid-3xl leading-tight tracking-tight text-foreground">
+                        <DialogTitle className="mt-3 text-h2 leading-tight text-foreground">
                             {campaign?.title}
                         </DialogTitle>
                         <DialogDescription className="mt-2 text-sm text-muted-foreground">
@@ -183,7 +183,7 @@ function ApplyDialog({ open, onOpenChange, campaign, onApplied }) {
                     <div>
                         <Label
                             htmlFor="apply-pitch"
-                            className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
+                            className="text-label text-muted-foreground"
                         >
                             Your pitch — one or two lines
                         </Label>
@@ -205,7 +205,7 @@ function ApplyDialog({ open, onOpenChange, campaign, onApplied }) {
                     <div>
                         <Label
                             htmlFor="apply-rate"
-                            className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
+                            className="text-label text-muted-foreground"
                         >
                             Your quoted rate
                         </Label>
@@ -303,7 +303,7 @@ function AppliedCard({ application, outstanding }) {
         >
             <div className="flex items-center gap-2 text-state-approved">
                 <Check className="h-4 w-4" />
-                <span className="text-xs uppercase tracking-[0.2em]">
+                <span className="text-label">
                     {held ? "Pitch received" : "Application submitted"}
                 </span>
             </div>
@@ -327,12 +327,12 @@ function AppliedCard({ application, outstanding }) {
 
             <dl className="mt-5 space-y-3 border-t border-state-approved/20 pt-4 text-sm">
                 <div>
-                    <dt className="text-[10px] uppercase tracking-[0.2em] text-state-approved/80">
+                    <dt className="text-label text-state-approved/80">
                         Status
                     </dt>
                     <dd
                         data-testid="applied-state"
-                        className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-state-approved-wash px-2.5 py-0.5 text-xs uppercase tracking-[0.15em] text-state-approved"
+                        className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-state-approved-wash px-2.5 py-0.5 text-label text-state-approved"
                     >
                         <Clock className="h-3 w-3" />
                         {STATE_LABEL[application.state] || application.state}
@@ -340,7 +340,7 @@ function AppliedCard({ application, outstanding }) {
                 </div>
                 {application.pitch && (
                     <div>
-                        <dt className="text-[10px] uppercase tracking-[0.2em] text-state-approved/80">
+                        <dt className="text-label text-state-approved/80">
                             Your pitch
                         </dt>
                         <dd
@@ -353,12 +353,12 @@ function AppliedCard({ application, outstanding }) {
                 )}
                 {application.quoted_rate != null && (
                     <div>
-                        <dt className="text-[10px] uppercase tracking-[0.2em] text-state-approved/80">
+                        <dt className="text-label text-state-approved/80">
                             Your quoted rate
                         </dt>
                         <dd
                             data-testid="applied-rate"
-                            className="mt-1 flex items-baseline font-serif text-2xl text-foreground"
+                            className="app-figure mt-1 flex items-baseline text-2xl text-foreground"
                         >
                             <IndianRupee className="h-4 w-4 text-state-approved" />
                             {formatRupees(application.quoted_rate)}
@@ -366,7 +366,7 @@ function AppliedCard({ application, outstanding }) {
                     </div>
                 )}
                 <div>
-                    <dt className="text-[10px] uppercase tracking-[0.2em] text-state-approved/80">
+                    <dt className="text-label text-state-approved/80">
                         Submitted
                     </dt>
                     <dd className="mt-1 text-sm text-foreground/85">
@@ -453,7 +453,7 @@ export default function CampaignDetail() {
                 <div className="rounded-md border border-border bg-background/60 p-4 text-xs leading-relaxed text-muted-foreground">
                     <Info className="mb-2 h-4 w-4 text-primary" />
                     You're signed in as{" "}
-                    <span className="uppercase tracking-[0.15em] text-primary">
+                    <span className="text-label text-primary">
                         {user?.role}
                     </span>
                     . Only creator accounts can apply to campaigns.
@@ -539,7 +539,7 @@ export default function CampaignDetail() {
             <div className="min-h-screen bg-background grain-page">
                 <Navbar />
                 <div className="mx-auto max-w-2xl px-6 py-24 text-center">
-                    <p className="font-serif text-3xl">Campaign not found</p>
+                    <h1 className="app-title">Campaign not found</h1>
                     <p className="mt-4 text-sm text-muted-foreground">
                         {error || "It may have been closed or moved."}
                     </p>
@@ -567,7 +567,7 @@ export default function CampaignDetail() {
                 <Link
                     to="/campaigns"
                     data-testid="detail-back-link"
-                    className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-primary"
+                    className="inline-flex items-center gap-1.5 text-label text-muted-foreground transition-colors duration-200 hover:text-primary"
                 >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     All campaigns
@@ -577,7 +577,7 @@ export default function CampaignDetail() {
                     <span
                         data-testid={`detail-status-${campaign.status}`}
                         className={
-                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] " +
+                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-label " +
                             (isLive
                                 ? "bg-primary/15 text-primary"
                                 : "border border-input bg-muted text-muted-foreground")
@@ -596,14 +596,14 @@ export default function CampaignDetail() {
                     <BrandName
                         brand={campaign}
                         avatarSize="h-6 w-6"
-                        className="text-xs uppercase tracking-[0.2em] text-muted-foreground"
+                        className="text-label text-muted-foreground"
                     />
                     {/* Anyone reading a private brief was invited onto it —
                         the pill is the page saying so. */}
                     {isPrivate(campaign) && (
                         <span
                             data-testid={VISIBILITY.badge(campaign.id)}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-primary"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-label text-primary"
                         >
                             <Lock className="h-3 w-3" />
                             Invite-only
@@ -613,7 +613,7 @@ export default function CampaignDetail() {
 
                 <h1
                     data-testid="detail-title"
-                    className="mt-4 max-w-3xl font-serif text-fluid-6xl-wide leading-none tracking-tight"
+                    className="app-title mt-4 max-w-3xl"
                 >
                     {campaign.title}
                 </h1>
@@ -648,7 +648,7 @@ export default function CampaignDetail() {
                 <div className="mt-10 grid gap-10 md:grid-cols-12">
                     <div className="md:col-span-8">
                         <section>
-                            <p className="text-xs uppercase tracking-[0.2em] text-primary">
+                            <p className="text-label text-primary">
                                 The brief
                             </p>
                             <p
@@ -660,7 +660,7 @@ export default function CampaignDetail() {
                         </section>
 
                         <section className="mt-12 rounded-md border border-border bg-card p-8 grain-surface">
-                            <p className="text-xs uppercase tracking-[0.2em] text-primary">
+                            <p className="text-label text-primary">
                                 Deliverables
                             </p>
                             {/* Counted pieces rather than a paragraph. A
@@ -693,7 +693,7 @@ export default function CampaignDetail() {
                             learns about a twelve-month paid-usage grant at
                             delivery has already done the job. */}
                         <section className="mt-12">
-                            <p className="text-xs uppercase tracking-[0.2em] text-primary">
+                            <p className="text-label text-primary">
                                 Terms
                             </p>
                             <div className="mt-4">
@@ -775,14 +775,14 @@ export default function CampaignDetail() {
                     <aside className="md:col-span-4">
                         <div className="sticky top-24 space-y-4">
                             <div className="rounded-md border border-border bg-card p-7 grain-surface">
-                                <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                                <div className="text-label text-muted-foreground">
                                     {isBarter(campaign)
                                         ? "What you get"
                                         : "Budget per creator"}
                                 </div>
                                 <div
                                     data-testid="detail-budget"
-                                    className="mt-2 flex items-baseline font-serif text-4xl text-foreground"
+                                    className="app-figure mt-2 flex items-baseline text-4xl text-foreground"
                                 >
                                     {isBarter(campaign) ? (
                                         "Barter"
@@ -808,7 +808,7 @@ export default function CampaignDetail() {
                                     <div className="flex items-start gap-3">
                                         <MapPin className="mt-0.5 h-4 w-4 flex-none text-muted-foreground" />
                                         <div>
-                                            <dt className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                                            <dt className="text-label text-muted-foreground">
                                                 Area
                                             </dt>
                                             <dd className="mt-1">
@@ -819,7 +819,7 @@ export default function CampaignDetail() {
                                     <div className="flex items-start gap-3">
                                         <Users className="mt-0.5 h-4 w-4 flex-none text-muted-foreground" />
                                         <div>
-                                            <dt className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                                            <dt className="text-label text-muted-foreground">
                                                 Creators needed
                                             </dt>
                                             <dd className="mt-1">
@@ -835,7 +835,7 @@ export default function CampaignDetail() {
                                     <div className="flex items-start gap-3">
                                         <CalendarDays className="mt-0.5 h-4 w-4 flex-none text-muted-foreground" />
                                         <div>
-                                            <dt className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                                            <dt className="text-label text-muted-foreground">
                                                 Window
                                             </dt>
                                             <dd className="mt-1 leading-relaxed">

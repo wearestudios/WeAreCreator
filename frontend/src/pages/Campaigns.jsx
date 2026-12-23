@@ -95,7 +95,7 @@ const TagBadge = ({ status }) => {
         <span
             data-testid={`status-tag-${status}`}
             className={
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] " +
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-label " +
                 (isLive
                     ? "bg-primary/15 text-primary"
                     : "border border-input bg-muted text-muted-foreground")
@@ -118,7 +118,7 @@ const InviteOnlyPill = ({ campaign }) =>
     isPrivate(campaign) ? (
         <span
             data-testid={VISIBILITY.badge(campaign.id)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-primary"
+            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-label text-primary"
         >
             <Lock className="h-3 w-3" />
             Invite-only
@@ -167,7 +167,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                         brand={c}
                         avatarSize="h-7 w-7"
                         lift
-                        className="text-xs uppercase tracking-[0.2em] text-muted-foreground"
+                        className="text-label text-muted-foreground"
                     />
                     <span className="flex flex-none items-center gap-1.5">
                         <BarterLabel campaign={c} />
@@ -190,7 +190,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     </p>
                 )}
 
-                <h3 className="mt-5 font-serif text-[26px] leading-[1.05] tracking-tight text-foreground">
+                <h3 className="mt-5 text-h3 font-bold leading-tight text-foreground">
                     {/* The stretched link: this is the card's click target, and
                         `after:absolute after:inset-0` is what makes it cover
                         the whole card without wrapping anything. */}
@@ -216,7 +216,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                         </span>
                     )}
                     {c.category && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 uppercase tracking-[0.15em]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-label">
                             {CAT_LABEL[c.category] || c.category}
                         </span>
                     )}
@@ -228,13 +228,13 @@ const CampaignCard = ({ c, index, settleKey }) => (
 
                 <div className="mt-auto flex items-end justify-between border-t border-border pt-6">
                     <div>
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                        <div className="text-label text-muted-foreground">
                             {isBarter(c) ? "What you get" : "Budget / creator"}
                         </div>
                         {/* A barter brief carries whatever budget it was posted
                           * with, so the rupee figure has to be suppressed rather
                           * than trusted — see lib/compensation.js. */}
-                        <div className="mt-1 flex items-baseline gap-1 font-serif text-[32px] leading-none text-foreground">
+                        <div className="app-figure mt-1 flex items-baseline gap-1 text-[32px] leading-none text-foreground">
                             {isBarter(c) ? (
                                 "Barter"
                             ) : (
@@ -245,7 +245,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                             )}
                         </div>
                         {formatCompensation(c).suffix && (
-                            <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-primary">
+                            <div className="mt-1 text-label text-primary">
                                 {formatCompensation(c).suffix}
                             </div>
                         )}
@@ -453,13 +453,13 @@ export default function Campaigns() {
                 {/* Masthead */}
                 <div className="grid gap-8 md:grid-cols-12 md:items-end">
                     <div className="md:col-span-8">
-                        <p className="flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-primary">
+                        <p className="flex items-center gap-3 text-label text-primary">
                             <span className="h-px w-8 bg-primary" />
                             {HERO_EYEBROW}
                         </p>
                         <h1
                             data-testid="campaigns-heading"
-                            className="mt-5 font-serif text-fluid-6xl leading-[0.95] tracking-tight"
+                            className="app-title mt-5"
                         >
                             Paid briefs, <span className="italic">open</span> to apply.
                         </h1>
@@ -482,7 +482,7 @@ export default function Campaigns() {
                     data-testid="campaigns-filters"
                     className="flex flex-wrap items-center gap-3"
                 >
-                    <div className="flex items-center gap-2 pl-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                    <div className="flex items-center gap-2 pl-2 text-label text-muted-foreground">
                         <Filter className="h-3.5 w-3.5" />
                         Filter
                     </div>
@@ -652,7 +652,7 @@ export default function Campaigns() {
                             type="button"
                             onClick={resetAll}
                             data-testid="clear-filters-btn"
-                            className="ml-auto rounded-full border border-border bg-transparent px-3 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary"
+                            className="ml-auto rounded-full border border-border bg-transparent px-3 py-1 text-label text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary"
                         >
                             Clear all
                         </button>

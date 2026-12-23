@@ -47,7 +47,7 @@ export function QuestionBubble({ q }) {
                         : "border-border bg-muted")
                 }
             >
-                <p className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+                <p className="text-label text-muted-foreground">
                     {mine ? "You" : sideLabel(q.author_side)}
                     {" · "}
                     {formatWhen(q.created_at)}
@@ -106,7 +106,7 @@ export default function CampaignQuestions({ campaignId }) {
             data-testid={QUESTIONS.section}
             className="mt-12 rounded-md border border-border bg-card p-6 md:p-8 grain-surface"
         >
-            <p className="flex items-center gap-2 text-eyebrow uppercase tracking-eyebrow text-primary">
+            <p className="flex items-center gap-2 text-label text-primary">
                 <MessageCircleQuestion className="h-4 w-4" />
                 Questions
             </p>

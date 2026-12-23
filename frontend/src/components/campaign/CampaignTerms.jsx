@@ -44,7 +44,7 @@ export function BriefTerms({ disclosure, usage }) {
         >
             {disclosure && (
                 <div className="rounded-md border border-border bg-card/60 p-4">
-                    <p className="flex items-center gap-2 text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+                    <p className="flex items-center gap-2 text-label text-muted-foreground">
                         <Megaphone aria-hidden="true" className="h-3.5 w-3.5" />
                         Must carry
                     </p>
@@ -61,7 +61,7 @@ export function BriefTerms({ disclosure, usage }) {
             )}
             {usage && (
                 <div className="rounded-md border border-border bg-card/60 p-4">
-                    <p className="flex items-center gap-2 text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+                    <p className="flex items-center gap-2 text-label text-muted-foreground">
                         <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
                         Usage rights
                     </p>
@@ -89,7 +89,7 @@ function Line({ label, children, testId }) {
     if (!children) return null;
     return (
         <div className="border-t border-border pt-3 first:border-0 first:pt-0">
-            <p className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+            <p className="text-label text-muted-foreground">
                 {label}
             </p>
             <p data-testid={testId} className="mt-1 text-body leading-relaxed">
@@ -134,7 +134,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted }) {
             data-testid={IDS.card}
             className="rounded-md border border-border bg-card p-5 grain-surface sm:p-6"
         >
-            <p className="flex items-center gap-2 text-eyebrow uppercase tracking-eyebrow text-primary">
+            <p className="flex items-center gap-2 text-label text-primary">
                 <FileText aria-hidden="true" className="h-4 w-4" />
                 What was agreed
             </p>
@@ -220,7 +220,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted }) {
             ) : (
                 <p
                     data-testid={IDS.awaiting}
-                    className="mt-5 text-eyebrow uppercase tracking-eyebrow text-muted-foreground"
+                    className="mt-5 text-label text-muted-foreground"
                 >
                     Waiting for the creator to accept
                 </p>
@@ -250,7 +250,7 @@ export function DisclosureChecks({ disclosure }) {
                     className="flex flex-wrap items-center gap-x-2 text-meta text-muted-foreground"
                 >
                     <Check aria-hidden="true" className="h-3.5 w-3.5 text-state-approved" />
-                    <span className="text-eyebrow uppercase tracking-eyebrow">{label}</span>
+                    <span className="text-label">{label}</span>
                     <span className="text-foreground/80">
                         {row.label} confirmed by {row.confirmed_by_name || "a reviewer"}
                         {row.confirmed_at ? ` on ${formatDate(row.confirmed_at)}` : ""}
@@ -287,10 +287,10 @@ export function DisclosureConfirmDialog({ open, onOpenChange, label, busy, onCon
                 className="max-w-md rounded-md border border-border bg-card"
             >
                 <DialogHeader className="text-left">
-                    <p className="text-eyebrow uppercase tracking-eyebrow text-primary">
+                    <p className="text-label text-primary">
                         Approve the content
                     </p>
-                    <DialogTitle className="mt-2 font-serif text-h3 leading-tight">
+                    <DialogTitle className="mt-2 text-h3 leading-tight">
                         One check before you sign this off
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">

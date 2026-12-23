@@ -82,7 +82,7 @@ export function Footer() {
                     >
                         {FOOTER_COLUMNS.map((col) => (
                             <div key={col.heading}>
-                                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
+                                <p className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground/70">
                                     {col.heading}
                                 </p>
                                 <ul className="mt-4 space-y-3">
