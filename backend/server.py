@@ -36545,19 +36545,172 @@ def _serialize_slot(doc: dict, campaign: Optional[dict] = None) -> dict:
     }
 
 
+def _managed_campaign_query(user: dict) -> dict:
+    """The campaigns this caller runs.
+
+    Lifted out of `list_managed_campaigns` so the summary beside it cannot
+    answer about a different set of briefs than the list under it — the rule
+    `_create_application` holds for applications, applied to a scope.
+    """
+    return (
+        {"manager_id": ObjectId(user["_id"])}
+        if user.get("role") == "campaign_manager"
+        else {"manager_id": {"$ne": None}}
+    )
+
+
+@manager_router.get("/summary")
+async def manager_summary(
+    user: dict = Depends(require_roles("campaign_manager", "admin")),
+):
+    """The day, and what is waiting on this manager across every brief.
+
+    **`/manager` opened on a list and nothing else**, so the two questions a
+    manager actually arrives with — how many people are turning up today, and
+    what is sitting on my desk — were answered by reading every card and doing
+    the arithmetic. `attentionFor` raises the per-campaign signals on the row,
+    which is right for "this brief is in trouble" and no use at all for "three
+    drafts are waiting on me", because no row carries a draft.
+
+    Deliberately **no money**. A campaign manager does not pay anybody and
+    cannot reach a payout; the admin's hero leads with what is owed because
+    that is the admin's job, and copying it here would be four figures about
+    somebody else's work. The parallel is the shape, not the contents.
+    """
+    now = datetime.now(timezone.utc)
+    docs = await db.campaigns.find(
+        _managed_campaign_query(user), {"_id": 1, "status": 1}
+    ).to_list(length=1000)
+    ids = [d["_id"] for d in docs]
+    live = sum(1 for d in docs if d.get("status") in ACTIVE_CAMPAIGN_STATUSES)
+
+    empty = {
+        "today": {
+            "date": _iso(_ist_day_start(now)),
+            "shoots": 0,
+            "expected": 0,
+            "checked_in": 0,
+            "next_shoot_at": None,
+        },
+        "awaiting": {
+            "slots_to_answer": 0,
+            "drafts_to_review": 0,
+            "questions_unanswered": 0,
+            "content_overdue": 0,
+            "campaigns_without_slots": 0,
+        },
+        "campaigns": {"live": live, "total": len(docs)},
+    }
+    if not ids:
+        return empty
+
+    # --- today, in IST ------------------------------------------------------
+    # **The day is Bengaluru's, not the laptop's.** A 19:00 sitting is the next
+    # date in UTC, so reading the day off the stored value puts every evening
+    # shoot on tomorrow for everybody — the trap `dayKey` and `isToday` each
+    # exist to close, here on the server.
+    day_start = _ist_day_start(now)
+    day_end = day_start + timedelta(days=1)
+    todays_slots = await db.campaign_slots.find(
+        {"campaign_id": {"$in": ids}, "starts_at": {"$gte": day_start, "$lt": day_end}}
+    ).to_list(length=2000)
+    slot_ids = [s["_id"] for s in todays_slots]
+    shoots = len({s["campaign_id"] for s in todays_slots})
+
+    expected = 0
+    checked_in = 0
+    if slot_ids:
+        # Counted off the collaborations rather than off `booked_count`,
+        # because a seat released after a decline leaves the count right and
+        # says nothing about who is actually coming — and "checked in so far"
+        # has no answer on the slot at all.
+        rows = await db.collaborations.find(
+            {
+                "slot_id": {"$in": slot_ids},
+                "state": {"$nin": list(TERMINAL_COLLAB_STATES)},
+            },
+            {"checked_in_at": 1, "no_show_reported": 1},
+        ).to_list(length=2000)
+        for row in rows:
+            if row.get("no_show_reported"):
+                continue
+            expected += 1
+            # **The stamp, not the state.** `attended` is reachable without
+            # anybody being at the door — the on-behalf route and the admin's
+            # advance both write it — and the question this figure answers is
+            # how many of the people expected have actually turned up. The
+            # same distinction `_roster_rows` draws for the export.
+            if row.get("checked_in_at"):
+                checked_in += 1
+
+    # The next thing in the diary after today, so a manager opening this on a
+    # quiet morning gets a date rather than a row of noughts.
+    nxt = await db.campaign_slots.find(
+        {"campaign_id": {"$in": ids}, "starts_at": {"$gte": day_end}}
+    ).sort("starts_at", 1).to_list(length=1)
+
+    # --- what is waiting on this manager -----------------------------------
+    pending = await _pending_slot_counts_for(ids)
+    drafts = await db.collaborations.count_documents(
+        {
+            "campaign_id": {"$in": ids},
+            "state": "draft_submitted",
+            "dispute.state": {"$ne": "open"},
+        }
+    )
+    overdue = await db.collaborations.count_documents(
+        {
+            "campaign_id": {"$in": ids},
+            "content_overdue": True,
+            "state": {"$in": ["attended", *DRAFT_REVIEW_STATES]},
+        }
+    )
+    # The one definition, not a cheaper second opinion: "unanswered" is a
+    # reduction over each thread's last message, which no `count_documents`
+    # filter can express — the reason `_unanswered_question_threads` exists.
+    questions = len(
+        await _unanswered_question_threads({"campaign_id": {"$in": ids}})
+    )
+    with_slots = set(
+        await db.campaign_slots.distinct("campaign_id", {"campaign_id": {"$in": ids}})
+    )
+    # Only the live ones: a draft brief with no slots yet is a brief nobody has
+    # finished writing, not a shoot nobody can be checked in to.
+    without = sum(
+        1
+        for d in docs
+        if d.get("status") in ACTIVE_CAMPAIGN_STATUSES and d["_id"] not in with_slots
+    )
+
+    return {
+        "today": {
+            "date": _iso(day_start),
+            "shoots": shoots,
+            "expected": expected,
+            "checked_in": checked_in,
+            "next_shoot_at": _iso(nxt[0]["starts_at"]) if nxt else None,
+        },
+        "awaiting": {
+            "slots_to_answer": sum(pending.values()),
+            "drafts_to_review": drafts,
+            "questions_unanswered": questions,
+            "content_overdue": overdue,
+            "campaigns_without_slots": without,
+        },
+        "campaigns": {"live": live, "total": len(docs)},
+    }
+
+
 @manager_router.get("/campaigns")
 async def list_managed_campaigns(
     user: dict = Depends(require_roles("campaign_manager", "admin")),
 ):
     """The campaigns this manager runs. An admin calling it sees everything
     assigned to anyone — the workload view."""
-    query: dict = (
-        {"manager_id": ObjectId(user["_id"])}
-        if user.get("role") == "campaign_manager"
-        else {"manager_id": {"$ne": None}}
-    )
     docs = (
-        await db.campaigns.find(query).sort("created_at", -1).to_list(length=500)
+        await db.campaigns.find(_managed_campaign_query(user))
+        .sort("created_at", -1)
+        .to_list(length=500)
     )
     if not docs:
         return []

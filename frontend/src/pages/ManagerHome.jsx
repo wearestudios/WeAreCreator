@@ -25,6 +25,11 @@ import { Navbar } from "@/components/Navbar";
 import { api, formatApiError } from "@/lib/api";
 import { MANAGER_HOME as IDS } from "@/constants/testIds";
 import QueueBanner from "@/components/manager/QueueBanner";
+import {
+    AwaitingBand,
+    BandsSkeleton,
+    TodayBand,
+} from "@/components/manager/DayBands";
 import { SafeSection } from "@/components/ErrorBoundary";
 import {
     CAMPAIGN_TYPE_META,
@@ -239,15 +244,24 @@ function CampaignCard({ campaign: c, prominent }) {
 
 export default function ManagerHome() {
     const [rows, setRows] = useState(null);
+    const [summary, setSummary] = useState(null);
     const [error, setError] = useState("");
     const [showPast, setShowPast] = useState(false);
 
     const load = useCallback(async () => {
         setRows(null);
+        setSummary(null);
         setError("");
         try {
-            const { data } = await api.get("/manager/campaigns");
-            setRows(Array.isArray(data) ? data : []);
+            // Fetched together so the bands and the list land in one commit.
+            // Separately, the bands arrive after the cards and push the whole
+            // page down — the shift `_platform_proof` taught the home page.
+            const [list, head] = await Promise.all([
+                api.get("/manager/campaigns"),
+                api.get("/manager/summary"),
+            ]);
+            setRows(Array.isArray(list.data) ? list.data : []);
+            setSummary(head.data || null);
         } catch (e) {
             // Named on the page rather than only in a toast: a toast is gone by
             // the time somebody looks up from the room they are standing in.
@@ -290,6 +304,18 @@ export default function ManagerHome() {
                 <div className="mt-6">
                     <QueueBanner />
                 </div>
+
+                {/* The day, then the desk. Above the list because they are the
+                    two questions somebody opens this page with, and reading
+                    them off the cards means doing the arithmetic standing up. */}
+                {loading ? (
+                    <BandsSkeleton />
+                ) : (
+                    <>
+                        <TodayBand today={summary?.today} />
+                        <AwaitingBand awaiting={summary?.awaiting} />
+                    </>
+                )}
 
                 {/* The calendar is the same work seen by date, and it is the
                     view somebody wants before agreeing to a Tuesday. It was in

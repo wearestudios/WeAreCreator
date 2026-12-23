@@ -25,6 +25,16 @@ export const MANAGER_HOME = {
 	todayCount: 'manager-home-today-count',
 	todayEmpty: 'manager-home-today-empty',
 	upcomingSection: 'manager-home-upcoming',
+
+	// The two bands above the list. Keyed apart from the cards because "is the
+	// day's figure right" and "is this campaign in the list" are different
+	// questions a test wants to ask separately.
+	dayBand: 'manager-home-day',
+	dayFigure: (k) => `manager-home-day-${k}`,
+	awaitingBand: 'manager-home-awaiting',
+	awaitingRow: (k) => `manager-home-awaiting-row-${k}`,
+	awaitingClear: 'manager-home-nothing-waiting',
+	bandsSkeleton: 'manager-home-bands-skeleton',
 	upcomingEmpty: 'manager-home-upcoming-empty',
 	pastSection: 'manager-home-past',
 	pastToggle: 'manager-home-past-toggle',
