@@ -27,7 +27,7 @@ import {
 } from "@/components/data/PageSkeleton";
 import { useAuth } from "@/context/AuthContext";
 import { api, formatApiError } from "@/lib/api";
-import { compensationType, formatRupees, isBarter } from "@/lib/compensation";
+import { compensationType, feeFigure, formatRupees, isBarter } from "@/lib/compensation";
 import ExecutionBadge, { ExecutionNote } from "@/components/ExecutionBadge";
 import ShareButton from "@/components/ShareButton";
 import { isPrivate } from "@/lib/visibility";
@@ -55,12 +55,7 @@ import {
 import { IST } from "@/lib/time";
 
 import { revisionsIncludedText } from "@/lib/revisions";
-const CAT_LABEL = {
-    fnb: "F&B",
-    hospitality: "Hospitality",
-    retail: "Retail",
-    lifestyle: "Lifestyle",
-};
+import { categoryLabel } from "@/lib/categories";
 
 const STATE_LABEL = {
     applied: "With the WeAre team",
@@ -233,15 +228,22 @@ function ApplyDialog({ open, onOpenChange, campaign, onApplied }) {
                                 ? "This brief is barter — there's no fee attached to it. Quote what you'd want if that changes, or leave it blank."
                                 : "You receive 100% of this amount. The platform fee is charged to the brand on top."}
                         </p>
-                        {!isBarter(campaign) && (
-                            <p className="mt-2 text-xs text-muted-foreground">
-                                Budget on this brief:{" "}
-                                <span className="text-foreground">
-                                    ₹{formatRupees(campaign?.budget_per_creator)}
-                                </span>
-                                . Feel free to quote lower or higher — brands consider both.
-                            </p>
-                        )}
+                        {!isBarter(campaign) &&
+                            (feeFigure(campaign?.budget_per_creator) != null ? (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    Budget on this brief:{" "}
+                                    <span className="text-foreground">
+                                        ₹{formatRupees(campaign.budget_per_creator)}
+                                    </span>
+                                    . Feel free to quote lower or higher — brands consider both.
+                                </p>
+                            ) : (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    This brief carries no guide price. Quote what the work is
+                                    worth to you — the brand agrees the fee with you before
+                                    anyone shoots.
+                                </p>
+                            ))}
                     </div>
 
                     {error && (
@@ -786,6 +788,12 @@ export default function CampaignDetail() {
                                 >
                                     {isBarter(campaign) ? (
                                         "Barter"
+                                    ) : feeFigure(campaign.budget_per_creator) == null ? (
+                                        // No figure was ever named. `₹0` here
+                                        // is the one reading that is certainly
+                                        // false — nothing on this platform pays
+                                        // nothing except barter, which says so.
+                                        "Negotiable"
                                     ) : (
                                         <>
                                             <IndianRupee className="h-6 w-6 text-primary" />
@@ -825,9 +833,7 @@ export default function CampaignDetail() {
                                             <dd className="mt-1">
                                                 {campaign.creators_needed} ·{" "}
                                                 <span className="text-muted-foreground">
-                                                    {CAT_LABEL[campaign.category] ||
-                                                        campaign.category ||
-                                                        "—"}
+                                                    {categoryLabel(campaign.category) || "—"}
                                                 </span>
                                             </dd>
                                         </div>

@@ -14,6 +14,10 @@ name for `brand_manager` and both are still accepted — see below.
 - **Frontend** — React 19 + CRA/craco, Tailwind, shadcn/ui in
   `frontend/src/components/ui/`, framer-motion, sonner. `@/` aliases `src/`.
 - **Run it** — `docker compose up` (Mongo + API + frontend). See `PREVIEW.md`.
+- **Design tooling** — `.claude/TOOLING.md`. The `ui-ux-pro-max` skill is
+  committed under `.claude/skills/` and activates on its own; gstack installs
+  per session. Where either disagrees with the design system below, this file
+  wins — its numbers were measured against this product.
 
 ## Routers and auth
 

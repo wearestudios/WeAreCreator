@@ -85,6 +85,33 @@ export const formatInr = (n, { fallback = "—" } = {}) => {
 };
 
 /**
+ * **A fee, where zero is not a fee.**
+ *
+ * `formatRupees` is right to print `0` as `0` — a total, a count and a
+ * balance can all legitimately be zero. A *fee* cannot: this platform has
+ * exactly one way to say "no money", and it is barter, which carries a
+ * description of what the creator gets instead. So a brief whose
+ * `budget_per_creator` is `0` is a brief nobody put a figure on, and
+ * `₹0` beside an Apply button reads as "they are paying me nothing" —
+ * which is a different claim, and one no brand made.
+ *
+ * It arrives as `0` rather than as `null` because the brief form posts
+ * `Number(budget)` and `Number("")` is `0`, and because
+ * `PostCampaignPayload.budget_per_creator` is a required `float`. The form
+ * now refuses an empty fee on a fixed brief; a *negotiated* brief with no
+ * guide price is a real and ordinary thing, and this is how it reads.
+ */
+export const feeFigure = (n) => {
+    const value = typeof n === "string" && n.trim() !== "" ? Number(n) : n;
+    if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+    return value;
+};
+
+/** A fee with its sign, blank where no figure was ever named. */
+export const formatFee = (n, { fallback = "—" } = {}) =>
+    formatInr(feeFigure(n), { fallback });
+
+/**
  * What a collaboration is worth, said truthfully for its kind of money.
  *
  * A barter collaboration has no amount — `agreed_amount` is `null` on purpose
@@ -121,9 +148,15 @@ export function formatCompensation(campaign, { per = null } = {}) {
         return { text: "Barter", amount: null, suffix: null, isBarter: true };
     }
 
-    const rupees = formatRupees(campaign?.budget_per_creator, { fallback: null });
+    const rupees = formatRupees(feeFigure(campaign?.budget_per_creator), { fallback: null });
     if (rupees == null) {
-        return { text: "—", amount: null, suffix: null, isBarter: false };
+        // Nobody named a figure. On a negotiated brief that is the ordinary
+        // state and worth saying — the fee is agreed per creator, so a
+        // dash would read as a brief with something missing. On a fixed
+        // brief it is a brief that should not exist, and a dash is the
+        // honest answer rather than inventing one.
+        const text = kind === "negotiated" ? "Fee negotiable" : "—";
+        return { text, amount: null, suffix: null, isBarter: false };
     }
     // "up to" rather than a bare figure: on a negotiated brief the budget is a
     // ceiling somebody will argue about, and showing it as a fee sets up the

@@ -10,6 +10,7 @@ import functools
 import hashlib
 import io
 import json
+import math
 from html import escape as html_escape
 import os
 import re
@@ -2324,6 +2325,35 @@ def _usage_block(campaign: Optional[dict]) -> dict:
 
 def _is_barter(campaign: dict) -> bool:
     return _compensation_type(campaign) == "barter"
+
+
+def _fee_figure(campaign: dict):
+    """The brief's per-creator fee, where **zero is not a fee**.
+
+    A total, a count and a balance can all legitimately be zero. A fee cannot:
+    this platform has exactly one way to say "no money", and it is barter,
+    which carries a description of what the creator gets instead. So a brief
+    whose `budget_per_creator` is `0` is a brief nobody put a figure on, and
+    `₹0` under an Apply button reads as "they are paying me nothing" — a
+    different claim, and one no brand made.
+
+    It arrives as `0` rather than as `None` because the brand form posts
+    `Number(budget)` and `Number("")` is `0`, and because
+    `PostCampaignPayload.budget_per_creator` is a required float. The form
+    refuses an empty fee on a *fixed* brief now; a negotiated brief with no
+    guide price is ordinary, and this is how every surface reads it.
+
+    Mirrored by `feeFigure` in `frontend/src/lib/compensation.js`; a unit test
+    fails if the two drift.
+    """
+    value = (campaign or {}).get("budget_per_creator")
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or number <= 0:
+        return None
+    return number
 
 
 # Who actually runs the campaign — books the creators, stands at the door,
@@ -10560,10 +10590,14 @@ async def _suggested_campaigns(
         category = (doc.get("category") or "").lower().strip()
         area = (doc.get("area") or "").lower().strip()
         reasons = []
+        # The reason is read by a creator, so it says what a person says.
+        # `category` is a database value — "fnb", "real_estate" — and
+        # "You cover fnb" was on every suggested brief.
+        label = (CATEGORY_LABELS.get(category) or category).lower()
         if category and category in niches:
-            reasons.append(f"You cover {doc['category']}")
+            reasons.append(f"You cover {label}")
         if category and category in genres:
-            reasons.append(f"You make {doc['category']} content")
+            reasons.append(f"You make {label} content")
         # A neighbourhood match is worth saying out loud — most of these are
         # in-person, and a creator won't cross a city for one table.
         if area and area in places:
@@ -14883,6 +14917,18 @@ def _against_their_own_history(this: dict, others: list) -> Optional[dict]:
     def _delta(now, before, *, lower_is_better=False):
         if now is None or not before:
             return None
+        if not now:
+            # **Nothing read yet is not a 100% collapse.** A campaign whose
+            # posts have not been measured reports a reach of `0`, and against
+            # a previous brief that reached 2,86,900 the arithmetic is a −100%
+            # fall drawn in red — which is a claim about this campaign's
+            # performance, on a campaign that has no performance yet. It is
+            # the same rule the docstring above already states for a first
+            # campaign: "no change" is a claim about a comparison that does
+            # not exist, and so is "down 100%". A live post that genuinely
+            # reached nobody is indistinguishable from an unread one, and
+            # saying nothing is the honest answer to both.
+            return None
         change = round((now - before) / before * 100, 1)
         return {
             "value": now,
@@ -15160,7 +15206,10 @@ async def _versus_last_campaign(campaign: dict, views: Optional[int]) -> Optiona
     if not previous:
         return None
     before = (await _campaign_analytics(previous[0], with_creators=False))["totals"].get("total_views")
-    if not before or views is None:
+    if not before or not views:
+        # `not views` rather than `views is None`: a campaign with nothing read
+        # yet reports `0`, and `(0 - before) / before` is a 100% fall. See
+        # `_delta` in `_against_their_own_history` — same rule, same reason.
         return {"title": previous[0].get("title"), "views": before or None, "change_percent": None}
     return {
         "title": previous[0].get("title"),
@@ -23476,7 +23525,7 @@ def _report_html(report: dict) -> str:
   <p class=eyebrow>Campaign report · {esc(c['brand_name'] or '')}</p>
   <h1>{esc(c['title'] or 'Campaign')}</h1>
   <p class=meta>{esc(dates)}{f" · {esc(c['area'])}" if c.get('area') else ""}
-    {f" · {esc(c['category'])}" if c.get('category') else ""}</p>
+    {f" · {esc(CATEGORY_LABELS.get(c['category']) or c['category'])}" if c.get('category') else ""}</p>
 
   <div class=stats>
     <div class=stat><span>Creators delivered</span><b>{_num(t['creators_delivered'])}</b></div>
@@ -31417,6 +31466,15 @@ async def admin_dashboard(
         # it has painted. The action queue cost 0.055 CLS learning that.
         "enquiries_unhandled": await db.contact_enquiries.count_documents(
             {"handled_at": None}
+        ),
+        # **The queue draws these as rows, so the badge over it has to count
+        # them.** "Unanswered" is the last word in a thread being the
+        # creator's, which is a reduction rather than a filter, so this shares
+        # `_unanswered_question_threads` with the route the queue fetches
+        # instead of approximating it with a cheaper query that would mean
+        # something slightly different.
+        "questions_unanswered": len(
+            await _unanswered_question_threads(await _console_campaign_query(user))
         ),
     }
 
@@ -41775,6 +41833,30 @@ async def answer_campaign_question(
     return _serialize_question(doc)
 
 
+async def _unanswered_question_threads(query: dict) -> list:
+    """Threads whose last word is a creator's, newest first.
+
+    **One definition, two readers.** The action queue draws these as rows and
+    the sidebar badge counts them, and a badge that disagreed with the page it
+    sits on is the defect this is factored out to prevent — "unanswered" is a
+    reduction over the thread (the last message, by `(created_at, _id)`), not
+    something a `count_documents` filter can express, so the counter cannot be
+    written as a cheaper second opinion without becoming a different question.
+    """
+    docs = (
+        await db.campaign_questions.find(query)
+        # Same tiebreak as _thread_docs, reversed, and for the same reason.
+        .sort([("created_at", -1), ("_id", -1)])
+        .to_list(length=2000)
+    )
+    latest: dict = {}
+    for d in docs:  # newest first, so the first hit per thread is its last word
+        latest.setdefault((d["campaign_id"], d["creator_id"]), d)
+    waiting = [d for d in latest.values() if d.get("from_creator")]
+    waiting.sort(key=lambda d: _iso(d.get("created_at")) or "", reverse=True)
+    return waiting
+
+
 @questions_router.get("/unanswered")
 async def unanswered_questions(user: dict = Depends(require_roles(*CONSOLE_ROLES))):
     """Threads whose last word is a creator's, for the action queue.
@@ -41790,17 +41872,7 @@ async def unanswered_questions(user: dict = Depends(require_roles(*CONSOLE_ROLES
     the sort — filtering afterwards would silently shorten a scoped queue to
     whatever survived somebody else's hundred.
     """
-    docs = (
-        await db.campaign_questions.find(await _console_campaign_query(user))
-        # Same tiebreak as _thread_docs, reversed, and for the same reason.
-        .sort([("created_at", -1), ("_id", -1)])
-        .to_list(length=2000)
-    )
-    latest: dict = {}
-    for d in docs:  # newest first, so the first hit per thread is its last word
-        latest.setdefault((d["campaign_id"], d["creator_id"]), d)
-    waiting = [d for d in latest.values() if d.get("from_creator")]
-    waiting.sort(key=lambda d: _iso(d.get("created_at")) or "", reverse=True)
+    waiting = await _unanswered_question_threads(await _console_campaign_query(user))
     waiting = waiting[:100]
 
     campaign_ids = list({d["campaign_id"] for d in waiting})
@@ -42847,10 +42919,15 @@ def _share_summary(campaign: dict, brand: dict) -> str:
     bits = []
     if _is_barter(campaign):
         bits.append("Barter")
-    elif campaign.get("budget_per_creator") is not None:
-        rupees = f"₹{float(campaign['budget_per_creator']):,.0f}"
+    elif _fee_figure(campaign) is not None:
+        rupees = f"₹{_fee_figure(campaign):,.0f}"
         kind = _compensation_type(campaign)
         bits.append(f"{rupees} per creator{' (negotiable)' if kind == 'negotiated' else ''}")
+    elif _compensation_type(campaign) == "negotiated":
+        # No guide price. "₹0 per creator" in a WhatsApp preview is the one
+        # reading that is certainly false, and the line decides whether
+        # anybody taps.
+        bits.append("Fee negotiable")
     where = ", ".join(x for x in (campaign.get("area"), campaign.get("city")) if x)
     if where:
         bits.append(where)
@@ -42899,12 +42976,18 @@ def _share_page_html(
         "Barter"
         if _is_barter(campaign)
         else (
-            f"₹{float(campaign['budget_per_creator']):,.0f} per creator"
-            if campaign.get("budget_per_creator") is not None
+            f"₹{_fee_figure(campaign):,.0f} per creator"
+            if _fee_figure(campaign) is not None
+            else "Negotiable"
+            if _compensation_type(campaign) == "negotiated"
             else "—"
         )
     )
-    if _compensation_type(campaign) == "negotiated" and not _is_barter(campaign):
+    if (
+        _compensation_type(campaign) == "negotiated"
+        and not _is_barter(campaign)
+        and _fee_figure(campaign) is not None
+    ):
         money += " · negotiable"
 
     when = _iso(campaign.get("event_date")) or _iso(campaign.get("start_date"))
@@ -43287,8 +43370,10 @@ def _brand_page_html(
                 "Barter"
                 if _is_barter(c)
                 else (
-                    f"₹{float(c['budget_per_creator']):,.0f}"
-                    if c.get("budget_per_creator") is not None
+                    f"₹{_fee_figure(c):,.0f}"
+                    if _fee_figure(c) is not None
+                    else "Negotiable"
+                    if _compensation_type(c) == "negotiated"
                     else "—"
                 )
             )

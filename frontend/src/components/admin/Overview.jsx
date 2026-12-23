@@ -39,6 +39,7 @@ import {
     ListSkeleton,
     SectionHeader,
     endOfDay,
+    feeFigure,
     formatCompact,
     formatDate,
     formatRupees,
@@ -617,9 +618,15 @@ function CampaignDetail({ campaignId, onBack, onChanged }) {
                             {data.campaign.title}
                         </h2>
                         <p className="mt-3 text-meta text-muted-foreground">
-                            {data.campaign.brand_name} · ₹
-                            {formatRupees(data.campaign.budget_per_creator)} per creator ·{" "}
-                            {data.campaign.filled_slots}/{data.campaign.creators_needed} filled
+                            {[
+                                data.campaign.brand_name,
+                                feeFigure(data.campaign.budget_per_creator) != null
+                                    ? `₹${formatRupees(data.campaign.budget_per_creator)} per creator`
+                                    : null,
+                                `${data.campaign.filled_slots}/${data.campaign.creators_needed} filled`,
+                            ]
+                                .filter(Boolean)
+                                .join(" · ")}
                         </p>
                     </div>
 

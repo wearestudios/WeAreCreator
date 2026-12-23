@@ -194,9 +194,15 @@ def test_the_preview_tags_are_all_there(tag):
 def test_the_page_carries_the_things_the_brief_asked_for():
     source = inspect.getsource(server._share_page_html)
 
-    for shown in ("brief", "deliverables", "budget_per_creator", "area", "city",
+    for shown in ("brief", "deliverables", "area", "city",
                   "creators_needed", "business_name"):
         assert shown in source, f"the share page does not show {shown}"
+    # The fee is read through `_fee_figure` rather than off the document,
+    # because **zero is not a fee** — an empty box on the brief form posts
+    # `Number("")`, and this page used to render that as "₹0". The claim this
+    # test makes is that the page shows the fee, so it names whatever shows
+    # it; the field name itself is where the bug was.
+    assert "_fee_figure" in source, "the share page does not show the fee"
 
 
 def test_barter_is_never_shown_as_a_rupee_figure():

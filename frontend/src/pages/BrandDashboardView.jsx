@@ -66,17 +66,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { IST } from "@/lib/time";
 import { formatInr } from "@/lib/compensation";
+import { categoryLabel } from "@/lib/categories";
 
-const CAT_LABEL = {
-    fnb: "F&B",
-    hospitality: "Hospitality",
-    retail: "Retail",
-    real_estate: "Real Estate",
-    fashion: "Fashion",
-    travel: "Travel",
-    wellness: "Wellness",
-    lifestyle: "Lifestyle",
-};
 
 const STATUS_META = {
     draft: {
@@ -197,6 +188,25 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
     const visibleCampaigns = (data?.campaigns || []).filter(
         (c) => execution === "all" || executionOwner(c) === execution,
     );
+
+    // **A filter is only offered where it can match something.** Every
+    // brand-posted brief is WeAre-run by rule — `create_brand_campaign`
+    // ignores whatever the payload carried — so "Anyone / Brand-run /
+    // WeAre-run" was three chips over one real value, and "Brand-run"
+    // returned an empty list every time anybody pressed it. A brand can still
+    // hold a brand-run brief (one written before the field existed, or one an
+    // admin reassigned), and those stay filterable: the options are derived
+    // from what is actually in the list. The whole control is absent where
+    // there is nothing to choose between, which is the rule
+    // `/campaigns/filters` already follows — "offering a category with no live
+    // brief in it is a filter whose only outcome is an empty list".
+    const ownersPresent = new Set((data?.campaigns || []).map(executionOwner));
+    const executionOptions =
+        ownersPresent.size > 1
+            ? EXECUTION_FILTERS.filter(
+                  (o) => o.value === "all" || ownersPresent.has(o.value),
+              )
+            : [];
 
     const load = useCallback(async () => {
         try {
@@ -401,8 +411,7 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                         {data.profile.category && (
                                             <span className="inline-flex items-center gap-1.5">
                                                 <Building2 className="h-4 w-4" />
-                                                {CAT_LABEL[data.profile.category] ||
-                                                    data.profile.category}
+                                                {categoryLabel(data.profile.category)}
                                             </span>
                                         )}
                                         {data.profile.areas?.length > 0 && (
@@ -568,17 +577,20 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                 </Link>
                             </div>
 
-                            {/* One chip per owner, plus "anyone". Three states
-                                on a two-valued field, so a segmented control
-                                rather than a select — there is nothing to
+                            {/* One chip per owner actually present, plus
+                                "anyone" — and nothing at all where every brief
+                                has the same owner, which is the ordinary case.
+                                A segmented control rather than a select: with
+                                two or three states there is nothing to
                                 collapse into a dropdown. */}
+                            {executionOptions.length > 0 && (
                             <div
                                 data-testid={EXECUTION.filter}
                                 role="radiogroup"
                                 aria-label="Filter campaigns by who runs them"
                                 className="mt-8 flex flex-wrap gap-2"
                             >
-                                {EXECUTION_FILTERS.map((opt) => {
+                                {executionOptions.map((opt) => {
                                     const on = execution === opt.value;
                                     return (
                                         <button
@@ -600,6 +612,7 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                     );
                                 })}
                             </div>
+                            )}
 
                             <div className="mt-4 overflow-hidden rounded-md border border-border bg-card grain-surface">
                                 {data.campaigns.length > 0 && visibleCampaigns.length === 0 ? (
@@ -668,7 +681,7 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                                         />
                                                         <div className="min-w-0 flex-1">
                                                             <div className="text-label text-muted-foreground">
-                                                                {CAT_LABEL[c.category] || c.category || "—"}
+                                                                {categoryLabel(c.category) || "—"}
                                                                 {c.area ? ` · ${c.area}` : ""}
                                                                 {c.start_date
                                                                     ? ` · ${formatDate(c.start_date)}${

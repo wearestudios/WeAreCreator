@@ -9,7 +9,7 @@ import React from "react";
 import { TEXT } from "@/components/admin/console/tokens";
 import { IST, LOCALE } from "@/lib/time";
 
-import { formatInr } from "@/lib/compensation";
+import { formatFee, formatInr } from "@/lib/compensation";
 /**
  * Rupees, in Indian grouping — 12,00,000 rather than 1,200,000.
  *
@@ -18,6 +18,14 @@ import { formatInr } from "@/lib/compensation";
  * though the rest of the app's numbers are small enough not to care.
  */
 export const rupees = (n) => formatInr(n);
+
+/**
+ * A *fee*, where zero is not one. A brief whose `budget_per_creator` is `0`
+ * is a brief nobody put a figure on, not one that pays nothing — barter is
+ * the only way this platform says that. See `feeFigure` in
+ * `lib/compensation.js`.
+ */
+export const fee = (n) => formatFee(n);
 
 /** A follower count, compacted: 24k, 1.2M. Never a bare six-digit number in a
  *  column somebody is scanning. */
