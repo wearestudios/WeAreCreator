@@ -165,11 +165,20 @@ export default function Overview({ onChanged }) {
                 sortable: true,
                 testid: IDS.sort("title"),
                 value: (c) => (c.title || "").toLowerCase(),
+                // **`block`, which `truncate` needs and an anchor is not.**
+                // `text-overflow: ellipsis` only applies to a block box, so on
+                // an inline `<a>` the name was clipped mid-word with nothing
+                // marking it — two briefs called "Tuesday quiz" and "Tuesday
+                // menu" both read "Tuesday " and were indistinguishable in the
+                // one column you pick a row by. The Brand cell below has
+                // always said `block truncate`; this is the same thing.
+                // `title` is what gives the whole name back on hover.
                 cell: (c) => (
                     <Link
                         to={`/admin/campaigns/${c.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className={`truncate ${CALM} hover:text-primary-ink ${FOCUS}`}
+                        title={c.title || undefined}
+                        className={`block truncate ${CALM} hover:text-primary-ink ${FOCUS}`}
                     >
                         {c.title}
                     </Link>
@@ -204,8 +213,13 @@ export default function Overview({ onChanged }) {
                 header: "When",
                 hideBelow: true,
                 width: "w-44",
+                // A date range is the one value here that legitimately runs
+                // past its column ("21 Dec 2026 – 18 Jan 2027"), and
+                // `whitespace-nowrap` alone clipped it with no ellipsis, so
+                // the year was simply missing. `truncate` is nowrap *plus* the
+                // ellipsis, and the title carries the rest.
                 cell: (c) => (
-                    <span className="whitespace-nowrap text-muted-foreground">
+                    <span className="block truncate text-muted-foreground" title={campaignWhen(c)}>
                         {campaignWhen(c)}
                     </span>
                 ),
@@ -397,7 +411,20 @@ export default function Overview({ onChanged }) {
             {/* Filters, and the sort row that doubles as the table header:
                 both stay on screen, because the column you sorted by is the
                 thing you most need labelled forty rows down. */}
-            <StickyBar level="headerFromMd" testid={STICKY_BAR.adminSection} className="mt-6">
+            {/* **`bleed` matches this page's own gutter, which is 16px.** The
+                default is `-mx-5 px-5 md:-mx-6 md:px-6`, written for a
+                container padded 20/24 — and `StickyBar`'s own comment says to
+                match the page. The console's content column is inset 16px at
+                every width (measured: 358 of 390, 512 of 768, 1024 of 1280,
+                1184 of 1440), so the default pulled the bar 4px past the
+                viewport on a phone and 8px on a laptop, and the Overview was
+                the one console screen you could scroll sideways. */}
+            <StickyBar
+                level="headerFromMd"
+                bleed="-mx-4 px-4"
+                testid={STICKY_BAR.adminSection}
+                className="mt-6"
+            >
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <FilterSelect
                     label="Any brand"

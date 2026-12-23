@@ -485,14 +485,24 @@ def test_the_rail_and_the_sheet_are_one_list():
     """A phone finding different sections from a laptop is the bug this
     shape exists to prevent — and now a *role* finding a different set from
     another role too, which is why both forms go through `sectionsFor` rather
-    than filtering the list themselves."""
+    than filtering the list themselves.
+
+    **This used to count two `sectionsFor(role).map` calls, and the rule is
+    now kept by there being none.** Grouping the sections meant the body of
+    that loop grew headings, and two copies of it is exactly the drift this
+    test names; both forms render one `SectionList` instead, which is the
+    same rule enforced a step earlier. What it must keep refusing is a form
+    that builds its own list."""
     code = code_of(CONSOLE / "Sidebar.jsx")
-    assert code.count("sectionsFor(role).map") == 2
+    assert "function SectionList(" in code, "the list is written once"
+    assert code.count("<SectionList") == 2, "both forms render the same list"
+    assert "sectionsFor(role).map" not in code, "a form is building its own list"
     assert "ADMIN_SECTIONS.map" not in code, "one of the two forms is unfiltered"
     # The parenthesis matters: "function SectionLink" is a prefix of
     # "function SectionLinkAnythingElse", so the bare string passed a rename.
     assert "function SectionLink(" in code, "the row is written once"
-    assert code.count("<SectionLink") == 2, "both forms render the same row"
+    # Twice inside `SectionList`: the ungrouped links, then the grouped ones.
+    assert code.count("<SectionLink") == 2, "both arms render the same row"
 
 
 def test_a_badge_is_a_number_wherever_there_is_room_to_read_it():

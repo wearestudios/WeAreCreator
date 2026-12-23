@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu } from "lucide-react";
 import { useAuth, homePathFor, isBrandSide } from "@/context/AuthContext";
 import { isAllAccess, isConsoleRole } from "@/lib/consoleScope";
@@ -150,7 +150,27 @@ export const Navbar = () => {
         await logout();
     };
 
-    const roleLinks = signedIn ? linksFor(user.role) : [];
+    // **The section shortcuts are for everywhere except the console.** The
+    // reasoning above — one tap from anywhere rather than a tap to /admin and
+    // another to the section — is true on the calendar or a creator's page and
+    // false inside /admin, where the sidebar lists every section permanently,
+    // those three included. There it was a second navigation offering a subset
+    // of what was already on screen, in a different order and a different
+    // treatment, so "Campaigns" in the bar and "Campaigns" in the rail read as
+    // two destinations. `secondary` is already the flag for "a section
+    // shortcut", and the `/admin` prefix is what says the sidebar has it.
+    //
+    // **Calendar is deliberately kept**, which is the half worth stating: it
+    // is a shortcut too, and it is not a console section — it is in no
+    // sidebar — so dropping it would make it unreachable from the console.
+    // Matching on the prefix rather than importing ADMIN_SECTIONS keeps the
+    // console's chunk out of the shell, which is eager on every page.
+    const inConsole = useLocation().pathname.startsWith("/admin");
+    const roleLinks = signedIn
+        ? linksFor(user.role).filter(
+              (l) => !(inConsole && l.secondary && l.to.startsWith("/admin")),
+          )
+        : [];
 
     // **The bar reads `--background`, not black.** It carried `bg-black/60`,
     // which on a light console is a mid-grey band with mid-grey text on it —

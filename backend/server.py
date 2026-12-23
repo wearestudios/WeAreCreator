@@ -31438,6 +31438,13 @@ async def admin_dashboard(
                 "start_date": _iso(d.get("start_date")),
                 "end_date": _iso(d.get("end_date")),
                 "creators_needed": d.get("creators_needed"),
+                # The rows are *sorted* on this a few lines up and the key was
+                # then dropped on the way out, which cost three things at
+                # once: the Created column rendered an em dash on every row,
+                # the table's default sort was on a value that was null for
+                # all of them, and the From/To filters compare against it — so
+                # picking any date emptied the table (measured: 16 rows to 0).
+                "created_at": _iso(d.get("created_at")),
                 # Keyed off the bucket definitions rather than spelled out, so
                 # the summary can never drift from what was counted.
                 **{key: counts.get(key, 0) for key in _bucket_counts_expr()},
