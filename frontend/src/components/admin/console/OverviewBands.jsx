@@ -1,0 +1,347 @@
+// The three bands the console's landing page is built from.
+//
+// The page used to open on six counts and a fifty-row table. Six counts is a
+// description of how big the marketplace is, which is a question nobody opens
+// a console to ask; what an admin opens it for is what is late, what is
+// waiting and what is owed. So the figures lead with money and its direction,
+// the queue sits under them as rows you can act on, and the table keeps its
+// place below both.
+//
+// **These are layout, not policy.** Every number arrives decided — the window
+// and its comparison, the ageing, the bar at which money is called stuck —
+// because the browser holding a second definition of "too long" is the fault
+// `isStale` cost this console once already.
+import React from "react";
+import { Link } from "react-router-dom";
+import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+
+import AnimatedNumber from "@/components/motion/AnimatedNumber";
+import { GROUPED, INT } from "@/lib/motion";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ADMIN_OVERVIEW as IDS } from "@/constants/testIds";
+import { CALM, FOCUS, PANEL } from "./tokens";
+import { formatCompact } from "../shared";
+
+/**
+ * Every queue the dashboard counts, in the order somebody should work them.
+ *
+ * **Ordered by what it costs to leave it.** A dispute is a frozen
+ * collaboration and usually a payment not going out; a payout is money owed
+ * to somebody who has already done the work; a campaign awaiting a read may
+ * be live on the feed already. Creator and brand reviews are people waiting
+ * on us, which matters and is not measured in days of anybody's income.
+ *
+ * Four of these keys have no section of their own — they roll into the action
+ * queue — so they are named here rather than derived. The rest take the
+ * sidebar's own label, because two words for one queue is how a console comes
+ * to disagree with itself. `test_overview_bands.py` fails a key the server
+ * sends that this table does not carry.
+ */
+export const NEEDS_DOING = [
+    { key: "disputes_open", label: "Disputes open", to: "/admin/disputes" },
+    { key: "payouts_to_record", label: "Payouts to record", to: "/admin/queue" },
+    { key: "campaigns_to_review", label: "Campaign reviews", to: "/admin/campaign-reviews" },
+    {
+        key: "campaigns_to_spot_check",
+        label: "Live briefs to spot-check",
+        to: "/admin/campaign-reviews",
+    },
+    { key: "collaborations_to_move", label: "Collaborations to move", to: "/admin/queue" },
+    { key: "brands_to_verify", label: "Brand reviews", to: "/admin/brand-reviews" },
+    {
+        key: "creators_to_review",
+        label: "Creator reviews",
+        to: "/admin/creator-reviews",
+        adminOnly: true,
+    },
+    {
+        key: "creator_edits_to_review",
+        label: "Profiles edited since approval",
+        to: "/admin/creator-reviews",
+        adminOnly: true,
+    },
+    { key: "questions_unanswered", label: "Questions unanswered", to: "/admin/queue" },
+    {
+        key: "circumvention_open",
+        label: "Off-platform reports",
+        to: "/admin/circumvention",
+        adminOnly: true,
+    },
+    { key: "enquiries_unhandled", label: "Enquiries", to: "/admin/enquiries", adminOnly: true },
+];
+
+const RUPEES = (n) => `₹${formatCompact(Math.round(n))}`;
+
+/**
+ * The change between the window and the one before it.
+ *
+ * **A quieter month is not a failure, and is not drawn as one.** Up is the
+ * approved tone; down is muted with an arrow, never the danger colour, which
+ * on this page means something is wrong rather than something is smaller. A
+ * previous window of nothing has no percentage to give — dividing by it would
+ * print "+∞%" or, worse, a confident number — so it says so in words.
+ */
+function Delta({ now, before, testid }) {
+    const known = typeof now === "number" && typeof before === "number";
+    if (!known) return null;
+    if (!before) {
+        return (
+            <span data-testid={testid} className="text-meta text-muted-foreground">
+                {now ? "nothing in the window before" : "nothing either window"}
+            </span>
+        );
+    }
+    const pct = Math.round(((now - before) / before) * 100);
+    const Icon = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
+    return (
+        <span
+            data-testid={testid}
+            className={
+                "inline-flex items-center gap-1 text-meta " +
+                (pct > 0 ? "text-state-approved" : "text-muted-foreground")
+            }
+        >
+            <Icon className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            {pct > 0 ? "+" : ""}
+            {pct}% <span className="text-muted-foreground">vs {RUPEES(before)} before</span>
+        </span>
+    );
+}
+
+/**
+ * Twelve weeks of payouts.
+ *
+ * Hand-written, like the four shapes on the health page: one series of twelve
+ * bars does not justify a charting dependency. The last bar is the week in
+ * progress and is drawn lighter, or a partial week reads as a fall.
+ */
+function WeeklyBars({ series }) {
+    const values = series.map((b) => b.paid || 0);
+    const max = Math.max(...values, 1);
+    const gap = 2;
+    const width = 100 / series.length;
+    return (
+        <svg
+            viewBox="0 0 100 40"
+            preserveAspectRatio="none"
+            className="mt-5 h-16 w-full"
+            data-testid={IDS.heroChart}
+            aria-hidden="true"
+        >
+            {/* A floor, so twelve weeks of nothing still read as a chart
+                rather than as a row of specks somebody left behind. */}
+            <rect x="0" y="39.6" width="100" height="0.4" fill="hsl(var(--border))" />
+            {values.map((v, i) => {
+                const h = Math.max((v / max) * 36, v > 0 ? 1 : 0.5);
+                return (
+                    <rect
+                        key={i}
+                        x={i * width + gap / 2}
+                        y={40 - h}
+                        width={Math.max(width - gap, 0.5)}
+                        height={h}
+                        rx="0.6"
+                        fill={v > 0 ? "hsl(var(--primary))" : "hsl(var(--border))"}
+                        opacity={i === values.length - 1 ? 0.45 : 1}
+                    />
+                );
+            })}
+        </svg>
+    );
+}
+
+/**
+ * The chart's own caption.
+ *
+ * `aria-hidden` on the bars is right — a screen reader gets nothing from
+ * twelve `<rect>`s — but it leaves the shape unexplained for everybody, and a
+ * pair of bars floating under four figures reads as part of the last one.
+ */
+function BarsCaption({ series }) {
+    return (
+        <p className="mt-2 text-label text-muted-foreground">
+            Paid out week by week, over {series.length} weeks. The last is still running.
+        </p>
+    );
+}
+
+/**
+ * Band one: the money, and which way it is going.
+ *
+ * Four figures in one card divided by hairlines rather than four boxes, and
+ * deliberately four different kinds — what went out lately, what is owed,
+ * what has stopped moving, and how old the worst of it is. Four counts of the
+ * same kind is a table; four kinds is a situation.
+ */
+export function MoneyHero({ period, series, payouts }) {
+    const stuck = payouts?.stuck || 0;
+    const bar = payouts?.stuck_after_days;
+    return (
+        <section data-testid={IDS.hero} className={`${PANEL} p-inner`}>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-divider">
+                <Figure
+                    label={`Paid out · last ${period?.days ?? 30} days`}
+                    testid={IDS.heroFigure("paid")}
+                    big
+                >
+                    <span className="inline-flex items-baseline">
+                        <span aria-hidden="true">₹</span>
+                        <AnimatedNumber value={period?.paid ?? 0} format={GROUPED} />
+                    </span>
+                    <Delta
+                        now={period?.paid}
+                        before={period?.previous?.paid}
+                        testid={IDS.heroDelta}
+                    />
+                </Figure>
+
+                <Figure label="Owed to creators" testid={IDS.heroFigure("pending")}>
+                    <span className="inline-flex items-baseline">
+                        <span aria-hidden="true">₹</span>
+                        <AnimatedNumber value={payouts?.pending ?? 0} format={GROUPED} />
+                    </span>
+                    <span className="text-meta text-muted-foreground">
+                        across{" "}
+                        <AnimatedNumber value={payouts?.pending_count ?? 0} format={INT} />{" "}
+                        {payouts?.pending_count === 1 ? "approval" : "approvals"}
+                    </span>
+                </Figure>
+
+                {/* **The figure WeAre asked this page to lead with.** Pending
+                    money past the bar carries the danger tone and the word
+                    beside it, because colour alone says nothing to a reader
+                    who cannot separate it — and nothing at all in a
+                    screenshot. At zero it is muted: a quiet number in the
+                    danger colour is how a warning stops being read. */}
+                <Figure label={`Stuck · over ${bar ?? 15} days`} testid={IDS.heroFigure("stuck")}>
+                    <span
+                        className={
+                            "inline-flex items-baseline " + (stuck ? "text-state-rejected" : "")
+                        }
+                    >
+                        <span aria-hidden="true">₹</span>
+                        <AnimatedNumber value={stuck} format={GROUPED} />
+                    </span>
+                    {stuck ? (
+                        <Link
+                            to="/admin/health"
+                            className={`text-meta text-state-rejected underline-offset-4 hover:underline ${CALM} ${FOCUS}`}
+                        >
+                            {payouts.stuck_count} past the window
+                        </Link>
+                    ) : (
+                        <span className="text-meta text-muted-foreground">
+                            nothing past the window
+                        </span>
+                    )}
+                </Figure>
+
+                {/* An age rather than an amount, which is the one thing the
+                    three figures beside it cannot say: ₹40,000 owed is a
+                    different problem at three days and at three months. */}
+                <Figure label="Oldest approval unpaid" testid={IDS.heroFigure("oldest")}>
+                    <span>
+                        {payouts?.oldest_days == null ? (
+                            "—"
+                        ) : (
+                            <>
+                                <AnimatedNumber value={payouts.oldest_days} format={INT} />
+                                <span className="text-meta font-normal"> days</span>
+                            </>
+                        )}
+                    </span>
+                    <span className="text-meta text-muted-foreground">
+                        {payouts?.oldest_days == null
+                            ? "nothing waiting"
+                            : "since the content was approved"}
+                    </span>
+                </Figure>
+            </div>
+            {series?.length ? (
+                <>
+                    <WeeklyBars series={series} />
+                    <BarsCaption series={series} />
+                </>
+            ) : null}
+        </section>
+    );
+}
+
+function Figure({ label, children, big, testid }) {
+    const [value, note] = React.Children.toArray(children);
+    return (
+        <div data-testid={testid} className="lg:px-5 lg:first:pl-0 lg:last:pr-0">
+            <p className="text-label text-muted-foreground">{label}</p>
+            <p className={"mt-2 app-figure leading-none " + (big ? "text-h2" : "text-h3")}>
+                {value}
+            </p>
+            <p className="mt-2">{note}</p>
+        </div>
+    );
+}
+
+/**
+ * Band two: what is waiting on somebody.
+ *
+ * **Only the queues with something in them.** A list of eleven rows that are
+ * mostly zero is a list nobody reads, and a zero is not a job. With nothing
+ * waiting the band says so in one line rather than disappearing, because an
+ * empty queue is worth knowing and a missing section reads as a page that
+ * failed to load.
+ */
+export function NeedsDoing({ awaiting, allAccess = true }) {
+    const rows = NEEDS_DOING.filter(
+        (r) => (allAccess || !r.adminOnly) && (awaiting?.[r.key] || 0) > 0,
+    );
+    return (
+        <section data-testid={IDS.needs} className="mt-6">
+            <h3 className="text-label text-muted-foreground">Needs doing</h3>
+            {rows.length === 0 ? (
+                <p data-testid={IDS.needsEmpty} className={`${PANEL} mt-2 p-inner text-body`}>
+                    Nothing is waiting on us.
+                </p>
+            ) : (
+                <ul className={`${PANEL} mt-2 divide-y divide-divider`}>
+                    {rows.map((r) => (
+                        <li key={r.key}>
+                            <Link
+                                to={r.to}
+                                data-testid={IDS.needsRow(r.key)}
+                                className={`flex items-center justify-between gap-4 px-inner py-row hover:bg-muted ${CALM} ${FOCUS}`}
+                            >
+                                <span className="text-body">{r.label}</span>
+                                <span className="app-figure text-body">
+                                    <AnimatedNumber value={awaiting[r.key]} format={INT} />
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
+
+/** The shape both bands occupy, so nothing moves when the data lands. */
+export function BandsSkeleton() {
+    return (
+        <div data-testid={IDS.statsSkeleton}>
+            <div className={`${PANEL} p-inner`}>
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    {[0, 1, 2, 3].map((i) => (
+                        <div key={i}>
+                            <Skeleton className="h-3 w-24" />
+                            <Skeleton className="mt-2 h-8 w-28" />
+                            <Skeleton className="mt-2 h-3 w-32" />
+                        </div>
+                    ))}
+                </div>
+                <Skeleton className="mt-5 h-16 w-full" />
+            </div>
+            <div className="mt-6">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="mt-2 h-[8.5rem] w-full rounded-md" />
+            </div>
+        </div>
+    );
+}

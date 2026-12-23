@@ -94,22 +94,39 @@ def test_no_list_view_hand_rolls_a_table(name):
     assert "<table" not in code, f"{name} builds its own <table>"
 
 
-def test_overview_keeps_cards_only_for_its_stat_tiles():
-    """The one place cards survive, because a stat tile is a thing you look at.
+def test_the_overview_skeleton_is_the_shape_of_the_thing_it_stands_in_for():
+    """A placeholder that lands somewhere the real content does not is a
+    shift, which is the one thing a skeleton exists to prevent.
 
-    **This used to name `lg:grid-cols-6`, which was the defect.** One row of
-    six identical tiles is what made three filters and three readouts read as
-    one kind of number, under a sentence promising all six would filter. The
-    rule it was reaching for is that no *other* grid of cards appears on this
-    screen, so that is what it says now: three to a row, and both grids (the
-    tiles and the skeleton standing in for them) the same shape, or the
-    placeholder lands somewhere the real thing does not.
+    **This used to name `lg:grid-cols-6`, which was the defect rather than the
+    rule.** One row of six identical tiles is what made three filters and
+    three lifetime readouts read as one kind of number, under a sentence
+    promising all six would filter. The totals have since gone and the filters
+    are a status strip; what is left on this screen is the money hero, whose
+    four figures and whose skeleton must agree about their columns and their
+    gap.
+    """
+    code = code_of(CONSOLE / "OverviewBands.jsx")
+    grids = re.findall(r"\bgrid (gap-\d+ [^\"]*?grid-cols-\d[^\"]*)", code)
+    assert len(grids) == 2, f"expected the hero and its skeleton, got {grids}"
+
+    def shape(cls: str) -> set:
+        return {c for c in cls.split() if c.startswith(("gap-", "grid-cols-")) or "grid-cols-" in c}
+
+    assert shape(grids[0]) == shape(grids[1]), f"the skeleton is a different shape: {grids}"
+
+
+def test_the_campaign_panels_skeleton_is_the_shape_of_its_columns():
+    """The same rule on the other screen in this file.
+
+    `Overview.jsx` holds the landing list *and* the one-campaign panel, whose
+    three applicant columns are a board rather than a table — three things you
+    look at, not rows you look across — so they are the one place cards
+    survive here. Its skeleton has to land where they will.
     """
     code = code_of(ADMIN / "Overview.jsx")
-    grids = re.findall(r"grid grid-cols-\d[^\"]*", code)
-    assert len(grids) == 2, f"expected the tiles and their skeleton, got {grids}"
-    for g in grids:
-        assert "sm:grid-cols-3" in g, f"unexpected card grid on Overview: {g}"
+    grids = re.findall(r"\bgrid (gap-\d+ [^\"]*?grid-cols-\d[^\"]*)", code)
+    assert len(grids) == 2, f"expected the columns and their skeleton, got {grids}"
     assert len(set(grids)) == 1, f"the skeleton is a different shape: {grids}"
 
 

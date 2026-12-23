@@ -223,6 +223,18 @@ export const ADMIN_OVERVIEW = {
 	stats: 'admin-overview-stats',
 	stat: (key) => `admin-overview-stat-${key}`,
 	statClear: 'admin-overview-stat-clear',
+	// Band one: the money, its direction and its shape.
+	hero: 'admin-overview-hero',
+	heroFigure: (key) => `admin-overview-hero-${key}`,
+	heroDelta: 'admin-overview-hero-delta',
+	heroChart: 'admin-overview-hero-chart',
+	// Band two: the queues with something in them.
+	needs: 'admin-overview-needs',
+	needsRow: (key) => `admin-overview-needs-${key}`,
+	needsEmpty: 'admin-overview-needs-empty',
+	// The status strip over the table, which is what the three filter tiles
+	// became — the same filters, at the size of a label rather than a card.
+	statusStrip: 'admin-overview-status-strip',
 	tableSkeleton: 'admin-overview-table-skeleton',
 	table: 'admin-overview-table',
 	empty: 'admin-overview-empty',
