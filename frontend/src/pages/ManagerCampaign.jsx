@@ -491,6 +491,11 @@ function RosterList({ rows, onRecord }) {
                                 @{r.instagram_handle}
                             </p>
                         )}
+                        {r.creator_reference && (
+                            <p className="text-meta tabular-nums text-muted-foreground">
+                                {r.creator_reference}
+                            </p>
+                        )}
                         {/* **Why a seat came free, in the creator's words.**
                             The manager was told "cancelled by the creator"
                             and the reason they gave was stored and unread. */}

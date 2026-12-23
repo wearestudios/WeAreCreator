@@ -1818,15 +1818,16 @@ class TestBarterIsPostableAndHasToSayWhatItIs:
     brand still cannot undo a barter arrangement WeAre made.
     """
 
-    def test_the_three_kinds_are_the_declared_ones(self):
+    def test_the_four_kinds_are_the_declared_ones(self):
         assert set(server.CompensationType.__args__) == {
             "fixed",
             "negotiated",
+            "travel",
             "barter",
         }
 
-    def test_a_brand_may_now_post_all_three(self):
-        assert server.BRAND_COMPENSATION_TYPES == ("fixed", "negotiated", "barter")
+    def test_a_brand_may_now_post_all_four(self):
+        assert server.BRAND_COMPENSATION_TYPES == ("fixed", "negotiated", "travel", "barter")
         assert set(server.BRAND_COMPENSATION_TYPES) == set(
             server.CompensationType.__args__
         )
@@ -1850,8 +1851,8 @@ class TestBarterIsPostableAndHasToSayWhatItIs:
         somebody reinstating the rule needs to meet."""
         server._refuse_brand_barter(None, {"compensation_type": "barter"})
 
-    @pytest.mark.parametrize("kind", ["fixed", "negotiated", "barter"])
-    def test_a_brand_may_post_any_of_the_three(self, kind):
+    @pytest.mark.parametrize("kind", ["fixed", "negotiated", "travel", "barter"])
+    def test_a_brand_may_post_any_of_them(self, kind):
         server._refuse_brand_barter(None, {"compensation_type": kind})
 
     # -- the mitigation that shipped with the reversal ----------------------

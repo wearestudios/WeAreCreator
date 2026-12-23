@@ -163,7 +163,7 @@ export function CommandPalette() {
                             onKeyDown={onKeyDown}
                             data-testid={IDS.input}
                             aria-label="Search creators, brands, campaigns and phone numbers"
-                            placeholder="Name, business, campaign, phone number, or an id like CMP-0034…"
+                            placeholder="Name, business, campaign, phone number, or an id like CR10984738…"
                             className="h-14 min-w-0 flex-1 bg-transparent text-meta outline-none placeholder:text-muted-foreground"
                         />
                     </div>

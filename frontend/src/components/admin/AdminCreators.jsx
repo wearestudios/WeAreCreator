@@ -149,14 +149,12 @@ export default function AdminCreators() {
                 ),
             },
             {
-                // **The name a person says out loud.** Sortable because a
-                // reference sorts by when the record was created, which is the
-                // one ordering an ObjectId column could never show. Hidden
-                // below `lg`: on a phone the row is a stacked card and the
-                // reference is not what somebody scans for.
+                // The internal id. Staff screens only: creators and brands
+                // are never sent it. Hidden below `lg`: on a phone the row is
+                // a stacked card and this is not what somebody scans for.
                 key: "reference",
-                header: "Ref",
-                width: "w-24",
+                header: "ID",
+                width: "w-28",
                 hideBelow: true,
                 sortable: true,
                 value: (r) => r.reference || "",

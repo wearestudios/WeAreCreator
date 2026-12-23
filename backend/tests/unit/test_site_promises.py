@@ -499,7 +499,8 @@ class TestBarterIsOptIn:
 
     def test_barter_is_labelled_on_the_feed_card_and_the_invitation(self):
         label = (FRONTEND / "components" / "BarterLabel.jsx").read_text()
-        assert "isBarter(campaign)" in label and ">\n            Barter\n" in label.replace("\r", "")
+        assert "isBarter(campaign)" in label
+        assert '{travel ? "Travel allowance only" : "Barter"}' in label
         assert "<BarterLabel" in (FRONTEND / "pages" / "Campaigns.jsx").read_text()
         assert "<BarterLabel" in (FRONTEND / "components" / "creator" / "Invitations.jsx").read_text()
         # The invitation carries the kind of money, so the label can read it.
@@ -512,6 +513,6 @@ class TestBarterIsOptIn:
 
     def test_the_switch_is_on_the_feed_and_says_what_it_does(self):
         toggle = (FRONTEND / "components" / "creator" / "BarterFeedToggle.jsx").read_text()
-        assert "Show barter briefs (a meal or product instead of a fee)" in toggle
+        assert "Show barter and travel-only briefs (a meal, product or travel allowance instead of a fee)" in toggle
         assert "show_barter_briefs" in toggle
         assert "<BarterFeedToggle" in (FRONTEND / "pages" / "Campaigns.jsx").read_text()

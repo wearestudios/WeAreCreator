@@ -52,6 +52,7 @@ export const APPLICATION = {
 
 	// The record's readable name, on every view of it.
 	reference: 'application-reference',
+	creatorReference: 'application-creator-reference',
 
 	creator: 'application-creator',
 	campaign: 'application-campaign',

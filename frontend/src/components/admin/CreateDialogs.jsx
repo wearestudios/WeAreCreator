@@ -24,6 +24,7 @@ import { api, formatApiError } from "@/lib/api";
 import { notifySuccess } from "@/lib/feedback";
 import { ALL_COMPENSATION_OPTIONS } from "@/lib/compensation";
 import { CATEGORY_OPTIONS } from "@/lib/categories";
+import { fromLocalInput } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -327,11 +328,12 @@ export function CreateCreatorDialog({ open, onOpenChange, onCreated }) {
 
 const BLANK_CAMPAIGN = {
     brand_id: "",
+    brand_name: "",
     title: "",
     brief: "",
     budget_per_creator: "",
+    barter_description: "",
     compensation_type: "fixed",
-    execution_owner: "weare",
     category: "fnb",
     area: "",
     city: "Bengaluru",
@@ -344,6 +346,9 @@ const BLANK_CAMPAIGN = {
 };
 
 const EVENT_TYPES = ["launch", "group_event"];
+
+// The first option in the brand list: a client we post for ourselves.
+const NEW_BRAND = "";
 
 /** A `yyyy-mm-dd` from a date input, as the instant the server stores. */
 const asInstant = (value) => (value ? new Date(value).toISOString() : null);
@@ -368,6 +373,7 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
     // Barter has no fee, so asking for one would be asking for a number that
     // means nothing — the same rule `_resolve_agreed_amount` holds later.
     const isBarter = form.compensation_type === "barter";
+    const isTravel = form.compensation_type === "travel";
     const items = useMemo(() => toDeliverableItems(deliverables), [deliverables]);
 
     return (
@@ -377,11 +383,15 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
             testid={IDS.campaignDialog}
             title="New campaign"
             // Both halves of what makes this route different, in one line.
-            blurb="Goes live without a review — we are the reviewer. Ours to run and barter-capable by default; edit the rest on the campaign's page."
+            blurb="Goes live without a review — we are the reviewer. The WeAre team runs it; edit the rest on the campaign's page."
             submitLabel="Create campaign"
             onSubmit={async () => {
                 const body = {
-                    brand_id: form.brand_id,
+                    // One or the other, never both: an existing brand by id,
+                    // or a client by name with no account behind it.
+                    ...(form.brand_id
+                        ? { brand_id: form.brand_id }
+                        : { brand_name: form.brand_name.trim() }),
                     title: form.title.trim(),
                     brief: form.brief.trim(),
                     deliverable_items: items,
@@ -391,7 +401,11 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
                     // the conversion produce a ₹0 brief.
                     budget_per_creator: Number(form.budget_per_creator || 0),
                     compensation_type: form.compensation_type,
-                    execution_owner: form.execution_owner,
+                    // The server refuses a barter brief that does not say what
+                    // is on offer.
+                    ...(isBarter
+                        ? { barter_description: form.barter_description.trim() }
+                        : {}),
                     category: form.category,
                     area: form.area.trim(),
                     city: form.city.trim() || "Bengaluru",
@@ -406,7 +420,21 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
                     // The payload refuses the pair that does not belong to the
                     // type, so they are omitted rather than sent empty.
                     ...(isEvent
-                        ? { event_date: asInstant(form.event_date) }
+                        ? {
+                              event_date: fromLocalInput(form.event_date),
+                              // A group event is its timetable, so it needs at
+                              // least one sitting: one that everybody fits in.
+                              ...(form.campaign_type === "group_event"
+                                  ? {
+                                        sittings: [
+                                            {
+                                                starts_at: fromLocalInput(form.event_date),
+                                                capacity: Number(form.creators_needed || 1),
+                                            },
+                                        ],
+                                    }
+                                  : {}),
+                          }
                         : {
                               start_date: asInstant(form.start_date),
                               end_date: asInstant(form.end_date),
@@ -421,15 +449,17 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
                 navigate(`/admin/campaigns/${data.id}`);
             }}
         >
-            <Row label="Brand" hint="Whose brief this is.">
+            {/* **A name is enough.** Most of what we post ourselves is for a
+                client who will never sign in, so the list opens on typing one
+                and picking an account is the other option. */}
+            <Row label="Brand">
                 <select
-                    required
                     className={select}
                     data-testid={IDS.campaignBrand}
                     value={form.brand_id}
                     onChange={set("brand_id")}
                 >
-                    <option value="">Pick a brand…</option>
+                    <option value={NEW_BRAND}>Type a brand name (no account needed)</option>
                     {brands.map((b) => (
                         <option key={b.user_id} value={b.user_id}>
                             {b.business_name || b.name || "Unnamed brand"}
@@ -438,6 +468,17 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
                     ))}
                 </select>
             </Row>
+            {form.brand_id === NEW_BRAND && (
+                <Row label="Brand name" hint="Creators see this name on the brief.">
+                    <Input
+                        required
+                        maxLength={120}
+                        data-testid={IDS.campaignBrandName}
+                        value={form.brand_name}
+                        onChange={set("brand_name")}
+                    />
+                </Row>
+            )}
 
             <Row label="Title">
                 <Input
@@ -467,9 +508,6 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
 
             <div className="grid gap-3 sm:grid-cols-2">
                 <Row label="Compensation">
-                    {/* The one other control in the product that can set
-                        barter. The brand's form imports the paid-only list, so
-                        the option is absent there rather than disabled. */}
                     <select
                         className={select}
                         data-testid={IDS.campaignCompensation}
@@ -484,37 +522,35 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
                     </select>
                 </Row>
                 <Row
-                    label="Fee per creator"
+                    label={isTravel ? "Travel allowance per creator" : "Fee per creator"}
                     hint={isBarter ? "Barter — no fee." : "In rupees."}
                 >
                     <Input
                         type="number"
-                        min="0"
+                        min={isTravel ? "1" : "0"}
+                        required={isTravel}
                         disabled={isBarter}
                         data-testid={IDS.campaignBudget}
                         value={isBarter ? "" : form.budget_per_creator}
                         onChange={set("budget_per_creator")}
                     />
                 </Row>
-                <Row label="Who runs it">
-                    <select
-                        className={select}
-                        data-testid={IDS.campaignExecution}
-                        value={form.execution_owner}
-                        onChange={set("execution_owner")}
+                {isBarter && (
+                    <Row
+                        label="What the creator gets"
+                        hint="Name it and roughly what it is worth."
+                        className="sm:col-span-2"
                     >
-                        {/* Said from where the admin sits, and spelled inline
-                            rather than imported: "we'll run it ourselves"
-                            means the brand on a brand's form and would mean
-                            WeAre on this one, which is the same two words for
-                            opposite parties. **This is the only control left
-                            that can set a campaign brand-run** — the brand's
-                            own picker is gone and the server refuses the
-                            field on every brand write path. */}
-                        <option value="weare">The WeAre team</option>
-                        <option value="brand">The brand</option>
-                    </select>
-                </Row>
+                        <Textarea
+                            required
+                            rows={2}
+                            maxLength={500}
+                            data-testid={IDS.campaignBarter}
+                            value={form.barter_description}
+                            onChange={set("barter_description")}
+                        />
+                    </Row>
+                )}
                 <Row label="Creators needed">
                     <Input
                         type="number"
@@ -575,9 +611,9 @@ export function CreateCampaignDialog({ open, onOpenChange, onCreated }) {
                     payload refuses the other pair outright, so the form asks
                     for exactly one of them rather than greying the other. */}
                 {isEvent ? (
-                    <Row label="Day" className="sm:col-span-2">
+                    <Row label="Day and time" className="sm:col-span-2">
                         <Input
-                            type="date"
+                            type="datetime-local"
                             required
                             data-testid={IDS.campaignEventDate}
                             value={form.event_date}

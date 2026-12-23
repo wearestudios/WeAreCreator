@@ -1,9 +1,10 @@
 // What a brief actually offers, and how to say it.
 //
-// Three kinds, and only two of them are a brand's to choose:
+// Four kinds, all of them a brand's to choose:
 //
 //   fixed       the budget is the fee
 //   negotiated  the budget is a guide; the number is agreed offline
+//   travel      no fee, a set travel allowance for each creator
 //   barter      no money — a meal, a stay, a product
 //
 // **Barter was WeAre-only and is not any more.** It was refused on every brand
@@ -14,7 +15,7 @@
 // the same arrangement with none of the record. See `BRAND_COMPENSATION_TYPES`
 // in server.py for the full reasoning and the mitigations that shipped with it.
 //
-// So BRAND_COMPENSATION_OPTIONS now carries all three. The option is genuinely
+// So BRAND_COMPENSATION_OPTIONS now carries all four. The option is genuinely
 // present rather than present and disabled \u2014 a disabled control is a thing
 // somebody re-enables from devtools, and the server is the enforcement either
 // way. What a brand still cannot do is post barter without saying what is on
@@ -33,6 +34,11 @@ export const ALL_COMPENSATION_OPTIONS = [
         blurb: "A guide price. You agree the real number with each creator.",
     },
     {
+        value: "travel",
+        label: "Travel allowance",
+        blurb: "No fee — each creator is paid a set amount for getting there.",
+    },
+    {
         value: "barter",
         label: "Barter",
         blurb: "No fee — a meal, a stay or a product. Say what it is below.",
@@ -41,13 +47,13 @@ export const ALL_COMPENSATION_OPTIONS = [
 
 /**
  * What a brand may post. Derived from the full list rather than written out
- * again, so a fourth kind added above cannot silently appear here — it has to
+ * again, so another kind added above cannot silently appear here — it has to
  * be named in BRAND_ALLOWED first, which is a decision about who can post it.
  *
- * All three today. Mirrors `BRAND_COMPENSATION_TYPES` in server.py and a unit
+ * All four today. Mirrors `BRAND_COMPENSATION_TYPES` in server.py and a unit
  * test fails if the two drift.
  */
-const BRAND_ALLOWED = ["fixed", "negotiated", "barter"];
+const BRAND_ALLOWED = ["fixed", "negotiated", "travel", "barter"];
 export const BRAND_COMPENSATION_OPTIONS = ALL_COMPENSATION_OPTIONS.filter((o) =>
     BRAND_ALLOWED.includes(o.value),
 );
@@ -59,6 +65,12 @@ export const compensationType = (campaign) =>
     campaign?.compensation_type || DEFAULT_COMPENSATION_TYPE;
 
 export const isBarter = (campaign) => compensationType(campaign) === "barter";
+
+/**
+ * A brief that pays a travel allowance and no fee. The amount is real and
+ * goes through payment like any other; what it must never be called is a fee.
+ */
+export const isTravelOnly = (campaign) => compensationType(campaign) === "travel";
 
 /**
  * **The one rupee formatter in the app.** There were seven, written into seven
@@ -124,6 +136,9 @@ export function formatCollabMoney({ compensationType: kind, agreed, quoted, bart
         return { text: barterTerms ? `Barter · ${barterTerms}` : "Barter", isBarter: true };
     }
     const figure = agreed ?? quoted;
+    if (kind === "travel") {
+        return { text: `${formatInr(figure)} travel allowance`, isBarter: false, isTravel: true, quoted: false };
+    }
     return { text: formatInr(figure), isBarter: false, quoted: agreed == null && quoted != null };
 }
 
@@ -161,7 +176,8 @@ export function formatCompensation(campaign, { per = null } = {}) {
     // "up to" rather than a bare figure: on a negotiated brief the budget is a
     // ceiling somebody will argue about, and showing it as a fee sets up the
     // conversation to feel like a cut.
-    const suffix = kind === "negotiated" ? "negotiable" : null;
+    const suffix =
+        kind === "negotiated" ? "negotiable" : kind === "travel" ? "travel allowance" : null;
     return {
         text: `₹${rupees}${tail}${suffix ? ` · ${suffix}` : ""}`,
         amount: rupees,

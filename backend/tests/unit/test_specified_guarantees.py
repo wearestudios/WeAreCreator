@@ -571,9 +571,9 @@ class TestReadableReferences:
         """Counting rows would hand out a duplicate the moment anything was
         deleted."""
         async def body(db):
-            return [await server._next_reference("campaign") for _ in range(3)]
+            return [await server._next_reference("collaboration") for _ in range(3)]
 
-        assert run(body) == ["CMP-0001", "CMP-0002", "CMP-0003"]
+        assert run(body) == ["COL-0001", "COL-0002", "COL-0003"]
 
     def test_absent_is_none_rather_than_an_invented_number(self):
         """A record the backfill has not reached has no number, and an

@@ -13,7 +13,8 @@ import { api } from "@/lib/api";
 import { notifyError } from "@/lib/feedback";
 import { BARTER } from "@/constants/testIds";
 
-export const BARTER_SETTING_LABEL = "Show barter briefs (a meal or product instead of a fee)";
+export const BARTER_SETTING_LABEL =
+    "Show barter and travel-only briefs (a meal, product or travel allowance instead of a fee)";
 
 export default function BarterFeedToggle({ onChanged, className = "" }) {
     const [on, setOn] = useState(null);
@@ -59,8 +60,8 @@ export default function BarterFeedToggle({ onChanged, className = "" }) {
                 <span className="font-medium text-foreground">{BARTER_SETTING_LABEL}</span>
                 <span id="barter-feed-toggle-note" data-testid={BARTER.feedToggleNote} className="block">
                     {on
-                        ? "Barter briefs are in your feed, each marked Barter."
-                        : "Off — your feed shows paid briefs only. A brand can still invite you to a barter brief."}
+                        ? "Briefs without a fee are in your feed, each one marked."
+                        : "Off — your feed shows paid briefs only. A brand can still invite you to one without a fee."}
                 </span>
             </span>
         </label>

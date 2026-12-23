@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import ExecutionBadge from "@/components/ExecutionBadge";
 import CampaignCover from "@/components/CampaignCover";
 import { isPrivate } from "@/lib/visibility";
-import { canShare } from "@/lib/shareLink";
+import { canShare, shareCode } from "@/lib/shareLink";
 import ShareButton from "@/components/ShareButton";
 import { EXECUTION_FILTERS, executionOwner } from "@/lib/execution";
 import { EXECUTION } from "@/constants/testIds";
@@ -320,7 +320,7 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `${c.reference || "campaign"}-report.csv`;
+            a.download = `${(c.title || "campaign").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-report.csv`;
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -895,7 +895,7 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
 
                                                         {canShare(c) && (
                                                             <ShareButton
-                                                                campaignId={c.id}
+                                                                code={shareCode(c)}
                                                                 title={c.title}
                                                                 className="md:min-h-8"
                                                             />

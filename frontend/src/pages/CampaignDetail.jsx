@@ -27,8 +27,9 @@ import {
 } from "@/components/data/PageSkeleton";
 import { useAuth } from "@/context/AuthContext";
 import { api, formatApiError } from "@/lib/api";
-import { compensationType, feeFigure, formatRupees, isBarter } from "@/lib/compensation";
+import { compensationType, feeFigure, formatRupees, isBarter, isTravelOnly } from "@/lib/compensation";
 import ExecutionBadge, { ExecutionNote } from "@/components/ExecutionBadge";
+import { shareCode } from "@/lib/shareLink";
 import ShareButton from "@/components/ShareButton";
 import { isPrivate } from "@/lib/visibility";
 import ShootWindowNote from "@/components/campaign/ShootWindowNote";
@@ -52,7 +53,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { IST } from "@/lib/time";
+import { IST, formatDateTime } from "@/lib/time";
 
 import { revisionsIncludedText } from "@/lib/revisions";
 import { categoryLabel } from "@/lib/categories";
@@ -126,6 +127,8 @@ function ApplyDialog({ open, onOpenChange, campaign, onApplied }) {
             setError("Please enter a valid quoted rate.");
             return;
         }
+        // A travel allowance is set by the brief, so there is no rate to ask
+        // for; the re-seed above already holds the allowance.
         const numericRate = Number(rate);
         if (!Number.isFinite(numericRate) || numericRate < 0) {
             setError("Please enter a valid quoted rate.");
@@ -202,13 +205,14 @@ function ApplyDialog({ open, onOpenChange, campaign, onApplied }) {
                             htmlFor="apply-rate"
                             className="text-label text-muted-foreground"
                         >
-                            Your quoted rate
+                            {isTravelOnly(campaign) ? "Travel allowance" : "Your quoted rate"}
                         </Label>
                         <div className="relative mt-2">
                             <IndianRupee className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 id="apply-rate"
                                 data-testid="apply-rate-input"
+                                readOnly={isTravelOnly(campaign)}
                                 type="number"
                                 min="0"
                                 step="100"
@@ -226,9 +230,12 @@ function ApplyDialog({ open, onOpenChange, campaign, onApplied }) {
                             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none" />
                             {isBarter(campaign)
                                 ? "This brief is barter — there's no fee attached to it. Quote what you'd want if that changes, or leave it blank."
-                                : "You receive 100% of this amount. The platform fee is charged to the brand on top."}
+                                : isTravelOnly(campaign)
+                                  ? "This brief pays a travel allowance and no fee. It is the same for every creator."
+                                  : "You receive 100% of this amount. The platform fee is charged to the brand on top."}
                         </p>
                         {!isBarter(campaign) &&
+                            !isTravelOnly(campaign) &&
                             (feeFigure(campaign?.budget_per_creator) != null ? (
                                 <p className="mt-2 text-xs text-muted-foreground">
                                     Budget on this brief:{" "}
@@ -628,7 +635,7 @@ export default function CampaignDetail() {
                         design, so the button would copy a dead link. */}
                     {!isPrivate(campaign) && (
                         <ShareButton
-                            campaignId={campaign.id}
+                            code={shareCode(campaign)}
                             title={campaign.title}
                             summary={deliverablesText(campaign)}
                         />
@@ -780,7 +787,9 @@ export default function CampaignDetail() {
                                 <div className="text-label text-muted-foreground">
                                     {isBarter(campaign)
                                         ? "What you get"
-                                        : "Budget per creator"}
+                                        : isTravelOnly(campaign)
+                                          ? "Travel allowance per creator"
+                                          : "Budget per creator"}
                                 </div>
                                 <div
                                     data-testid="detail-budget"
@@ -807,6 +816,8 @@ export default function CampaignDetail() {
                                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                                     {isBarter(campaign)
                                         ? "No fee on this one — what's offered is in the brief. Read it before you apply."
+                                        : isTravelOnly(campaign)
+                                          ? "This covers getting there. There is no fee on this one. Read the brief before you apply."
                                         : compensationType(campaign) === "negotiated"
                                           ? "A guide, not a fixed fee. You quote your rate and the brand agrees it with you."
                                           : "You receive 100% of this. The platform fee is charged to the brand."}
@@ -842,11 +853,13 @@ export default function CampaignDetail() {
                                         <CalendarDays className="mt-0.5 h-4 w-4 flex-none text-muted-foreground" />
                                         <div>
                                             <dt className="text-label text-muted-foreground">
-                                                Window
+                                                {campaign.event_date ? "When" : "Window"}
                                             </dt>
                                             <dd className="mt-1 leading-relaxed">
-                                                {formatDate(campaign.start_date)} →{" "}
-                                                {formatDate(campaign.end_date)}
+                                                {/* An event has one day and no window. */}
+                                                {campaign.event_date
+                                                    ? formatDateTime(campaign.event_date)
+                                                    : `${formatDate(campaign.start_date)} → ${formatDate(campaign.end_date)}`}
                                             </dd>
                                         </div>
                                     </div>

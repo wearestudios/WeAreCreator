@@ -11,6 +11,15 @@ export const SHAREABLE_STATUSES = ["open", "upcoming"];
 export const canShare = (campaign) =>
     Boolean(campaign) && !isPrivate(campaign) && SHAREABLE_STATUSES.includes(campaign.status);
 
+/**
+ * What the public address ends in: the campaign's `CM` id. Creator and brand
+ * responses carry it as `share_code`, staff ones as `reference`; a record with
+ * neither falls back to its own id, which the page also answers to.
+ */
+export const shareCode = (campaign) =>
+    [campaign?.share_code, campaign?.reference].find((c) => /^CM\d{8}$/.test(c || "")) ||
+    campaign?.id;
+
 /** Why there is no link, in words, or null when the state needs no explaining. */
 export function whyNoShareLink(campaign) {
     if (!campaign || canShare(campaign)) return null;

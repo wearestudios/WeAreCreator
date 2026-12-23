@@ -203,11 +203,11 @@ class TestTheStatesAreLegal:
 class TestReferencesAndIdentity:
     def test_every_entity_has_a_readable_reference(self, seeded):
         for p in seeded["creator_profiles"]:
-            assert (p.get("reference") or "").startswith("CRT-")
+            assert (p.get("reference") or "").startswith("CR")
         for p in seeded["brand_profiles"]:
-            assert (p.get("reference") or "").startswith("BRD-")
+            assert (p.get("reference") or "").startswith("BR")
         for c in seeded["campaign_rows"]:
-            assert (c.get("reference") or "").startswith("CMP-")
+            assert (c.get("reference") or "").startswith("CM")
         for c in seeded["collaborations"]:
             assert (c.get("reference") or "").startswith("COL-")
 
@@ -218,10 +218,10 @@ class TestReferencesAndIdentity:
             assert len(refs) == len(set(refs)), key
 
     def test_the_counters_start_from_one(self, seeded):
-        """A wipe clears `reference_counters` too, or the first seeded brand
-        is BRD-0043 because of a database that no longer exists."""
-        firsts = sorted(p["reference"] for p in seeded["brand_profiles"])
-        assert firsts[0] == "BRD-0001"
+        """A wipe clears `reference_counters` too, or the first seeded
+        application is COL-0043 because of a database that no longer exists."""
+        firsts = sorted(c["reference"] for c in seeded["collaborations"])
+        assert firsts[0] == "COL-0001"
 
     def test_one_login_per_brand(self, seeded):
         """A database constraint, not a rule to remember — so the fixture must

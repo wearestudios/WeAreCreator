@@ -105,6 +105,11 @@ const Row = ({ row, testid, muted, onWithdraw, onRefresh }) => {
                     <span data-testid={IDS.amount(row.id)}>
                         {formatRupees(row.agreed_amount ?? row.quoted_rate)}
                     </span>
+                    {money.isTravel && (
+                        <span className="ml-2 text-label font-normal text-muted-foreground">
+                            travel allowance
+                        </span>
+                    )}
                 </Money>
             )}
             <StatePill state={row.state} testid={IDS.state(row.id)} />

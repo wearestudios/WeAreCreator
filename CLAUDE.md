@@ -2955,16 +2955,23 @@ brand receiving curation is the offer rather than a contradiction of it.
 
 ## What a brief pays
 
-`compensation_type` on a campaign, one of three (`CompensationType`):
+`compensation_type` on a campaign, one of four (`CompensationType`):
 
 - `fixed` — `budget_per_creator` is the fee.
 - `negotiated` — the budget is a guide; the real number is agreed offline and
   recorded against the collaboration (see work notes).
+- `travel` — a travel allowance and no fee ("TA"). `budget_per_creator` is the
+  amount and has to be above zero (`TRAVEL_NEEDS_AN_AMOUNT`). It is locked like
+  a fixed fee and paid like one, so the payment rung stays; what differs is
+  that **no surface calls it a fee**. `LOCKED_AMOUNT_TYPES` and `NO_FEE_TYPES`
+  are the two groupings; `isTravelOnly` is the frontend's reader. It is not
+  `travel_allowance`, which is whether a fixed, negotiated or barter brief
+  covers travel as well.
 - `barter` — no money. A meal, a stay, a product.
 
 **Barter used to be admin-only and is not any more, and that reversal is
 worth reading before anybody puts it back.** `BRAND_COMPENSATION_TYPES` is all
-three, and `_refuse_brand_barter` has lost the first of the two things it
+four, and `_refuse_brand_barter` has lost the first of the two things it
 refused.
 
 The old rule was that a brand posts paid work or it posts nothing, so a barter
@@ -3095,9 +3102,14 @@ live content returned for changes — counted together on `revisions_used`.
 
 ### Barter in a creator's feed
 
+**The same switch covers travel-only briefs** (`NO_FEE_TYPES`), because neither
+pays a fee and "Paid briefs" is what the site leads creators with. The label
+reads "Show barter and travel-only briefs (a meal, product or travel allowance
+instead of a fee)".
+
 `show_barter_briefs` on the creator profile, **off unless they turn it on**,
 switched on the feed itself (`BarterFeedToggle`, worded as the setting:
-"Show barter briefs (a meal or product instead of a fee)"). The site leads
+"Show barter and travel-only briefs …"). The site leads
 creators with "Paid briefs"; a feed of dinners would make that untrue.
 `_shows_barter_briefs` is the reader, and the cut (`_NO_BARTER_QUERY`,
 appended to `$and`) is applied to the feed, the suggestions and the filter
@@ -3283,41 +3295,31 @@ can be *checked* rather than interpreted: `brief_dos`, `brief_donts`,
 
 ## Reference ids
 
-**An ObjectId is not something a person says out loud**, and every record here
-was addressed by one — in a URL, in a support thread, on a call with a brand —
-so "the campaign ending 4f2a" is what that turned into. `BRD-0012`, `CMP-0034`,
-`CRT-0108`, `COL-0456`: short, ordered, pronounceable, and narrow enough for a
-table column.
+**An ObjectId is not something a person says out loud.** Creators, brands and
+campaigns each carry a ten-character id: `CR10984738`, `BR…`, `CM…` — two
+letters for the kind and eight random digits, so an id never says how many
+there are or who came first. An application keeps its counted `COL-0456`.
 
-- **A label, never a key.** Nothing looks a record up by one except search, and
-  every route still takes the ObjectId — a second identifier that can address a
-  record is a second thing to check permissions on.
-- `_next_reference(kind)` allocates from a counter document per kind under an
-  `$inc` upsert, so the sequence is decided inside the database. Counting rows
-  would hand out a duplicate the moment anything was deleted.
-- `_reference_of(doc)` is the one reader and **absent is `None`** — a record the
-  backfill has not reached has no number, and an invented one is worse than a
-  blank column because somebody would quote it. Every entity serializer emits
-  it; the creator's is on `_BRAND_VISIBLE_CREATOR_FIELDS` because it carries
-  nothing about the person and is what a brand and an admin quote at each other.
-- Startup migration 11 numbers everything **in `_id` order**, so `CMP-0001` is
-  the first brief this operation ever posted rather than whichever row the
-  migration reached first, then adds a unique sparse index.
-- `parse_reference` reads `"BRD-0012"`, `"brd12"` and `"crt 108"` alike — one
-  somebody has to spell exactly is one they retype three times. It returns the
-  **canonical string**, not the raw number, so two spellings arrive at one
-  value before anything is looked up. A typed reference is answered **exactly**
-  by `admin_global_search`, returning the one record, and it is the only way to
-  reach a *collaboration* from the palette: nothing about one is a name, so
-  there is nothing else to type.
-- **Every entity list emits one, which took a second pass.** The creator list,
-  the brand list and the dormancy list carried `reference` from the start; the
-  campaign list and the **campaign review queue** did not, so campaign rows
-  were the one kind that stayed blank on a screen (`Reviews.jsx`) already built
-  to print it. A test now walks all of them. On the three console lists it is a
-  sortable `Ref` column, hidden below `lg` — a reference sorts by when the
-  record was created, which is the one ordering an ObjectId column could never
-  show, and on a phone the row is a stacked card where nobody scans for it.
+- **It is ours, and hidden** (WeAre, December 2026). Search, the console, the
+  manager's roster and daysheet and the internal exports carry it; no
+  creator-facing or brand-facing shape does. The shared serializers leave it
+  out and the staff route adds it; `get_application` sends it to staff only.
+  `test_references_and_booking.py` plants one and searches every shared shape.
+- **The exception is a campaign's share link**, `/c/CM48213907`, which WeAre
+  asked for. `_share_slug` builds it, and `_share_code` is what the creator and
+  brand shapes carry — `None` unless the brief is live and public. The page
+  prints it as "Campaign ID". Links built from an ObjectId still open.
+  `shareCode` in `lib/shareLink.js` is the frontend's one reader.
+- **A label, never a key.** Every signed-in route takes the ObjectId.
+- `_next_reference(kind)` draws a number and draws again if it is taken;
+  a unique sparse index is the backstop. `backfill_references()` numbers what
+  has none at startup and moves an old `BRD-0012` / `CMP-0034` / `CRT-0108`
+  across once, keeping it as `previous_reference` so a search for it still works.
+- `_reference_of(doc)` is the one reader and **absent is `None`**.
+- `parse_reference` ignores case, spaces and dashes and returns the canonical
+  string. A typed reference is answered exactly by `admin_global_search`, and
+  is the only way to reach a *collaboration* from the palette.
+- The console lists carry it as a `Ref` column, hidden below `lg`.
 
 ## The application process flow
 
@@ -6046,6 +6048,23 @@ dropdown — a picker would make the phone numbers a detail inside it.
   number you look at before handing somebody a twelfth shoot.
 
 ## What an admin may create
+
+**A campaign needs a brand's name, not a brand's account.** `AdminCreateCampaignPayload`
+takes `brand_id` or `brand_name`, exactly one, and `_managed_brand_for` turns a
+name into a record of ours: a profile marked `managed_by_weare` over an account
+with no phone, email or password.
+
+- The same name is the same brand. A name that belongs to a real account is a
+  409 (`brand_has_account`), because posting on it silently would put a
+  campaign on a dashboard its owner never saw.
+- `verified` with no `verified_at`, so it never lapses. Always WeAre-run.
+- **Nobody is behind it**, so `_brand_manager_user` returns `None` and no
+  notification goes out; it is off the dormancy list; `_has_public_page` keeps
+  it off `/brands/{id}` and the sitemap; `_serialize_campaign` sends no
+  `brand_id` so `BrandName` is plain text. Its campaigns are public as usual.
+- The dialog opens on typing a name. "Who runs it" is gone from it, barter asks
+  what is on offer, and a group event sends its one sitting; the last two were
+  422s before, because the dialog never sent what the route requires.
 
 We are the operator as well as the platform. Some campaigns are ours to run,
 some briefs are barter, and some brands and creators arrive through a
