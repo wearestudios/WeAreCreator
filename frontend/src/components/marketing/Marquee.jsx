@@ -1,5 +1,10 @@
 // A row of names scrolling sideways, continuously.
 //
+// **UNMOUNTED. Nothing renders this.** Kept in place for later, beside the
+// client names it would carry — no real business is named on the public site
+// yet. Said here as well as in CLAUDE.md because the file is where somebody
+// opening it looks, and a component that renders nowhere reads as live.
+//
 // **It pauses on hover and on focus within it**, so anybody trying to read one
 // name can, and it is static under `prefers-reduced-motion` — the duplicate
 // track is hidden and the names wrap as an ordinary list. Both are CSS, in the
