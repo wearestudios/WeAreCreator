@@ -22,12 +22,12 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
 import Reveal from "@/components/marketing/Reveal";
-import { Eyebrow } from "@/components/marketing/Sections";
+import { Band, SectionHead } from "@/components/marketing/SiteParts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MARKETING as IDS } from "@/constants/testIds";
 
 const COPY = {
-    eyebrow: "The brands",
+    label: "The brands",
     title: "Businesses that run campaigns with us.",
     line: "Each of these has finished at least one campaign here, and has given written permission to be named.",
 };
@@ -113,7 +113,7 @@ function BrandLogo({ brand, i }) {
     );
 }
 
-export default function BrandWall() {
+export default function BrandWall({ ground = "page" }) {
     const [brands, setBrands] = useState(null);
     // Whether the section has come close enough to be worth fetching for.
     // Starts false on every load, so a visitor who never scrolls never pays.
@@ -193,28 +193,26 @@ export default function BrandWall() {
     const loading = !brands;
 
     return (
-        <section
+        <Band
             ref={anchor}
-            data-testid={loading ? IDS.brandWallSkeleton : IDS.brandWall}
-            aria-hidden={loading || undefined}
-            data-surface="light"
-            className="border-t border-border bg-background text-foreground py-16 md:py-24"
+            ground={ground}
+            track="brand-wall"
+            testid={loading ? IDS.brandWallSkeleton : IDS.brandWall}
+            ariaHidden={loading || undefined}
+            className="border-t border-border py-16 md:py-24"
         >
             <div className="mx-auto max-w-7xl px-6">
-                {/* **The heading is not skeletoned**, for the reason the
-                    leaderboard documents: it is static copy known at build
-                    time, so grey bars in its place reserve a different height
-                    from the real thing. Only the part that comes from the
-                    server has to wait. */}
-                <Reveal>
-                    <Eyebrow>{COPY.eyebrow}</Eyebrow>
-                    <h2 className="mt-3 max-w-2xl font-serif text-fluid-3xl leading-[1.05] tracking-tight">
-                        {COPY.title}
-                    </h2>
-                    <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                        {COPY.line}
-                    </p>
-                </Reveal>
+                {/* **A labelled rule, not an eyebrow.** These three were
+                    written when every section opened on tracked capitals in
+                    the brand red; the site has since moved to a section name
+                    in the mono label face followed by a hairline, and that
+                    rule is the only place those capitals are allowed. Coming
+                    back onto a page means coming back under the register it
+                    has now. **The heading is not skeletoned**, for the reason
+                    recorded below: it is static copy known at build time, so
+                    grey bars in its place reserve a different height from the
+                    real thing. */}
+                <SectionHead label={COPY.label} title={COPY.title} lead={COPY.line} />
 
                 <ul className="mt-10 grid grid-cols-2 gap-4 md:mt-14 md:grid-cols-3 lg:grid-cols-6">
                     {loading
@@ -236,6 +234,6 @@ export default function BrandWall() {
                           ))}
                 </ul>
             </div>
-        </section>
+        </Band>
     );
 }
