@@ -71,9 +71,9 @@ const COLLAPSE_KEY = "weare.admin.sidebar";
  */
 export const ADMIN_SECTIONS = [
     { key: "overview", to: "", label: "Overview", Icon: LayoutDashboard, end: true },
-    { key: "queue", to: "queue", label: "Action queue", Icon: Inbox, badge: "queue_rest" },
+    { key: "queue", group: "doing", to: "queue", label: "Action queue", Icon: Inbox, badge: "queue_rest" },
     {
-        key: "creator-reviews",
+        key: "creator-reviews", group: "doing",
         to: "creator-reviews",
         label: "Creator reviews",
         Icon: BadgeCheck,
@@ -81,14 +81,14 @@ export const ADMIN_SECTIONS = [
         adminOnly: true,
     },
     {
-        key: "campaign-reviews",
+        key: "campaign-reviews", group: "doing",
         to: "campaign-reviews",
         label: "Campaign reviews",
         Icon: Sparkles,
         badge: "campaigns_to_review",
     },
     {
-        key: "brand-reviews",
+        key: "brand-reviews", group: "doing",
         to: "brand-reviews",
         label: "Brand reviews",
         Icon: Building2,
@@ -99,7 +99,7 @@ export const ADMIN_SECTIONS = [
     // going out — the one queue where the cost of not looking is measured in
     // days of somebody's income.
     {
-        key: "disputes",
+        key: "disputes", group: "doing",
         to: "disputes",
         label: "Disputes",
         Icon: Scale,
@@ -109,7 +109,7 @@ export const ADMIN_SECTIONS = [
     // across every brand, so deciding whether one keeps their account is not
     // scoped work — the same line `ADMIN_ONLY_EXPORTS` draws.
     {
-        key: "circumvention",
+        key: "circumvention", group: "doing",
         to: "circumvention",
         label: "Off-platform",
         Icon: ShieldAlert,
@@ -120,21 +120,21 @@ export const ADMIN_SECTIONS = [
     // no brand, so there is nothing for a scoped console to be scoped to —
     // narrowing it returns an empty list rather than a smaller one.
     {
-        key: "enquiries",
+        key: "enquiries", group: "doing",
         to: "enquiries",
         label: "Enquiries",
         Icon: Inbox,
         badge: "enquiries_unhandled",
         adminOnly: true,
     },
-    { key: "creators", to: "creators", label: "Creators", Icon: Users, adminOnly: true },
-    { key: "campaigns", to: "campaigns", label: "Campaigns", Icon: Sparkles },
-    { key: "brands", to: "brands", label: "Brands", Icon: Building2 },
+    { key: "creators", group: "records", to: "creators", label: "Creators", Icon: Users, adminOnly: true },
+    { key: "campaigns", group: "records", to: "campaigns", label: "Campaigns", Icon: Sparkles },
+    { key: "brands", group: "records", to: "brands", label: "Brands", Icon: Building2 },
     // **Admin-only: `/admin/intelligence` is.** It was unmarked, so a team
     // member was offered a section whose only read answered 403 and drew an
     // empty page. The flag is now checked against the server's own guard.
     {
-        key: "performance",
+        key: "performance", group: "instruments",
         to: "performance",
         label: "Performance",
         Icon: Activity,
@@ -145,25 +145,25 @@ export const ADMIN_SECTIONS = [
     // platform-wide instrument: a repeat rate across every brand is a fact
     // about the business, not about the brands a scoped team member works on.
     {
-        key: "analytics",
+        key: "analytics", group: "instruments",
         to: "analytics",
         label: "Analytics",
         Icon: TrendingUp,
         adminOnly: true,
     },
     {
-        key: "health",
+        key: "health", group: "instruments",
         to: "health",
         label: "Health",
         Icon: Stethoscope,
         badge: "health_issues",
         adminOnly: true,
     },
-    { key: "audit", to: "audit", label: "Audit", Icon: ScrollText, adminOnly: true },
-    { key: "team", to: "team", label: "Team", Icon: UserCog, adminOnly: true },
+    { key: "audit", group: "platform", to: "audit", label: "Audit", Icon: ScrollText, adminOnly: true },
+    { key: "team", group: "platform", to: "team", label: "Team", Icon: UserCog, adminOnly: true },
     // A right being exercised against the whole company, not scoped work.
     {
-        key: "deletions",
+        key: "deletions", group: "platform",
         to: "deletions",
         label: "Deletions",
         Icon: UserX,
@@ -177,7 +177,7 @@ export const ADMIN_SECTIONS = [
     // `weare_team` is scoped to brands, and what the platform says about
     // itself in public is not a brand-scoped decision.
     {
-        key: "case-studies",
+        key: "case-studies", group: "records",
         to: "case-studies",
         label: "Case studies",
         Icon: Newspaper,
@@ -185,11 +185,11 @@ export const ADMIN_SECTIONS = [
     },
     // Re-engagement, which is nobody's queue — it is the work that only gets
     // done if somebody can see who to do it for.
-    { key: "dormant", to: "dormant", label: "Gone quiet", Icon: MoonStar },
+    { key: "dormant", group: "instruments", to: "dormant", label: "Gone quiet", Icon: MoonStar },
     // Signed up and stalled — the other half of re-engagement, and the one
     // with a reminder to send. Drawn from the global roster, so admin-only.
     {
-        key: "unfinished",
+        key: "unfinished", group: "instruments",
         to: "unfinished",
         label: "Unfinished profiles",
         Icon: UserRoundPen,
@@ -198,7 +198,7 @@ export const ADMIN_SECTIONS = [
     // The anonymous research survey. Nobody in it is attached to a brand, so
     // there is nothing for a scoped console to be scoped to.
     {
-        key: "survey",
+        key: "survey", group: "instruments",
         to: "survey",
         label: "Creator survey",
         Icon: ClipboardList,
@@ -207,7 +207,7 @@ export const ADMIN_SECTIONS = [
     // What we keep and for how long, served rather than only documented so
     // the privacy page and the code cannot say different things.
     {
-        key: "retention",
+        key: "retention", group: "platform",
         to: "retention",
         label: "Retention",
         Icon: Archive,
@@ -218,7 +218,7 @@ export const ADMIN_SECTIONS = [
     // and, since it grew the payment terms, somebody whose brand owes us
     // money is not the one who can move that either.
     {
-        key: "settings",
+        key: "settings", group: "platform",
         to: "settings",
         label: "Settings",
         Icon: Timer,
@@ -235,6 +235,99 @@ export const ADMIN_SECTIONS = [
  */
 export const sectionsFor = (role) =>
     isAllAccess(role) ? ADMIN_SECTIONS : ADMIN_SECTIONS.filter((s) => !s.adminOnly);
+
+/**
+ * The headings, in the order the list above is already written in.
+ *
+ * The docstring on `ADMIN_SECTIONS` has described this split since the file
+ * was written — "what needs doing, then the records, then the instruments" —
+ * and nothing rendered it, so what an admin actually read was twenty-three
+ * links in one column with Disputes, Brands and Retention adjacent and
+ * indistinguishable. The order does not change; only the headings are new.
+ *
+ * Overview carries no group on purpose: it is the console's home rather than
+ * a member of any of these, and a heading above a single link is furniture.
+ */
+export const SECTION_GROUPS = [
+    ["doing", "Needs doing"],
+    ["records", "Records"],
+    ["instruments", "Instruments"],
+    ["platform", "Platform"],
+];
+
+/**
+ * `[{ key, label, sections }]`, skipping any group a role cannot see.
+ *
+ * A `weare_team` member loses every `adminOnly` section, which empties
+ * Platform entirely — so the groups are built from what survives the filter
+ * rather than from the list above, or that role would read a heading with
+ * nothing under it.
+ */
+export const groupedSectionsFor = (role) => {
+    const visible = sectionsFor(role);
+    return SECTION_GROUPS.map(([key, label]) => ({
+        key,
+        label,
+        sections: visible.filter((s) => s.group === key),
+    })).filter((g) => g.sections.length > 0);
+};
+
+export const ungroupedSectionsFor = (role) =>
+    sectionsFor(role).filter((s) => !s.group);
+
+/**
+ * The links, grouped, for both forms of the sidebar.
+ *
+ * One renderer rather than two, for the reason the file already gives about
+ * `SectionLink`: the rail and the sheet must not be able to show a different
+ * set of sections, and two copies of a `.map` is how that starts.
+ *
+ * **Collapsed, a heading becomes a rule.** The rail is 56px, which is not
+ * enough to read "Instruments" — the same argument the badge makes about a
+ * two-digit count — so the grouping survives as a hairline and the headings
+ * come back the moment there is room for them.
+ */
+function SectionList({ role, counts, saved, collapsed, onNavigate }) {
+    return (
+        <>
+            {ungroupedSectionsFor(role).map((section) => (
+                <SectionLink
+                    key={section.key}
+                    section={section}
+                    counts={counts}
+                    saved={saved}
+                    collapsed={collapsed}
+                    labelClass="truncate"
+                    onNavigate={onNavigate}
+                />
+            ))}
+            {groupedSectionsFor(role).map((group) => (
+                <div key={group.key} className="mt-3 first:mt-2">
+                    {collapsed ? (
+                        <div className="mx-3 mb-2 border-t border-border" aria-hidden />
+                    ) : (
+                        <div
+                            className={`mb-1 px-3 ${TEXT.meta} text-label text-muted-foreground`}
+                        >
+                            {group.label}
+                        </div>
+                    )}
+                    {group.sections.map((section) => (
+                        <SectionLink
+                            key={section.key}
+                            section={section}
+                            counts={counts}
+                            saved={saved}
+                            collapsed={collapsed}
+                            labelClass="truncate"
+                            onNavigate={onNavigate}
+                        />
+                    ))}
+                </div>
+            ))}
+        </>
+    );
+}
 
 /**
  * How many are waiting.
@@ -378,17 +471,13 @@ export function AdminNavSheet({ open, onOpenChange, counts, role }) {
                         </Dialog.Close>
                     </div>
                     <div className="flex-1 overflow-y-auto py-2">
-                        {sectionsFor(role).map((section) => (
-                            <SectionLink
-                                key={section.key}
-                                section={section}
-                                counts={counts}
-                                saved={saved}
-                                collapsed={false}
-                                labelClass="truncate"
-                                onNavigate={() => onOpenChange(false)}
-                            />
-                        ))}
+                        <SectionList
+                            role={role}
+                            counts={counts}
+                            saved={saved}
+                            collapsed={false}
+                            onNavigate={() => onOpenChange(false)}
+                        />
                     </div>
                 </Dialog.Content>
             </Dialog.Portal>
@@ -449,16 +538,12 @@ export function AdminSidebar({ counts, role }) {
             }`}
         >
             <div className="flex-1 overflow-y-auto py-2">
-                {sectionsFor(role).map((section) => (
-                    <SectionLink
-                        key={section.key}
-                        section={section}
-                        counts={counts}
-                        saved={saved}
-                        collapsed={collapsed}
-                        labelClass="truncate"
-                    />
-                ))}
+                <SectionList
+                    role={role}
+                    counts={counts}
+                    saved={saved}
+                    collapsed={collapsed}
+                />
             </div>
 
             <button

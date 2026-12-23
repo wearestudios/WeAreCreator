@@ -846,8 +846,16 @@ class TestTheSidebarHidesWhatItCannotReach:
             assert "adminOnly" not in chunk, f"{key} is hidden from the people who run it"
 
     def test_one_filter_feeds_both_the_rail_and_the_sheet(self):
+        """Both forms render one `SectionList`, which calls `sectionsFor`
+        once — so a phone and a laptop, and a `weare_team` member and an
+        admin, cannot be shown different sections. This counted two
+        `sectionsFor(role).map` calls until the sections were grouped and the
+        loop's body grew headings; one component is the same rule a step
+        earlier, and what it still refuses is a form building its own list."""
         src = no_comments(self.SIDEBAR)
-        assert src.count("sectionsFor(role).map") == 2
+        assert src.count("<SectionList") == 2
+        assert src.count("sectionsFor(role)") >= 1
+        assert "sectionsFor(role).map" not in src
         assert "ADMIN_SECTIONS.map" not in src
 
     def test_every_section_still_routes_somewhere(self):
