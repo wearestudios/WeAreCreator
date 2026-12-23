@@ -95,12 +95,22 @@ def test_no_list_view_hand_rolls_a_table(name):
 
 
 def test_overview_keeps_cards_only_for_its_stat_tiles():
-    """The one place cards survive, because a stat tile is a thing you look at."""
+    """The one place cards survive, because a stat tile is a thing you look at.
+
+    **This used to name `lg:grid-cols-6`, which was the defect.** One row of
+    six identical tiles is what made three filters and three readouts read as
+    one kind of number, under a sentence promising all six would filter. The
+    rule it was reaching for is that no *other* grid of cards appears on this
+    screen, so that is what it says now: three to a row, and both grids (the
+    tiles and the skeleton standing in for them) the same shape, or the
+    placeholder lands somewhere the real thing does not.
+    """
     code = code_of(ADMIN / "Overview.jsx")
     grids = re.findall(r"grid grid-cols-\d[^\"]*", code)
-    assert grids, "the stat tiles are a grid"
+    assert len(grids) == 2, f"expected the tiles and their skeleton, got {grids}"
     for g in grids:
-        assert "lg:grid-cols-6" in g, f"unexpected card grid on Overview: {g}"
+        assert "sm:grid-cols-3" in g, f"unexpected card grid on Overview: {g}"
+    assert len(set(grids)) == 1, f"the skeleton is a different shape: {grids}"
 
 
 def test_the_table_sorts_on_values_not_on_what_it_prints():

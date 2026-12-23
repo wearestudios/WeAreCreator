@@ -160,3 +160,45 @@ class TestThePageReadsNothingTheEndpointDoesNotSend:
             f"the Overview reads campaign_summary.{missing} and the dashboard "
             "does not send it"
         )
+
+
+class TestATileThatLooksPressableDoesSomething:
+    """Six identical tiles in one row, under "Every number here is a filter.
+    Tap one to see the campaigns behind it." — and three of them had no filter
+    to apply. They took `aria-pressed`, lit up, and left the table exactly as
+    it was, which reads as a broken filter rather than as no filter at all.
+
+    The split is what fixes it, so the split is what is pinned: the filters
+    carry a filter, the totals carry none and no handler, and the sentence
+    above them describes only the half it is about.
+    """
+
+    def _page(self) -> str:
+        return no_comments(FRONTEND / "components" / "admin" / "Overview.jsx")
+
+    def _block(self, page: str, name: str) -> str:
+        return page.split(f"const {name} = [", 1)[1].split("\n];", 1)[0]
+
+    def test_every_filter_tile_carries_a_filter(self):
+        rows = self._block(self._page(), "STAT_FILTERS")
+        keys = re.findall(r"key: \"(\w+)\"", rows)
+        assert keys, "STAT_FILTERS is empty"
+        assert len(re.findall(r"filter: \{", rows)) == len(keys), (
+            "a tile in STAT_FILTERS has nothing to apply, which is the state "
+            "that made the page claim something it did not do"
+        )
+
+    def test_no_total_carries_a_filter_or_a_press(self):
+        page = self._page()
+        totals = self._block(page, "STAT_TOTALS")
+        assert "filter:" not in totals
+        # A readout is a `div`. The press is not disabled, it is absent —
+        # there is no handler to reach and no `aria-pressed` to be wrong.
+        row = page.split("STAT_TOTALS.map(", 1)[1].split("</TileRow>", 1)[0]
+        assert "aria-pressed" not in row
+        assert "onClick" not in row
+
+    def test_the_blurb_promises_only_the_filters(self):
+        blurb = re.search(r'blurb="([^"]+)"', self._page()).group(1)
+        assert "Every number here is a filter" not in blurb
+        assert "filter" in blurb.lower()
