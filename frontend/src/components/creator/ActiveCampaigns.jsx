@@ -301,6 +301,11 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                         className="app-figure text-h3 leading-none"
                     >
                         <span data-testid={IDS.amount(collab.id)}>{formatRupees(amount)}</span>
+                        {money.isTravel && (
+                            <span className="ml-2 text-label font-normal text-muted-foreground">
+                                travel allowance
+                            </span>
+                        )}
                     </Money>
                 )}
             </div>

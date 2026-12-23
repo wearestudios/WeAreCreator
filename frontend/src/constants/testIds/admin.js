@@ -120,6 +120,7 @@ export const ADMIN_CAMPAIGN_PAGE = {
 	page: 'admin-campaign-page',
 	status: 'admin-campaign-page-status',
 	brandLink: 'admin-campaign-page-brand',
+	brandManaged: 'admin-campaign-page-brand-managed',
 	managerName: 'admin-campaign-page-manager',
 	// The way out of "there are no managers yet", which named a step with no
 	// screen behind it until Team grew one.
@@ -584,12 +585,13 @@ export const ADMIN_CREATE = {
 	campaignOpen: 'admin-create-campaign-open',
 	campaignDialog: 'admin-create-campaign-dialog',
 	campaignBrand: 'admin-create-campaign-brand',
+	campaignBrandName: 'admin-create-campaign-brand-name',
 	campaignTitle: 'admin-create-campaign-title',
 	campaignBrief: 'admin-create-campaign-brief',
 	campaignDeliverables: 'admin-create-campaign-deliverables',
 	campaignCompensation: 'admin-create-campaign-compensation',
 	campaignBudget: 'admin-create-campaign-budget',
-	campaignExecution: 'admin-create-campaign-execution',
+	campaignBarter: 'admin-create-campaign-barter',
 	campaignCreatorsNeeded: 'admin-create-campaign-creators-needed',
 	campaignCategory: 'admin-create-campaign-category',
 	campaignArea: 'admin-create-campaign-area',

@@ -22,7 +22,7 @@ import React from "react";
 import { BadgeIndianRupee, Bus, Gift } from "lucide-react";
 
 import { PAYOUT as IDS } from "@/constants/testIds";
-import { isBarter } from "@/lib/compensation";
+import { isBarter, isTravelOnly } from "@/lib/compensation";
 import { payoutPromise, travelText } from "@/lib/payoutWindow";
 import { formatDate } from "@/lib/time";
 
@@ -78,7 +78,11 @@ export default function PayoutNote({ campaign, dueAt = null, className = "" }) {
         >
             <p className="flex items-center gap-2 text-label text-primary">
                 <BadgeIndianRupee className="h-3.5 w-3.5" />
-                {barter ? "What you get" : "When you are paid"}
+                {barter
+                    ? "What you get"
+                    : isTravelOnly(campaign)
+                      ? "When your allowance is paid"
+                      : "When you are paid"}
             </p>
 
             {offer && (

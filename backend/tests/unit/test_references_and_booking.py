@@ -2,8 +2,8 @@
 
 **Reference ids.** An ObjectId is not something anybody says on a phone call,
 and every record here was addressed by one — so "the campaign ending 4f2a" is
-what a support thread turned into. `CMP-0034` reads back, sorts by when it was
-made, and fits in a table column. It is a *label*: nothing looks a record up by
+what a support thread turned into. `CR10984738` reads back and fits in a table
+column, and only staff are ever shown it. It is a *label*: nothing looks a record up by
 it except search, and every route still takes the ObjectId, because a second
 identifier that could address a record is a second thing to check permissions
 on.
@@ -60,43 +60,54 @@ def run(body):
 
 def test_the_four_kinds_have_the_prefixes_asked_for():
     assert server.REFERENCE_PREFIXES == {
-        "brand": "BRD",
-        "campaign": "CMP",
-        "creator": "CRT",
+        "brand": "BR",
+        "campaign": "CM",
+        "creator": "CR",
         "collaboration": "COL",
     }
 
 
-def test_they_are_allocated_in_order_and_never_repeat():
-    """A counter in the database rather than a row count: counting rows hands
-    out a duplicate the moment anything is ever deleted."""
+@pytest.mark.parametrize("kind,prefix", [("creator", "CR"), ("brand", "BR"), ("campaign", "CM")])
+def test_people_and_briefs_get_ten_characters(kind, prefix):
+    """`CR10984738`: two letters and eight digits, never counted, so an id
+    does not say how many creators there are."""
 
     async def body(db):
-        return [await server._next_reference("campaign") for _ in range(3)]
+        return [await server._next_reference(kind) for _ in range(20)]
 
-    assert run(body) == ["CMP-0001", "CMP-0002", "CMP-0003"]
+    made = run(body)
+    assert len(set(made)) == 20
+    for value in made:
+        assert re.fullmatch(prefix + r"[1-9]\d{7}", value), value
 
 
-def test_each_kind_counts_on_its_own():
+def test_a_taken_number_is_drawn_again(monkeypatch):
+    draws = iter([984738, 984738, 5])
+    monkeypatch.setattr(server._secrets, "randbelow", lambda _: next(draws))
+
     async def body(db):
-        return (
-            await server._next_reference("brand"),
-            await server._next_reference("creator"),
-            await server._next_reference("brand"),
-        )
+        first = await server._next_reference("creator")
+        await db.creator_profiles.insert_one({"user_id": ObjectId(), "reference": first})
+        return first, await server._next_reference("creator")
 
-    assert run(body) == ("BRD-0001", "CRT-0001", "BRD-0002")
+    assert run(body) == ("CR10984738", "CR10000005")
 
 
-def test_it_grows_a_digit_rather_than_wrapping():
-    """A reference that repeats is worse than a long one."""
-    assert server._format_reference("campaign", 99999) == "CMP-99999"
-    assert server._format_reference("campaign", 7) == "CMP-0007"
+def test_applications_are_still_counted():
+    async def body(db):
+        return [await server._next_reference("collaboration") for _ in range(3)]
+
+    assert run(body) == ["COL-0001", "COL-0002", "COL-0003"]
+    assert server._format_reference("COL", 99999) == "COL-99999"
 
 
 @pytest.mark.parametrize(
     "typed,expected",
     [
+        ("CR10984738", ("creator", "CR10984738")),
+        ("cr 1098 4738", ("creator", "CR10984738")),
+        ("br-10984738", ("brand", "BR10984738")),
+        ("CM10984738", ("campaign", "CM10984738")),
         ("BRD-0012", ("brand", "BRD-0012")),
         ("brd12", ("brand", "BRD-0012")),
         ("crt 108", ("creator", "CRT-0108")),
@@ -110,7 +121,7 @@ def test_a_reference_is_read_the_way_a_person_types_it(typed, expected):
     assert server.parse_reference(typed) == expected
 
 
-@pytest.mark.parametrize("typed", ["nonsense", "BRD", "12", "", None, "XYZ-0001"])
+@pytest.mark.parametrize("typed", ["nonsense", "BRD", "12", "", None, "XYZ-0001", "CR109847", "CR00984738", "9876543210"])
 def test_anything_else_is_not_a_reference(typed):
     assert server.parse_reference(typed) is None
 
@@ -127,26 +138,48 @@ def test_an_unnumbered_record_reads_as_none_rather_than_an_invented_id():
 @pytest.mark.parametrize(
     "fn",
     [
-        "_serialize_campaign",
-        "_serialize_brand_campaign",
-        "_brand_visible_creator",
         "_serialize_applicant",
         "_serialize_collab_row",
         "_serialize_admin_collab",
         "_serialize_admin_creator",
         "_admin_brand_fields",
+        "get_admin_campaign_detail",
+        "list_all_campaigns",
     ],
 )
-def test_every_entity_serializer_emits_its_reference(fn):
+def test_every_staff_shape_carries_the_reference(fn):
     assert '"reference"' in inspect.getsource(getattr(server, fn)), (
         f"{fn} serves an entity with no readable id on it"
     )
 
 
-def test_the_creators_reference_is_on_the_brand_allow_list():
-    """A label carrying nothing about the person — and the thing a brand and an
-    admin quote at each other."""
-    assert "reference" in server._BRAND_VISIBLE_CREATOR_FIELDS
+def test_a_creator_and_a_brand_are_never_sent_the_internal_ids():
+    """WeAre's rule: the ids are hidden and used behind the scenes. Every
+    shared projection is run with one planted and its output searched.
+
+    The brief is a draft on purpose: a live one carries its id as
+    `share_code`, because WeAre asked for the share link to show it."""
+    creator = {"_id": ObjectId(), "user_id": ObjectId(), "name": "Aditi",
+               "reference": "CR10984738", "previous_reference": "CRT-0108"}
+    campaign = {"_id": ObjectId(), "brand_id": ObjectId(), "title": "Brunch",
+                "status": "draft", "budget_per_creator": 5000,
+                "reference": "CM10984738", "previous_reference": "CMP-0009"}
+    shapes = {
+        "brand's view of a creator": server._brand_visible_creator(creator, {}),
+        "creator's own profile": server._serialize_creator_profile(creator),
+        "creator's view of a brief": server._serialize_campaign(campaign, {}, payout_default=7),
+        "brand's own brief": server._serialize_brand_campaign(campaign, 0, payout_default=7),
+    }
+    for name, shape in shapes.items():
+        text = repr(shape)
+        for planted in ("10984738", "CRT-0108", "CMP-0009"):
+            assert planted not in text, f"{name} carries {planted}"
+
+
+def test_the_shared_application_page_sends_them_to_staff_only():
+    source = inspect.getsource(server.get_application)
+    assert '"creator_reference": _reference_of(profile) if is_staff_side else None' in source
+    assert '"reference": _reference_of(campaign) if is_staff_side else None' in source
 
 
 def test_a_new_record_is_numbered_when_it_is_made_not_when_it_is_read():
@@ -165,15 +198,34 @@ def test_a_new_record_is_numbered_when_it_is_made_not_when_it_is_read():
         )
 
 
-def test_the_backfill_numbers_everything_and_then_makes_it_unique():
-    src = inspect.getsource(server._startup)
-    block = src[src.index("# 11. Reference ids.") :]
-    for kind in server.REFERENCE_PREFIXES:
-        assert f'"{kind}"' in block
-    # In creation order, so CMP-0001 is the first brief ever posted rather than
-    # whichever row the migration happened to reach first.
-    assert 'sort("_id", 1)' in block
-    assert 'create_index("reference", unique=True, sparse=True)' in block
+def test_the_backfill_moves_old_numbers_across_once():
+    async def body(db):
+        old, blank, new = ObjectId(), ObjectId(), ObjectId()
+        await db.creator_profiles.insert_many([
+            {"_id": old, "user_id": ObjectId(), "reference": "CRT-0108"},
+            {"_id": blank, "user_id": ObjectId()},
+            {"_id": new, "user_id": ObjectId(), "reference": "CR10984738"},
+        ])
+        await db.collaborations.insert_one({"reference": "COL-0002"})
+        await server.backfill_references()
+        first = {r["_id"]: r for r in await db.creator_profiles.find().to_list(None)}
+        await server.backfill_references()
+        second = {r["_id"]: r for r in await db.creator_profiles.find().to_list(None)}
+        collab = await db.collaborations.find_one({})
+        return old, blank, new, first, second, collab
+
+    old, blank, new, first, second, collab = run(body)
+    assert first == second, "a second boot renumbered somebody"
+    assert re.fullmatch(r"CR\d{8}", first[old]["reference"])
+    assert first[old]["previous_reference"] == "CRT-0108"
+    assert re.fullmatch(r"CR\d{8}", first[blank]["reference"])
+    assert "previous_reference" not in first[blank]
+    assert first[new]["reference"] == "CR10984738"
+    assert collab["reference"] == "COL-0002"
+    assert "backfill_references()" in inspect.getsource(server._startup)
+    assert 'create_index("reference", unique=True, sparse=True)' in inspect.getsource(
+        server.backfill_references
+    )
 
 
 def test_a_typed_reference_finds_exactly_one_record():
@@ -189,7 +241,8 @@ def test_a_typed_reference_finds_exactly_one_record():
             )
         ).inserted_id
         await db.creator_profiles.insert_one(
-            {"user_id": creator_id, "name": "Aditi", "reference": "CRT-0004"}
+            {"user_id": creator_id, "name": "Aditi", "reference": "CR10984738",
+             "previous_reference": "CRT-0004"}
         )
         await db.users.insert_one({"_id": creator_id, "role": "creator", "name": "Aditi"})
         await db.collaborations.insert_one(
@@ -203,7 +256,7 @@ def test_a_typed_reference_finds_exactly_one_record():
         admin = {"_id": str(ObjectId()), "role": "admin", "name": "Admin"}
         return {
             term: await server.admin_global_search(q=term, user=admin)
-            for term in ("BRD-0001", "cmp 9", "CRT-0004", "col-2")
+            for term in ("BRD-0001", "cmp 9", "CRT-0004", "cr 10984738", "col-2")
         }
 
     results = run(body)
@@ -499,4 +552,4 @@ def test_every_entity_page_prints_its_reference(page):
 def test_the_palette_shows_and_invites_a_reference():
     src = no_comments(FRONTEND / "components" / "admin" / "CommandPalette.jsx")
     assert "item.reference" in src
-    assert "CMP-0034" in src, "the placeholder should say an id is a thing you can type"
+    assert "CR10984738" in src, "the placeholder should say an id is a thing you can type"

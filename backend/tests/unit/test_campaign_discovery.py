@@ -241,7 +241,7 @@ def test_only_live_briefs_from_verified_brands_are_public():
 def test_a_bad_id_is_a_404_not_a_500():
     source = inspect.getsource(server.public_campaign_page)
 
-    assert "except Exception:" in source
+    assert "ObjectId.is_valid(campaign_id)" in source
     assert "404" in source
 
 
@@ -290,7 +290,7 @@ def test_sharing_a_card_does_not_also_open_it():
 def test_the_link_points_at_the_server_rendered_page():
     source = _share_button()
 
-    assert "/c/${campaignId}" in source
+    assert "/c/${code}" in source
 
 
 def test_the_share_action_is_on_both_the_card_and_the_detail_page():

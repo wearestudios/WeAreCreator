@@ -24,9 +24,10 @@ import {
 import { STICKY_BAR, VISIBILITY } from "@/constants/testIds";
 import { api, formatApiError } from "@/lib/api";
 import Settle from "@/components/motion/Settle";
-import { formatCompensation, isBarter } from "@/lib/compensation";
+import { formatCompensation, isBarter, isTravelOnly } from "@/lib/compensation";
 import { isPrivate } from "@/lib/visibility";
 import ExecutionBadge from "@/components/ExecutionBadge";
+import { shareCode } from "@/lib/shareLink";
 import ShareButton from "@/components/ShareButton";
 import BrandName from "@/components/BrandName";
 import { categoryLabel } from "@/lib/categories";
@@ -56,6 +57,7 @@ const TYPE_LABEL = {
 const COMPENSATION_LABEL = {
     fixed: "Fixed fee",
     negotiated: "Negotiable",
+    travel: "Travel allowance",
     barter: "Barter",
 };
 
@@ -227,7 +229,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                 <div className="mt-auto flex items-end justify-between border-t border-border pt-6">
                     <div>
                         <div className="text-label text-muted-foreground">
-                            {isBarter(c) ? "What you get" : "Budget / creator"}
+                            {isBarter(c) || isTravelOnly(c) ? "What you get" : "Budget / creator"}
                         </div>
                         {/* A barter brief carries whatever budget it was posted
                           * with, so the rupee figure has to be suppressed rather
@@ -254,7 +256,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                             dead link. Absent, not disabled. */}
                         {!isPrivate(c) && (
                             <ShareButton
-                                campaignId={c.id}
+                                code={shareCode(c)}
                                 title={c.title}
                                 summary={deliverablesText(c)}
                                 variant="icon"

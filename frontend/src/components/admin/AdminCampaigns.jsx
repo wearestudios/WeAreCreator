@@ -25,9 +25,9 @@ import {
 
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { api } from "@/lib/api";
-import { compensationLabel, feeFigure, isBarter } from "@/lib/compensation";
+import { compensationLabel, feeFigure, isBarter, isTravelOnly } from "@/lib/compensation";
 import { EXECUTION_FILTERS } from "@/lib/execution";
-import { canShare } from "@/lib/shareLink";
+import { canShare, shareCode } from "@/lib/shareLink";
 import ShareButton from "@/components/ShareButton";
 import ExecutionBadge from "@/components/ExecutionBadge";
 import { EXECUTION_META, executionOwner } from "@/lib/execution";
@@ -94,7 +94,10 @@ const DEFAULTS = {
 const asDate = (v) => (v ? new Date(v) : null);
 
 /** What a brief is worth, said honestly: barter never renders as a figure. */
-const money = (c) => (isBarter(c) ? "Barter" : fee(c.budget_per_creator));
+const money = (c) =>
+    isBarter(c)
+        ? "Barter"
+        : `${fee(c.budget_per_creator)}${isTravelOnly(c) ? " travel" : ""}`;
 
 export default function AdminCampaigns({
     brandFilter,
@@ -301,14 +304,12 @@ export default function AdminCampaigns({
                 ),
             },
             {
-                // **The name a person says out loud.** Sortable because a
-                // reference sorts by when the record was created, which is the
-                // one ordering an ObjectId column could never show. Hidden
-                // below `lg`: on a phone the row is a stacked card and the
-                // reference is not what somebody scans for.
+                // The internal id. Staff screens only: creators and brands
+                // are never sent it. Hidden below `lg`: on a phone the row is
+                // a stacked card and this is not what somebody scans for.
                 key: "reference",
-                header: "Ref",
-                width: "w-24",
+                header: "ID",
+                width: "w-28",
                 hideBelow: true,
                 sortable: true,
                 value: (r) => r.reference || "",
@@ -781,7 +782,7 @@ export default function AdminCampaigns({
                             )}
                             {canShare(peek) && (
                                 <ShareButton
-                                    campaignId={peek.id}
+                                    code={shareCode(peek)}
                                     title={peek.title}
                                     variant="icon"
                                 />

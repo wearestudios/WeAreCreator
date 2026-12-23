@@ -62,7 +62,6 @@ UNREAD_ALLOWED = {
     ("_serialize_applicant", "agreed_at"),
     ("_serialize_admin_collab", "agreed_at"),
     # Labels and counts nobody has asked to see yet.
-    ("_serialize_collab_row", "campaign_reference"),
     ("_serialize_brand_campaign", "awaiting_review"),
     ("_roster_rows", "slot_ends_at"),
     ("get_brand_dashboard", "draft_campaigns"),

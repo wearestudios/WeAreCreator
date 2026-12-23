@@ -78,9 +78,12 @@ def test_it_is_server_rendered_html():
 
 
 def test_only_verified_brands_are_public():
-    src = source(server.public_brand_page)
-
-    assert 'profile.get("verified")' in src
+    assert "_has_public_page(profile)" in source(server.public_brand_page)
+    assert server._has_public_page({"verified": True})
+    assert not server._has_public_page({"verified": False})
+    assert not server._has_public_page(None)
+    # A brand we only know by name has nothing on its page to read.
+    assert not server._has_public_page({"verified": True, "managed_by_weare": True})
 
 
 def test_a_bad_id_is_a_404_not_a_500():
@@ -211,7 +214,7 @@ def test_a_brand_with_nothing_open_says_so():
 def test_every_brief_links_to_its_own_page():
     src = source(server._brand_page_html)
 
-    assert "_share_url(cid)" in src
+    assert "_share_url(c)" in src
 
 
 def test_barter_is_never_shown_as_a_rupee_figure():

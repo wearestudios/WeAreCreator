@@ -39,7 +39,7 @@ import { STICKY_BAR } from "@/constants/testIds";
 import { WorkNotes } from "@/components/brand/WorkNotes";
 import QuestionThreadsPanel from "@/components/questions/QuestionThreadsPanel";
 import { api, formatApiError, mediaUrl } from "@/lib/api";
-import { formatCompensation, formatRupees, isBarter } from "@/lib/compensation";
+import { formatCompensation, formatRupees, isBarter, isTravelOnly } from "@/lib/compensation";
 import BudgetMeter from "@/components/campaign/BudgetMeter";
 import ShareLink from "@/components/campaign/ShareLink";
 import { budgetApplies, formatMoney, overBudgetBy } from "@/lib/budget";
@@ -210,7 +210,16 @@ const StatePill = ({ state }) => {
 // Dialogs
 // ---------------------------------------------------------------------------
 
-function AcceptDialog({ open, onOpenChange, applicant, budget, budgetBlock, onConfirm, busy }) {
+function AcceptDialog({
+    open,
+    onOpenChange,
+    applicant,
+    budget,
+    budgetBlock,
+    travelOnly = false,
+    onConfirm,
+    busy,
+}) {
     const [amount, setAmount] = useState("");
     // **The same reading `ApplicationDetail` makes**, against the budget
     // *block* rather than the per-creator figure. The board passed
@@ -283,6 +292,7 @@ function AcceptDialog({ open, onOpenChange, applicant, budget, budgetBlock, onCo
                                 min="0"
                                 step="500"
                                 value={amount}
+                                readOnly={travelOnly}
                                 onChange={(e) => setAmount(e.target.value)}
                                 className="h-11 border-border bg-background/60 pl-9 focus-visible:ring-primary"
                             />
@@ -291,10 +301,16 @@ function AcceptDialog({ open, onOpenChange, applicant, budget, budgetBlock, onCo
                           * figure is a leftover and quoting it as "your budget"
                           * would be wrong. */}
                         <p className="mt-2 text-meta text-muted-foreground">
-                            They quoted ₹{formatRupees(applicant?.quoted_rate)}
-                            {budget != null
-                                ? ` · your budget is ₹${formatRupees(budget)} per creator.`
-                                : " · this brief is barter."}
+                            {travelOnly ? (
+                                "The travel allowance on this brief, the same for every creator."
+                            ) : (
+                                <>
+                                    They quoted ₹{formatRupees(applicant?.quoted_rate)}
+                                    {budget != null
+                                        ? ` · your budget is ₹${formatRupees(budget)} per creator.`
+                                        : " · this brief is barter."}
+                                </>
+                            )}
                         </p>
                     </div>
 
@@ -514,6 +530,7 @@ const INVOICE_WORDS = { pending: "not yet sent", sent: "sent", settled: "settled
 
 const ApplicantCard = ({
     applicant: a,
+    travelOnly = false,
     budget,
     budgetBlock,
     busy,
@@ -675,7 +692,11 @@ const ApplicantCard = ({
                 <div className="flex flex-row items-end gap-6 md:flex-col md:items-end md:gap-2">
                     <div className="md:text-right">
                         <div className="text-label text-muted-foreground">
-                            {a.agreed_amount != null ? "Agreed" : "They quoted"}
+                            {travelOnly
+                                ? "Travel allowance"
+                                : a.agreed_amount != null
+                                  ? "Agreed"
+                                  : "They quoted"}
                         </div>
                         <div className="mt-1 flex items-baseline font-bold text-h2">
                             <IndianRupee className="h-5 w-5 text-primary" />
@@ -1237,6 +1258,7 @@ export default function BrandCampaignApplicants() {
                                 <ApplicantCard
                                     key={a.id}
                                     applicant={a}
+                                    travelOnly={isTravelOnly(campaign)}
                                     budget={isBarter(campaign) ? null : campaign.budget_per_creator}
                                     budgetBlock={budgetApplies(campaign) ? campaign.budget : null}
                                     busy={busyId === a.id}
@@ -1317,6 +1339,7 @@ export default function BrandCampaignApplicants() {
 
             <AcceptDialog
                 open={dialog.kind === "accept"}
+                travelOnly={isTravelOnly(campaign)}
                 onOpenChange={(v) => !v && closeDialog()}
                 applicant={dialog.applicant}
                 budget={isBarter(campaign) ? null : campaign.budget_per_creator}

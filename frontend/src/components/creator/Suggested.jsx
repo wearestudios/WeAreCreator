@@ -10,7 +10,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Compass, MapPin, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CREATOR_SUGGESTED as IDS } from "@/constants/testIds";
-import { feeFigure, isBarter } from "@/lib/compensation";
+import { feeFigure, isBarter, isTravelOnly } from "@/lib/compensation";
 import BrandAvatar from "@/components/BrandAvatar";
 import { DeliverableSummary } from "@/components/Deliverables";
 import CampaignCover from "@/components/CampaignCover";
@@ -137,6 +137,11 @@ export default function Suggested({ campaigns }) {
                                             <span data-testid={IDS.budget(c.id)}>
                                                 {formatRupees(c.budget_per_creator)}
                                             </span>
+                                            {isTravelOnly(c) && (
+                                                <span className="ml-2 text-label font-normal text-muted-foreground">
+                                                    travel allowance
+                                                </span>
+                                            )}
                                         </Money>
                                     )}
                                     {/* Applying needs a pitch and a rate, and that
