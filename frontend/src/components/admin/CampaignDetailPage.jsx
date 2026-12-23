@@ -27,6 +27,7 @@ import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { formatCompensation, isBarter, compensationLabel } from "@/lib/compensation";
 import BudgetMeter from "@/components/campaign/BudgetMeter";
+import ShareLink from "@/components/campaign/ShareLink";
 import CreatorLists from "@/components/CreatorLists";
 import CommercialTerms from "@/components/admin/CommercialTerms";
 import { budgetApplies } from "@/lib/budget";
@@ -433,6 +434,8 @@ export default function CampaignDetailPage() {
         >
             {detail && (
                 <>
+                    <ShareLink campaign={campaign} />
+
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <Stat
                             testid={DIDS.stat("filled")}
