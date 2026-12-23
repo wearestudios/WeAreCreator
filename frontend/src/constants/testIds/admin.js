@@ -228,10 +228,13 @@ export const ADMIN_OVERVIEW = {
 	heroFigure: (key) => `admin-overview-hero-${key}`,
 	heroDelta: 'admin-overview-hero-delta',
 	heroChart: 'admin-overview-hero-chart',
+	heroScope: 'admin-overview-hero-scope',
 	// Band two: the queues with something in them.
 	needs: 'admin-overview-needs',
 	needsRow: (key) => `admin-overview-needs-${key}`,
-	needsEmpty: 'admin-overview-needs-empty',
+	// Not 'admin-overview-needs-empty': the row ids are 'admin-overview-needs-<key>',
+	// so a state sharing their prefix is a state that answers a selector for rows.
+	needsEmpty: 'admin-overview-nothing-waiting',
 	// The status strip over the table, which is what the three filter tiles
 	// became — the same filters, at the size of a label rather than a card.
 	statusStrip: 'admin-overview-status-strip',

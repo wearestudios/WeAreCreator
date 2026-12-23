@@ -385,6 +385,7 @@ export default function Overview({ onChanged }) {
             ) : (
                 <div data-testid={IDS.stats} className="mt-8">
                     <MoneyHero
+                        allAccess={allAccess}
                         period={data.period}
                         series={data.paid_series}
                         payouts={data.payouts}

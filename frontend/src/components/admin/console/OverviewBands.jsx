@@ -173,11 +173,32 @@ function BarsCaption({ series }) {
  * what has stopped moving, and how old the worst of it is. Four counts of the
  * same kind is a table; four kinds is a situation.
  */
-export function MoneyHero({ period, series, payouts }) {
+export function MoneyHero({ period, series, payouts, allAccess }) {
     const stuck = payouts?.stuck || 0;
     const bar = payouts?.stuck_after_days;
+    // **The stuck figure's link has to differ, because `/admin/health` is
+    // admin-only.** Pointing a scoped console at it would be a figure whose
+    // one next step is a screen the reader cannot open — worse than no link,
+    // because they find out by pressing it. The action queue is where they
+    // would record the payout anyway, so it is the right door rather than a
+    // consolation one.
+    const stuckTo = allAccess ? "/admin/health" : "/admin/queue";
     return (
         <section data-testid={IDS.hero} className={`${PANEL} p-inner`}>
+            {/* **Whose money, said once.** Every figure here is already
+                scoped to the caller's brands on the server; what was missing
+                was the sentence saying so, and a payout total that silently
+                means something different for two readers is the kind of
+                number somebody quotes in a meeting. An admin needs no line:
+                theirs is the platform, which is the assumption anyway. */}
+            {allAccess ? null : (
+                <p
+                    data-testid={IDS.heroScope}
+                    className="mb-5 text-label text-muted-foreground"
+                >
+                    Across the brands you are on.
+                </p>
+            )}
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-divider">
                 <Figure
                     label={`Paid out · last ${period?.days ?? 30} days`}
@@ -224,7 +245,7 @@ export function MoneyHero({ period, series, payouts }) {
                     </span>
                     {stuck ? (
                         <Link
-                            to="/admin/health"
+                            to={stuckTo}
                             className={`text-meta text-state-rejected underline-offset-4 hover:underline ${CALM} ${FOCUS}`}
                         >
                             {payouts.stuck_count} past the window
