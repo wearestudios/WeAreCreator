@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import ExecutionBadge from "@/components/ExecutionBadge";
 import CampaignCover from "@/components/CampaignCover";
 import { isPrivate } from "@/lib/visibility";
+import { canShare } from "@/lib/shareLink";
+import ShareButton from "@/components/ShareButton";
 import { EXECUTION_FILTERS, executionOwner } from "@/lib/execution";
 import { EXECUTION } from "@/constants/testIds";
 import { Link, useNavigate } from "react-router-dom";
@@ -889,6 +891,14 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                                                     Edit
                                                                 </Button>
                                                             </Link>
+                                                        )}
+
+                                                        {canShare(c) && (
+                                                            <ShareButton
+                                                                campaignId={c.id}
+                                                                title={c.title}
+                                                                className="md:min-h-8"
+                                                            />
                                                         )}
 
                                                         {canBrowsePublicly && (

@@ -41,6 +41,7 @@ import QuestionThreadsPanel from "@/components/questions/QuestionThreadsPanel";
 import { api, formatApiError, mediaUrl } from "@/lib/api";
 import { formatCompensation, formatRupees, isBarter } from "@/lib/compensation";
 import BudgetMeter from "@/components/campaign/BudgetMeter";
+import ShareLink from "@/components/campaign/ShareLink";
 import { budgetApplies, formatMoney, overBudgetBy } from "@/lib/budget";
 import AgeBadge from "@/components/AgeBadge";
 import DisputePanel from "@/components/DisputePanel";
@@ -1127,6 +1128,8 @@ export default function BrandCampaignApplicants() {
                         <span>{categoryLabel(campaign.category)}</span>
                     )}
                 </div>
+
+                <ShareLink campaign={campaign} className="mt-8 max-w-3xl" />
 
                 {/* **Above the decision, not beside it.** This is the board
                     with the Accept button on it, so what is left has to be

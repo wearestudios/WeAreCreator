@@ -2347,6 +2347,17 @@ so what the preview promised is what opens.
 - `PUBLIC_SHARE_BASE_URL` sets the origin links are built from, defaulting to
   the frontend's. **Vercel must proxy `/c/*` to the backend** or a shared link
   opens the SPA and previews as the generic site card; see PREVIEW.md.
+- **It carries the whole brief** a signed-in creator reads before applying:
+  pay or barter terms, travel, dates in IST, hours, deliverables, checklist,
+  disclosure, usage, draft review and revisions. An empty field drops its row.
+  Left off on purpose: the venue's street address, on-site contact, total
+  budget, and `brand_assets` links (the page says they are there after sign-in).
+  A barter brief carries no payment promise.
+- **The people who run a campaign copy the link from `ShareLink`**, on the
+  admin campaign page and the brand's applicant board, with `ShareButton` on
+  the brand's rows and the console's peek. `lib/shareLink.js` mirrors the
+  route's conditions, so a link is only offered while the page answers, and
+  says why otherwise. `test_share_link.py` holds both halves.
 - `ShareButton` uses `navigator.share` where it exists — on a phone that is
   WhatsApp and Instagram in one tap — and copies otherwise. Dismissing the sheet
   rejects with `AbortError` and must not raise a toast: that is a decision, not

@@ -16738,6 +16738,8 @@ async def list_campaign_applicants(
             "id": str(campaign["_id"]),
             "title": campaign.get("title"),
             "status": campaign.get("status"),
+            # The board draws the share link, and a private brief has none.
+            "visibility": _campaign_visibility(campaign),
             "budget_per_creator": campaign.get("budget_per_creator"),
             "compensation_type": _compensation_type(campaign),
             # **What is left, on the screen where creators are approved.** This
@@ -42936,6 +42938,85 @@ def _share_summary(campaign: dict, brand: dict) -> str:
     return " · ".join(bits) or "A paid brief on WeAre Creators."
 
 
+def _clock_text(minutes: int) -> str:
+    """Minutes past midnight as "6:30 pm"."""
+    hour, minute = divmod(minutes, 60)
+    return f"{hour % 12 or 12}:{minute:02d} {'am' if hour < 12 else 'pm'}"
+
+
+def _share_when(campaign: dict, sittings=()) -> str:
+    """When it happens, for the public page, in IST.
+
+    **Through `_ist`, never off the stored value.** This row used to print the
+    first ten characters of the UTC timestamp, and a window opening at
+    midnight in Bengaluru is stored as the evening before, so the page told
+    creators a date one day early.
+    """
+
+    def day(value) -> str:
+        local = _ist(value)
+        return f"{local.day} {local.strftime('%b %Y')}" if local else ""
+
+    def clock(value) -> str:
+        local = _ist(value)
+        return _clock_text(local.hour * 60 + local.minute)
+
+    event = campaign.get("event_date")
+    if event:
+        out = day(event)
+        # Only a launch carries its hour on the date. On a group event the
+        # sittings are the times, and an hour here would be a second answer.
+        if campaign.get("campaign_type") == "launch":
+            out += f", {clock(event)}"
+        times = [clock(s["starts_at"]) for s in sittings if s.get("starts_at")]
+        if times:
+            out += f" (sittings at {', '.join(times)})"
+        return out
+    start, end = day(campaign.get("start_date")), day(campaign.get("end_date"))
+    if start and end and start != end:
+        return f"{start} to {end}"
+    return start or end or "To be confirmed"
+
+
+def _share_hours(campaign: dict) -> str:
+    """The days and hours a shoot can happen, or "" when nothing was set."""
+    parts = []
+    for row in _shoot_windows(campaign):
+        start, end = _parse_hhmm(row.get("start")), _parse_hhmm(row.get("end"))
+        if start is not None and end is not None:
+            parts.append(f"{_clock_text(start)} to {_clock_text(end)}")
+    out = ", ".join(parts)
+    days = [WEEKDAY_NAMES[d] for d in sorted(_restricted_days(campaign))]
+    if days:
+        out += f"{'. ' if out else ''}Not on {', '.join(days)}"
+    return out
+
+
+def _share_checklist_html(campaign: dict) -> str:
+    """The dos, don'ts, tags and caption, for a stranger.
+
+    `brand_assets` is deliberately not here. Those are links to a brand's own
+    files, handed over for creators to work from, and this page is indexed by
+    search engines; the page says they exist and where to find them.
+    """
+    e = html_escape
+    details = _brief_details(campaign)
+    out = []
+    for field, label in BRIEF_LIST_FIELDS.items():
+        rows = details.get(field)
+        if rows:
+            items = "".join(f"<li>{e(row)}</li>" for row in rows)
+            out.append(f"<h3>{e(label)}</h3><ul>{items}</ul>")
+    if details.get("caption_guidance"):
+        out.append(f'<h3>Caption</h3><p class="pre">{e(details["caption_guidance"])}</p>')
+    if details.get("brand_assets"):
+        out.append(
+            "<h3>Brand files</h3><p>Logos and product files are on the brief once "
+            "you sign in.</p>"
+        )
+    return f"<section><h2>What to get right</h2>{''.join(out)}</section>" if out else ""
+
+
 def _share_page_html(
     campaign: dict,
     brand: dict,
@@ -42943,6 +43024,7 @@ def _share_page_html(
     media_base: str = "",
     *,
     payout_default: int,
+    sittings=(),
 ) -> str:
     """One page, no framework, everything escaped.
 
@@ -42990,8 +43072,16 @@ def _share_page_html(
     ):
         money += " · negotiable"
 
-    when = _iso(campaign.get("event_date")) or _iso(campaign.get("start_date"))
-    when_label = e((when or "")[:10] or "To be confirmed")
+    barter = _is_barter(campaign)
+    travel = _travel_block(campaign)
+    review = (
+        f"We review a draft before you post, within {_draft_review_days(campaign)} "
+        f"day{'' if _draft_review_days(campaign) == 1 else 's'}."
+        if _requires_draft_approval(campaign)
+        else ""
+    )
+    rounds = _revisions_included(campaign)
+    changes = f"Up to {rounds} round{'' if rounds == 1 else 's'}" if rounds else "None"
     where = e(", ".join(x for x in (campaign.get("area"), campaign.get("city")) if x) or "—")
 
     # The brief's own picture is the preview card, and the site card is only the
@@ -43019,26 +43109,46 @@ def _share_page_html(
         )
     )
 
+    # **Everything a signed-in creator reads before applying**, because this is
+    # the link that gets pasted into WhatsApp and for most people it is the
+    # whole brief. An empty value drops its row: "—" beside a heading reads as
+    # an answer nobody gave. The venue's street address, its on-site contact
+    # and the brief's total budget are absent on purpose. The app does not
+    # show an applicant those either.
     rows = "".join(
         f'<div class="row"><dt>{e(label)}</dt><dd>{value}</dd></div>'
         for label, value in (
             ("What it pays", e(money)),
-            # **The payment promise, on the page a creator is most likely to
-            # see first.** This is the link that gets pasted into WhatsApp,
-            # so for a lot of creators it is the whole brief — leaving the
-            # window off here would put it only in front of people who had
-            # already signed in.
-            ("When you're paid", e(_payout_promise(
+            ("What you get", e(campaign.get("barter_description") or "") if barter else ""),
+            ("Travel", e(travel["text"] or "")),
+            # No payment promise on a barter brief, which has no payment.
+            ("When you're paid", "" if barter else e(_payout_promise(
                 _creator_payout_days(campaign, payout_default)
             ))),
-            ("Deliverables", e(campaign.get("deliverables") or "—")),
+            ("Deliverables", e(campaign.get("deliverables") or "")),
+            ("Category", e(CATEGORY_LABELS.get(campaign.get("category"), ""))),
             ("Where", where),
-            ("When", when_label),
+            ("When", e(_share_when(campaign, sittings))),
+            ("Shoot hours", e(_share_hours(campaign))),
             ("Creators wanted", e(str(campaign.get("creators_needed") or 1))),
             ("Spots left", e(str(max(0, spots_left)))),
+            ("Label on the post", e(_disclosure_text(campaign))),
+            ("Use of your content", e(_usage_text(campaign))),
+            ("Draft review", e(review)),
+            ("Changes included", e(changes)),
             ("Run by", "WeAre" if _weare_runs(campaign) else brand_name),
         )
+        if value
     )
+    tagline = (
+        f'<p class="tagline">{e(brand["tagline"])}</p>' if brand.get("tagline") else ""
+    )
+    # Twice, because the page is long now: once after the facts, and once at
+    # the end for somebody who read all of it.
+    cta = f"""<div class="cta">
+  <a class="btn primary" href="{app_base}/signup?role=creator&amp;next={back_to}">Sign up to apply</a>
+  <a class="btn ghost" href="{app_base}/login?next={back_to}">Log in</a>
+</div>"""
 
     return f"""<!doctype html>
 <html lang="en-IN"><head>
@@ -43079,7 +43189,13 @@ h1{{font-family:Fraunces,Georgia,serif;font-size:clamp(2rem,6vw,3rem);line-heigh
 .row:last-child{{border-bottom:0}}
 dt{{flex:0 0 9.5rem;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:#8294B0}}
 dd{{margin:0;flex:1;min-width:0}}
-.brief{{margin-top:2rem;white-space:pre-line;color:rgba(245,241,236,.9)}}
+section{{margin-top:2.5rem;color:rgba(245,241,236,.9)}}
+.pre{{white-space:pre-line;overflow-wrap:anywhere}}
+.tagline{{margin:.35rem 0 0;color:#AEB8C7}}
+h2{{font-family:Fraunces,Georgia,serif;font-size:1.5rem;line-height:1.2;margin:0 0 .75rem}}
+h3{{font-size:.95rem;margin:1.25rem 0 .25rem}}
+section p{{margin:0}}
+ul{{margin:0;padding-left:1.2rem;overflow-wrap:anywhere}}
 .cta{{margin-top:2.5rem;display:flex;flex-wrap:wrap;gap:.75rem}}
 .btn{{display:inline-flex;align-items:center;min-height:2.9rem;padding:0 1.4rem;border-radius:999px;text-decoration:none;font-size:.85rem}}
 .primary{{background:#FF2731;color:#091426}}
@@ -43088,17 +43204,19 @@ footer{{margin-top:3rem;color:#7584A3;font-size:.78rem}}
 a{{color:inherit}}
 </style></head><body><div class="wrap">
 {cover_html}
-<p class="eyebrow">Paid brief · Open to verified creators</p>
+<p class="eyebrow">{"Barter brief" if barter else "Paid brief"} · Open to creators</p>
 <h1>{title}</h1>
 <p class="brand">{brand_link}</p>
+{tagline}
 <div class="card"><dl style="margin:0">{rows}</dl></div>
-<div class="brief">{e(campaign.get("brief") or "")}</div>
-<div class="cta">
-  <a class="btn primary" href="{app_base}/signup?role=creator&amp;next={back_to}">Sign up to apply</a>
-  <a class="btn ghost" href="{app_base}/login?next={back_to}">Log in</a>
-</div>
+{cta}
+<section><h2>The brief</h2><div class="pre">{e(campaign.get("brief") or "")}</div></section>
+{_share_checklist_html(campaign)}
+{cta}
 <footer>
-  You need a verified WeAre Creators account to pitch on this brief.
+  You need a creator account to apply. It is free: sign up, finish your
+  profile, then send your pitch from this brief. We check every creator before
+  a pitch goes through.
   <a href="{app_base}/campaigns">See every open brief</a>.
 </footer>
 </div></body></html>"""
@@ -43130,6 +43248,15 @@ async def public_campaign_page(campaign_id: str, request: Request):
 
     needed = int(campaign.get("creators_needed") or 1)
     filled = (await _filled_counts_for([oid])).get(oid, 0)
+    # A group event's timetable is what a creator is deciding whether they can
+    # make. Start times only: who booked which is nobody else's business.
+    sittings = (
+        await db.campaign_slots.find({"campaign_id": oid}, {"starts_at": 1})
+        .sort("starts_at", 1)
+        .to_list(length=50)
+        if campaign.get("campaign_type") == "group_event"
+        else []
+    )
     return Response(
         content=_share_page_html(
             campaign,
@@ -43139,6 +43266,7 @@ async def public_campaign_page(campaign_id: str, request: Request):
             # /uploads. Not _share_base(), which is the frontend.
             media_base=str(request.base_url),
             payout_default=await creator_payout_days(),
+            sittings=sittings,
         ),
         media_type="text/html; charset=utf-8",
         # Public and safe to cache briefly — a crawler and a person often fetch

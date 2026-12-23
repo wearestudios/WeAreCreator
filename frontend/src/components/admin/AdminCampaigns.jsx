@@ -27,6 +27,8 @@ import { notifyError, notifySuccess } from "@/lib/feedback";
 import { api } from "@/lib/api";
 import { compensationLabel, feeFigure, isBarter } from "@/lib/compensation";
 import { EXECUTION_FILTERS } from "@/lib/execution";
+import { canShare } from "@/lib/shareLink";
+import ShareButton from "@/components/ShareButton";
 import ExecutionBadge from "@/components/ExecutionBadge";
 import { EXECUTION_META, executionOwner } from "@/lib/execution";
 import { Button } from "@/components/ui/button";
@@ -776,6 +778,13 @@ export default function AdminCampaigns({
                                         Approve
                                     </PeekButton>
                                 </>
+                            )}
+                            {canShare(peek) && (
+                                <ShareButton
+                                    campaignId={peek.id}
+                                    title={peek.title}
+                                    variant="icon"
+                                />
                             )}
                             {canInvite && (
                                 <PeekButton
