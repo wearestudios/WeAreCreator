@@ -800,17 +800,18 @@ class TestTheVisualTreatment:
         assert "href" not in code
         assert "<article" in code
 
-    def test_it_is_unmounted_pending_a_decision(self):
+    def test_it_is_mounted_on_home(self):
         """A component with no mount is as unreachable as a route with no
-        caller — which is exactly the state this leaves it in, on purpose.
+        caller, and this one had none: **was
+        `test_it_is_unmounted_pending_a_decision`, and the decision was made.**
+        The public-site rebuild cut home to two sections and took the row off
+        it; the component and its endpoint were kept intact and pinned
+        unmounted so that neither direction could happen by accident.
 
-        **Unmounted by the public-site rebuild, deliberately, and pinned that
-        way so it cannot happen by accident in either direction.** The rebuilt
-        home is the brief's eight sections and the leaderboard is not one of them; the
-        component and its endpoint are kept intact for the product decision
-        the PR names — remount it, or retire the feature. Until then this
-        asserts the component still exists and that no page mounts a second,
-        unreviewed copy of it."""
+        It is back, below the spine rather than above it — the steps say how
+        the work runs, and the row says who runs it. Consent is re-read on
+        every request and the floor is six, so one withdrawal can take the
+        whole row down, which is the honest reading of a section that names
+        people."""
         home = (FRONTEND / "pages" / "Home.jsx").read_text()
-        assert "CreatorLeaderboard" not in home
-        assert (FRONTEND / "components" / "marketing" / "CreatorLeaderboard.jsx").exists()
+        assert "<CreatorLeaderboard" in home

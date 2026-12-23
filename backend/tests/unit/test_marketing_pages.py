@@ -99,9 +99,20 @@ ILLUSTRATION_KEYS = {"card", "screen", "sheetHead", "sheetRows", "bubbles", "her
 @functools.lru_cache(maxsize=1)
 def content():
     """The content module, evaluated. It imports nothing, so node can run it
-    as it stands."""
+    as it stands.
+
+    **A function value is rendered copy, and `JSON.stringify` drops one.** A
+    line whose only honest form is a template — `deepest: (city) => …`, where
+    the city is counted rather than typed — reached Python as nothing at all,
+    so it escaped the word budget, the headline cap and every copy sweep on
+    this page. `_literals` learned to read backticks for the pages whose words
+    live in the page file; this is the same hole on the other side of the
+    split, and the same fix: the replacer calls the function with a
+    placeholder, so what the reader sees is what gets counted. One word for
+    the value it interpolates, exactly as `_literals` counts `${city}`."""
     script = read(*CONTENT) + (
-        "\nconsole.log(JSON.stringify({HOME, BRANDS, CREATORS, ABOUT, ASK, FACTS, WHATSAPP_HREF}));"
+        "\nconsole.log(JSON.stringify({HOME, BRANDS, CREATORS, ABOUT, ASK, FACTS, WHATSAPP_HREF},"
+        '\n  (k, v) => (typeof v === "function" ? v("city") : v)));'
     )
     out = subprocess.run(
         ["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
@@ -248,17 +259,34 @@ def test_no_page_names_a_city_in_its_title_or_description(name):
             assert city not in text.lower(), f"{name}: {city!r} in page meta — {text!r}"
 
 
-def test_no_rebuilt_page_makes_an_uncounted_depth_claim():
-    """Replaces `test_the_geography_sentence_is_rendered_from_the_counted_city`
-    and `test_geography_is_stated_as_depth_rather_than_identity`.
+def test_no_page_makes_an_uncounted_depth_claim():
+    """Was `test_no_rebuilt_page_makes_an_uncounted_depth_claim`, and before
+    that `test_the_geography_sentence_is_rendered_from_the_counted_city` and
+    `test_geography_is_stated_as_depth_rather_than_identity`. The first two
+    pinned the mechanism on /for-brands and /why-weare, where the deepest city
+    arrived as an argument from `CountedGeography`; when those pages were
+    folded in, the claim went with them and this became a ban on the word.
 
-    Both pinned the mechanism on /for-brands and /why-weare: the deepest city
-    arrived as an argument from `CountedGeography`. Those pages are gone and
-    the new ones make no depth claim at all — so what is pinned now is that
-    none of them types one, because a "deepest" with no count behind it is the
-    exact claim the mechanism existed to prevent."""
-    for name in CONTENT_EXPORT:
-        assert "deepest" not in page_text(name).lower(), name
+    **The ban was the wrong shape and this is the third version of the same
+    rule.** A page making no depth claim passes it, and so does a page that
+    found some other way to say the same thing — while the claim itself is
+    perfectly honest as long as the city is counted. So what is pinned is the
+    mechanism again: a page may say "deepest" only through `CountedGeography`,
+    and the copy carrying it is a function of the city rather than a sentence
+    with a place in it. A literal is caught twice over, here and by the city
+    sweep above."""
+    for name, page in PAGES.items():
+        if "deepest" not in page_text(name).lower():
+            continue
+        assert "<CountedGeography" in copy_of(*page), (
+            f"{name}: a depth claim with no `CountedGeography` behind it"
+        )
+    for line in read(*CONTENT).splitlines():
+        if "deepest" not in line.lower() or line.lstrip().startswith("//"):
+            continue
+        assert re.search(r":\s*\(\w+\)\s*=>", line), (
+            f"a typed depth claim in the content module: {line.strip()!r}"
+        )
         assert "CountedGeography" not in read(*PAGES[name]), name
 
 
@@ -725,32 +753,59 @@ def test_home_does_not_promise_that_every_brief_pays_money():
 # --- Home ---------------------------------------------------------------------
 
 
-def test_home_is_the_two_sections_in_order():
-    """Was `test_home_is_the_eight_sections_in_order`. **Home is two sections
-    now**: the hero slider, then how it works — then the footer. The problem,
-    the photograph, the promises, who built it, the creator door and the close
-    were the same story told again below a spine that already walks through
-    it; the story went into the slider, one slide each, and "who built it" is
-    /about. None of the removed bands is mounted, and the components only home
-    used are deleted rather than left unmounted.
+def test_home_is_the_slider_the_evidence_and_the_spine_in_order():
+    """Was `test_home_is_the_two_sections_in_order`, and before that
+    `test_home_is_the_eight_sections_in_order`. The cut to two was right about
+    the eight: the problem, the photograph, the promises, who built it, the
+    creator door and the close told again, below a spine that already walks
+    through it, the story the slider now tells a slide at a time. None of
+    those is back and the components only home used are still deleted.
+
+    **What came back is the evidence, which is not the story.** The counted
+    figures, the logos of businesses that finished a campaign here, the
+    published write-ups and the creators the work returns to are four claims
+    this page can make because something counted them — and each is absent
+    below its own floor, so on a deployment with nothing to show this is the
+    two-section page again. The order is the order a sceptical brand reads in.
 
     **"How it works" is the process spine**, keeping its `#how-it-works`
     anchor, which `/how-it-works` redirects to. It is CSS transitions and two
-    observers, so the homepage's first paint still carries no animation
-    library."""
+    observers; the four counted sections are one lazy chunk asked for at idle,
+    so the homepage's first paint still carries no animation library."""
     src = copy_of(*PAGES["home"])
     body = src[src.index("export default function Home") :]
-    order = ["<HeroSlider", "<ProcessSpine", "<StickyCta"]
+    order = [
+        "<HeroSlider",
+        "<ProofStrip",
+        "<BrandWall",
+        "<CaseStudyStrip",
+        "<ProcessSpine",
+        "<CreatorLeaderboard",
+        "<StickyCta",
+    ]
     positions = [body.index(tag) for tag in order]
     assert positions == sorted(positions), order
     assert re.findall(r"<([A-Z]\w+)", body[body.index("<MarketingPage") :]) == [
-        "MarketingPage", "HeroSlider", "ProcessSpine", "StickyCta",
-    ], "two sections and the phone's sticky ask, nothing else"
+        "MarketingPage",
+        "HeroSlider",
+        "Suspense",
+        "ProofStrip",
+        "CountedGeography",
+        "BrandWall",
+        "CaseStudyStrip",
+        "ProcessSpine",
+        "Suspense",
+        "CreatorLeaderboard",
+        "StickyCta",
+    ], "the slider, the evidence, how it works, the ask — nothing else"
     assert '<ProcessSpine id="how-it-works" />' in body
+    # The bands that told the story twice, and the components that drove the
+    # hero before the slider. The four counted sections were on this list and
+    # are deliberately off it: they are evidence rather than narration, which
+    # is the distinction the cut to two sections did not have a name for.
     for gone in ("ComparisonBand", "PhotoBand", "PromiseBand", "WhoBuiltIt", "CreatorDoor", "Closing",
-                 "AiSection", "BeforeAfterStrip", "ProofStrip", "BrandWall", "CaseStudyStrip",
-                 "CreatorLeaderboard", "TwoPaths", "HandshakeBand", "KineticHeadline", "CampaignFilm",
-                 "HeroDeck"):
+                 "AiSection", "BeforeAfterStrip", "TwoPaths", "HandshakeBand", "KineticHeadline",
+                 "CampaignFilm", "HeroDeck"):
         assert gone not in src, gone
     mkt = FRONTEND / "src" / "components" / "marketing"
     for gone in ("CampaignFilm.jsx", "filmUI.jsx", "filmParts.jsx", "ComparisonBand.jsx",
@@ -1036,10 +1091,21 @@ def test_the_money_band_counts_once_and_names_the_amount_once():
 # it" moved there whole, with two short sections from claims the site
 # already makes. Slide C's headline and line are the photo slot's own, in
 # `photoSlots.js`, and are held by the slot tests rather than this count.
+#
+# **/for-brands moved without a word being written, and that is the honest
+# direction.** `content()` learned to call a function-valued string, and six
+# words that had always been in the module became visible to the count:
+# `shortlist.countLine`, which renders only once `verifiedCreatorCount` is
+# known and is therefore copy on the page the day the fact lands. Gated copy
+# is counted here — the FAQ's `showIf` entries always were — so the budget is
+# 790 plus exactly those six. The page did not get wordier; the measurement
+# got accurate. Home's "Deepest in <city>." is three of its ten spare words,
+# and is the same shape for the same reason: a counted city cannot be a
+# literal.
 BUDGET = {
     "home": 460,
     "about": 160,
-    "brands": 790,
+    "brands": 796,
     "creators": 378,
     "contact": 200,
 }
