@@ -11,6 +11,7 @@ import React, { useEffect, useState } from "react";
 import { BarChart3, Download, Loader2, Printer, RefreshCw, Star } from "lucide-react";
 
 import { api, API_BASE } from "@/lib/api";
+import { downloadCsv } from "@/lib/download";
 import { notifyError, notifyInfo, notifySuccess } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -368,6 +369,13 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
         </Dialog>
     );
 }
+
+/** Each influencer and the link to each of their posts, as a spreadsheet. */
+export const downloadPostsReport = (campaign) =>
+    downloadCsv(
+        `/admin/campaigns/${campaign.id}/report?format=posts`,
+        `${campaign.reference || "campaign"}-posts.csv`,
+    );
 
 /** The two exports and the showcase toggle, for the campaign page header. */
 export function ReportActions({ campaignId, showcase, onToggleShowcase, busy }) {

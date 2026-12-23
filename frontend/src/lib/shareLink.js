@@ -20,18 +20,23 @@ export const shareCode = (campaign) =>
     [campaign?.share_code, campaign?.reference].find((c) => /^CM\d{8}$/.test(c || "")) ||
     campaign?.id;
 
-/** Why there is no link, in words, or null when the state needs no explaining. */
+/** Why the link does not open right now and what makes it, or null when it does. */
 export function whyNoShareLink(campaign) {
     if (!campaign || canShare(campaign)) return null;
-    if (["closed", "completed"].includes(campaign.status)) return null;
+    if (["closed", "completed"].includes(campaign.status)) {
+        return "This campaign is over, so its link no longer opens.";
+    }
     if (isPrivate(campaign)) {
-        return "This campaign is invite-only, so it has no public link.";
+        return "This campaign is invite-only, so it has no public link. Invite creators to it instead.";
     }
     if (campaign.status === "in_progress") {
-        return "This campaign is full, so its public link is off.";
+        return "Every place is filled, so the link no longer opens.";
     }
     if (campaign.status === "paused") {
-        return "The public link is off while this campaign is paused.";
+        return "The link is off while this campaign is paused. Resume it and the link opens again.";
     }
-    return "The link to share appears here once this campaign is live.";
+    if (campaign.status === "pending_review") {
+        return "The link opens once this campaign is approved.";
+    }
+    return "The link opens once this campaign is published.";
 }

@@ -313,7 +313,7 @@ class TestTheReport:
         import inspect
 
         src = inspect.getsource(server.campaign_report)
-        assert src.count('"Cache-Control": "no-store"') == 2
+        assert src.count('"Cache-Control": "no-store"') == 3
 
     def test_a_barter_campaign_says_so_in_the_file_itself(self):
         # A spreadsheet gets forwarded without whatever was on screen beside it.

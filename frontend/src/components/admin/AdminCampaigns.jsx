@@ -11,6 +11,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
     BadgeCheck,
     ChevronDown,
+    Download,
     Pause,
     Pencil,
     Play,
@@ -28,7 +29,12 @@ import { api } from "@/lib/api";
 import { compensationLabel, feeFigure, isBarter, isTravelOnly } from "@/lib/compensation";
 import { EXECUTION_FILTERS } from "@/lib/execution";
 import { canShare, shareCode } from "@/lib/shareLink";
-import ShareButton from "@/components/ShareButton";
+import ShareButton, { shareUrlFor } from "@/components/ShareButton";
+import useCopyLink from "@/lib/useCopyLink";
+import { isFinished } from "@/lib/campaignStage";
+import CampaignStatusBar, {
+    CampaignStatusTrack,
+} from "@/components/campaign/CampaignStatusBar";
 import ExecutionBadge from "@/components/ExecutionBadge";
 import { EXECUTION_META, executionOwner } from "@/lib/execution";
 import { Button } from "@/components/ui/button";
@@ -40,12 +46,14 @@ import {
     ADMIN_TABLE as TABLE_IDS,
     EXECUTION,
     PERFORMANCE as PERF_IDS,
+    SHARE,
 } from "@/constants/testIds";
 import { FilterChips, ListEmptyState } from "@/components/data/DenseView";
 
 import InviteCreatorsDialog from "./InviteCreatorsDialog";
 import { CampaignEditDialog, ConfirmDialog } from "./dialogs";
 import { CreateCampaignDialog } from "./CreateDialogs";
+import { downloadPostsReport } from "./Performance";
 import DataTable, { sortRows } from "./console/DataTable";
 import PeekPanel, { PeekField } from "./console/PeekPanel";
 import SaveFilter from "./console/SaveFilter";
@@ -74,6 +82,9 @@ const STATUS_OPTIONS = Object.entries(CAMPAIGN_STATUS_META).map(([value, m]) => 
 
 const LIVE_STATUSES = ["upcoming", "open", "in_progress"];
 
+// Mirrors `DELIVERED_COLLAB_STATES`: whose post is in, so the report has a row.
+const DELIVERED_STATES = ["content_submitted", "content_approved", "in_payment", "closed"];
+
 const DEFAULTS = {
     q: "",
     status: "",
@@ -98,6 +109,17 @@ const money = (c) =>
     isBarter(c)
         ? "Barter"
         : `${fee(c.budget_per_creator)}${isTravelOnly(c) ? " travel" : ""}`;
+
+function CopyLinkRowButton({ campaign }) {
+    const [copied, copy] = useCopyLink(shareUrlFor(shareCode(campaign)));
+    return (
+        <RowButton onClick={copy} testid={SHARE.row(campaign.id)}>
+            <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
+        </RowButton>
+    );
+}
+
+const hasPosts = (c) => (c.creators || []).some((r) => DELIVERED_STATES.includes(r.state));
 
 export default function AdminCampaigns({
     brandFilter,
@@ -205,6 +227,16 @@ export default function AdminCampaigns({
                     c.id,
                     () => api.post(`/admin/campaigns/${c.id}/approve`),
                     "Campaign approved — it's live",
+                ),
+            publish: (c) =>
+                run(
+                    c.id,
+                    () => api.post(`/admin/campaigns/${c.id}/publish`),
+                    "Campaign is live",
+                ),
+            report: (c) =>
+                downloadPostsReport(c).catch((err) =>
+                    notifyError(err, { fallback: "The report couldn't be downloaded." }),
                 ),
             resume: (c) =>
                 run(c.id, () => api.post(`/admin/campaigns/${c.id}/resume`, {}), "Campaign resumed"),
@@ -325,43 +357,33 @@ export default function AdminCampaigns({
                 header: "Brand",
                 sortable: true,
                 hideBelow: true,
-                width: "w-44",
+                width: "w-36",
+                // Who runs it sits under the brand, in `ExecutionBadge`'s own
+                // words. As a column of its own it left the campaign's name no
+                // width at all on a laptop.
                 cell: (c) => (
-                    <span className="block truncate text-muted-foreground">
-                        {c.brand_name || "Unknown brand"}
+                    <span className="block min-w-0 text-muted-foreground">
+                        <span className="block truncate">{c.brand_name || "Unknown brand"}</span>
+                        <span className={`block truncate ${TEXT.meta}`}>
+                            {EXECUTION_META[executionOwner(c)].label}
+                        </span>
                     </span>
                 ),
+                mobileCell: (c) => c.brand_name || "Unknown brand",
             },
             {
                 key: "status",
                 mobile: "meta",
                 header: "Status",
                 sortable: true,
-                width: "w-36",
+                width: "w-32",
                 cell: (c) => (
-                    <StatusTag
-                        state={c.status}
-                        label={CAMPAIGN_STATUS_META[c.status]?.label}
-                    />
-                ),
-            },
-            {
-                key: "execution_owner",
-                header: "Run by",
-                sortable: true,
-                hideBelow: true,
-                width: "w-28",
-                value: (c) => executionOwner(c),
-                // **The same word as `ExecutionBadge`, without the pill.** The
-                // shared chip is a rounded, padded, uppercase-tracked badge
-                // built for a card — in a 44px row it wrapped to two lines and
-                // took the row to 93px, and its ember fill made a fact look
-                // like the primary action. The label comes from the same
-                // `EXECUTION_META` the badge reads, so the vocabulary is still
-                // one vocabulary; only the chrome is a table's.
-                cell: (c) => (
-                    <span className="whitespace-nowrap text-muted-foreground">
-                        {EXECUTION_META[executionOwner(c)].label}
+                    <span className="inline-flex flex-col gap-1">
+                        <StatusTag
+                            state={c.status}
+                            label={CAMPAIGN_STATUS_META[c.status]?.label}
+                        />
+                        <CampaignStatusTrack campaign={c} className="w-24" />
                     </span>
                 ),
             },
@@ -371,7 +393,7 @@ export default function AdminCampaigns({
                 header: "Filled",
                 sortable: true,
                 numeric: true,
-                width: "w-24",
+                width: "w-20",
                 // Sorted on how full it is, not on the raw count: "which brief
                 // is closest to short" is the question, and 2/2 is finished
                 // where 2/12 is a problem.
@@ -385,7 +407,7 @@ export default function AdminCampaigns({
                 header: "Per creator",
                 sortable: true,
                 numeric: true,
-                width: "w-32",
+                width: "w-28",
                 value: (c) => (isBarter(c) ? null : feeFigure(c.budget_per_creator)),
                 cell: (c) => (
                     <span title={compensationLabel(c)}>{money(c)}</span>
@@ -396,7 +418,7 @@ export default function AdminCampaigns({
                 header: "Age",
                 sortable: true,
                 numeric: true,
-                width: "w-28",
+                width: "w-24",
                 hideBelow: true,
                 // In review, the number that matters is how long they have been
                 // waiting on us, not how long ago they wrote it.
@@ -421,7 +443,7 @@ export default function AdminCampaigns({
                 header: "",
                 // Wide enough for the widest pair, measured: "Send back" and
                 // "Approve" side by side clipped to "end back" at w-36.
-                width: "w-52",
+                width: "w-48",
                 cell: (c) => (
                     <span className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                         {c.status === "pending_review" ? (
@@ -452,14 +474,33 @@ export default function AdminCampaigns({
                             >
                                 Resume
                             </RowButton>
-                        ) : LIVE_STATUSES.includes(c.status) ? (
+                        ) : c.staff_can_publish ? (
                             <RowButton
+                                tone="primary"
                                 disabled={busyId === c.id}
-                                onClick={() => actions.pause(c)}
-                                testid={IDS.pause(c.id)}
+                                onClick={() => actions.publish(c)}
+                                testid={IDS.publish(c.id)}
                             >
-                                Pause
+                                Publish
                             </RowButton>
+                        ) : isFinished(c) && hasPosts(c) ? (
+                            <RowButton
+                                onClick={() => actions.report(c)}
+                                testid={IDS.report(c.id)}
+                            >
+                                Report
+                            </RowButton>
+                        ) : LIVE_STATUSES.includes(c.status) ? (
+                            <>
+                                {canShare(c) && <CopyLinkRowButton campaign={c} />}
+                                <RowButton
+                                    disabled={busyId === c.id}
+                                    onClick={() => actions.pause(c)}
+                                    testid={IDS.pause(c.id)}
+                                >
+                                    Pause
+                                </RowButton>
+                            </>
                         ) : null}
                     </span>
                 ),
@@ -780,6 +821,25 @@ export default function AdminCampaigns({
                                     </PeekButton>
                                 </>
                             )}
+                            {peek.staff_can_publish && (
+                                <PeekButton
+                                    tone="primary"
+                                    onClick={() => actions.publish(peek)}
+                                    testid={ADMIN_PEEK.action("publish")}
+                                >
+                                    <BadgeCheck className="h-3.5 w-3.5" />
+                                    Publish
+                                </PeekButton>
+                            )}
+                            {hasPosts(peek) && (
+                                <PeekButton
+                                    onClick={() => actions.report(peek)}
+                                    testid={ADMIN_PEEK.action("report")}
+                                >
+                                    <Download className="h-3.5 w-3.5" />
+                                    Download report
+                                </PeekButton>
+                            )}
                             {canShare(peek) && (
                                 <ShareButton
                                     code={shareCode(peek)}
@@ -802,13 +862,7 @@ export default function AdminCampaigns({
             >
                 {peek && (
                     <div>
-                        <PeekField label="Status">
-                            <StatusTag
-                                state={peek.status}
-                                label={CAMPAIGN_STATUS_META[peek.status]?.label}
-                                chip
-                            />
-                        </PeekField>
+                        <CampaignStatusBar campaign={peek} className="mb-3" />
                         <PeekField label="Run by">
                             <ExecutionBadge campaign={peek} />
                         </PeekField>
