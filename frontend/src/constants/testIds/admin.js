@@ -482,6 +482,8 @@ export const ADMIN_INVITE = {
 export const ADMIN_SIDEBAR = {
 	root: 'admin-sidebar',
 	item: (key) => `admin-nav-${key}`,
+	// The heading of a foldable group, which is a button rather than a label.
+	group: (key) => `admin-nav-group-${key}`,
 	badge: (key) => `admin-nav-badge-${key}`,
 	collapse: 'admin-sidebar-collapse',
 	savedFilter: (section, name) =>

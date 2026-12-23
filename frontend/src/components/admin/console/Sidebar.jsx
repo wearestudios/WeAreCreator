@@ -15,13 +15,14 @@
 // piece of console state that outlives the session — naming one is a
 // deliberate act, so it should still be there next week.
 import React, { useCallback, useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
     Activity,
     TrendingUp,
     BadgeCheck,
     Building2,
+    ChevronDown,
     ChevronsLeft,
     ClipboardList,
     ChevronsRight,
@@ -51,6 +52,7 @@ import { INT } from "@/lib/motion";
 import { isAllAccess } from "@/lib/consoleScope";
 
 const COLLAPSE_KEY = "weare.admin.sidebar";
+const GROUPS_KEY = "weare.admin.groups";
 
 /**
  * The sections, in working order: what needs doing, then the records, then the
@@ -247,12 +249,23 @@ export const sectionsFor = (role) =>
  *
  * Overview carries no group on purpose: it is the console's home rather than
  * a member of any of these, and a heading above a single link is furniture.
+ *
+ * **The third field is whether the group starts folded**, and it is the whole
+ * answer to "twenty-three links are too many". Grouping them made the list
+ * readable and did not make it shorter: at 1366x768 — the commonest laptop —
+ * seven sections sat below the fold, Deletions and Audit among them, and the
+ * only way to learn that was to scroll a navigation nobody expects to scroll.
+ * Needs doing and Records are open because one is the day's work and the other
+ * is where every lookup starts; Instruments and Platform are things somebody
+ * goes to on purpose, weekly at most, so they are one line each until asked
+ * for. Folded is a default, not a rule — the choice is the admin's and it
+ * persists.
  */
 export const SECTION_GROUPS = [
-    ["doing", "Needs doing"],
-    ["records", "Records"],
-    ["instruments", "Instruments"],
-    ["platform", "Platform"],
+    ["doing", "Needs doing", false],
+    ["records", "Records", false],
+    ["instruments", "Instruments", true],
+    ["platform", "Platform", true],
 ];
 
 /**
@@ -265,9 +278,10 @@ export const SECTION_GROUPS = [
  */
 export const groupedSectionsFor = (role) => {
     const visible = sectionsFor(role);
-    return SECTION_GROUPS.map(([key, label]) => ({
+    return SECTION_GROUPS.map(([key, label, folded]) => ({
         key,
         label,
+        folded: Boolean(folded),
         sections: visible.filter((s) => s.group === key),
     })).filter((g) => g.sections.length > 0);
 };
@@ -288,6 +302,21 @@ export const ungroupedSectionsFor = (role) =>
  * come back the moment there is room for them.
  */
 function SectionList({ role, counts, saved, collapsed, onNavigate }) {
+    const { pathname } = useLocation();
+    const [open, setOpen] = useState(readOpenGroups);
+
+    const toggle = useCallback((key) => {
+        setOpen((prev) => {
+            const next = { ...prev, [key]: !isOpen(prev, key) };
+            try {
+                window.localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+            } catch {
+                /* Preference only. */
+            }
+            return next;
+        });
+    }, []);
+
     return (
         <>
             {ungroupedSectionsFor(role).map((section) => (
@@ -301,33 +330,101 @@ function SectionList({ role, counts, saved, collapsed, onNavigate }) {
                     onNavigate={onNavigate}
                 />
             ))}
-            {groupedSectionsFor(role).map((group) => (
-                <div key={group.key} className="mt-3 first:mt-2">
-                    {collapsed ? (
-                        <div className="mx-3 mb-2 border-t border-border" aria-hidden />
-                    ) : (
-                        <div
-                            className={`mb-1 px-3 ${TEXT.meta} text-label text-muted-foreground`}
-                        >
-                            {group.label}
-                        </div>
-                    )}
-                    {group.sections.map((section) => (
-                        <SectionLink
-                            key={section.key}
-                            section={section}
-                            counts={counts}
-                            saved={saved}
-                            collapsed={collapsed}
-                            labelClass="truncate"
-                            onNavigate={onNavigate}
-                        />
-                    ))}
-                </div>
-            ))}
+            {groupedSectionsFor(role).map((group) => {
+                // **A fold never closes over the page you are on.** A deep
+                // link into Retention, or the back button, would otherwise
+                // land somebody on a screen whose own entry is not in the
+                // navigation — the section would read as having been removed.
+                const here = group.sections.some((x) => isHere(pathname, x));
+                // The rail is 56px of unlabelled icons with a hairline where
+                // a heading would be. There is nothing there to disclose
+                // behind, and a feature hidden behind an unlabelled rule is
+                // worse than a longer rail, so collapsed shows everything.
+                const shown = collapsed || here || !group.folded || isOpen(open, group.key);
+                const waiting = group.folded
+                    ? group.sections.reduce(
+                          (n, x) => n + (x.badge ? counts?.[x.badge] ?? 0 : 0),
+                          0,
+                      )
+                    : 0;
+                return (
+                    <div key={group.key} className="mt-3 first:mt-2">
+                        {collapsed ? (
+                            <div className="mx-3 mb-2 border-t border-border" aria-hidden />
+                        ) : group.folded ? (
+                            <button
+                                type="button"
+                                onClick={() => toggle(group.key)}
+                                aria-expanded={shown}
+                                data-testid={IDS.group(group.key)}
+                                className={`mx-1 mb-1 flex h-7 w-full items-center gap-1.5 rounded ${DENSITY.row} ${TEXT.meta} text-label text-muted-foreground ${CALM} ${FOCUS} hover:bg-tint/5 hover:text-foreground`}
+                            >
+                                <span className="truncate">{group.label}</span>
+                                <ChevronDown
+                                    aria-hidden
+                                    className={`h-3.5 w-3.5 shrink-0 ${CALM} ${shown ? "" : "-rotate-90"}`}
+                                />
+                                {/* **A fold may not hide a count.** Health
+                                    and Deletions both carry one, and a badge
+                                    nobody can see is a badge that does
+                                    nothing — the argument the sidebar's own
+                                    count already makes. Folded, the heading
+                                    carries what is waiting underneath it;
+                                    open, each row says it for itself. */}
+                                {!shown && waiting > 0 && (
+                                    <Badge count={waiting} />
+                                )}
+                            </button>
+                        ) : (
+                            <div
+                                className={`mb-1 px-3 ${TEXT.meta} text-label text-muted-foreground`}
+                            >
+                                {group.label}
+                            </div>
+                        )}
+                        {shown &&
+                            group.sections.map((section) => (
+                                <SectionLink
+                                    key={section.key}
+                                    section={section}
+                                    counts={counts}
+                                    saved={saved}
+                                    collapsed={collapsed}
+                                    labelClass="truncate"
+                                    onNavigate={onNavigate}
+                                />
+                            ))}
+                    </div>
+                );
+            })}
         </>
     );
 }
+
+/**
+ * Which folded groups the admin has opened, as `{ [key]: boolean }`.
+ *
+ * Stored like the rail's own collapse, and for the same reason: which parts
+ * of the navigation somebody keeps open is a preference rather than a
+ * per-visit choice. An absent key means the group's own default stands, so a
+ * group added later arrives folded or open as it was written rather than as
+ * whatever an old stored object happens to say about it.
+ */
+function readOpenGroups() {
+    try {
+        const raw = JSON.parse(window.localStorage.getItem(GROUPS_KEY) || "{}");
+        return raw && typeof raw === "object" ? raw : {};
+    } catch {
+        return {};
+    }
+}
+
+const isOpen = (state, key) => state[key] === true;
+
+/** Is this section the one being read? `to` is relative to `/admin`. */
+const isHere = (pathname, section) =>
+    Boolean(section.to) &&
+    (pathname === `/admin/${section.to}` || pathname.startsWith(`/admin/${section.to}/`));
 
 /**
  * How many are waiting.
