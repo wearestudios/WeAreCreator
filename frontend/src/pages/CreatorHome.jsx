@@ -293,6 +293,16 @@ export default function CreatorHome({ user, justOnboarded }) {
             !completeness.complete &&
             (completeness.missing || []).length > 0,
     );
+    // **The page leads with whatever the creator opened it for.** Measured on
+    // a 390px phone, the live work began 1,257px down — a screen and a half of
+    // identity and notices first — and the first button a creator could press
+    // was at 2,182px, against this page's own rule that status, active work and
+    // the next action are visible without scrolling. So the order follows the
+    // state rather than being fixed: with work on, the work leads and the
+    // header follows it; with none, the header leads, which is right for the
+    // creator whose next move is to finish a profile and go and find a brief.
+    // A blocking banner is neither — it is the situation, and leads both.
+    const hasLiveWork = (groups.active || []).length > 0;
     const suggestedCount = (data?.suggested_campaigns || []).length;
     // Invitations sit in this tab and count toward its badge: an invitation
     // the creator has not answered is the most actionable thing in there, and
@@ -302,25 +312,23 @@ export default function CreatorHome({ user, justOnboarded }) {
         (groups.declined || []).length +
         (data?.invitations || []).filter((i) => i.open).length;
 
-    return (
-        <div data-testid={IDS.page} className="min-h-screen bg-background grain-page">
-            <Navbar />
-
-            <main className="mx-auto max-w-6xl px-5 py-8 md:px-6 md:py-14">
-                {loading && <HomeSkeleton testid={IDS.skeleton} />}
-
-                {error && !data && (
-                    <p
-                        data-testid={IDS.error}
-                        className="rounded-md border border-state-rejected/25 bg-state-rejected-wash px-4 py-3 text-meta text-state-rejected"
-                    >
-                        {error}
-                    </p>
-                )}
-
-                {data && (
-                    <>
-                        {/* Six panels off one payload, each rendering a
+    // Built once and placed by the flag below: naming the runs is what lets
+    // the order change without either arrangement remounting the other's
+    // subtree, and keeps one copy of each panel rather than two.
+    const banners = data ? (
+        <>
+                        <SafeSection name="banners" className="mt-8">
+                            <StatusBanners
+                                profile={data.profile}
+                                completeness={data.profile_completeness}
+                                justOnboarded={justOnboarded}
+                            />
+                        </SafeSection>
+        </>
+    ) : null;
+    const hero = data ? (
+        <>
+{/* Six panels off one payload, each rendering a
                             different slice of it. A creator whose earnings row
                             has an unexpected shape should still see what they
                             are booked on this week — before this, that one bad
@@ -335,15 +343,12 @@ export default function CreatorHome({ user, justOnboarded }) {
                                 />
                             </Reveal>
                         </SafeSection>
-
-                        <ConfirmEmailNotice className="mt-8" />
-                        <SafeSection name="banners" className="mt-8">
-                            <StatusBanners
-                                profile={data.profile}
-                                completeness={data.profile_completeness}
-                                justOnboarded={justOnboarded}
-                            />
-                        </SafeSection>
+        </>
+    ) : null;
+    const notices = data ? (
+        <>
+<ConfirmEmailNotice className="mt-8" />
+                        
 
                         {/* **Outside the tabs, like every other status.** A
                             check that is about to run out is the situation
@@ -366,8 +371,11 @@ export default function CreatorHome({ user, justOnboarded }) {
                                 </Reveal>
                             </SafeSection>
                         )}
-
-                        {/* **Above the live work, and outside the tabs.** A
+        </>
+    ) : null;
+    const liveWork = data ? (
+        <>
+{/* **Above the live work, and outside the tabs.** A
                             creator with held pitches has one question — do I
                             have to do this again — and burying the answer in
                             a drawer is answering it with "look for it". */}
@@ -392,6 +400,41 @@ export default function CreatorHome({ user, justOnboarded }) {
                                 />
                             </Reveal>
                         </SafeSection>
+        </>
+    ) : null;
+
+    return (
+        <div data-testid={IDS.page} className="min-h-screen bg-background grain-page">
+            <Navbar />
+
+            <main className="mx-auto max-w-6xl px-5 py-8 md:px-6 md:py-14">
+                {loading && <HomeSkeleton testid={IDS.skeleton} />}
+
+                {error && !data && (
+                    <p
+                        data-testid={IDS.error}
+                        className="rounded-md border border-state-rejected/25 bg-state-rejected-wash px-4 py-3 text-meta text-state-rejected"
+                    >
+                        {error}
+                    </p>
+                )}
+
+                {data && (
+                    <>
+                                                {banners}
+                        {hasLiveWork ? (
+                            <>
+                                {liveWork}
+                                {hero}
+                                {notices}
+                            </>
+                        ) : (
+                            <>
+                                {hero}
+                                {notices}
+                                {liveWork}
+                            </>
+                        )}
 
                         {/* Everything a creator consults rather than acts on,
                             one drawer each. Radix tabs, so arrow keys walk the

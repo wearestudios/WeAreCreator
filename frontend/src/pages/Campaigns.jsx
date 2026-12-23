@@ -29,7 +29,6 @@ import { isPrivate } from "@/lib/visibility";
 import ExecutionBadge from "@/components/ExecutionBadge";
 import ShareButton from "@/components/ShareButton";
 import BrandName from "@/components/BrandName";
-import { HERO_EYEBROW } from "@/lib/siteNav";
 import CampaignCover from "@/components/CampaignCover";
 import { Input } from "@/components/ui/input";
 import {
@@ -154,9 +153,17 @@ const CampaignCard = ({ c, index, settleKey }) => (
             <span className="absolute inset-x-0 top-0 z-10 h-px origin-left scale-x-0 bg-gradient-to-r from-primary via-primary-hover to-transparent transition-transform duration-500 group-hover:scale-x-100" />
 
             {/* The box is reserved, so a list of twenty briefs does not reflow
-                as their covers arrive. */}
+                as their covers arrive. **16:7 on a phone, not 16:9.** At 390px
+                a 16:9 strip is 200px of tint with a monogram in it, which put
+                the title of the first brief at the fold and the second brief
+                two screens down — the card is a brief to read, and the picture
+                is the setting rather than the point. The work card made the
+                same trade at 16:5. Three columns from `md`, where the cards are
+                a third as wide, so 16:9 costs ~130px and the photograph is
+                worth having. */}
             <CampaignCover
                 campaign={c}
+                ratio="aspect-[16/7] md:aspect-[16/9]"
                 rounded="rounded-none"
                 className="border-0 border-b"
             />
@@ -291,6 +298,12 @@ export default function Campaigns() {
     // Only briefs whose confirmed niche is one of yours. The barter setting
     // below still applies on top — this narrows, it never widens.
     const [nicheOnly, setNicheOnly] = useState(false);
+    // **Four controls in the bar, six behind a button.** Eleven filters across
+    // the top of a feed is a form standing between a creator and the briefs,
+    // and the four left out are what a creator opens the page with: what,
+    // where, what kind, and in what order. The other six are real and stay one
+    // tap away — a filter removed is not a filter simplified.
+    const [showMore, setShowMore] = useState(false);
     const [q, setQ] = useState("");
     const [debouncedQ, setDebouncedQ] = useState("");
     const [filters, setFilters] = useState({
@@ -301,6 +314,14 @@ export default function Campaigns() {
         compensation_types: [],
     });
     const [total, setTotal] = useState(null);
+    // Open on arrival whenever one of the six is already on, so a chip never
+    // names a control that is not on the screen.
+    const hiddenActive =
+        area !== ANY ||
+        campaignType !== ANY ||
+        compensation !== ANY ||
+        budget !== ANY ||
+        nicheOnly;
 
     // Debounce keyword search input.
     useEffect(() => {
@@ -449,25 +470,26 @@ export default function Campaigns() {
             className="min-h-screen bg-background text-foreground grain-page"
         >
             <Navbar />
-            <main className="mx-auto max-w-7xl px-6 py-14 md:py-20">
+            <main
+                className={
+                    "mx-auto max-w-7xl px-6 py-8 md:py-12"
+                }
+            >
                 {/* Masthead */}
                 <div className="grid gap-8 md:grid-cols-12 md:items-end">
                     <div className="md:col-span-8">
-                        <p className="flex items-center gap-3 text-label text-primary">
-                            <span className="h-px w-8 bg-primary" />
-                            {HERO_EYEBROW}
-                        </p>
-                        <h1
-                            data-testid="campaigns-heading"
-                            className="app-title mt-5"
-                        >
+                        {/* **No pitch on a page you have to sign in to
+                            read.** The eyebrow and the lead argued that the
+                            briefs are real and paid — the argument the public
+                            site makes — and this route is
+                            `ProtectedRoute roles={["creator", "admin"]}`, so
+                            the only people who ever read it already knew. On a
+                            390px phone that was a screenful of copy between a
+                            creator and the list they came for. The heading
+                            stays: a page with no name is not a tidier page. */}
+                        <h1 data-testid="campaigns-heading" className="app-title">
                             Paid briefs, <span className="italic">open</span> to apply.
                         </h1>
-                        <p className="mt-6 max-w-xl text-sm leading-relaxed text-muted-foreground md:text-base">
-                            Every campaign here comes from a verified brand with a fixed
-                            budget — across F&amp;B, retail, real estate, fashion,
-                            travel and hospitality. Tap any card to see the full brief.
-                        </p>
                     </div>
                 </div>
 
@@ -518,70 +540,8 @@ export default function Campaigns() {
                         </SelectContent>
                     </Select>
 
-                    <Select value={area} onValueChange={setArea}>
-                        <SelectTrigger
-                            data-testid="filter-area-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
-                        >
-                            <SelectValue placeholder="Any area" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-area-any">
-                                Any area
-                            </SelectItem>
-                            {filters.areas.map((a) => (
-                                <SelectItem
-                                    value={a}
-                                    key={a}
-                                    data-testid={`filter-area-${a}`}
-                                >
-                                    {a}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
 
-                    <Select value={campaignType} onValueChange={setCampaignType}>
-                        <SelectTrigger
-                            data-testid="filter-type-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
-                        >
-                            <SelectValue placeholder="Any format" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-type-any">
-                                Any format
-                            </SelectItem>
-                            {(filters.campaign_types || []).map((t) => (
-                                <SelectItem value={t} key={t} data-testid={`filter-type-${t}`}>
-                                    {TYPE_LABEL[t] || t}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
 
-                    <Select value={compensation} onValueChange={setCompensation}>
-                        <SelectTrigger
-                            data-testid="filter-compensation-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
-                        >
-                            <SelectValue placeholder="Any pay" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-compensation-any">
-                                Any pay
-                            </SelectItem>
-                            {(filters.compensation_types || []).map((t) => (
-                                <SelectItem
-                                    value={t}
-                                    key={t}
-                                    data-testid={`filter-compensation-${t}`}
-                                >
-                                    {COMPENSATION_LABEL[t] || t}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
 
                     <Select value={category} onValueChange={setCategory}>
                         <SelectTrigger
@@ -606,25 +566,6 @@ export default function Campaigns() {
                         </SelectContent>
                     </Select>
 
-                    <Select value={budget} onValueChange={setBudget}>
-                        <SelectTrigger
-                            data-testid="filter-budget-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
-                        >
-                            <SelectValue placeholder="Any budget" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {BUDGET_BUCKETS.map((b) => (
-                                <SelectItem
-                                    value={b.value}
-                                    key={b.value}
-                                    data-testid={`filter-budget-${b.value}`}
-                                >
-                                    {b.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
 
                     <Select value={sort} onValueChange={setSort}>
                         <SelectTrigger
@@ -647,6 +588,16 @@ export default function Campaigns() {
                         </SelectContent>
                     </Select>
 
+                    <button
+                        type="button"
+                        data-testid="filter-more-toggle"
+                        aria-expanded={showMore || hiddenActive}
+                        onClick={() => setShowMore((v) => !v)}
+                        className="h-11 rounded-md border border-border bg-background px-3 text-meta text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary md:h-10"
+                    >
+                        {showMore || hiddenActive ? "Fewer filters" : "More filters"}
+                    </button>
+
                     {hasFilters && (
                         <button
                             type="button"
@@ -659,7 +610,93 @@ export default function Campaigns() {
                     )}
                 </div>
 
-                {/* **Barter is opt-in for a creator's feed.** The switch is
+                {(showMore || hiddenActive) && (
+                    <div
+                        data-testid="campaigns-filters-more"
+                        className="mt-3 flex flex-wrap items-center gap-3"
+                    >
+                    <Select value={area} onValueChange={setArea}>
+                        <SelectTrigger
+                            data-testid="filter-area-trigger"
+                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
+                        >
+                            <SelectValue placeholder="Any area" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY} data-testid="filter-area-any">
+                                Any area
+                            </SelectItem>
+                            {filters.areas.map((a) => (
+                                <SelectItem
+                                    value={a}
+                                    key={a}
+                                    data-testid={`filter-area-${a}`}
+                                >
+                                    {a}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select value={campaignType} onValueChange={setCampaignType}>
+                        <SelectTrigger
+                            data-testid="filter-type-trigger"
+                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
+                        >
+                            <SelectValue placeholder="Any format" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY} data-testid="filter-type-any">
+                                Any format
+                            </SelectItem>
+                            {(filters.campaign_types || []).map((t) => (
+                                <SelectItem value={t} key={t} data-testid={`filter-type-${t}`}>
+                                    {TYPE_LABEL[t] || t}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select value={compensation} onValueChange={setCompensation}>
+                        <SelectTrigger
+                            data-testid="filter-compensation-trigger"
+                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
+                        >
+                            <SelectValue placeholder="Any pay" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY} data-testid="filter-compensation-any">
+                                Any pay
+                            </SelectItem>
+                            {(filters.compensation_types || []).map((t) => (
+                                <SelectItem
+                                    value={t}
+                                    key={t}
+                                    data-testid={`filter-compensation-${t}`}
+                                >
+                                    {COMPENSATION_LABEL[t] || t}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select value={budget} onValueChange={setBudget}>
+                        <SelectTrigger
+                            data-testid="filter-budget-trigger"
+                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
+                        >
+                            <SelectValue placeholder="Any budget" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {BUDGET_BUCKETS.map((b) => (
+                                <SelectItem
+                                    value={b.value}
+                                    key={b.value}
+                                    data-testid={`filter-budget-${b.value}`}
+                                >
+                                    {b.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+{/* **Barter is opt-in for a creator's feed.** The switch is
                     here because this is where the choice is made; the rule is
                     the server's. Creators only — an admin browsing the feed
                     sees everything. */}
@@ -672,7 +709,8 @@ export default function Campaigns() {
                         }}
                     />
                 )}
-                {user?.role === "creator" && (
+
+{user?.role === "creator" && (
                     <label className="mt-2 inline-flex items-center gap-2 pl-2 text-meta">
                         <input
                             type="checkbox"
@@ -685,6 +723,10 @@ export default function Campaigns() {
                     </label>
                 )}
 
+                    </div>
+                )}
+
+                                
                 {/* What you are looking at, and why. Both stay in the sticky
                     bar: a count you have to scroll up to read is a count you
                     stop reading. */}

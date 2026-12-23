@@ -131,17 +131,26 @@ class TestTheHeroEyebrow:
     def test_it_is_one_constant_and_not_a_string_per_page(self):
         """It read "Vol. 01 · Bengaluru · Influencer studio", inlined
         separately on the home page and the brief feed — two strings that had
-        to be edited together and were not. **Home no longer has an eyebrow**
-        — it came out of the hero in the calm pass — so the brief feed and the
-        sign-in screen are the pages left reading it, and home must not grow a
-        string of its own in its place."""
+        to be edited together and were not. The rule is one constant: a page
+        that draws an eyebrow reads it from `siteNav`, and a page that draws
+        none must not grow a string of its own in its place.
+
+        **Two pages have since dropped the eyebrow and this test moved with
+        them rather than holding them to it.** Home lost it in the calm pass.
+        The brief feed lost it with the rest of the pitch, because the route
+        is `ProtectedRoute roles={"creator", "admin"}` — the only people who
+        ever read the argument were the ones who had already accepted it, and
+        on a phone it was a screenful before the first brief. Neither removal
+        creates the second string this test exists to prevent, which is why
+        it pins the rule rather than the sentence."""
         nav = (FRONTEND / "lib" / "siteNav.js").read_text()
         assert "export const HERO_EYEBROW" in nav
-        for rel in ("pages/Campaigns.jsx", "pages/Login.jsx"):
+        # The sign-in screen still draws one, and draws it from the constant.
+        assert "HERO_EYEBROW" in no_comments(FRONTEND / "pages/Login.jsx")
+        for rel in ("pages/Home.jsx", "pages/Campaigns.jsx"):
             body = no_comments(FRONTEND / rel)
-            assert "HERO_EYEBROW" in body, rel
-        home = no_comments(FRONTEND / "pages/Home.jsx")
-        assert "HERO_EYEBROW" not in home and "eyebrow" not in home.lower()
+            assert "HERO_EYEBROW" not in body, rel
+            assert "eyebrow" not in body.lower(), rel
 
     def test_it_carries_no_volume_number(self):
         """Magazine furniture. It implies a second volume that does not exist
