@@ -35,7 +35,12 @@ import { FilterChips, ListEmptyState, StickyBar } from "@/components/data/DenseV
 import { ConfirmDialog } from "./dialogs";
 import DataTable, { sortRows } from "./console/DataTable";
 import StatusTag from "./console/StatusTag";
-import { BandsSkeleton, MoneyHero, NeedsDoing } from "./console/OverviewBands";
+import {
+    BandsSkeleton,
+    MoneyHero,
+    NeedsDoing,
+    Operating,
+} from "./console/OverviewBands";
 import { CALM, FOCUS } from "./console/tokens";
 import { useAdminConsole } from "@/pages/AdminConsole";
 import {
@@ -117,6 +122,7 @@ export default function Overview({ onChanged }) {
             notifyError(e);
             setData({
                 campaigns: {},
+                operations: {},
                 awaiting: {},
                 totals: {},
                 period: {},
@@ -389,6 +395,10 @@ export default function Overview({ onChanged }) {
                         period={data.period}
                         series={data.paid_series}
                         payouts={data.payouts}
+                    />
+                    <Operating
+                        campaigns={data.campaigns}
+                        operations={data.operations}
                     />
                     <NeedsDoing awaiting={data.awaiting} allAccess={allAccess} />
                 </div>

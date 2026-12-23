@@ -113,3 +113,68 @@ test("every section is reachable when the rail is collapsed", () => {
     render();
     expect(links()).toHaveLength(sectionsFor("admin").length);
 });
+
+// --- the active item, which a source sweep cannot see -----------------------
+//
+// It was `bg-primary/10` on a 4px corner: a 10% tint of the inverse primary on
+// a navy ground, which is a hairline's worth of difference and reads as a
+// hover that stuck. The three dashboards WeAre sent all resolve it the same
+// way, and the tokens for it already exist here.
+
+// `AdminSidebar` is rendered here without the `/admin` layout route above it,
+// so its relative `to="creators"` resolves against `/`. The paths below are
+// therefore `/creators`, not `/admin/creators` — what is under test is which
+// item NavLink marks, not where the console mounts.
+const active = () =>
+    [...container.querySelectorAll('[data-testid^="admin-nav-"]')].find(
+        (el) => el.tagName === "A" && el.getAttribute("aria-current") === "page",
+    );
+
+test("the section being read is the one marked, and only it", () => {
+    render("/creators");
+    const marked = [...container.querySelectorAll('[data-testid^="admin-nav-"]')].filter(
+        (el) => el.tagName === "A" && el.getAttribute("aria-current") === "page",
+    );
+    expect(marked).toHaveLength(1);
+    expect(marked[0].getAttribute("data-testid")).toBe("admin-nav-creators");
+});
+
+test("the active item is a raised tile, not a wash of the primary", () => {
+    render("/creators");
+    const cls = active().className;
+    expect(cls).toContain("bg-muted");
+    expect(cls).not.toContain("bg-primary/10");
+    // Not `bg-card`: measured in a browser, `--card` inside the inverse scope
+    // is the rail's own ground, so that tile would be invisible and this
+    // assertion would have passed on nothing.
+    expect(cls).not.toContain("bg-card");
+    // The rounder corner is half the difference: a 4px radius on a 36px row
+    // reads as a rectangle whatever colour it is.
+    expect(cls).toContain("rounded-md");
+});
+
+test("the accent edge is drawn inside the tile, so nothing shifts", () => {
+    // A 2px left *border* changes the row's own width, so every label in the
+    // sidebar moves two pixels sideways on navigation. Measured by comparing
+    // the marker's parent against an inactive sibling: both carry the same
+    // horizontal padding class, and the marker is positioned out of flow.
+    render("/creators");
+    const marker = active().querySelector('[data-testid="admin-nav-active-marker"]');
+    expect(marker).not.toBeNull();
+    expect(marker.className).toContain("absolute");
+    expect(active().className).toContain("relative");
+    expect(active().className).not.toContain("border-l");
+
+    const quiet = container.querySelector('[data-testid="admin-nav-campaigns"]');
+    expect(quiet.querySelector('[data-testid="admin-nav-active-marker"]')).toBeNull();
+});
+
+test("a waiting count is still legible on the item being read", () => {
+    // The badge takes an `active` prop so it can pick a ground that works on
+    // the tile. The tile's ground changed, so this is the rule most at risk
+    // from it — and a badge nobody can read is a queue nobody works.
+    render("/queue");
+    const badge = active().querySelector('[data-testid="admin-nav-badge-queue"]');
+    expect(badge).not.toBeNull();
+    expect(badge.textContent.trim()).toBe("14");
+});
