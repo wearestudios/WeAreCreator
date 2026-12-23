@@ -130,3 +130,72 @@ class TestTheHeroReadsWhatTheServerSends:
         the sentence it replaces."""
         src = source(BANDS)
         assert "if (!before)" in src
+
+
+class TestTheBandAboutWhatIsRunning:
+    """WeAre: *"overview need better metrics like live campaigns"*.
+
+    The money hero answers what the operation earned, which is a question
+    about the past. This answers what it is carrying, which is the one
+    somebody acts on today.
+    """
+
+    def test_every_figure_it_draws_is_a_key_the_server_sends(self):
+        code = source(BANDS)
+        band = code.split("export function Operating(")[1].split("export function")[0]
+        sent = {
+            "seats_needed",
+            "seats_filled",
+            "briefs_short",
+            "creators_working",
+            "shoots_ahead",
+            "shoot_horizon_days",
+        }
+        read = set(re.findall(r"\bo\.([a-z_]+)", band))
+        assert read <= sent, f"the band reads keys the endpoint does not send: {read - sent}"
+        # Live and upcoming come off the campaigns block, which already had
+        # them and which the screen was throwing away.
+        assert set(re.findall(r"\bc\.([a-z_]+)", band)) <= {"live", "upcoming"}
+
+    def test_the_server_sends_every_one_of_them(self):
+        body = source(Path(server.__file__))
+        block = body.split('"operations": {')[1].split("},")[0]
+        for key in (
+            "seats_needed",
+            "seats_filled",
+            "briefs_short",
+            "creators_working",
+            "shoots_ahead",
+            "shoot_horizon_days",
+        ):
+            assert f'"{key}"' in block, key
+
+    def test_it_states_the_shortfall_rather_than_working_it_out(self):
+        """A page that computes "nearly full" for itself is a second
+        definition of it — the lesson `isStale` taught the console. The count
+        of short briefs is sent; the band prints it."""
+        code = source(BANDS)
+        band = code.split("export function Operating(")[1].split("export function")[0]
+        assert "briefs_short" in band
+        assert "/ needed" not in band and "* 100" not in band
+
+    def test_seats_read_as_a_fraction_and_never_as_a_percentage(self):
+        """At these sizes "11 of 18" says how many people are still to be
+        found; "61%" has to be converted back before it means anything."""
+        code = source(BANDS)
+        band = code.split("export function Operating(")[1].split("export function")[0]
+        assert "of ${INT(needed)}" in band
+        # **Comments are stripped first**, the cut `_literals` makes for the
+        # copy budget and for the same reason: the convention here is to
+        # explain a removal where it happened, so the comment saying why this
+        # is not a percentage necessarily contains one.
+        drawn = re.sub(r"\{?/\*.*?\*/\}?", "", band, flags=re.S)
+        assert "%" not in drawn
+
+    def test_the_horizon_comes_from_the_server(self):
+        """A form that hardcodes a number is a form arguing with the route it
+        reads the day somebody changes it."""
+        code = source(BANDS)
+        band = code.split("export function Operating(")[1].split("export function")[0]
+        assert "shoot_horizon_days" in band
+        assert "next 7 days" not in band

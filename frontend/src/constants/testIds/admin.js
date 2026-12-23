@@ -229,6 +229,8 @@ export const ADMIN_OVERVIEW = {
 	heroDelta: 'admin-overview-hero-delta',
 	heroChart: 'admin-overview-hero-chart',
 	heroScope: 'admin-overview-hero-scope',
+	operating: 'admin-overview-operating',
+	operatingFigure: (k) => `admin-overview-operating-${k}`,
 	// Band two: the queues with something in them.
 	needs: 'admin-overview-needs',
 	needsRow: (key) => `admin-overview-needs-${key}`,
@@ -500,6 +502,8 @@ export const ADMIN_SIDEBAR = {
 	// The heading of a foldable group, which is a button rather than a label.
 	group: (key) => `admin-nav-group-${key}`,
 	badge: (key) => `admin-nav-badge-${key}`,
+	// The accent edge on the item the reader is on.
+	activeMarker: 'admin-nav-active-marker',
 	collapse: 'admin-sidebar-collapse',
 	savedFilter: (section, name) =>
 		`admin-saved-filter-${section}-${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,

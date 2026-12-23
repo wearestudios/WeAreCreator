@@ -31456,6 +31456,10 @@ def _bucket_counts_expr() -> dict:
 
 DASHBOARD_WINDOW_DAYS = 30
 DASHBOARD_SERIES_WEEKS = 12
+# How far ahead "what is booked" looks. A week, because that is the horizon
+# somebody can still staff against — a fortnight is a planning question and
+# belongs on the calendar, which is a screen of its own.
+DASHBOARD_SHOOT_HORIZON_DAYS = 7
 
 
 def _dashboard_windows(days: int, now: Optional[datetime] = None) -> dict:
@@ -31568,6 +31572,14 @@ async def admin_dashboard(
                         {"$group": {"_id": "$brand_id"}},
                         {"$count": "n"},
                     ],
+                    # Every live brief and the headcount it asked for, so
+                    # fill is derived rather than read off a stored flag — the
+                    # rule `_sync_campaign_fill` already holds, and `rows` is
+                    # capped at `limit` and so cannot answer it.
+                    "live": [
+                        {"$match": {"status": {"$in": list(LIVE_CAMPAIGN_STATUSES)}}},
+                        {"$project": {"creators_needed": 1}},
+                    ],
                     "rows": [
                         {"$sort": {"created_at": -1}},
                         {"$limit": limit},
@@ -31626,6 +31638,16 @@ async def admin_dashboard(
                         {"$group": {"_id": "$creator_id"}},
                         {"$count": "n"},
                     ],
+                    # **Working now is a narrower question than active.**
+                    # `active_creators` counts anyone with work in flight *or
+                    # behind them*, which is the right answer to "how big is
+                    # the roster" and the wrong one to "how many people are
+                    # mid-campaign today" — a figure somebody staffs against.
+                    "working_creators": [
+                        {"$match": {"state": {"$in": list(COLLAB_GROUP_ONGOING)}}},
+                        {"$group": {"_id": "$creator_id"}},
+                        {"$count": "n"},
+                    ],
                 }
             }
         ]
@@ -31636,6 +31658,8 @@ async def admin_dashboard(
     collab_by_state = {r["_id"]: r["n"] for r in (cfacet.get("by_state") or [])}
     active_creator_rows = cfacet.get("active_creators") or []
     active_creators = active_creator_rows[0]["n"] if active_creator_rows else 0
+    working_rows = cfacet.get("working_creators") or []
+    creators_working = working_rows[0]["n"] if working_rows else 0
 
     # --- money: settled and outstanding, one pass -------------------------
     # Payments hang off collaborations, so scoping to a campaign — or to a
@@ -31644,9 +31668,42 @@ async def admin_dashboard(
     collab_scope = (
         {"campaign_id": scoped_oid} if scoped_oid else await _console_campaign_query(user)
     )
+    # Slots hang off a campaign, so the same scope answers for both. Named
+    # rather than rebuilt: two copies is how a figure and the money beside it
+    # come to describe different sets of briefs.
+    slot_scope = collab_scope
     if collab_scope:
         ids = await db.collaborations.find(collab_scope, {"_id": 1}).to_list(length=5000)
         payment_match = {"collaboration_id": {"$in": [d["_id"] for d in ids]}}
+
+    # --- what is actually running -----------------------------------------
+    # **WeAre: "overview need better metrics like live campaigns".** Three of
+    # the figures here were already in the payload and thrown away by the
+    # screen; fill and the week ahead are new, and they are the two a person
+    # staffs against — a live brief four seats short with a shoot on Friday is
+    # the thing that goes wrong, and nothing on this page could say it.
+    live_docs = facet.get("live") or []
+    live_ids = [d["_id"] for d in live_docs]
+    # An absent headcount reads as one, the way `_sync_campaign_fill` reads it
+    # — never as zero, which would make an unanswered brief look full.
+    needed_by = {d["_id"]: int(d.get("creators_needed") or 1) for d in live_docs}
+    filled_by = await _filled_counts_for(live_ids) if live_ids else {}
+    seats_needed = sum(needed_by.values())
+    seats_filled = sum(min(filled_by.get(i, 0), needed_by[i]) for i in live_ids)
+    briefs_short = sum(1 for i in live_ids if filled_by.get(i, 0) < needed_by[i])
+
+    # The week ahead, in IST days: a shoot is a day in Bengaluru, and reading
+    # the window off UTC moves every evening sitting by one date.
+    _ahead_from = _ist_day_start(datetime.now(timezone.utc))
+    shoots_ahead = await db.campaign_slots.count_documents(
+        {
+            **slot_scope,
+            "starts_at": {
+                "$gte": _ahead_from,
+                "$lt": _ahead_from + timedelta(days=DASHBOARD_SHOOT_HORIZON_DAYS),
+            },
+        }
+    )
 
     money = await db.payments.aggregate(
         ([{"$match": payment_match}] if payment_match else [])
@@ -31891,6 +31948,20 @@ async def admin_dashboard(
         },
         "awaiting": awaiting,
         "awaiting_total": sum(awaiting.values()),
+        # What is running right now, as against what it earned. Every figure
+        # is derived on read: a stored fill flag needs a sweep, and a rule that
+        # depends on cron is true on Tuesdays.
+        "operations": {
+            "seats_needed": seats_needed,
+            "seats_filled": seats_filled,
+            # Named rather than left to be divided on the screen: a page that
+            # computes "nearly full" is a second definition of it, the lesson
+            # `isStale` taught the console.
+            "briefs_short": briefs_short,
+            "creators_working": creators_working,
+            "shoots_ahead": shoots_ahead,
+            "shoot_horizon_days": DASHBOARD_SHOOT_HORIZON_DAYS,
+        },
         "totals": {
             "gmv": round(total_paid + platform_revenue, 2),
             "total_paid_out": round(total_paid, 2),

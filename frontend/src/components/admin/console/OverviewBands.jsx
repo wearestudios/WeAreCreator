@@ -302,7 +302,72 @@ function Figure({ label, children, big, testid }) {
 }
 
 /**
- * Band two: what is waiting on somebody.
+ * Band two: what is actually running.
+ *
+ * **WeAre, looking at the reworked page: "overview need better metrics like
+ * live campaigns".** The money hero answers what the operation earned, which
+ * is a question about the past; this answers what it is carrying, which is the
+ * one somebody acts on today. Three of these figures were already in the
+ * payload and thrown away by the screen.
+ *
+ * Four figures of four kinds again — a count, a fraction, a count, a count —
+ * because four of a kind is a table and the hero's rule is the reason this is
+ * a second band rather than four more columns on the first.
+ */
+export function Operating({ campaigns, operations }) {
+    const c = campaigns || {};
+    const o = operations || {};
+    const needed = Number(o.seats_needed || 0);
+    const filled = Number(o.seats_filled || 0);
+    const short = Number(o.briefs_short || 0);
+    const horizon = o.shoot_horizon_days || 7;
+    return (
+        <section data-testid={IDS.operating} className="mt-6">
+            <h3 className="text-label text-muted-foreground">Running now</h3>
+            <div
+                className={`${PANEL} mt-2 grid gap-6 p-inner sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-divider`}
+            >
+                <Figure label="Live briefs" testid={IDS.operatingFigure("live")}>
+                    <AnimatedNumber value={Number(c.live || 0)} format={INT} />
+                    <span className="text-label text-muted-foreground">
+                        {Number(c.upcoming || 0)} upcoming
+                    </span>
+                </Figure>
+                <Figure label="Seats filled" testid={IDS.operatingFigure("seats")}>
+                    {/* A fraction, not a percentage. At a glance "11 of 18"
+                        says how many people are still to be found; "61%" has
+                        to be converted back before it means anything, and the
+                        thing being asked is how much work is left. */}
+                    {needed ? `${INT(filled)} of ${INT(needed)}` : "—"}
+                    <span className="text-label text-muted-foreground">
+                        {needed === 0
+                            ? "no live briefs"
+                            : short === 0
+                              ? "every brief is full"
+                              : `${INT(short)} ${short === 1 ? "brief" : "briefs"} short`}
+                    </span>
+                </Figure>
+                <Figure label="Creators working" testid={IDS.operatingFigure("working")}>
+                    <AnimatedNumber value={Number(o.creators_working || 0)} format={INT} />
+                    <span className="text-label text-muted-foreground">
+                        mid-campaign right now
+                    </span>
+                </Figure>
+                <Figure label="Shoots booked" testid={IDS.operatingFigure("shoots")}>
+                    <AnimatedNumber value={Number(o.shoots_ahead || 0)} format={INT} />
+                    <span className="text-label text-muted-foreground">
+                        <Link to="/calendar" className="hover:text-primary">
+                            next {horizon} days
+                        </Link>
+                    </span>
+                </Figure>
+            </div>
+        </section>
+    );
+}
+
+/**
+ * Band three: what is waiting on somebody.
  *
  * **Only the queues with something in them.** A list of eleven rows that are
  * mostly zero is a list nobody reads, and a zero is not a job. With nothing
@@ -358,6 +423,18 @@ export function BandsSkeleton() {
                     ))}
                 </div>
                 <Skeleton className="mt-5 h-16 w-full" />
+            </div>
+            <div className="mt-6">
+                <Skeleton className="h-3 w-24" />
+                <div className={`${PANEL} mt-2 grid gap-6 p-inner sm:grid-cols-2 lg:grid-cols-4`}>
+                    {[0, 1, 2, 3].map((i) => (
+                        <div key={i}>
+                            <Skeleton className="h-3 w-24" />
+                            <Skeleton className="mt-2 h-7 w-24" />
+                            <Skeleton className="mt-2 h-3 w-28" />
+                        </div>
+                    ))}
+                </div>
             </div>
             <div className="mt-6">
                 <Skeleton className="h-3 w-20" />
