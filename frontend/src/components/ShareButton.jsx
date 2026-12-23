@@ -98,7 +98,7 @@ export default function ShareButton({
             onClick={share}
             data-testid={SHARE.button(campaignId)}
             className={
-                "inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border px-4 text-eyebrow uppercase tracking-eyebrow transition-colors duration-200 hover:border-primary/40 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
+                "inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border px-4 text-label transition-colors duration-200 hover:border-primary/40 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
                 (copied ? "border-primary/40 text-primary-ink " : "text-muted-foreground ") +
                 className
             }

@@ -549,14 +549,22 @@ class TestTheSurfaceSplit:
             assert f'"{prefix}"' in html, prefix
 
     def test_signing_in_is_the_line(self):
-        """Everything a signed-out stranger can land on is navy. The awkward
-        one is `/campaigns`: the feed and a brief's page are public, and
-        posting or editing a brief is authoring inside the product."""
-        js = (SRC / "lib" / "surfaceTheme.js").read_text()
+        """Everything that argues *for* the product is navy; the product is
+        light. `/campaigns` was the awkward one and has moved inside: the feed
+        and a brief's page are readable signed out, which was the wrong thing
+        to decide it on — finding a brief and pitching for it is the core of
+        what a signed-in creator came to do, and sending them across a
+        typeface mid-task made one product read as two. It is decided on the
+        path for everybody, because the session is not known at first paint."""
+        # Read past the prose: the note explaining the move necessarily
+        # quotes the carve-out it removed, which is the reason `_code` exists.
+        js = _code((SRC / "lib" / "surfaceTheme.js").read_text())
+        block = js.split("PRODUCT_PREFIXES = [")[1].split("]")[0]
         for public in ("/login", "/signup", "/for-brands", "/work"):
-            assert f'"{public}"' not in js.split("PRODUCT_PREFIXES = [")[1].split("]")[0], public
-        assert "/campaigns/new" in js
-        assert "/campaigns/[^/]+/edit" in js or "campaigns\\/[^/]+\\/edit" in js
+            assert f'"{public}"' not in block, public
+        assert '"/campaigns"' in block
+        # The carve-outs the old split needed are gone with it.
+        assert "/campaigns/new" not in js
 
     def test_the_server_rendered_pages_are_on_the_marketing_surface(self):
         """They are public by definition — a share page, a brand page, a case

@@ -186,7 +186,13 @@ console.log(JSON.stringify(res));
             assert r["module"] == is_app_path(path), (path, r)
         # And the line itself, so a bug shared by all three still fails.
         assert not out["/"]["module"] and not out["/login"]["module"]
-        assert not out["/admin/login"]["module"] and not out["/campaigns"]["module"]
+        # `/campaigns` is the app now — the feed and a brief's page moved in
+        # with the rest of the prefix, so a signed-in creator does not cross a
+        # typeface boundary on the way to the thing they came for. What stays
+        # out is the argument for the product and the console's own doorway.
+        assert not out["/admin/login"]["module"] and out["/campaigns"]["module"]
+        assert out["/campaigns/abc"]["module"]
+        assert not out["/c/abc"]["module"] and not out["/brands/abc"]["module"]
         assert not out["/no-such-page"]["module"]
         assert out["/dashboard"]["module"] and out["/admin/queue"]["module"]
         assert out["/manager"]["module"] and out["/campaigns/new"]["module"]
@@ -342,6 +348,8 @@ TITLE_OWNERS = {
     "pages/BrandCampaignApplicants.jsx": (1, "the campaign on its applicant board"),
     "pages/BrandDashboardView.jsx": (1, "the brand's dashboard"),
     "pages/BrandOnboarding.jsx": (1, "onboarding"),
+    "pages/CampaignDetail.jsx": (2, "the brief, and 'Campaign not found' — one at a time"),
+    "pages/Campaigns.jsx": (1, "the brief feed"),
     "pages/CreatorOnboarding.jsx": (1, "the profile builder"),
     "pages/CreatorProfile.jsx": (1, "the creator's own profile"),
     "pages/InstagramCallback.jsx": (3, "connecting, connected and failed — one at a time"),

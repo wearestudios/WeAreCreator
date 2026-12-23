@@ -29,7 +29,6 @@ import { isPrivate } from "@/lib/visibility";
 import ExecutionBadge from "@/components/ExecutionBadge";
 import ShareButton from "@/components/ShareButton";
 import BrandName from "@/components/BrandName";
-import { HERO_EYEBROW } from "@/lib/siteNav";
 import { categoryLabel } from "@/lib/categories";
 import CampaignCover from "@/components/CampaignCover";
 import { Input } from "@/components/ui/input";
@@ -86,7 +85,7 @@ const TagBadge = ({ status }) => {
         <span
             data-testid={`status-tag-${status}`}
             className={
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] " +
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-label " +
                 (isLive
                     ? "bg-primary/15 text-primary"
                     : "border border-input bg-muted text-muted-foreground")
@@ -109,7 +108,7 @@ const InviteOnlyPill = ({ campaign }) =>
     isPrivate(campaign) ? (
         <span
             data-testid={VISIBILITY.badge(campaign.id)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-primary"
+            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-label text-primary"
         >
             <Lock className="h-3 w-3" />
             Invite-only
@@ -145,9 +144,17 @@ const CampaignCard = ({ c, index, settleKey }) => (
             <span className="absolute inset-x-0 top-0 z-10 h-px origin-left scale-x-0 bg-gradient-to-r from-primary via-primary-hover to-transparent transition-transform duration-500 group-hover:scale-x-100" />
 
             {/* The box is reserved, so a list of twenty briefs does not reflow
-                as their covers arrive. */}
+                as their covers arrive. **16:7 on a phone, not 16:9.** At 390px
+                a 16:9 strip is 200px of tint with a monogram in it, which put
+                the title of the first brief at the fold and the second brief
+                two screens down — the card is a brief to read, and the picture
+                is the setting rather than the point. The work card made the
+                same trade at 16:5. Three columns from `md`, where the cards are
+                a third as wide, so 16:9 costs ~130px and the photograph is
+                worth having. */}
             <CampaignCover
                 campaign={c}
+                ratio="aspect-[16/7] md:aspect-[16/9]"
                 rounded="rounded-none"
                 className="border-0 border-b"
             />
@@ -158,7 +165,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                         brand={c}
                         avatarSize="h-7 w-7"
                         lift
-                        className="text-xs uppercase tracking-[0.2em] text-muted-foreground"
+                        className="text-label text-muted-foreground"
                     />
                     <span className="flex flex-none items-center gap-1.5">
                         <BarterLabel campaign={c} />
@@ -181,7 +188,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     </p>
                 )}
 
-                <h3 className="mt-5 font-serif text-[26px] leading-[1.05] tracking-tight text-foreground">
+                <h3 className="mt-5 text-h3 font-bold leading-tight text-foreground">
                     {/* The stretched link: this is the card's click target, and
                         `after:absolute after:inset-0` is what makes it cover
                         the whole card without wrapping anything. */}
@@ -207,7 +214,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                         </span>
                     )}
                     {c.category && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 uppercase tracking-[0.15em]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-label">
                             {categoryLabel(c.category)}
                         </span>
                     )}
@@ -219,13 +226,13 @@ const CampaignCard = ({ c, index, settleKey }) => (
 
                 <div className="mt-auto flex items-end justify-between border-t border-border pt-6">
                     <div>
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                        <div className="text-label text-muted-foreground">
                             {isBarter(c) ? "What you get" : "Budget / creator"}
                         </div>
                         {/* A barter brief carries whatever budget it was posted
                           * with, so the rupee figure has to be suppressed rather
                           * than trusted — see lib/compensation.js. */}
-                        <div className="mt-1 flex items-baseline gap-1 font-serif text-[32px] leading-none text-foreground">
+                        <div className="app-figure mt-1 flex items-baseline gap-1 text-[32px] leading-none text-foreground">
                             {isBarter(c) ? (
                                 "Barter"
                             ) : (
@@ -236,7 +243,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                             )}
                         </div>
                         {formatCompensation(c).suffix && (
-                            <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-primary">
+                            <div className="mt-1 text-label text-primary">
                                 {formatCompensation(c).suffix}
                             </div>
                         )}
@@ -282,6 +289,12 @@ export default function Campaigns() {
     // Only briefs whose confirmed niche is one of yours. The barter setting
     // below still applies on top — this narrows, it never widens.
     const [nicheOnly, setNicheOnly] = useState(false);
+    // **Four controls in the bar, six behind a button.** Eleven filters across
+    // the top of a feed is a form standing between a creator and the briefs,
+    // and the four left out are what a creator opens the page with: what,
+    // where, what kind, and in what order. The other six are real and stay one
+    // tap away — a filter removed is not a filter simplified.
+    const [showMore, setShowMore] = useState(false);
     const [q, setQ] = useState("");
     const [debouncedQ, setDebouncedQ] = useState("");
     const [filters, setFilters] = useState({
@@ -292,6 +305,14 @@ export default function Campaigns() {
         compensation_types: [],
     });
     const [total, setTotal] = useState(null);
+    // Open on arrival whenever one of the six is already on, so a chip never
+    // names a control that is not on the screen.
+    const hiddenActive =
+        area !== ANY ||
+        campaignType !== ANY ||
+        compensation !== ANY ||
+        budget !== ANY ||
+        nicheOnly;
 
     // Debounce keyword search input.
     useEffect(() => {
@@ -440,25 +461,26 @@ export default function Campaigns() {
             className="min-h-screen bg-background text-foreground grain-page"
         >
             <Navbar />
-            <main className="mx-auto max-w-7xl px-6 py-14 md:py-20">
+            <main
+                className={
+                    "mx-auto max-w-7xl px-6 py-8 md:py-12"
+                }
+            >
                 {/* Masthead */}
                 <div className="grid gap-8 md:grid-cols-12 md:items-end">
                     <div className="md:col-span-8">
-                        <p className="flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-primary">
-                            <span className="h-px w-8 bg-primary" />
-                            {HERO_EYEBROW}
-                        </p>
-                        <h1
-                            data-testid="campaigns-heading"
-                            className="mt-5 font-serif text-fluid-6xl leading-[0.95] tracking-tight"
-                        >
+                        {/* **No pitch on a page you have to sign in to
+                            read.** The eyebrow and the lead argued that the
+                            briefs are real and paid — the argument the public
+                            site makes — and this route is
+                            `ProtectedRoute roles={["creator", "admin"]}`, so
+                            the only people who ever read it already knew. On a
+                            390px phone that was a screenful of copy between a
+                            creator and the list they came for. The heading
+                            stays: a page with no name is not a tidier page. */}
+                        <h1 data-testid="campaigns-heading" className="app-title">
                             Paid briefs, <span className="italic">open</span> to apply.
                         </h1>
-                        <p className="mt-6 max-w-xl text-sm leading-relaxed text-muted-foreground md:text-base">
-                            Every campaign here comes from a verified brand with a fixed
-                            budget — across F&amp;B, retail, real estate, fashion,
-                            travel and hospitality. Tap any card to see the full brief.
-                        </p>
                     </div>
                 </div>
 
@@ -473,7 +495,7 @@ export default function Campaigns() {
                     data-testid="campaigns-filters"
                     className="flex flex-wrap items-center gap-3"
                 >
-                    <div className="flex items-center gap-2 pl-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                    <div className="flex items-center gap-2 pl-2 text-label text-muted-foreground">
                         <Filter className="h-3.5 w-3.5" />
                         Filter
                     </div>
@@ -509,70 +531,8 @@ export default function Campaigns() {
                         </SelectContent>
                     </Select>
 
-                    <Select value={area} onValueChange={setArea}>
-                        <SelectTrigger
-                            data-testid="filter-area-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
-                        >
-                            <SelectValue placeholder="Any area" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-area-any">
-                                Any area
-                            </SelectItem>
-                            {filters.areas.map((a) => (
-                                <SelectItem
-                                    value={a}
-                                    key={a}
-                                    data-testid={`filter-area-${a}`}
-                                >
-                                    {a}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
 
-                    <Select value={campaignType} onValueChange={setCampaignType}>
-                        <SelectTrigger
-                            data-testid="filter-type-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
-                        >
-                            <SelectValue placeholder="Any format" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-type-any">
-                                Any format
-                            </SelectItem>
-                            {(filters.campaign_types || []).map((t) => (
-                                <SelectItem value={t} key={t} data-testid={`filter-type-${t}`}>
-                                    {TYPE_LABEL[t] || t}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
 
-                    <Select value={compensation} onValueChange={setCompensation}>
-                        <SelectTrigger
-                            data-testid="filter-compensation-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
-                        >
-                            <SelectValue placeholder="Any pay" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-compensation-any">
-                                Any pay
-                            </SelectItem>
-                            {(filters.compensation_types || []).map((t) => (
-                                <SelectItem
-                                    value={t}
-                                    key={t}
-                                    data-testid={`filter-compensation-${t}`}
-                                >
-                                    {COMPENSATION_LABEL[t] || t}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
 
                     <Select value={category} onValueChange={setCategory}>
                         <SelectTrigger
@@ -597,25 +557,6 @@ export default function Campaigns() {
                         </SelectContent>
                     </Select>
 
-                    <Select value={budget} onValueChange={setBudget}>
-                        <SelectTrigger
-                            data-testid="filter-budget-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
-                        >
-                            <SelectValue placeholder="Any budget" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {BUDGET_BUCKETS.map((b) => (
-                                <SelectItem
-                                    value={b.value}
-                                    key={b.value}
-                                    data-testid={`filter-budget-${b.value}`}
-                                >
-                                    {b.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
 
                     <Select value={sort} onValueChange={setSort}>
                         <SelectTrigger
@@ -638,19 +579,115 @@ export default function Campaigns() {
                         </SelectContent>
                     </Select>
 
+                    <button
+                        type="button"
+                        data-testid="filter-more-toggle"
+                        aria-expanded={showMore || hiddenActive}
+                        onClick={() => setShowMore((v) => !v)}
+                        className="h-11 rounded-md border border-border bg-background px-3 text-meta text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary md:h-10"
+                    >
+                        {showMore || hiddenActive ? "Fewer filters" : "More filters"}
+                    </button>
+
                     {hasFilters && (
                         <button
                             type="button"
                             onClick={resetAll}
                             data-testid="clear-filters-btn"
-                            className="ml-auto rounded-full border border-border bg-transparent px-3 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary"
+                            className="ml-auto rounded-full border border-border bg-transparent px-3 py-1 text-label text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary"
                         >
                             Clear all
                         </button>
                     )}
                 </div>
 
-                {/* **Barter is opt-in for a creator's feed.** The switch is
+                {(showMore || hiddenActive) && (
+                    <div
+                        data-testid="campaigns-filters-more"
+                        className="mt-3 flex flex-wrap items-center gap-3"
+                    >
+                    <Select value={area} onValueChange={setArea}>
+                        <SelectTrigger
+                            data-testid="filter-area-trigger"
+                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
+                        >
+                            <SelectValue placeholder="Any area" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY} data-testid="filter-area-any">
+                                Any area
+                            </SelectItem>
+                            {filters.areas.map((a) => (
+                                <SelectItem
+                                    value={a}
+                                    key={a}
+                                    data-testid={`filter-area-${a}`}
+                                >
+                                    {a}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select value={campaignType} onValueChange={setCampaignType}>
+                        <SelectTrigger
+                            data-testid="filter-type-trigger"
+                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
+                        >
+                            <SelectValue placeholder="Any format" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY} data-testid="filter-type-any">
+                                Any format
+                            </SelectItem>
+                            {(filters.campaign_types || []).map((t) => (
+                                <SelectItem value={t} key={t} data-testid={`filter-type-${t}`}>
+                                    {TYPE_LABEL[t] || t}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select value={compensation} onValueChange={setCompensation}>
+                        <SelectTrigger
+                            data-testid="filter-compensation-trigger"
+                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
+                        >
+                            <SelectValue placeholder="Any pay" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY} data-testid="filter-compensation-any">
+                                Any pay
+                            </SelectItem>
+                            {(filters.compensation_types || []).map((t) => (
+                                <SelectItem
+                                    value={t}
+                                    key={t}
+                                    data-testid={`filter-compensation-${t}`}
+                                >
+                                    {COMPENSATION_LABEL[t] || t}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select value={budget} onValueChange={setBudget}>
+                        <SelectTrigger
+                            data-testid="filter-budget-trigger"
+                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
+                        >
+                            <SelectValue placeholder="Any budget" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {BUDGET_BUCKETS.map((b) => (
+                                <SelectItem
+                                    value={b.value}
+                                    key={b.value}
+                                    data-testid={`filter-budget-${b.value}`}
+                                >
+                                    {b.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+{/* **Barter is opt-in for a creator's feed.** The switch is
                     here because this is where the choice is made; the rule is
                     the server's. Creators only — an admin browsing the feed
                     sees everything. */}
@@ -663,7 +700,8 @@ export default function Campaigns() {
                         }}
                     />
                 )}
-                {user?.role === "creator" && (
+
+{user?.role === "creator" && (
                     <label className="mt-2 inline-flex items-center gap-2 pl-2 text-meta">
                         <input
                             type="checkbox"
@@ -676,6 +714,10 @@ export default function Campaigns() {
                     </label>
                 )}
 
+                    </div>
+                )}
+
+                                
                 {/* What you are looking at, and why. Both stay in the sticky
                     bar: a count you have to scroll up to read is a count you
                     stop reading. */}

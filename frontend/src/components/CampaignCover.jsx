@@ -73,7 +73,7 @@ export default function CampaignCover({
             <span
                 aria-hidden="true"
                 data-testid={COVER.fallback(id)}
-                className="absolute inset-0 grid place-items-center font-serif text-[clamp(2.5rem,9vw,4.5rem)] leading-none text-tint/45"
+                className="absolute inset-0 grid place-items-center text-[clamp(2.5rem,9vw,4.5rem)] font-bold leading-none text-tint/45"
             >
                 {initial}
             </span>

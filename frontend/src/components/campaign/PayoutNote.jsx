@@ -76,7 +76,7 @@ export default function PayoutNote({ campaign, dueAt = null, className = "" }) {
                 className
             }
         >
-            <p className="flex items-center gap-2 text-eyebrow uppercase tracking-eyebrow text-primary">
+            <p className="flex items-center gap-2 text-label text-primary">
                 <BadgeIndianRupee className="h-3.5 w-3.5" />
                 {barter ? "What you get" : "When you are paid"}
             </p>

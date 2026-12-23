@@ -58,6 +58,29 @@ export const PRODUCT_PREFIXES = [
     "/manager",
     "/calendar",
     "/check-in",
+    // **The brief feed and a brief's page are in here now, and that reverses
+    // the split below.** They were marketing because a creator can browse
+    // them signed out, which is true and was the wrong thing to decide on:
+    // the creator who matters is the one who is signed in, and finding a
+    // brief and pitching for it is the core of what they came to do. Sending
+    // them from a Manrope dashboard to an Inter Tight navy feed, mid-task,
+    // made one product read as two — which is the complaint this whole
+    // makeover started from.
+    //
+    // It is done on the path for everybody rather than on the session,
+    // because the session is not known at first paint and a feed that
+    // flashes navy is the failure the pre-paint script exists to prevent. A
+    // signed-out stranger therefore gets the app surface here too, which is
+    // the honest reading of what the page is: a list of jobs, not an
+    // argument for the product. The pages that *are* the argument — home,
+    // `/for-brands`, `/for-creators` — are untouched, and so is the
+    // server-rendered `/c/{id}`, which is the link we send on WhatsApp and
+    // never reaches this script.
+    //
+    // This subsumes the `/campaigns/new` and `/campaigns/{id}/edit` special
+    // cases that used to sit in `isProductPath`, which existed only to pull
+    // the brand's authoring screens out of a marketing prefix.
+    "/campaigns",
     // The trailing slash matters, the way it does in robots.txt: this is the
     // brand's own console, and `/brands/{id}` — the public brand page — must
     // stay on marketing.
@@ -87,17 +110,13 @@ export function isLightMarketingPath(pathname) {
 /**
  * Whether a path is a product screen.
  *
- * **`/campaigns` is the awkward one and is split rather than lumped.** The
- * feed and a brief's detail page are public — a creator browses them signed
- * out, and they are linked from the marketing site — so they are marketing.
- * Posting or editing a brief is a brand authoring something inside the
- * product. Lumping the whole prefix either way would put an authoring form on
- * a navy canvas or a public feed on a light one.
+ * **The whole `/campaigns` prefix is product now** — see the note on it in
+ * `PRODUCT_PREFIXES`. It used to be split, with the feed and a brief's page
+ * on marketing because they are readable signed out and the two authoring
+ * routes carved back out by name; the carve-outs are gone with the split.
  */
 export function isProductPath(pathname) {
     const path = String(pathname || "/");
-    if (path === "/campaigns/new") return true;
-    if (/^\/campaigns\/[^/]+\/edit\/?$/.test(path)) return true;
     return PRODUCT_PREFIXES.some(
         (p) => path === p.replace(/\/$/, "") || path.startsWith(p),
     );

@@ -251,6 +251,22 @@ class TestTheTokens:
 # ---------------------------------------------------------------------------
 
 
+def _code(src: str) -> str:
+    """Source with `//` lines and `/* */` blocks removed.
+
+    The convention here is to explain a removal where it happened, so the
+    explanation quotes the thing removed — the note on `/campaigns` says which
+    carve-outs went with the old split, and a sweep reading prose would fail on
+    its own documentation. Same cut `_code` in test_brand.py makes.
+    """
+    import re as _re
+    src = _re.sub(r"/\*.*?\*/", "", src, flags=_re.S)
+    src = _re.sub(r"<!--.*?-->", "", src, flags=_re.S)
+    return "\n".join(
+        l for l in src.splitlines() if not l.strip().startswith("//")
+    )
+
+
 class TestScope:
     """Which surface a route is on, and who gets to say so.
 
@@ -287,15 +303,23 @@ class TestScope:
         import the module — nothing has loaded yet — so the duplication is the
         trade and this is what pays for it.
         """
-        html = INDEX_HTML.read_text()
-        js = (FRONTEND / "lib/surfaceTheme.js").read_text()
+        html = _code(INDEX_HTML.read_text())
+        js = _code((FRONTEND / "lib/surfaceTheme.js").read_text())
         prefixes = re.findall(r'"(/[a-z/-]+)"', js.split("PRODUCT_PREFIXES = [")[1]
                               .split("]")[0])
         assert prefixes, "no product prefixes declared"
         for prefix in prefixes:
             assert f'"{prefix}"' in html, f"{prefix} is in the module and not the script"
-        # And the awkward one: /campaigns is public, but authoring is not.
-        for both in ("/campaigns/new", "weare:console-theme"):
+        # `/campaigns` used to be the awkward one, split so the feed stayed
+        # public and the brand's authoring screens came inside. The whole
+        # prefix is product now — a creator should not cross a surface on the
+        # way from their dashboard to the brief they came for — so what is
+        # pinned is that the carve-outs are gone from *both* copies rather
+        # than from one.
+        for carve_out in ("/campaigns/new", "campaigns/[^/]+/edit"):
+            assert carve_out not in html, carve_out
+            assert carve_out not in js, carve_out
+        for both in ("/campaigns", "weare:console-theme"):
             assert both in html, both
             assert both in js, both
         # **And neither consults the operating system.** It used to: an admin

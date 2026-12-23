@@ -100,7 +100,7 @@ export function ResultCount({ shown, total, noun, nounPlural, testid, className 
         <p
             data-testid={testid || DENSE.count}
             className={
-                "text-eyebrow uppercase tracking-eyebrow text-muted-foreground " + className
+                "text-label text-muted-foreground " + className
             }
         >
             {filtered ? (
@@ -134,7 +134,7 @@ export function FilterChips({ chips, onClearAll, testid, className = "" }) {
             data-testid={testid || DENSE.chips}
             className={"flex flex-wrap items-center gap-2 " + className}
         >
-            <span className="inline-flex items-center gap-1.5 text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 text-label text-muted-foreground">
                 <Filter className="h-3 w-3" />
                 Filtered by
             </span>
@@ -159,7 +159,7 @@ export function FilterChips({ chips, onClearAll, testid, className = "" }) {
                     type="button"
                     onClick={onClearAll}
                     data-testid={DENSE.clearAll}
-                    className="rounded-full px-2 py-1 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:text-primary-ink"
+                    className="rounded-full px-2 py-1 text-label text-muted-foreground transition-colors duration-200 hover:text-primary-ink"
                 >
                     Clear all
                 </button>
@@ -190,7 +190,7 @@ export function EmptyState({ Icon, title, children, action, testid, className = 
             }
         >
             {Icon && <Icon className="h-5 w-5 text-primary-ink" />}
-            {title && <p className="font-serif text-h3 leading-tight">{title}</p>}
+            {title && <p className="text-h3 leading-tight">{title}</p>}
             <p className="max-w-lg text-body leading-relaxed text-muted-foreground">
                 {children}
             </p>
@@ -451,8 +451,8 @@ export function ScrollTable({ children, maxHeight = "max-h-[70vh]", className = 
 }
 
 export const tableHeadClass =
-    `${STICKY.tableHead} bg-card/95 px-5 py-3 text-left text-eyebrow font-medium ` +
-    "uppercase tracking-eyebrow text-muted-foreground backdrop-blur-xl";
+    `${STICKY.tableHead} bg-card/95 px-5 py-3 text-left text-label ` +
+    "text-muted-foreground backdrop-blur-xl";
 
 /** The pinned column needs an opaque ground or the scrolled cells show through. */
 // The rule down the right edge is what makes the pin legible: without it the

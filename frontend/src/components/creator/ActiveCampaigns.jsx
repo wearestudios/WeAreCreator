@@ -344,6 +344,13 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                 anything to say nor anything to offer, and what they may do
                 comes off the row rather than being worked out here. */}
             <div className="mt-5 space-y-3 empty:mt-0">
+                {/* **An open dispute is the situation and stays on top.**
+                    The offer to raise one is not: it was 112px of "Raise a
+                    dispute" above the button on every healthy card, so the
+                    one thing the creator came to do sat under an invitation
+                    to fall out with the brand. Same component, same props —
+                    the row decides which side of the action it lands on. */}
+                {collab.dispute && (
                 <DisputePanel
                     collaborationId={collab.id}
                     dispute={collab.dispute}
@@ -353,6 +360,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     }}
                     onChanged={onRefresh}
                 />
+                )}
                 <TakedownPanel
                     collaborationId={collab.id}
                     takedown={collab.takedown}
@@ -373,80 +381,6 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     onAccepted={onRefresh}
                 />
 
-                {/* **The checklist, while there is still time to act on it.**
-                    A creator's only surface for one of their applications is
-                    this card, so a checklist that lived on the reviewer's
-                    screen alone would reach them at draft review — which is
-                    after the shoot, when the fix is a reshoot. */}
-                <BriefChecklist
-                    details={collab.brief_details}
-                    title="What this brief asks for"
-                />
-
-                {/* **The date, once the work has been approved.** The brief
-                    said "within N days" and that was the right shape there;
-                    by the time somebody has delivered, the useful thing is a
-                    day they can hold us to. Absent on every row that has not
-                    reached approval — the server decides, as everywhere on
-                    this card. */}
-                <PayoutDue dueAt={collab.payout_due_at} className="mt-4" />
-
-                {/* **What they sent, and what became of it.** `draft` was on
-                    the row with the submission time, the file or link, the
-                    count of send-backs and the approval date — and the card
-                    drew only the review deadline, so a creator could not
-                    check which version was in front of the reviewer. */}
-                {collab.draft?.submitted_at && (
-                    <div
-                        data-testid={DRAFT_IDS.block(collab.id)}
-                        className="rounded-md border border-border bg-background/60 px-4 py-3 text-meta leading-relaxed text-muted-foreground"
-                    >
-                        <p className="text-foreground">
-                            Draft sent {formatDateTime(collab.draft.submitted_at)}
-                            {collab.draft.kind === "link" && collab.draft.draft_url ? (
-                                <>
-                                    {" · "}
-                                    <a
-                                        href={collab.draft.draft_url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="underline underline-offset-4"
-                                    >
-                                        the link you sent
-                                    </a>
-                                </>
-                            ) : collab.draft.original_name ? (
-                                ` · ${collab.draft.original_name}`
-                            ) : null}
-                        </p>
-                        <p className="mt-1">
-                            {collab.draft.revision_count > 0
-                                ? `Sent back ${collab.draft.revision_count} time${collab.draft.revision_count === 1 ? "" : "s"}`
-                                : "Not sent back"}
-                            {collab.draft.approved_at
-                                ? ` · approved ${formatDateTime(collab.draft.approved_at)}`
-                                : ""}
-                        </p>
-                    </div>
-                )}
-
-                {/* When the draft goes through if nobody answers. The
-                    creator is the party waiting, so the date is theirs. */}
-                <ReviewWindowNote
-                    reviewWindow={collab.draft?.review_window}
-                    testid={WINDOW_IDS.creatorNote(collab.id)}
-                />
-
-                {/* **How the fee got here**, in their own card — the one
-                    surface a creator has for one of their applications. */}
-                {collab.negotiation?.entries?.length > 0 && (
-                    <div>
-                        <p className="mb-3 text-label text-muted-foreground">
-                            How the fee was agreed
-                        </p>
-                        <NegotiationHistory negotiation={collab.negotiation} compact />
-                    </div>
-                )}
             </div>
 
             {/* The card's own next-action line stays where the server has
@@ -571,6 +505,100 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     )}
                 </div>
             )}
+
+            {/* **Everything to consult, below the one thing to do.** The
+                brief, the dates, the draft record and how the fee was
+                agreed are all worth having on this card and none of them
+                is an action — measured on a phone they stood between the
+                tracker and the button, which is how a card of live work
+                came to be taller than the screen. */}
+            <div className="mt-5 space-y-3 empty:mt-0">
+                {!collab.dispute && (
+                <DisputePanel
+                    collaborationId={collab.id}
+                    dispute={collab.dispute}
+                    actions={{
+                        can_raise_dispute: collab.can_raise_dispute,
+                        can_withdraw_dispute: collab.can_withdraw_dispute,
+                    }}
+                    onChanged={onRefresh}
+                />
+                )}
+                {/* **The checklist, while there is still time to act on it.**
+                    A creator's only surface for one of their applications is
+                    this card, so a checklist that lived on the reviewer's
+                    screen alone would reach them at draft review — which is
+                    after the shoot, when the fix is a reshoot. */}
+                <BriefChecklist
+                    details={collab.brief_details}
+                    title="What this brief asks for"
+                />
+
+                {/* **The date, once the work has been approved.** The brief
+                    said "within N days" and that was the right shape there;
+                    by the time somebody has delivered, the useful thing is a
+                    day they can hold us to. Absent on every row that has not
+                    reached approval — the server decides, as everywhere on
+                    this card. */}
+                <PayoutDue dueAt={collab.payout_due_at} className="mt-4" />
+
+                {/* **What they sent, and what became of it.** `draft` was on
+                    the row with the submission time, the file or link, the
+                    count of send-backs and the approval date — and the card
+                    drew only the review deadline, so a creator could not
+                    check which version was in front of the reviewer. */}
+                {collab.draft?.submitted_at && (
+                    <div
+                        data-testid={DRAFT_IDS.block(collab.id)}
+                        className="rounded-md border border-border bg-background/60 px-4 py-3 text-meta leading-relaxed text-muted-foreground"
+                    >
+                        <p className="text-foreground">
+                            Draft sent {formatDateTime(collab.draft.submitted_at)}
+                            {collab.draft.kind === "link" && collab.draft.draft_url ? (
+                                <>
+                                    {" · "}
+                                    <a
+                                        href={collab.draft.draft_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="underline underline-offset-4"
+                                    >
+                                        the link you sent
+                                    </a>
+                                </>
+                            ) : collab.draft.original_name ? (
+                                ` · ${collab.draft.original_name}`
+                            ) : null}
+                        </p>
+                        <p className="mt-1">
+                            {collab.draft.revision_count > 0
+                                ? `Sent back ${collab.draft.revision_count} time${collab.draft.revision_count === 1 ? "" : "s"}`
+                                : "Not sent back"}
+                            {collab.draft.approved_at
+                                ? ` · approved ${formatDateTime(collab.draft.approved_at)}`
+                                : ""}
+                        </p>
+                    </div>
+                )}
+
+                {/* When the draft goes through if nobody answers. The
+                    creator is the party waiting, so the date is theirs. */}
+                <ReviewWindowNote
+                    reviewWindow={collab.draft?.review_window}
+                    testid={WINDOW_IDS.creatorNote(collab.id)}
+                />
+
+                {/* **How the fee got here**, in their own card — the one
+                    surface a creator has for one of their applications. */}
+                {collab.negotiation?.entries?.length > 0 && (
+                    <div>
+                        <p className="mb-3 text-label text-muted-foreground">
+                            How the fee was agreed
+                        </p>
+                        <NegotiationHistory negotiation={collab.negotiation} compact />
+                    </div>
+                )}
+            </div>
             </div>
         </motion.li>
     );
