@@ -10,11 +10,11 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Compass, MapPin, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CREATOR_SUGGESTED as IDS } from "@/constants/testIds";
-import { isBarter } from "@/lib/compensation";
+import { feeFigure, isBarter } from "@/lib/compensation";
 import BrandAvatar from "@/components/BrandAvatar";
 import { DeliverableSummary } from "@/components/Deliverables";
 import CampaignCover from "@/components/CampaignCover";
-import { CAT_LABEL, EmptyState, Money, SectionHead, formatRupees } from "./shared";
+import { EmptyState, Money, SectionHead, categoryLabel, formatRupees } from "./shared";
 
 export default function Suggested({ campaigns }) {
     const still = useReducedMotion();
@@ -106,7 +106,7 @@ export default function Suggested({ campaigns }) {
                                     )}
                                     {c.category && (
                                         <span className="text-label rounded-full bg-muted px-2.5 py-0.5">
-                                            {CAT_LABEL[c.category] || c.category}
+                                            {categoryLabel(c.category)}
                                         </span>
                                     )}
                                 </div>
@@ -114,14 +114,20 @@ export default function Suggested({ campaigns }) {
                                 {/* mt-auto so every tile's price and button line up
                                     across the row however long the brief runs. */}
                                 <div className="mt-auto flex items-end justify-between gap-3 pt-6">
-                                    {/* Money renders the rupee symbol, so a
-                                      * barter brief cannot go through it. */}
-                                    {isBarter(c) ? (
+                                    {/* Money renders the rupee symbol, so
+                                      * neither a barter brief nor one with no
+                                      * figure on it can go through it. A
+                                      * negotiated brief posted with no guide
+                                      * price stores `0`, and `₹0` beside an
+                                      * Apply button reads as "they are paying
+                                      * me nothing" — which is a claim no
+                                      * brand made. */}
+                                    {isBarter(c) || feeFigure(c.budget_per_creator) == null ? (
                                         <span
                                             data-testid={IDS.budget(c.id)}
                                             className="app-figure text-h3 leading-none"
                                         >
-                                            Barter
+                                            {isBarter(c) ? "Barter" : "Negotiable"}
                                         </span>
                                     ) : (
                                         <Money

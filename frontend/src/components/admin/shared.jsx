@@ -16,7 +16,7 @@ import {
 import { mediaUrl } from "@/lib/api";
 import { IST } from "@/lib/time";
 
-import { formatRupees } from "@/lib/compensation";
+import { feeFigure, formatRupees } from "@/lib/compensation";
 export const STATE_ORDER = [
     "applied",
     "verified",
@@ -128,7 +128,7 @@ export const INVITABLE_STATUSES = ["upcoming", "open", "in_progress"];
 
 // The one rupee formatter lives in `lib/compensation.js`; re-exported so the
 // console's imports keep working.
-export { formatRupees };
+export { feeFigure, formatRupees };
 
 export const formatDate = (iso) => {
     if (!iso) return "—";
