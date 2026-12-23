@@ -6024,6 +6024,16 @@ _CREATOR_PAYOUT_MIN, _CREATOR_PAYOUT_MAX = 0, CREATOR_PAYOUT_DAYS
 # enough not to be noise on every approval.
 PAYOUT_ALERT_DAYS = 5
 
+# How long money may sit after content approval before the console's headline
+# figure calls it stuck. **This is deliberately not a third definition of
+# "late".** Late is each brief's own window (`creator_payout_days`, 7 at most),
+# measured per collaboration by the `payouts_late` health check; at risk is
+# `PAYOUT_ALERT_DAYS`, which is when a person is put on it. Stuck is the longer
+# bar the Overview leads with: money that has stopped moving rather than money
+# running behind, and a number that stays small enough to be read as a problem
+# rather than as the weather.
+PAYOUT_STUCK_DAYS = 15
+
 # Read on every campaign serialize and every collaboration row, changed about
 # never — so cached with a short life, the arrangement `sla_targets` uses, and
 # cleared by the writer for the same reason: an admin who changes it and
@@ -28698,6 +28708,53 @@ def _payout_alert(collab: Optional[dict], campaign: Optional[dict], payment: Opt
     }
 
 
+def _payout_ageing(rows: list, *, stuck_days: int = PAYOUT_STUCK_DAYS) -> dict:
+    """What is owed and how long it has been owed, over `(collab, campaign,
+    payment)` triples.
+
+    **Pure, and it reads `_payout_unpaid_days` rather than its own clock**, so
+    the console's headline figure and the health panel cannot disagree about
+    when an approval happened. That reader already answers `None` for the three
+    cases where nothing is owed — not approved yet, already closed, and barter,
+    which pays nothing and would otherwise put a zero in the denominator of
+    "how much is outstanding".
+
+    The amount is the payment's `creator_payout`, never the collaboration's
+    agreed fee: what is outstanding is what we are going to send, and on a
+    partial release or a kill fee those two are different numbers.
+    """
+    pending_total = 0.0
+    pending_count = 0
+    stuck_total = 0.0
+    stuck_count = 0
+    oldest = None
+    for collab, campaign, payment in rows:
+        if (payment or {}).get("state") != "pending":
+            continue
+        days = _payout_unpaid_days(collab, campaign)
+        if days is None:
+            continue
+        amount = float((payment or {}).get("creator_payout") or 0.0)
+        pending_total += amount
+        pending_count += 1
+        if oldest is None or days > oldest:
+            oldest = days
+        if days >= stuck_days:
+            stuck_total += amount
+            stuck_count += 1
+    return {
+        "pending": round(pending_total, 2),
+        "pending_count": pending_count,
+        "stuck": round(stuck_total, 2),
+        "stuck_count": stuck_count,
+        # The worst row's age, so the figure can say "the oldest is 23 days"
+        # rather than making somebody open the list to find out whether this
+        # is a week old or a quarter.
+        "oldest_days": oldest,
+        "stuck_after_days": stuck_days,
+    }
+
+
 @admin_router.get("/collaborations")
 async def list_all_collaborations(
     user: dict = Depends(require_roles(*CONSOLE_ROLES)),
@@ -31397,10 +31454,75 @@ def _bucket_counts_expr() -> dict:
     return out
 
 
+DASHBOARD_WINDOW_DAYS = 30
+DASHBOARD_SERIES_WEEKS = 12
+
+
+def _dashboard_windows(days: int, now: Optional[datetime] = None) -> dict:
+    """This window and the one before it, plus the weekly buckets of the chart.
+
+    **The comparison window is the same length as the window, and ends where
+    it begins.** A delta against "all of last month" when the window is a
+    fortnight is a delta against twice the data, which reads as a collapse
+    every time somebody narrows the view.
+
+    The series is a fixed `DASHBOARD_SERIES_WEEKS` regardless of the window,
+    because the two answer different questions: the figures say what happened
+    lately against what happened before it, and the chart says what the shape
+    has been. Tying the chart to the window would mean a five-bar chart at 30
+    days, which is not a shape.
+    """
+    now = now or datetime.now(timezone.utc)
+    span = timedelta(days=days)
+    start = now - span
+    buckets = []
+    # Oldest first, each bucket a week, the last one ending now — so the bar
+    # on the right is the week in progress and is read as partial rather than
+    # as a fall.
+    for i in range(DASHBOARD_SERIES_WEEKS, 0, -1):
+        b_start = now - timedelta(weeks=i)
+        buckets.append({"from": b_start, "to": b_start + timedelta(weeks=1)})
+    buckets[-1]["to"] = now
+    return {
+        "now": now,
+        "start": start,
+        "previous_start": start - span,
+        "previous_end": start,
+        "buckets": buckets,
+    }
+
+
+async def _window_money(match: dict, start: datetime, end: datetime) -> dict:
+    """What was actually paid out inside a window, and our share of it."""
+    rows = await db.payments.aggregate(
+        [
+            {"$match": {**match, "state": "paid", "paid_at": {"$gte": start, "$lt": end}}},
+            {
+                "$group": {
+                    "_id": None,
+                    "payout": {"$sum": "$creator_payout"},
+                    "fees": {"$sum": "$platform_fee"},
+                    "n": {"$sum": 1},
+                }
+            },
+        ]
+    ).to_list(length=1)
+    row = rows[0] if rows else {}
+    payout = float(row.get("payout") or 0.0)
+    fees = float(row.get("fees") or 0.0)
+    return {
+        "paid": round(payout, 2),
+        "platform_revenue": round(fees, 2),
+        "gmv": round(payout + fees, 2),
+        "payments": int(row.get("n") or 0),
+    }
+
+
 @admin_router.get("/dashboard")
 async def admin_dashboard(
     campaign_id: Optional[str] = None,
     limit: int = 50,
+    window_days: int = DASHBOARD_WINDOW_DAYS,
     user: dict = Depends(require_roles(*CONSOLE_ROLES)),
 ):
     """Everything the console's landing view needs, in one call.
@@ -31564,6 +31686,73 @@ async def admin_dashboard(
     payouts_pending_count = int(pending_rows[0]["n"]) if pending_rows else 0
     payouts_pending = float(pending_rows[0]["total"]) if pending_rows else 0.0
 
+    # --- the window, the window before it, and the twelve-week shape ------
+    #
+    # **Nothing in this payload compared anything**, so every figure on the
+    # console's landing page was a lifetime total with no sense of direction:
+    # ₹4.2L paid out says nothing about whether that is a good month. The
+    # comparison is the cheap half — the same aggregation against the window
+    # before — and without it no delta on the page could be honest.
+    # `or` would swallow a zero into the default — the usual trap — and a
+    # window of nought is a typo to clamp rather than a request for a month.
+    requested = DASHBOARD_WINDOW_DAYS if window_days is None else int(window_days)
+    window_days = max(7, min(requested, 365))
+    win = _dashboard_windows(window_days)
+    period = await _window_money(payment_match, win["start"], win["now"])
+    previous = await _window_money(
+        payment_match, win["previous_start"], win["previous_end"]
+    )
+    series_rows = await db.payments.aggregate(
+        [
+            {
+                "$match": {
+                    **payment_match,
+                    "state": "paid",
+                    "paid_at": {"$gte": win["buckets"][0]["from"], "$lt": win["now"]},
+                }
+            },
+            {"$project": {"paid_at": 1, "creator_payout": 1}},
+        ]
+    ).to_list(length=20000)
+    # Bucketed in Python rather than with `$bucket`, which wants boundaries of
+    # one type and gives no empty buckets back — and an empty week is exactly
+    # what a payout chart has to be able to draw, or a quiet fortnight closes
+    # the gap and reads as continuous work.
+    series = [{"from": _iso(b["from"]), "to": _iso(b["to"]), "paid": 0.0} for b in win["buckets"]]
+    for row in series_rows:
+        at = _aware(row.get("paid_at"))
+        if not at:
+            continue
+        for i, b in enumerate(win["buckets"]):
+            if b["from"] <= at < b["to"]:
+                series[i]["paid"] += float(row.get("creator_payout") or 0.0)
+                break
+    for b in series:
+        b["paid"] = round(b["paid"], 2)
+
+    # --- what is owed, and for how long ------------------------------------
+    owed_collabs = await db.collaborations.find(
+        {**collab_scope, "state": {"$in": list(_AWAITING_PAYOUT_STATES)}}
+    ).to_list(length=2000)
+    owed_campaigns = {
+        c["_id"]: c
+        for c in await db.campaigns.find(
+            {"_id": {"$in": [c["campaign_id"] for c in owed_collabs]}}
+        ).to_list(length=len(owed_collabs) or 1)
+    }
+    owed_payments = {
+        p["collaboration_id"]: p
+        for p in await db.payments.find(
+            {"collaboration_id": {"$in": [c["_id"] for c in owed_collabs]}}
+        ).to_list(length=len(owed_collabs) or 1)
+    }
+    payouts = _payout_ageing(
+        [
+            (c, owed_campaigns.get(c["campaign_id"]) or {}, owed_payments.get(c["_id"]))
+            for c in owed_collabs
+        ]
+    )
+
     # --- the review queues -------------------------------------------------
     # Creator and brand vetting are platform-wide: they are not about any one
     # campaign, so they read zero when the view is scoped to one.
@@ -31716,6 +31905,29 @@ async def admin_dashboard(
         },
         "campaign_summary": summary,
         "summary_truncated": len(docs) >= limit,
+        # **The window, and the one before it.** `period` is what happened
+        # lately; `period.previous` is the same length ending where it begins,
+        # so a delta between them is a comparison rather than a coincidence of
+        # how long each happens to be.
+        "period": {
+            "days": window_days,
+            "from": _iso(win["start"]),
+            "to": _iso(win["now"]),
+            **period,
+            "previous": {
+                "from": _iso(win["previous_start"]),
+                "to": _iso(win["previous_end"]),
+                **previous,
+            },
+        },
+        # Weekly, oldest first, always `DASHBOARD_SERIES_WEEKS` of them — the
+        # shape under the headline figure, which is a different question from
+        # the figure itself.
+        "paid_series": series,
+        # What is owed and how long it has been owed. `stuck` is the half the
+        # page leads with: pending money past `PAYOUT_STUCK_DAYS` since the
+        # content was approved.
+        "payouts": payouts,
     }
 
 
