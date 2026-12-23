@@ -55,15 +55,29 @@ export const GROUND = {
 /**
  * One section of a public page on one ground. `track` is the id the
  * `section_view` event reports, so every band is measured by name.
+ *
+ * `ref` is a plain prop, not `forwardRef` — React 19 passes one straight
+ * through to a function component. The four counted sections on home each
+ * watch their own box with an IntersectionObserver, so the band they render
+ * *is* the thing being observed; giving them an inner anchor instead would
+ * put the observer on a child whose top is a padding's distance from the
+ * section's, which is the sort of quiet off-by-a-bit that only shows up as a
+ * section fetching slightly too late.
+ *
+ * `ariaHidden` is spelled out rather than spread from `...rest`: a band's
+ * attributes are the page's structure, and a spread is how a typo'd prop
+ * silently becomes an attribute nobody asked for.
  */
-export function Band({ ground = "page", track, id, testid, className = "", children }) {
+export function Band({ ground = "page", track, id, testid, className = "", ariaHidden, ref, children }) {
     return (
         <section
+            ref={ref}
             id={id}
             data-track-section={track}
             data-testid={testid}
             data-ground={ground}
             data-surface={ground === "navy" ? "dark" : undefined}
+            aria-hidden={ariaHidden}
             className={`${GROUND[ground]} text-foreground ${className}`}
         >
             {children}

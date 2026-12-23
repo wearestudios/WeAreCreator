@@ -1122,20 +1122,20 @@ class TestTheScreensExist:
 
 
 class TestTheMarketingStrip:
-    def test_the_strip_is_unmounted_pending_a_decision(self):
-        """**Unmounted by the public-site rebuild, deliberately, and pinned that
-        way so it cannot happen by accident in either direction.** The rebuilt
-        home is the brief's eight sections and the case-study strip is not one of them; the
-        component and its endpoint are kept intact for the product decision
-        the PR names — remount it, or retire the feature. Until then this
-        asserts the component still exists and that no page mounts a second,
-        unreviewed copy of it.
+    def test_the_strip_is_mounted_on_home(self):
+        """**Was `test_the_strip_is_unmounted_pending_a_decision`, and the
+        decision was made.** The public-site rebuild cut home to two sections
+        and took the strip off it; the component and its endpoint were kept
+        intact and pinned unmounted so that neither direction could happen by
+        accident. It is back on home, below the logos, which is the order the
+        argument runs in — the operation exists, businesses like theirs use
+        it, and here is what it did.
 
-        The case studies themselves are still reached: `/work` is linked from
-        every footer as "Our work", and the pages are server-rendered."""
-        for page in ("Home.jsx", "ForBrands.jsx"):
-            assert "CaseStudyStrip" not in fread("pages", page), page
-        assert (FRONTEND / "components" / "marketing" / "CaseStudyStrip.jsx").exists()
+        The floor is what makes that safe: below three published write-ups the
+        strip is absent rather than short, because a shelf of one advertises
+        an operation that has run one campaign. `/work` is still linked from
+        every footer, so the studies were never unreachable."""
+        assert "<CaseStudyStrip" in fread("pages", "Home.jsx")
         assert "WORK_PATH" in fread("lib", "siteNav.js")
 
     def test_the_cards_leave_the_spa(self):

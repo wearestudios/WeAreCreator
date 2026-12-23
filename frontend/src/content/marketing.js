@@ -171,6 +171,15 @@ export const HOME = {
         // brief; this is.
         note: "Free to post. No retainer.",
     },
+    // The counted strip under the hero: three figures and the city they are
+    // deepest in, all four from `GET /public/proof` and all four behind one
+    // floor. **The city is a template, not a sentence**, because the only
+    // honest version of it is the one the server counted — a literal here
+    // would be the hardcoded claim `CountedGeography` exists to replace, and
+    // `_FORBIDDEN_MARKETING_PHRASES` still bans the national spellings of it.
+    proof: {
+        deepest: (city) => `Deepest in ${city}.`,
+    },
     // Slide A's card, the deal. **The history this product keeps**: the
     // brief's budget, the creator's quote, and the fee agreed — the one large
     // figure. Offers and counter-offers are an unmerged feature; when it lands
