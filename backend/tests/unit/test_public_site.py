@@ -146,32 +146,25 @@ def test_no_section_label_repeats_its_own_heading(label, title):
 # 3 · Built, documented, and on no page
 # ---------------------------------------------------------------------------
 
-# **A ratchet, not an endorsement.** Each of these is a whole feature — a
-# public endpoint, a cached ordering, a floor below which it is absent, and
-# for two of them a consent flow and an admin approval — rendered by no page
-# in the app. `test_router_callers.py` makes "a backend flow with no UI is not
-# shipped" mechanical for routes; this is the same rule for the components at
-# the other end, and the four below are the standing debt. Mounting one is a
-# composition decision about the home page, which was deliberately cut to two
-# sections and measured at 5,019px for it — so it is not a decision a test
-# should make. When one is mounted, delete its line.
-UNMOUNTED = {
-    "ProofStrip": "counted cities, verified creators, briefs open now",
-    "BrandWall": "logos of brands that finished a campaign here",
-    "CaseStudyStrip": "three published write-ups",
-    "CreatorLeaderboard": "a row of creators who opted in",
-    # The one that is not a section: a render prop whose job is to put the
-    # *counted* deepest-supply city into a sentence instead of a typed
-    # literal. `/why-weare` held one of its two usages and `/for-brands` the
-    # other; folding that page in took both, so the mechanism still runs
-    # server-side and no page asks it anything.
-    "CountedGeography": "the deepest-supply city, counted at request time",
-}
+# **The ratchet is empty, and that is what emptying it means.** Each of these
+# was a whole feature — a public endpoint, a cached ordering, a floor below
+# which it is absent, and for two of them a consent flow and an admin approval
+# — rendered by no page in the app, standing debt recorded here rather than
+# endorsed. `test_router_callers.py` makes "a backend flow with no UI is not
+# shipped" mechanical for routes; this was the same rule for the components at
+# the other end. All five are on the home page now, so the list is empty and
+# stays a list: the next component built ahead of its page is recorded here,
+# and the test below still fails the day one of these comes off a page without
+# its line coming back.
+UNMOUNTED = {}
 
 
 @pytest.mark.parametrize("name", sorted(UNMOUNTED))
-def test_the_unmounted_proof_components_are_still_unmounted(name):
-    """Fails when one is mounted, which is the point: delete its line then."""
+def test_the_unmounted_components_are_still_unmounted(name):
+    """Fails when one is mounted, which is the point: delete its line then.
+    Parametrised over an empty list today, so it collects nothing — the rule
+    it carries is in `test_no_further_component_joins_them_unnoticed`, which
+    is what fails when something new goes unmounted."""
     own = MKT / f"{name}.jsx"
     assert own.exists(), f"{name} was deleted — take it out of UNMOUNTED too"
     users = [
@@ -185,9 +178,9 @@ def test_the_unmounted_proof_components_are_still_unmounted(name):
     )
 
 
-# Two more marketing components render nowhere, and both say so at the top of
-# their own file — a different category from the four above, which are
-# documented as being on the home page and are not. `FloatingCards` came off
+# Two marketing components render nowhere, and both say so at the top of their
+# own file — a different category from the five above, which were documented as
+# being on the home page while they were not. `FloatingCards` came off
 # the hero because three layers competed for one area, and is kept because
 # `CreatorLeaderboard` imports its `CARD_SHADOW` rather than writing the
 # site's one box-shadow exception twice. `Marquee` is kept for later, beside

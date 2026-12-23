@@ -832,30 +832,31 @@ class TestEveryEndpointHasACallerAndEveryCallerHasAMount:
             "components", "marketing", "BrandWall.jsx"
         )
 
-    def test_the_wall_is_unmounted_pending_a_decision(self):
-        """**Unmounted by the public-site rebuild, deliberately, and pinned that
-        way so it cannot happen by accident in either direction.** The rebuilt
-        home is the brief's eight sections and the wall is not one of them; the
-        component and its endpoint are kept intact for the product decision
-        the PR names — remount it, or retire the feature. Until then this
-        asserts the component still exists and that no page mounts a second,
-        unreviewed copy of it."""
+    def test_the_wall_is_mounted_on_home(self):
+        """**Was `test_the_wall_is_unmounted_pending_a_decision`, and the
+        decision was made.** The public-site rebuild cut home to two sections
+        and took the wall off it; the component and its endpoint were kept
+        intact and pinned unmounted so that neither direction could happen by
+        accident. It is back on home, so what is pinned is the mount.
+
+        The floor is what makes that safe: below six approved logos the
+        section is absent rather than short, so a page with nothing to show
+        says nothing."""
         home = read("pages", "Home.jsx")
-        assert "BrandWall" not in home
-        assert (FRONTEND / "components" / "marketing" / "BrandWall.jsx").exists()
+        assert "<BrandWall" in home
         assert "/public/brand-wall" in read("components", "marketing", "BrandWall.jsx")
 
-    def test_if_remounted_it_sits_between_the_proof_and_the_case_studies(self):
-        """**The order was the argument, and it is recorded for the remount.**
-        The figures say there is an operation, the logos say businesses like
-        theirs use it, and the write-ups say it works. None of the three is on
-        the rebuilt home, so this holds the order where it would be rebuilt:
-        nothing mounts the wall anywhere without the other two above and below
-        it."""
-        for page in (FRONTEND / "pages").glob("*.jsx"):
+    def test_it_sits_between_the_proof_and_the_case_studies(self):
+        """**The order is the argument.** The figures say there is an
+        operation, the logos say businesses like theirs use it, and the
+        write-ups say it works — the order a sceptical brand reads in. Held
+        wherever the wall is mounted, so a page cannot carry the logos without
+        the count above them and the evidence below."""
+        mounts = [p for p in (FRONTEND / "pages").glob("*.jsx") if "<BrandWall" in p.read_text()]
+        assert mounts, "nothing mounts the wall"
+        for page in mounts:
             src = page.read_text()
-            if "<BrandWall" in src:
-                assert src.index("<ProofStrip") < src.index("<BrandWall") < src.index("<CaseStudyStrip"), page.name
+            assert src.index("<ProofStrip") < src.index("<BrandWall") < src.index("<CaseStudyStrip"), page.name
 
     def test_the_admin_decisions_have_a_caller(self):
         panel = read("components", "admin", "BrandHomepageLogo.jsx")

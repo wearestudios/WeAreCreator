@@ -34,13 +34,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import Reveal from "@/components/marketing/Reveal";
 import { CARD_HOVER } from "@/components/marketing/motion";
-import { Eyebrow } from "@/components/marketing/Sections";
+import { Band, SectionHead } from "@/components/marketing/SiteParts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WORK_PATH } from "@/lib/siteNav";
 import { MARKETING as IDS } from "@/constants/testIds";
 
 const COPY = {
-    eyebrow: "Our work",
+    label: "Our work",
     title: "Campaigns we ran, end to end.",
     line: "What the brand needed, which creators shot it, what it reached, and what it cost.",
     all: "See all of our work",
@@ -84,7 +84,10 @@ function CaseStudyCard({ study, i }) {
                 </div>
 
                 <div className="flex flex-1 flex-col gap-2 p-5">
-                    <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                    {/* Sentence case, 13.5px: the brand, the category and
+                        the city are a card's metadata, and tracked capitals
+                        belong to the section rule alone. */}
+                    <p className="text-meta text-muted-foreground">
                         {[study.brand_name, study.category_label, study.city]
                             .filter(Boolean)
                             .join(" · ")}
@@ -108,7 +111,7 @@ function CaseStudyCard({ study, i }) {
     );
 }
 
-export default function CaseStudyStrip() {
+export default function CaseStudyStrip({ ground = "page" }) {
     const [studies, setStudies] = useState(null);
     const [near, setNear] = useState(false);
     const anchor = useRef(null);
@@ -164,25 +167,25 @@ export default function CaseStudyStrip() {
     const rows = (studies || []).slice(0, FEATURED);
 
     return (
-        <section
+        <Band
             ref={anchor}
-            data-testid={IDS.caseStudyStrip}
+            ground={ground}
+            track="case-studies"
+            testid={IDS.caseStudyStrip}
             className="border-b border-border py-16 md:py-20"
         >
             <div className="mx-auto max-w-7xl px-6">
-                <Reveal>
-                    <Eyebrow>{COPY.eyebrow}</Eyebrow>
-                </Reveal>
-                <Reveal i={1}>
-                    <h2 className="mt-4 max-w-2xl font-serif text-fluid-4xl leading-tight tracking-tight">
-                        {COPY.title}
-                    </h2>
-                </Reveal>
-                <Reveal i={2}>
-                    <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
-                        {COPY.line}
-                    </p>
-                </Reveal>
+                {/* **A labelled rule, not an eyebrow.** These three were
+                    written when every section opened on tracked capitals in
+                    the brand red; the site has since moved to a section name
+                    in the mono label face followed by a hairline, and that
+                    rule is the only place those capitals are allowed. Coming
+                    back onto a page means coming back under the register it
+                    has now. **The heading is not skeletoned**, for the reason
+                    recorded below: it is static copy known at build time, so
+                    grey bars in its place reserve a different height from the
+                    real thing. */}
+                <SectionHead label={COPY.label} title={COPY.title} lead={COPY.line} />
 
                 {/* Shaped like the content rather than a pixel height: the
                     cards are 16:9, so the section's height tracks the column
@@ -223,6 +226,6 @@ export default function CaseStudyStrip() {
                     </a>
                 </Reveal>
             </div>
-        </section>
+        </Band>
     );
 }
