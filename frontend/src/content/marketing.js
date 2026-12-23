@@ -653,7 +653,15 @@ export const BRANDS = {
         ],
     },
     compare: {
-        label: "Two ways to run it",
+        // **The label names the section; the heading makes the point.** Both
+        // read "Two ways to run it", so the rule and the heading under it
+        // printed the same five words twice in a row — and a reader who meets
+        // that phrase as a *label* reasonably expects to be offered the
+        // choice, which this product does not have: every brand-posted brief
+        // is WeAre-run, and "run it yourself" is banned on this page for
+        // exactly that reason. The table was never about two of ours; it is
+        // DMs and a spreadsheet against us.
+        label: "Side by side",
         title: "Two ways to run it",
         columns: ["", "Over DMs and a spreadsheet", "With WeAre Creators"],
         rows: [
@@ -821,7 +829,9 @@ export const CREATORS = {
         ],
     },
     record: {
-        label: "Finishing counts",
+        // Same slip as `compare` above, on this page: the label repeated the
+        // heading verbatim. The label names whose section it is.
+        label: "Your record",
         title: "Finishing counts",
         // The brief: "reliability is what moves you up a brief's list, not
         // your follower count". Follower fit is weighted above delivery, so

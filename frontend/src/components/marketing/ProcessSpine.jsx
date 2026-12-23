@@ -163,7 +163,17 @@ const Step = memo(function Step({ step, i, active, entered, reduced, playKpis, s
                 data-active={active || reduced ? "true" : "false"}
                 className={`mkt-label absolute -left-3 top-0 z-[1] grid h-10 w-10 place-items-center rounded-full border tabular-nums transition-colors duration-300 md:static md:col-start-2 md:row-start-1 md:h-[52px] md:w-[52px] ${
                     active && !reduced
-                        ? "border-brand-red bg-brand-red text-brand-white"
+                        // **Navy on the red, not white on it.** White on
+                        // `#FF2731` is 3.76:1 and `mkt-label` is 12px, so the
+                        // one number on the page that says where the reader is
+                        // was the one thing on the public site below AA
+                        // (measured on every page: it was the only failure).
+                        // Navy on the same red is 4.9:1 and the ground stays
+                        // the exact brand red — darkening the disc to
+                        // `--accent-ink` would also pass and would change the
+                        // colour of the active marker, which is the thing the
+                        // disc exists to be.
+                        ? "border-brand-red bg-brand-red text-brand-navy"
                         : "border-brand-white/20 bg-brand-navy text-brand-white/65"
                 }`}
             >
