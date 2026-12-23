@@ -155,11 +155,14 @@ def test_every_staff_shape_carries_the_reference(fn):
 
 def test_a_creator_and_a_brand_are_never_sent_the_internal_ids():
     """WeAre's rule: the ids are hidden and used behind the scenes. Every
-    shared projection is run with one planted and its output searched."""
+    shared projection is run with one planted and its output searched.
+
+    The brief is a draft on purpose: a live one carries its id as
+    `share_code`, because WeAre asked for the share link to show it."""
     creator = {"_id": ObjectId(), "user_id": ObjectId(), "name": "Aditi",
                "reference": "CR10984738", "previous_reference": "CRT-0108"}
     campaign = {"_id": ObjectId(), "brand_id": ObjectId(), "title": "Brunch",
-                "status": "open", "budget_per_creator": 5000,
+                "status": "draft", "budget_per_creator": 5000,
                 "reference": "CM10984738", "previous_reference": "CMP-0009"}
     shapes = {
         "brand's view of a creator": server._brand_visible_creator(creator, {}),

@@ -723,6 +723,11 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 );
                             })}
                         </div>
+                        {compensation === "travel" && (
+                            <p className="mt-2 text-body leading-relaxed text-muted-foreground">
+                                Creators see the amount as a travel allowance, never as a fee.
+                            </p>
+                        )}
                         {compensation === "barter" && (
                             <p className="mt-2 text-body leading-relaxed text-muted-foreground">
                                 Creators will see this as barter, with no fee shown. The brand
@@ -739,7 +744,9 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 <Label htmlFor="ce-budget" className="text-label text-muted-foreground">
                                     {compensation === "negotiated"
                                         ? "Budget per creator (guide)"
-                                        : "Budget per creator"}
+                                        : compensation === "travel"
+                                          ? "Travel allowance per creator"
+                                          : "Budget per creator"}
                                 </Label>
                                 <Input
                                     id="ce-budget"

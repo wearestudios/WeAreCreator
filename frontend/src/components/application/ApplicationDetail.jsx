@@ -21,7 +21,7 @@ import { Loader2 } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
-import { formatCompensation, formatRupees, isBarter } from "@/lib/compensation";
+import { formatCompensation, formatRupees, isBarter, isTravelOnly } from "@/lib/compensation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -114,7 +114,10 @@ function CommercialInput({ commercial, value, onChange, disabled }) {
                 data-testid={APPLICATION.amountLocked}
                 className="rounded-md border border-border bg-muted px-3 py-2"
             >
-                <p className="text-meta">₹{formatRupees(commercial.locked_amount)}</p>
+                <p className="text-meta">
+                    ₹{formatRupees(commercial.locked_amount)}
+                    {isTravelOnly(commercial) ? " travel allowance" : ""}
+                </p>
                 <p className="mt-1 text-meta text-muted-foreground">
                     Fixed by the brief — the same for every creator on this campaign, so
                     it isn't editable here.
@@ -367,7 +370,9 @@ export default function ApplicationDetail({
                                 testid={APPLICATION.commercialQuoted}
                                 label="Creator quoted"
                                 value={
-                                    commercial.quoted_rate != null
+                                    // A travel allowance is the brief's, not the
+                                    // creator's, so there is no quote to show.
+                                    commercial.quoted_rate != null && !isTravelOnly(commercial)
                                         ? `₹${formatRupees(commercial.quoted_rate)}`
                                         : "—"
                                 }

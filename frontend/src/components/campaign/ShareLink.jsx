@@ -13,7 +13,7 @@ import { shareUrlFor } from "@/components/ShareButton";
 import { Button } from "@/components/ui/button";
 import { SHARE as IDS } from "@/constants/testIds";
 import { notifyError } from "@/lib/feedback";
-import { canShare, whyNoShareLink } from "@/lib/shareLink";
+import { canShare, shareCode, whyNoShareLink } from "@/lib/shareLink";
 
 export default function ShareLink({ campaign, className = "" }) {
     const [copied, setCopied] = useState(false);
@@ -30,7 +30,7 @@ export default function ShareLink({ campaign, className = "" }) {
         ) : null;
     }
 
-    const url = shareUrlFor(campaign.id);
+    const url = shareUrlFor(shareCode(campaign));
 
     const copy = async () => {
         try {

@@ -563,23 +563,35 @@ export default function CampaignDetailPage() {
                                         <BrandAvatar brand={detail.brand} />
                                         {detail.brand.business_name || "Unknown brand"}
                                     </Link>
-                                    <dl className="mt-5 space-y-4">
-                                        <Field label="Verification">
-                                            {detail.brand.verified
-                                                ? "Verified"
-                                                : (detail.brand.verification_state || "").replace(
-                                                      /_/g,
-                                                      " ",
-                                                  )}
-                                        </Field>
-                                        <Field label="Contact">
-                                            {detail.brand.contact_person_name}
-                                        </Field>
-                                        <Field label="Phone">
-                                            {detail.brand.contact_phone}
-                                        </Field>
-                                        <Field label="Email">{detail.brand.contact_email}</Field>
-                                    </dl>
+                                    {/* A client we posted for by name has no
+                                        account, so there is no contact and no
+                                        verification to read. */}
+                                    {detail.brand.managed_by_weare ? (
+                                        <p
+                                            data-testid={IDS.brandManaged}
+                                            className="mt-4 text-meta text-muted-foreground"
+                                        >
+                                            No brand account. The WeAre team runs this campaign.
+                                        </p>
+                                    ) : (
+                                        <dl className="mt-5 space-y-4">
+                                            <Field label="Verification">
+                                                {detail.brand.verified
+                                                    ? "Verified"
+                                                    : (detail.brand.verification_state || "").replace(
+                                                          /_/g,
+                                                          " ",
+                                                      )}
+                                            </Field>
+                                            <Field label="Contact">
+                                                {detail.brand.contact_person_name}
+                                            </Field>
+                                            <Field label="Phone">
+                                                {detail.brand.contact_phone}
+                                            </Field>
+                                            <Field label="Email">{detail.brand.contact_email}</Field>
+                                        </dl>
+                                    )}
                                 </Panel>
                             </Section>
 

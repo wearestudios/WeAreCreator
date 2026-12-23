@@ -438,6 +438,7 @@ export default function PostCampaign() {
     // barter cannot have its compensation rewritten here — `lockedBarter`
     // is that, read off the stored campaign rather than off the picker.
     const isBarter = compensationType === "barter";
+    const isTravel = compensationType === "travel";
 
     // --- The brief writer ---------------------------------------------------
     // The form as the writer reads it, keyed like the API. `planDraft` decides
@@ -573,6 +574,8 @@ export default function PostCampaign() {
             // barter, which has to say what the creator gets instead. A
             // *negotiated* brief with no guide price is ordinary and stays
             // allowed; every surface reads that zero as "no figure named".
+            if (isTravel && budgetNum <= 0)
+                return "Enter the travel allowance each creator gets.";
             if (compensationType === "fixed" && budgetNum <= 0)
                 return "A fixed-fee brief needs a fee. Enter what each creator is paid, or switch to negotiated or barter.";
         } else if (!barterDescription.trim()) {
@@ -1787,7 +1790,9 @@ export default function PostCampaign() {
                                     <Label htmlFor="pc-budget" className="text-label text-muted-foreground">
                                         {compensationType === "negotiated"
                                             ? "Budget per creator (guide)"
-                                            : "Budget per creator"}
+                                            : isTravel
+                                              ? "Travel allowance per creator"
+                                              : "Budget per creator"}
                                         <AiMark on={ai("budget_per_creator")} testid="pc-ai-budget_per_creator" />
                                     </Label>
                                     <div className="relative mt-2">
@@ -1802,13 +1807,15 @@ export default function PostCampaign() {
                                             value={budget}
                                             onChange={(e) => setBudget(e.target.value)}
                                             className="h-11 border-border bg-card/60 pl-9 focus-visible:ring-primary"
-                                            placeholder="e.g. 8000"
+                                            placeholder={isTravel ? "e.g. 500" : "e.g. 8000"}
                                         />
                                     </div>
                                     <p className="mt-2 text-meta leading-relaxed text-muted-foreground">
                                         {compensationType === "negotiated"
                                             ? "Shown to creators as a guide. You agree the actual fee with each one, and we record it against their application."
-                                            : "Creators receive 100% of this amount. Platform fee is charged to you on top."}
+                                            : isTravel
+                                              ? "Creators see this as a travel allowance, with no fee. They receive 100% of it. Platform fee is charged to you on top."
+                                              : "Creators receive 100% of this amount. Platform fee is charged to you on top."}
                                     </p>
                                 </div>
                             )}

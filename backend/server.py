@@ -2043,11 +2043,13 @@ def _content_submission_refusal(
 # **It is ours, and hidden.** Search, the admin console, the manager's roster
 # and daysheet and the internal exports carry it. A creator, a brand and the
 # public pages never do (WeAre, December 2026): the serializers they share with
-# staff leave it out and the staff route adds it.
+# staff leave it out and the staff route adds it. **The one exception is a
+# campaign's share link**, `/c/CM48213907`, which WeAre asked to carry it.
 #
-# **It is a label, never a key.** Every route still takes the ObjectId — a
-# second identifier that could address a record is a second thing to check
-# permissions on.
+# **It is a label, never a key.** Every signed-in route still takes the
+# ObjectId — a second identifier that could address a record is a second thing
+# to check permissions on. The share page takes either, and everything it
+# serves is already public.
 #
 # An application keeps its counted `COL-0456`: it is quoted to brands and
 # creators on the application itself, so it was never the hidden kind.
@@ -2191,7 +2193,15 @@ def _reference_of(doc: Optional[dict]) -> Optional[str]:
 #   fixed       the budget on the brief is the fee, take it or leave it
 #   negotiated  the budget is a guide; the real number is agreed offline and
 #               recorded against the collaboration (see work notes)
+#   travel      a travel allowance and no fee: a set amount per creator for
+#               getting there
 #   barter      no money — a meal, a stay, a product
+#
+# **A travel allowance moves money and is not a fee**, and both halves matter.
+# The amount is `budget_per_creator`, locked to the brief exactly as a fixed
+# fee is, so it is recorded, invoiced and paid through the same steps. What it
+# is never called is a fee, and it stays out of the feed of a creator who
+# browses paid work only, because `₹500` to cross the city is not paid work.
 #
 # **Barter was admin-only and is not any more. This is a reversal, and the
 # reasoning it reverses was not wrong.** The rule used to read: barter is the
@@ -2215,11 +2225,15 @@ def _reference_of(doc: Optional[dict]) -> Optional[str]:
 #     whether somebody says yes to a meal two hours away.
 #   - `_refuse_brand_barter` keeps its second half: a brand still cannot
 #     rewrite the compensation of a brief WeAre set up as barter.
-CompensationType = Literal["fixed", "negotiated", "barter"]
+CompensationType = Literal["fixed", "negotiated", "travel", "barter"]
 # What a brand may put on its own brief. Named as the allow-list rather than as
 # "not barter" so that adding a fourth kind later has to be a decision about
 # who can post it, not something that quietly inherits brand access.
-BRAND_COMPENSATION_TYPES = ("fixed", "negotiated", "barter")
+BRAND_COMPENSATION_TYPES = ("fixed", "negotiated", "travel", "barter")
+# The kinds whose amount is set by the brief and is the same for everybody.
+LOCKED_AMOUNT_TYPES = ("fixed", "travel")
+# The kinds that pay no fee. What a creator's feed leaves out until they ask.
+NO_FEE_TYPES = ("barter", "travel")
 # Campaigns written before this field existed were all brand briefs with a cash
 # budget, so this is what they were, not merely a safe guess.
 DEFAULT_COMPENSATION_TYPE = "fixed"
@@ -2410,6 +2424,27 @@ def _usage_block(campaign: Optional[dict]) -> dict:
 
 def _is_barter(campaign: dict) -> bool:
     return _compensation_type(campaign) == "barter"
+
+
+def _is_travel_only(campaign: Optional[dict]) -> bool:
+    return _compensation_type(campaign) == "travel"
+
+
+def _money_noun(campaign: Optional[dict]) -> str:
+    """What the amount on this brief is called."""
+    return "travel allowance" if _is_travel_only(campaign) else "fee"
+
+
+def _quote_on(campaign: Optional[dict], quoted_rate) -> float:
+    """The figure an application is recorded at.
+
+    A travel allowance is the brief's to set, so a rate typed on one is not an
+    offer: recording it would put a number nobody is being paid beside the one
+    they are.
+    """
+    if _is_travel_only(campaign):
+        return float((campaign or {}).get("budget_per_creator") or 0)
+    return float(quoted_rate)
 
 
 def _fee_figure(campaign: dict):
@@ -10467,7 +10502,7 @@ def _creator_next_action(collab: dict, campaign: Optional[dict], can_be_paid: bo
             "action": None,
             "label": (
                 "We're confirming the terms with the brand."
-                if barter
+                if barter or _is_travel_only(campaign)
                 else "We're agreeing your fee with the brand."
             ),
             "waiting_on": "weare",
@@ -10624,9 +10659,11 @@ def _shows_barter_briefs(profile: Optional[dict]) -> bool:
     return bool((profile or {}).get("show_barter_briefs"))
 
 
-# The one clause that keeps barter out of a feed. Appended into `$and`, never
+# The one clause that keeps barter, and a brief paying only a travel allowance,
+# out of a feed. `$nin` matches a document with no field at all, which is every
+# paid brief written before the field. Appended into `$and`, never
 # assigned, like every other clause the feed composes.
-_NO_BARTER_QUERY = {"compensation_type": {"$ne": "barter"}}
+_NO_BARTER_QUERY = {"compensation_type": {"$nin": list(NO_FEE_TYPES)}}
 
 
 async def _suggested_campaigns(
@@ -12743,6 +12780,7 @@ def _serialize_brand_campaign(
     needed = int(doc.get("creators_needed") or 1)
     return {
         "id": str(doc["_id"]),
+        "share_code": _share_code(doc),
         "title": doc.get("title"),
         # Never None: the owner's console prints one of two words on every row.
         "visibility": _campaign_visibility(doc),
@@ -13025,6 +13063,12 @@ async def _brand_manager_user(brand_oid) -> Optional[dict]:
     the role and has not signed in since."""
     if brand_oid is None:
         return None
+    # A brand we only know by name (`_managed_brand_for`) has nobody behind it,
+    # so there is nobody to message and no contact to stamp on a campaign.
+    if await db.brand_profiles.find_one(
+        {"user_id": brand_oid, "managed_by_weare": True}, {"_id": 1}
+    ):
+        return None
     return await db.users.find_one(
         {"$or": [{"brand_id": brand_oid}, {"_id": brand_oid}], "role": {"$in": list(BRAND_ROLES)}}
     )
@@ -13127,6 +13171,9 @@ def _refuse_dates_foreign_to_type(campaign: dict, update: dict) -> None:
 # which is a different mistake from posting barter of your own and is still a
 # mistake. `admin_update_campaign` and `admin_create_campaign` skip the guard,
 # the asymmetry that lets us convert a brief in either direction.
+TRAVEL_NEEDS_AN_AMOUNT = (
+    "Say how much the travel allowance is. A creator decides whether to come on that number."
+)
 BARTER_NEEDS_A_DESCRIPTION = (
     "Say what the creator actually gets — the meal, the stay, the product and "
     "roughly what it is worth. A barter brief with nothing on offer written "
@@ -13186,6 +13233,10 @@ def _refuse_unstated_barter(campaign: Optional[dict], update: dict) -> None:
     has nothing to describe.
     """
     merged = {**(campaign or {}), **update}
+    if _is_travel_only(merged) and _fee_figure(merged) is None:
+        # The same rule for the other brief that pays no fee: "travel
+        # allowance" with no amount is an offer nobody can weigh.
+        raise HTTPException(status_code=422, detail=TRAVEL_NEEDS_AN_AMOUNT)
     if _compensation_type(merged) != "barter":
         return
     if not (merged.get("barter_description") or "").strip():
@@ -13201,6 +13252,11 @@ def _travel_block(campaign: Optional[dict]) -> dict:
     asked the question has been told something we did not say. Absent reads
     as unstated, the usual rule.
     """
+    if _is_travel_only(campaign):
+        # The allowance *is* what this brief pays, so there is one amount and
+        # it is already printed as such. A second travel line could disagree.
+        return {"stated": False, "covered": True,
+                "amount": (campaign or {}).get("budget_per_creator"), "text": None}
     stated = (campaign or {}).get("travel_allowance")
     if stated is None:
         return {"stated": False, "covered": None, "amount": None, "text": None}
@@ -14228,8 +14284,9 @@ async def create_brand_campaign(
     _refuse_unstated_barter(
         None,
         {
-            "compensation_type": payload.compensation_type,
             "barter_description": payload.barter_description,
+            "budget_per_creator": payload.budget_per_creator,
+            "compensation_type": payload.compensation_type,
         },
     )
 
@@ -16810,6 +16867,7 @@ async def list_campaign_applicants(
     return {
         "campaign": {
             "id": str(campaign["_id"]),
+            "share_code": _share_code(campaign),
             "title": campaign.get("title"),
             "status": campaign.get("status"),
             # The board draws the share link, and a private brief has none.
@@ -17047,6 +17105,8 @@ async def _accept_applicant(
     # one is not a figure anybody agreed, and `0` would read as one.
     if barter:
         amount = None
+    elif _is_travel_only(campaign):
+        amount = _resolve_agreed_amount(campaign, payload.agreed_amount)
     elif amount is None:
         raise HTTPException(
             status_code=422, detail="Set the fee you're accepting at."
@@ -17113,7 +17173,9 @@ async def _accept_applicant(
         "application_accepted",
         title="You're in",
         body=(
-            f"{campaign.get('title')} — accepted at ₹{amount:,.0f}. "
+            f"{campaign.get('title')} — accepted "
+            f"{'with a' if _is_travel_only(campaign) else 'at'} ₹{amount:,.0f}"
+            f"{' travel allowance' if _is_travel_only(campaign) else ''}. "
             "We'll confirm your slot next."
             if amount is not None
             else f"{campaign.get('title')} — accepted. We'll confirm your slot next."
@@ -19643,11 +19705,19 @@ async def brand_record_agreed_amount(
     await notify(
         collab["creator_id"],
         "commercial_agreed",
-        title="Your fee has been agreed",
+        title=(
+            "Your travel allowance is confirmed"
+            if _is_travel_only(campaign)
+            else "Your fee has been agreed"
+        ),
         # Whose move it is now, said plainly: after this the creator books,
         # and a barter brief has no figure to put in front of them.
         body=(
-            (f"₹{amount:,.0f} agreed" if amount is not None else "Barter confirmed")
+            (
+                f"₹{amount:,.0f} {'travel allowance' if _is_travel_only(campaign) else 'agreed'}"
+                if amount is not None
+                else "Barter confirmed"
+            )
             + f" for “{campaign.get('title')}”. "
             + _next_action({"state": "commercial_agreed"}, campaign)["detail"]
         ),
@@ -19931,6 +20001,9 @@ def _next_action(collab: dict, campaign: Optional[dict] = None) -> dict:
         elif state == "content_approved":
             label = "Close it out"
             detail = "Barter — nothing to pay. Close it once the work is up."
+    elif _is_travel_only(campaign) and state == "accepted":
+        label = "Confirm the terms"
+        detail = "Travel allowance only. The amount is set by the brief."
 
     return {
         "state": state,
@@ -20248,6 +20321,10 @@ def _process_flow(
         action_key = "commercial_agreed_delivery"
     if state in ("accepted", "content_approved") and _compensation_type(campaign) == "barter":
         action_key = f"{state}_barter"
+    # A travel allowance has nothing to agree either, but it is still paid, so
+    # only the first of the two steps reads differently.
+    if state == "accepted" and _is_travel_only(campaign):
+        action_key = "accepted_barter"
     if state == "slot_booked" and not _slot_confirmed(collab):
         action_key = "slot_pending"
     # And finer again where WeAre took the step for the creator: the line
@@ -20337,9 +20414,9 @@ def _commercial_for(campaign: dict, collab: dict) -> dict:
         "agreed_at": _iso(collab.get("agreed_at")),
         # How the fee field behaves: typed, fixed to the brief, or absent.
         "amount_required": ctype == "negotiated",
-        "amount_locked": ctype == "fixed",
+        "amount_locked": ctype in LOCKED_AMOUNT_TYPES,
         "amount_applies": ctype != "barter",
-        "locked_amount": budget if ctype == "fixed" else None,
+        "locked_amount": budget if ctype in LOCKED_AMOUNT_TYPES else None,
     }
 
 
@@ -20357,7 +20434,11 @@ async def _tell_brand_about_shortlist(
         return
     profile = await db.creator_profiles.find_one({"user_id": collab["creator_id"]})
     name = (profile or {}).get("name") or "A creator"
-    terms = f"₹{amount:,.0f}" if amount is not None else "barter"
+    terms = (
+        "barter"
+        if amount is None
+        else f"₹{amount:,.0f}{' travel allowance' if _is_travel_only(campaign) else ''}"
+    )
     await notify_brand_manager(
         campaign["brand_id"],
         "brand_creator_shortlisted",
@@ -20578,12 +20659,14 @@ def _resolve_agreed_amount(campaign: dict, supplied) -> Optional[float]:
             )
         return None
 
-    if ctype == "fixed":
+    if ctype in LOCKED_AMOUNT_TYPES:
         budget = campaign.get("budget_per_creator")
+        noun = _money_noun(campaign)
+        kind = "travel-allowance" if ctype == "travel" else "fixed-fee"
         if budget is None:
             raise HTTPException(
                 status_code=422,
-                detail="This fixed-fee campaign has no budget set, so there is nothing to agree.",
+                detail=f"This {kind} campaign has no amount set, so there is nothing to agree.",
             )
         # The brief's number is the fee. A supplied one is accepted only if it
         # agrees, so a stale form cannot quietly rewrite the commercial.
@@ -20591,7 +20674,7 @@ def _resolve_agreed_amount(campaign: dict, supplied) -> Optional[float]:
             raise HTTPException(
                 status_code=422,
                 detail=(
-                    f"This is a fixed-fee campaign — the fee is ₹{float(budget):,.0f} "
+                    f"This is a {kind} campaign — the {noun} is ₹{float(budget):,.0f} "
                     "and is set by the brief, not per creator."
                 ),
             )
@@ -26489,6 +26572,7 @@ async def get_admin_campaign_detail(
             "category": brand.get("category"),
             "verified": bool(brand.get("verified", False)),
             "verification_state": _brand_verification_state(brand),
+            "managed_by_weare": bool(brand.get("managed_by_weare")),
             "contact_person_name": brand.get("contact_person_name"),
             "contact_email": brand.get("contact_email"),
             # Staff-side, so the number is the point — this is who to ring when
@@ -27888,6 +27972,7 @@ async def list_brands_for_review(
                 "business_name": p.get("business_name"),
                 "category": p.get("category"),
                 "areas": p.get("areas") or [],
+                "managed_by_weare": bool(p.get("managed_by_weare")),
                 "verified": bool(p.get("verified", False)),
                 "email": u.get("email"),
                 "phone": u.get("phone"),
@@ -29101,14 +29186,16 @@ async def advance_collaboration(
         await _issue_terms_snapshot({**collab, "agreed_amount": agreed_value}, campaign)
         booking = _next_action({"state": "commercial_agreed"}, campaign)["label"].lower()
         terms = (
-            f"agreed at ₹{agreed_value:,.0f}"
+            f"confirmed at a ₹{agreed_value:,.0f} travel allowance"
+            if agreed_value is not None and _is_travel_only(campaign)
+            else f"agreed at ₹{agreed_value:,.0f}"
             if agreed_value is not None
             else "confirmed — this one's a barter brief"
         )
         await notify(
             collab["creator_id"],
             "commercial_agreed",
-            title="Fee agreed",
+            title="Terms confirmed" if _is_travel_only(campaign) else "Fee agreed",
             body=f"{campaign_title} — {terms}. Over to you: {booking}.",
             link="/dashboard",
         )
@@ -31048,7 +31135,12 @@ async def admin_dormant(
             ).to_list(length=5000)
         }
         profiles = await db.brand_profiles.find(
-            {"verified": True, **_console_brand_query(user, "user_id")}
+            # A brand we post for ourselves has nobody to chase.
+            {
+                "verified": True,
+                "managed_by_weare": {"$ne": True},
+                **_console_brand_query(user, "user_id"),
+            }
         ).to_list(length=2000)
         rows = []
         for profile in profiles:
@@ -32830,9 +32922,14 @@ class AdminCreateCampaignPayload(PostCampaignPayload):
 
     Everything the brand's own form carries, plus the brand, and with two
     defaults pointed the other way — see the handler.
+
+    **The brand is an account or just a name.** Exactly one of the two: a
+    brand already on the platform is picked by id, and a client who will never
+    sign in is typed. See `_managed_brand_for`.
     """
 
-    brand_id: str
+    brand_id: Optional[str] = None
+    brand_name: Optional[str] = Field(default=None, max_length=120)
     # **Ours to run unless told otherwise.** The brand's form defaults the
     # other way for the same reason: posting a brief means running it, and the
     # party doing the posting here is us.
@@ -32846,6 +32943,83 @@ class AdminCreateCampaignPayload(PostCampaignPayload):
     # generic copy loop on its create path has nothing to let through.
     # Never longer than the public promise — see `_CREATOR_PAYOUT_MAX`.
     creator_payout_days: Optional[int] = Field(default=None, ge=0, le=7)
+
+    @model_validator(mode="after")
+    def _one_brand(self):
+        named = bool((self.brand_name or "").strip())
+        if bool((self.brand_id or "").strip()) == named:
+            raise ValueError("Pick a brand or type its name, one or the other.")
+        return self
+
+
+async def _managed_brand_for(name: str, category: str, user: dict) -> dict:
+    """The brand behind a brief we post ourselves, from nothing but its name.
+
+    A client who briefs us over the phone needs no account, no manager and no
+    verification papers, and asking for them was the only thing between an
+    admin and a live campaign. But a campaign without a brand would break every
+    join that reads one, so the brand is a record of ours: a profile marked
+    `managed_by_weare` over an account nobody can sign in to.
+
+    - The same name typed twice is the same brand, so a client's campaigns
+      stay together.
+    - **A name that belongs to a real account is refused**, because posting on
+      it silently would put a campaign on somebody's dashboard they never saw.
+    - `verified` because we are the ones vouching, and **no `verified_at`**, so
+      it never lapses and asks nobody to re-confirm.
+    - It has no public page and no sitemap entry (`_has_public_page`): there is
+      nothing on it a stranger could read.
+    """
+    clean = " ".join(name.split())
+    same = {"$regex": f"^{re.escape(clean)}$", "$options": "i"}
+    existing = await db.brand_profiles.find_one(
+        {"business_name": same, "managed_by_weare": True}
+    )
+    if existing:
+        return existing
+    if await db.brand_profiles.find_one({"business_name": same}):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": f"{clean} already has an account here. Pick it from the list instead.",
+                "code": "brand_has_account",
+            },
+        )
+    now = datetime.now(timezone.utc)
+    # `brand`, not `brand_manager`: there is no manager. No phone, email or
+    # password, so there is no door this account opens.
+    account = await db.users.insert_one(
+        {
+            "name": clean,
+            "role": "brand",
+            "password_hash": None,
+            "status": "active",
+            "created_at": now,
+        }
+    )
+    profile = {
+        "user_id": account.inserted_id,
+        "reference": await _next_reference("brand"),
+        "business_name": clean,
+        "category": category,
+        "areas": [],
+        "outlets": [],
+        "managed_by_weare": True,
+        "verified": True,
+        "verification_state": "verified",
+        "created_at": now,
+        "updated_at": now,
+    }
+    result = await db.brand_profiles.insert_one(profile)
+    await audit(
+        user,
+        "brand.create",
+        "user",
+        account.inserted_id,
+        after={"business_name": clean, "verified": True, "managed_by_weare": True},
+        brand_id=account.inserted_id,
+    )
+    return {**profile, "_id": result.inserted_id}
 
 
 @admin_router.post("/campaigns")
@@ -32870,16 +33044,23 @@ async def admin_create_campaign(
     _refuse_unstated_barter(
         None,
         {
-            "compensation_type": payload.compensation_type,
             "barter_description": payload.barter_description,
+            "budget_per_creator": payload.budget_per_creator,
+            "compensation_type": payload.compensation_type,
         },
     )
-    brand_oid = _as_oid(payload.brand_id)
-    profile = (
-        await db.brand_profiles.find_one({"user_id": brand_oid}) if brand_oid else None
-    )
-    if not profile:
-        raise HTTPException(status_code=404, detail="Brand not found")
+    if payload.brand_id:
+        brand_oid = _as_oid(payload.brand_id)
+        profile = (
+            await db.brand_profiles.find_one({"user_id": brand_oid}) if brand_oid else None
+        )
+        if not profile:
+            raise HTTPException(status_code=404, detail="Brand not found")
+    else:
+        profile = await _managed_brand_for(payload.brand_name, payload.category, user)
+        brand_oid = profile["user_id"]
+    # Nobody at a managed brand could run anything, so the brief is ours.
+    resolved_execution_owner = "weare" if profile.get("managed_by_weare") else payload.execution_owner
 
     now = datetime.now(timezone.utc)
     status = payload.status
@@ -32919,10 +33100,10 @@ async def admin_create_campaign(
         "creators_needed": int(payload.creators_needed),
         "campaign_type": payload.campaign_type,
         "compensation_type": payload.compensation_type,
-        "execution_owner": payload.execution_owner,
+        "execution_owner": resolved_execution_owner,
         "visibility": payload.visibility,
         "requires_draft_approval": (
-            payload.execution_owner != "weare"
+            resolved_execution_owner != "weare"
             if payload.requires_draft_approval is None
             else bool(payload.requires_draft_approval)
         ),
@@ -32969,7 +33150,7 @@ async def admin_create_campaign(
         # to take it on.
         **(
             _NO_CAMPAIGN_MANAGER
-            if payload.execution_owner == "weare"
+            if resolved_execution_owner == "weare"
             else await _brand_manager_contact(brand_oid)
         ),
         "status": status,
@@ -33632,7 +33813,7 @@ async def run_lifecycle_chasers(limit: int = 500) -> dict:
             camp = campaigns.get(c["campaign_id"])
             title = (camp or {}).get("title") or "your campaign"
             agreed = (
-                "The terms are agreed" if _compensation_type(camp) == "barter"
+                "The terms are agreed" if _compensation_type(camp) in NO_FEE_TYPES
                 else "Your fee is agreed"
             )
             # The same chase, about the step this campaign actually has: a
@@ -37291,7 +37472,12 @@ def _serialize_campaign(
     """
     return {
         "id": str(doc["_id"]),
-        "brand_id": str(doc["brand_id"]),
+        "share_code": _share_code(doc),
+        # What `BrandName` builds the public-page link from, so a brand with no
+        # page sends none and its name reads as plain text.
+        "brand_id": (
+            None if (brand or {}).get("managed_by_weare") else str(doc["brand_id"])
+        ),
         "brand_name": (brand or {}).get("business_name") or (brand or {}).get("name"),
         "title": doc.get("title"),
         "brief": doc.get("brief"),
@@ -37869,9 +38055,11 @@ def _terms_money(campaign: Optional[dict], collab: Optional[dict]) -> dict:
         "compensation_type": kind,
         "agreed_amount": round(float(amount), 2) if amount is not None else None,
         "description": (
-            f"₹{float(amount):,.0f} for the deliverables below"
+            f"₹{float(amount):,.0f} travel allowance. No fee."
+            if amount is not None and kind == "travel"
+            else f"₹{float(amount):,.0f} for the deliverables below"
             if amount is not None
-            else "Fee not recorded"
+            else f"{_money_noun(campaign).capitalize()} not recorded"
         ),
     }
 
@@ -38105,6 +38293,7 @@ async def _load_brand_map(brand_ids: list) -> dict:
             # Carried here so every caller that already loads the brand for its
             # name gets the mark too, rather than each one fetching again.
             "logo_url": (p or {}).get("logo_url"),
+            "managed_by_weare": bool((p or {}).get("managed_by_weare")),
         }
     return out
 
@@ -38264,8 +38453,9 @@ async def list_campaigns(
         # means nothing — "₹5k–15k" surfaced a barter stay whose vestigial
         # budget happened to be 5000. Combined with an explicit
         # compensation_type=barter above, the two clauses AND to an empty set,
-        # which is the honest answer to "barter briefs priced ₹5k–15k".
-        query.setdefault("$and", []).append({"compensation_type": {"$ne": "barter"}})
+        # which is the honest answer to "barter briefs priced ₹5k–15k". A travel
+        # allowance is real money and still not a fee, so it is out as well.
+        query.setdefault("$and", []).append(_NO_BARTER_QUERY)
     if q:
         # Case-insensitive keyword match against title / brief / deliverables.
         # Pushed into $and rather than assigned to $or, because the
@@ -38696,6 +38886,7 @@ async def _hold_application(
     turn a brief that might yet open up into a door closed twice. It is made at
     release, which is the moment it would actually take a place.
     """
+    quoted_rate = _quote_on(campaign, quoted_rate)
     creator_oid = ObjectId(user["_id"])
     existing = await db.held_applications.find_one(
         {"campaign_id": campaign["_id"], "creator_id": creator_oid, "state": "held"}
@@ -38902,6 +39093,7 @@ async def _create_application(
     re-check verification, because the release path runs at the exact moment
     the profile flips and re-reading it would be a race with our own write.
     """
+    quoted_rate = _quote_on(campaign, quoted_rate)
     oid = campaign["_id"]
     creator_oid = ObjectId(creator["_id"]) if isinstance(creator.get("_id"), str) else creator["_id"]
 
@@ -42967,13 +43159,38 @@ def _share_base() -> str:
     )
 
 
-def _share_url(campaign_id: str) -> str:
-    return f"{_share_base()}{SHARE_PATH}/{campaign_id}"
+def _share_slug(campaign: dict) -> str:
+    """What a campaign's public address ends in: its `CM` id.
+
+    The ObjectId stands in on a record the backfill has not reached, and keeps
+    working as an address for links that were sent before this."""
+    reference = _reference_of(campaign) or ""
+    return reference if _UNIQUE_ID_RE.match(reference) else str(campaign["_id"])
+
+
+def _share_code(campaign: dict) -> Optional[str]:
+    """`_share_slug` for a signed-in screen, and only while there is a page to
+    share: on a draft or an invite-only brief the id stays ours."""
+    live = campaign.get("status") in LIVE_CAMPAIGN_STATUSES
+    return _share_slug(campaign) if live and not _is_private(campaign) else None
+
+
+def _share_url(campaign: dict) -> str:
+    return f"{_share_base()}{SHARE_PATH}/{_share_slug(campaign)}"
 
 
 # The brand's own public page lives at the same origin and is built the same
 # way, so both are here rather than in two places that would drift.
 BRAND_PATH = "/brands"
+
+
+def _has_public_page(profile: Optional[dict]) -> bool:
+    """Does this brand have a page a stranger may open?
+
+    Verified, and not a brand we only know by name: that record holds a name
+    and nothing else, so its page would be an empty one under our masthead.
+    """
+    return bool((profile or {}).get("verified")) and not (profile or {}).get("managed_by_weare")
 
 
 def _brand_page_url(brand_id: str) -> str:
@@ -43024,6 +43241,8 @@ def _share_summary(campaign: dict, brand: dict) -> str:
     bits = []
     if _is_barter(campaign):
         bits.append("Barter")
+    elif _is_travel_only(campaign):
+        bits.append(f"₹{_fee_figure(campaign) or 0:,.0f} travel allowance")
     elif _fee_figure(campaign) is not None:
         rupees = f"₹{_fee_figure(campaign):,.0f}"
         kind = _compensation_type(campaign)
@@ -43144,11 +43363,11 @@ def _share_page_html(
     # is what gives a crawler a path from a shared brief into the rest.
     brand_link = (
         f'<a href="{e(_brand_page_url(str(brand["user_id"])))}">{brand_name} &rarr;</a>'
-        if brand.get("user_id")
+        if brand.get("user_id") and _has_public_page(brand)
         else brand_name
     )
     summary = e(_share_summary(campaign, brand))
-    url = e(_share_url(cid))
+    url = e(_share_url(campaign))
     app_base = e((os.environ.get("CORS_ORIGINS", "").split(",")[0] or "").strip().rstrip("/"))
     # **The brief travels with the button.** This page is the one we send a
     # creator on WhatsApp, and without it "Sign up to apply" dropped them in a
@@ -43160,6 +43379,8 @@ def _share_page_html(
     money = (
         "Barter"
         if _is_barter(campaign)
+        else f"₹{_fee_figure(campaign) or 0:,.0f} travel allowance per creator"
+        if _is_travel_only(campaign)
         else (
             f"₹{_fee_figure(campaign):,.0f} per creator"
             if _fee_figure(campaign) is not None
@@ -43240,6 +43461,8 @@ def _share_page_html(
             ("Draft review", e(review)),
             ("Changes included", e(changes)),
             ("Run by", "WeAre" if _weare_runs(campaign) else brand_name),
+            # Something to quote when they message us about it.
+            ("Campaign ID", e(_share_code(campaign) or "")),
         )
         if value
     )
@@ -43307,7 +43530,7 @@ footer{{margin-top:3rem;color:#7584A3;font-size:.78rem}}
 a{{color:inherit}}
 </style></head><body><div class="wrap">
 {cover_html}
-<p class="eyebrow">{"Barter brief" if barter else "Paid brief"} · Open to creators</p>
+<p class="eyebrow">{"Barter brief" if barter else "Travel allowance" if _is_travel_only(campaign) else "Paid brief"} · Open to creators</p>
 <h1>{title}</h1>
 <p class="brand">{brand_link}</p>
 {tagline}
@@ -43333,11 +43556,14 @@ async def public_campaign_page(campaign_id: str, request: Request):
     an unverified brand can post and be seen by verified creators in-app, but
     it is not promoted to the open internet under our name.
     """
-    try:
-        oid = ObjectId(campaign_id)
-    except Exception:
+    # By its `CM` id, or by the ObjectId older links were built from.
+    if _UNIQUE_ID_RE.match(campaign_id):
+        query = {"reference": campaign_id.upper()}
+    elif ObjectId.is_valid(campaign_id):
+        query = {"_id": ObjectId(campaign_id)}
+    else:
         raise HTTPException(status_code=404, detail="That brief isn't available.")
-    campaign = await db.campaigns.find_one({"_id": oid})
+    campaign = await db.campaigns.find_one(query)
     if not campaign or campaign.get("status") not in LIVE_CAMPAIGN_STATUSES:
         raise HTTPException(status_code=404, detail="That brief isn't available.")
     # A private brief has no public page at all — not a login wall, a 404, so
@@ -43349,6 +43575,7 @@ async def public_campaign_page(campaign_id: str, request: Request):
     if not brand_profile.get("verified"):
         raise HTTPException(status_code=404, detail="That brief isn't available.")
 
+    oid = campaign["_id"]
     needed = int(campaign.get("creators_needed") or 1)
     filled = (await _filled_counts_for([oid])).get(oid, 0)
     # A group event's timetable is what a creator is deciding whether they can
@@ -43600,6 +43827,8 @@ def _brand_page_html(
             money = (
                 "Barter"
                 if _is_barter(c)
+                else f"₹{_fee_figure(c) or 0:,.0f} travel allowance"
+                if _is_travel_only(c)
                 else (
                     f"₹{_fee_figure(c):,.0f}"
                     if _fee_figure(c) is not None
@@ -43610,7 +43839,7 @@ def _brand_page_html(
             )
             place = e(", ".join(x for x in (c.get("area"), c.get("city")) if x) or "")
             cards.append(
-                f'<a class="brief" href="{e(_share_url(cid))}">{art}'
+                f'<a class="brief" href="{e(_share_url(c))}">{art}'
                 f'<span class="btitle">{e(c.get("title") or "A brief")}</span>'
                 f'<span class="bmeta">{e(money)}{" · " + place if place else ""}</span></a>'
             )
@@ -43736,7 +43965,7 @@ async def public_brand_page(brand_id: str, request: Request):
     except Exception:
         raise HTTPException(status_code=404, detail="That brand isn't available.")
     profile = await db.brand_profiles.find_one({"user_id": oid})
-    if not profile or not profile.get("verified"):
+    if not _has_public_page(profile):
         raise HTTPException(status_code=404, detail="That brand isn't available.")
 
     campaigns = (
@@ -45582,18 +45811,16 @@ async def public_sitemap():
     pages, and nothing links to those except this. Without a sitemap the whole
     public surface is reachable only by being sent the link.
     """
-    brand_ids = [
-        p["user_id"]
-        for p in await db.brand_profiles.find({"verified": True}, {"user_id": 1}).to_list(
-            length=2000
-        )
-    ]
+    brands = await db.brand_profiles.find(
+        {"verified": True}, {"user_id": 1, "verified": 1, "managed_by_weare": 1}
+    ).to_list(length=2000)
+    brand_ids = [p["user_id"] for p in brands]
     campaigns = (
         await db.campaigns.find(
             {"brand_id": {"$in": brand_ids}, "status": {"$in": list(LIVE_CAMPAIGN_STATUSES)},
              # "Not indexable" starts with not being listed for indexing.
              **PUBLIC_CAMPAIGN_QUERY},
-            {"_id": 1, "updated_at": 1},
+            {"_id": 1, "updated_at": 1, "reference": 1},
         ).to_list(length=5000)
         if brand_ids
         else []
@@ -45624,8 +45851,8 @@ async def public_sitemap():
     # the sitemap by not being generated, with nothing to remember to remove.
     landing = _landing_pages_from(await _landing_supply(), await landing_page_settings())
     urls += [(_landing_url(p["sector"], p["city"]), None) for p in landing]
-    urls += [(_brand_page_url(str(b)), None) for b in brand_ids]
-    urls += [(_share_url(str(c["_id"])), _iso(c.get("updated_at"))) for c in campaigns]
+    urls += [(_brand_page_url(str(b["user_id"])), None) for b in brands if _has_public_page(b)]
+    urls += [(_share_url(c), _iso(c.get("updated_at"))) for c in campaigns]
     urls += [
         (_case_study_url(cs["slug"]), _iso(cs.get("updated_at")))
         for cs in case_studies

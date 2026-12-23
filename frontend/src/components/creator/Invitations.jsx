@@ -34,7 +34,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import BrandAvatar from "@/components/BrandAvatar";
-import { formatCompensation } from "@/lib/compensation";
+import { formatCompensation, isTravelOnly } from "@/lib/compensation";
 import { CREATOR_APPLICATIONS as IDS } from "@/constants/testIds";
 
 import { formatDate } from "./shared";
@@ -197,10 +197,11 @@ export default function Invitations({ invitations, onChanged }) {
                     <div className="space-y-4">
                         <div>
                             <Label htmlFor="invite-rate" className="text-meta">
-                                Your rate for this
+                                {isTravelOnly(accepting) ? "Travel allowance" : "Your rate for this"}
                             </Label>
                             <Input
                                 id="invite-rate"
+                                readOnly={isTravelOnly(accepting)}
                                 inputMode="numeric"
                                 value={rate}
                                 onChange={(e) => setRate(e.target.value)}

@@ -14,16 +14,16 @@ import { notifyError } from "@/lib/feedback";
 import { SHARE } from "@/constants/testIds";
 
 /** Where the shareable page lives. */
-export const shareUrlFor = (campaignId) => {
+export const shareUrlFor = (code) => {
     const base = (process.env.REACT_APP_SHARE_BASE_URL || "").trim().replace(/\/$/, "");
     // Same-origin by default, which is right when /c/* is proxied to the
     // backend — and is what makes a copied link look like the product rather
     // than like an API host.
-    return `${base || window.location.origin}/c/${campaignId}`;
+    return `${base || window.location.origin}/c/${code}`;
 };
 
 export default function ShareButton({
-    campaignId,
+    code,
     title,
     summary,
     variant = "button",
@@ -36,7 +36,7 @@ export default function ShareButton({
             // Cards are links; sharing one must not also open it.
             e?.preventDefault();
             e?.stopPropagation();
-            const url = shareUrlFor(campaignId);
+            const url = shareUrlFor(code);
 
             if (navigator.share) {
                 try {
@@ -67,7 +67,7 @@ export default function ShareButton({
                 notifyError("Couldn't copy the link. Long-press the address bar instead.");
             }
         },
-        [campaignId, title, summary],
+        [code, title, summary],
     );
 
     const label = copied ? "Link copied" : "Share";
@@ -78,7 +78,7 @@ export default function ShareButton({
             <button
                 type="button"
                 onClick={share}
-                data-testid={SHARE.button(campaignId)}
+                data-testid={SHARE.button(code)}
                 aria-label={copied ? "Link copied" : "Share this brief"}
                 title={label}
                 className={
@@ -96,7 +96,7 @@ export default function ShareButton({
         <button
             type="button"
             onClick={share}
-            data-testid={SHARE.button(campaignId)}
+            data-testid={SHARE.button(code)}
             className={
                 "inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border px-4 text-label transition-colors duration-200 hover:border-primary/40 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
                 (copied ? "border-primary/40 text-primary-ink " : "text-muted-foreground ") +
