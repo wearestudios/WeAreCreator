@@ -2031,66 +2031,151 @@ def _content_submission_refusal(
 # ---------------------------------------------------------------------------
 #
 # **An ObjectId is not something a person can say out loud.** Everything in this
-# product was addressed by one — in a URL, in a support thread, on a phone call
-# with a brand — and "the campaign ending 4f2a" is what that turns into. A
-# reference is a short, ordered, pronounceable name for the same record:
-# `CMP-0034` reads back over a phone, sorts by when it was created, and is
-# short enough to put in a table column.
+# product was addressed by one — in a URL, in a support thread, on a phone
+# call — and "the campaign ending 4f2a" is what that turns into. A reference is
+# a short name for the same record.
 #
-# **It is a label, never a key.** Nothing looks a record up by it except search,
-# and every route still takes the ObjectId — a second identifier that could
-# address a record is a second thing to check permissions on. It is unique
-# because a counter makes it so, not because anything depends on that.
+# **The people and the briefs carry a ten-character id: `CR10984738`.** Two
+# letters for what it is and eight digits that belong to nothing else. The
+# digits are random rather than counted, so an id never says how many creators
+# there are or who joined first.
+#
+# **It is ours, and hidden.** Search, the admin console, the manager's roster
+# and daysheet and the internal exports carry it. A creator, a brand and the
+# public pages never do (WeAre, December 2026): the serializers they share with
+# staff leave it out and the staff route adds it.
+#
+# **It is a label, never a key.** Every route still takes the ObjectId — a
+# second identifier that could address a record is a second thing to check
+# permissions on.
+#
+# An application keeps its counted `COL-0456`: it is quoted to brands and
+# creators on the application itself, so it was never the hidden kind.
 REFERENCE_PREFIXES = {
-    "brand": "BRD",
-    "campaign": "CMP",
-    "creator": "CRT",
+    "brand": "BR",
+    "campaign": "CM",
+    "creator": "CR",
     "collaboration": "COL",
 }
-# Four digits is what the operation will plausibly reach and still reads at a
-# glance. Past 9999 it simply grows a digit rather than wrapping — a reference
-# that repeats is worse than a long one.
+# Every kind but the application gets the ten-character form.
+UNIQUE_ID_KINDS = ("brand", "campaign", "creator")
+# Four digits on an application's counter; past 9999 it grows a digit rather
+# than wrapping, because a reference that repeats is worse than a long one.
 REFERENCE_WIDTH = 4
-_REFERENCE_RE = re.compile(
-    r"^\s*(" + "|".join(REFERENCE_PREFIXES.values()) + r")[-\s]?0*(\d{1,9})\s*$",
+# What each kind was called before the ten-character id. Still parsed, because
+# the old numbers are in messages and spreadsheets and are kept on the record
+# as `previous_reference`.
+_LEGACY_PREFIXES = {"BRD": "brand", "CMP": "campaign", "CRT": "creator"}
+_UNIQUE_ID_RE = re.compile(
+    r"^(" + "|".join(REFERENCE_PREFIXES[k] for k in UNIQUE_ID_KINDS) + r")([1-9]\d{7})$",
+    re.IGNORECASE,
+)
+_COUNTED_RE = re.compile(
+    r"^(" + "|".join((REFERENCE_PREFIXES["collaboration"], *_LEGACY_PREFIXES)) + r")0*(\d{1,9})$",
     re.IGNORECASE,
 )
 
 
-def _format_reference(kind: str, number: int) -> str:
-    return f"{REFERENCE_PREFIXES[kind]}-{int(number):0{REFERENCE_WIDTH}d}"
+def _format_reference(prefix: str, number: int) -> str:
+    return f"{prefix}-{int(number):0{REFERENCE_WIDTH}d}"
 
 
 def parse_reference(text: str) -> Optional[tuple]:
-    """`"brd 12"`, `"BRD-0012"`, `"brd-12"` → `("brand", "BRD-0012")`.
+    """`"cr 1098 4738"` → `("creator", "CR10984738")`, `"col 12"` →
+    `("collaboration", "COL-0012")`, and `"brd12"` → `("brand", "BRD-0012")`.
 
-    Typed by a person into a search box, so the separator and the padding are
-    both optional — a reference somebody has to spell exactly is a reference
+    Typed by a person into a search box, so separators, case and padding are
+    all optional — a reference somebody has to spell exactly is a reference
     they will retype three times.
     """
-    match = _REFERENCE_RE.match(text or "")
+    typed = re.sub(r"[\s-]", "", text or "").upper()
+    match = _UNIQUE_ID_RE.match(typed)
+    if match:
+        kind = next(k for k in UNIQUE_ID_KINDS if REFERENCE_PREFIXES[k] == match.group(1))
+        return kind, typed
+    match = _COUNTED_RE.match(typed)
     if not match:
         return None
-    prefix = match.group(1).upper()
-    kind = next(k for k, v in REFERENCE_PREFIXES.items() if v == prefix)
-    return kind, _format_reference(kind, int(match.group(2)))
+    prefix = match.group(1)
+    return (
+        _LEGACY_PREFIXES.get(prefix, "collaboration"),
+        _format_reference(prefix, int(match.group(2))),
+    )
+
+
+def _reference_match(reference: str) -> dict:
+    """The filter that finds a record by its id, or by the one it had before."""
+    return {"$or": [{"reference": reference}, {"previous_reference": reference}]}
+
+
+def _reference_collections() -> dict:
+    return {
+        "brand": db.brand_profiles,
+        "creator": db.creator_profiles,
+        "campaign": db.campaigns,
+        "collaboration": db.collaborations,
+    }
 
 
 async def _next_reference(kind: str) -> str:
     """Allocate the next reference of a kind.
 
-    One counter document per kind, incremented with `$inc` under an upsert, so
-    two records created at the same moment cannot be given the same number —
-    the sequence is decided inside the database rather than by counting rows,
-    which would hand out a duplicate the moment anything is ever deleted.
+    A brand's, campaign's or creator's is eight random digits nobody else has.
+    The lookup keeps a collision from being tried; the unique index on
+    `reference` is what makes two of the same impossible.
+
+    An application's comes off a counter document, incremented with `$inc`
+    under an upsert, so the sequence is decided inside the database rather
+    than by counting rows, which would hand out a duplicate the moment
+    anything is ever deleted.
     """
+    prefix = REFERENCE_PREFIXES[kind]
+    if kind in UNIQUE_ID_KINDS:
+        collection = _reference_collections()[kind]
+        while True:
+            candidate = f"{prefix}{10_000_000 + _secrets.randbelow(90_000_000)}"
+            if not await collection.find_one({"reference": candidate}, {"_id": 1}):
+                return candidate
     doc = await db.reference_counters.find_one_and_update(
         {"_id": kind},
         {"$inc": {"seq": 1}},
         upsert=True,
         return_document=True,
     )
-    return _format_reference(kind, int((doc or {}).get("seq") or 1))
+    return _format_reference(prefix, int((doc or {}).get("seq") or 1))
+
+
+async def backfill_references() -> None:
+    """Number every record that has no reference, then make them unique.
+
+    Through the same `_next_reference` the handlers use, so a record created a
+    second after this runs cannot collide with one it just numbered.
+    """
+    for kind, collection in _reference_collections().items():
+        numbered = 0
+        missing = [{"reference": {"$exists": False}}, {"reference": None}]
+        if kind in UNIQUE_ID_KINDS:
+            # Everything numbered `CRT-0108` moves to `CR10984738`, once: only
+            # the old spelling carries a dash, so the next boot selects nobody.
+            # The old number is kept so a message quoting it still finds them.
+            missing.append({"reference": {"$regex": "-"}})
+        # Read whole before writing: numbering changes the field being selected
+        # on, and a cursor walking its own writes can meet a row twice.
+        rows = await collection.find(
+            {"$or": missing}, {"_id": 1, "reference": 1}
+        ).sort("_id", 1).to_list(None)
+        for row in rows:
+            fields = {"reference": await _next_reference(kind)}
+            if row.get("reference"):
+                fields["previous_reference"] = row["reference"]
+            await collection.update_one({"_id": row["_id"]}, {"$set": fields})
+            numbered += 1
+        if numbered:
+            logger.info("Gave %d %s record(s) a reference id", numbered, kind)
+        # Unique and sparse: a duplicate would make two records answer to one
+        # name, and sparse so the index does not object while a backfill on a
+        # very large collection is still running.
+        await collection.create_index("reference", unique=True, sparse=True)
 
 
 def _reference_of(doc: Optional[dict]) -> Optional[str]:
@@ -10136,7 +10221,6 @@ def _serialize_collab_row(
         # "booked". `None` on every row the creator moved themselves.
         "on_behalf": _on_behalf_block(collab),
         "campaign_id": str(collab["campaign_id"]),
-        "campaign_reference": _reference_of(campaign),
         "campaign_title": (campaign or {}).get("title"),
         "cover_image_url": (campaign or {}).get("cover_image_url"),
         "brand_name": brand_name,
@@ -12659,9 +12743,6 @@ def _serialize_brand_campaign(
     needed = int(doc.get("creators_needed") or 1)
     return {
         "id": str(doc["_id"]),
-        # The short name a person can read out. Absent on a record the backfill
-        # has not reached; every surface prints nothing rather than inventing.
-        "reference": _reference_of(doc),
         "title": doc.get("title"),
         # Never None: the owner's console prints one of two words on every row.
         "visibility": _campaign_visibility(doc),
@@ -14853,7 +14934,6 @@ async def _campaign_analytics(campaign: dict, *, with_creators: bool = True) -> 
     return {
         "campaign": {
             "id": str(cid),
-            "reference": _reference_of(campaign),
             "title": campaign.get("title"),
             "status": campaign.get("status"),
             "category": campaign.get("category"),
@@ -15361,13 +15441,13 @@ async def export_brand_analytics(
         campaign = await _own_campaign_or_404(campaign_id, user)
         data = await _campaign_analytics(campaign)
         headers = [
-            "Creator", "Reference", "Instagram", "Followers", "Reach",
+            "Creator", "Instagram", "Followers", "Reach",
             "Impressions", "Engagements", "Engagement rate %", "Cost",
             "Cost per 1,000 reach",
         ]
         rows = [
             [
-                r["name"] or "", r["reference"] or "",
+                r["name"] or "",
                 f"@{r['instagram_handle']}" if r.get("instagram_handle") else "",
                 r["follower_count"] if r["follower_count"] is not None else "",
                 r["reach"] if r["reach"] is not None else "",
@@ -15379,7 +15459,7 @@ async def export_brand_analytics(
             ]
             for r in data["creators"]
         ]
-        name = f"{_reference_of(campaign) or 'campaign'}-analytics"
+        name = f"{_file_slug(campaign.get('title'))}-analytics"
         await audit(
             user, "campaign.analytics_export", "campaign", campaign["_id"],
             after={"rows": len(rows), "includes_contact_details": False},
@@ -15392,13 +15472,13 @@ async def export_brand_analytics(
         # prevent.
         payload = await brand_analytics(user, days=days)
         headers = [
-            "Campaign", "Reference", "Status", "Category", "City", "Created",
+            "Campaign", "Status", "Category", "City", "Created",
             "Creators delivered", "Reach", "Engagements", "Engagement rate %",
             "Spend", "Cost per 1,000 reach",
         ]
         rows = [
             [
-                a["campaign"]["title"] or "", a["campaign"]["reference"] or "",
+                a["campaign"]["title"] or "",
                 a["campaign"]["status"] or "", a["campaign"]["category"] or "",
                 a["campaign"]["city"] or "",
                 (a["campaign"]["created_at"] or "")[:10],
@@ -15790,7 +15870,7 @@ async def export_brand_campaign(
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": (
-                f'attachment; filename="{_stamp(_reference_of(doc) or "campaign")}"'
+                f'attachment; filename="{_stamp(_file_slug(doc.get("title")))}"'
             ),
             "Cache-Control": "no-store",
         },
@@ -15845,9 +15925,6 @@ _BRAND_VISIBLE_STATES = [s for s in COLLAB_STATE_ORDER] + ["declined", "cancelle
 _BRAND_VISIBLE_CREATOR_FIELDS = (
     "id",
     "user_id",
-    # The readable name for this record — a label, carrying nothing about the
-    # person. It is what a brand and an admin quote at each other.
-    "reference",
     "name",
     "profile_image_url",
     "instagram_handle",
@@ -15933,9 +16010,6 @@ def _brand_visible_creator(
             if profile.get("user_id")
             else (str(account["_id"]) if account.get("_id") else None)
         ),
-        # A label, not a contact detail: it names the record, and a brand
-        # quoting "CRT-0108" in a support thread is the point of it.
-        "reference": _reference_of(profile),
         "name": profile.get("name") or account.get("name"),
         "profile_image_url": profile.get("profile_image_url"),
         "instagram_handle": profile.get("instagram_handle"),
@@ -22799,7 +22873,7 @@ async def _search_row_for_reference(
     name are the same thing on screen.
     """
     if kind == "brand":
-        profile = await db.brand_profiles.find_one({"reference": reference})
+        profile = await db.brand_profiles.find_one(_reference_match(reference))
         if not profile:
             return None
         if not _console_may_see_brand(user, profile["user_id"]):
@@ -22807,7 +22881,7 @@ async def _search_row_for_reference(
         account = await db.users.find_one({"_id": profile["user_id"]}) or {}
         return {
             "id": str(profile["user_id"]),
-            "reference": reference,
+            "reference": _reference_of(profile),
             "label": profile.get("business_name") or account.get("name") or "Unnamed brand",
             "sublabel": " · ".join(
                 s
@@ -22819,7 +22893,7 @@ async def _search_row_for_reference(
         }
 
     if kind == "creator":
-        profile = await db.creator_profiles.find_one({"reference": reference})
+        profile = await db.creator_profiles.find_one(_reference_match(reference))
         if not profile:
             return None
         allowed = await _console_creator_ids(user)
@@ -22828,7 +22902,7 @@ async def _search_row_for_reference(
         account = await db.users.find_one({"_id": profile["user_id"]}) or {}
         return {
             "id": str(profile["user_id"]),
-            "reference": reference,
+            "reference": _reference_of(profile),
             "label": profile.get("name") or account.get("name") or "Unnamed creator",
             "sublabel": " · ".join(
                 s
@@ -22844,7 +22918,7 @@ async def _search_row_for_reference(
         }
 
     if kind == "campaign":
-        campaign = await db.campaigns.find_one({"reference": reference})
+        campaign = await db.campaigns.find_one(_reference_match(reference))
         if not campaign:
             return None
         if not _console_may_see_brand(user, campaign.get("brand_id")):
@@ -22852,7 +22926,7 @@ async def _search_row_for_reference(
         brand = (await _load_brand_map([campaign["brand_id"]])).get(campaign["brand_id"]) or {}
         return {
             "id": str(campaign["_id"]),
-            "reference": reference,
+            "reference": _reference_of(campaign),
             "label": campaign.get("title") or "Untitled",
             "sublabel": " · ".join(
                 s for s in (brand.get("business_name"), campaign.get("area")) if s
@@ -23333,7 +23407,6 @@ async def _build_brand_campaign_export(campaign: dict) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["Campaign", campaign.get("title") or ""])
-    w.writerow(["Reference", _reference_of(campaign) or ""])
     w.writerow([
         "Dates",
         " to ".join(
@@ -24339,6 +24412,12 @@ def _export_window(date_from: Optional[datetime], date_to: Optional[datetime], f
     return {field: window}
 
 
+def _file_slug(title: Optional[str]) -> str:
+    """A campaign's title as a file name. The internal id used to name these,
+    and it is not on anything a brand downloads."""
+    return re.sub(r"[^a-z0-9]+", "-", (title or "").lower()).strip("-") or "campaign"
+
+
 def _stamp(prefix: str) -> str:
     return f"{prefix}-{datetime.now(timezone.utc).strftime('%Y-%m-%d')}.csv"
 
@@ -24465,7 +24544,7 @@ async def _export_creators(*, date_from, date_to, status, q, **_):
     }
     stats = await _creator_activity_stats([p["user_id"] for p in profiles])
     headers = [
-        "Creator ID", "Name", "Phone", "Email", "City", "Address",
+        "Account ID", "Creator ID", "Name", "Phone", "Email", "City", "Address",
         "Instagram", "Followers", "Follower source", "Niches", "Base rate",
         "Verification", "Payout ready", "Payout method", "UPI", "PAN",
         "Completed", "Ongoing", "Lifetime earned", "Joined",
@@ -24475,7 +24554,8 @@ async def _export_creators(*, date_from, date_to, status, q, **_):
         u = accounts.get(p["user_id"], {})
         s = stats.get(p["user_id"], {})
         rows.append([
-            str(p["user_id"]), p.get("name") or u.get("name") or "",
+            str(p["user_id"]), _reference_of(p) or "",
+            p.get("name") or u.get("name") or "",
             u.get("phone") or "", p.get("email") or u.get("email") or "",
             p.get("city") or "", p.get("full_address") or p.get("address") or "",
             f"@{p['instagram_handle']}" if p.get("instagram_handle") else "",
@@ -24638,6 +24718,12 @@ async def _export_collaborations(
     brands = await _load_brand_map([c["brand_id"] for c in campaigns.values()])
     creator_ids = [d["creator_id"] for d in docs]
     names = await _creator_names_for(creator_ids)
+    creator_references = {
+        p["user_id"]: _reference_of(p)
+        for p in await db.creator_profiles.find(
+            {"user_id": {"$in": list(set(creator_ids))}}, {"user_id": 1, "reference": 1}
+        ).to_list(length=len(creator_ids) or 1)
+    }
     accounts = {
         u["_id"]: u
         for u in await db.users.find({"_id": {"$in": list(set(creator_ids))}}).to_list(
@@ -24651,7 +24737,7 @@ async def _export_collaborations(
         ).to_list(length=len(docs) or 1)
     }
     headers = [
-        "Collaboration ID", "Campaign", "Brand", "Creator", "Phone", "State",
+        "Collaboration ID", "Campaign", "Brand", "Creator", "Creator ID", "Phone", "State",
         "Quoted", "Agreed", "Scheduled", "Content", "Reach", "Engagements",
         "Engagement rate %", "Created", "Updated",
     ]
@@ -24663,6 +24749,7 @@ async def _export_collaborations(
             str(d["_id"]), camp.get("title") or "",
             (brands.get(camp.get("brand_id")) or {}).get("business_name") or "",
             names.get(d["creator_id"]) or "",
+            creator_references.get(d["creator_id"]) or "",
             (accounts.get(d["creator_id"]) or {}).get("phone") or "",
             d.get("state") or "",
             d.get("quoted_rate") if d.get("quoted_rate") is not None else "",
@@ -26369,6 +26456,8 @@ async def get_admin_campaign_detail(
                 await _campaign_budget(campaign),
                 payout_default=await creator_payout_days(),
             ),
+            # Internal, so the brand's serializer above does not carry it.
+            "reference": _reference_of(campaign),
             # The rate that actually applies, with which level it came from —
             # `_serialize_brand_campaign` can only report the campaign's own,
             # because resolving needs the brand and that function is DB-free.
@@ -31659,6 +31748,7 @@ async def admin_campaign_applicants(
         entry = {
             "collaboration_id": str(r["_id"]),
             "creator_id": str(r["creator_id"]),
+            "creator_reference": _reference_of(profile),
             "name": profile.get("name") or account.get("name"),
             "profile_image_url": profile.get("profile_image_url"),
             "instagram_handle": profile.get("instagram_handle"),
@@ -36401,6 +36491,8 @@ async def _roster_rows(campaign: dict, *, reveal_contact: bool = True) -> list:
             # A brand doesn't get them: the key is absent rather than null, so
             # a brand response has no creator-contact shape at all.
             row["phone"] = account.get("phone")
+            # The internal id, on the staff copy for the same reason.
+            row["creator_reference"] = _reference_of(profile)
         out.append(
             {
                 **row,
@@ -36525,12 +36617,15 @@ async def campaign_daysheet(
 
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["Slot time", "Name", "Instagram", "Phone", "Attendance", "State"])
+    writer.writerow(
+        ["Slot time", "Name", "Creator ID", "Instagram", "Phone", "Attendance", "State"]
+    )
     for r in rows:
         writer.writerow(
             [
                 r["slot_time"] or "",
                 r["name"] or "",
+                r["creator_reference"] or "",
                 f"@{r['instagram_handle']}" if r.get("instagram_handle") else "",
                 r["phone"] or "",
                 r["attendance"],
@@ -37196,7 +37291,6 @@ def _serialize_campaign(
     """
     return {
         "id": str(doc["_id"]),
-        "reference": _reference_of(doc),
         "brand_id": str(doc["brand_id"]),
         "brand_name": (brand or {}).get("business_name") or (brand or {}).get("name"),
         "title": doc.get("title"),
@@ -42447,6 +42541,8 @@ async def get_application(
         # behind it, because "accept or not" is a judgement somebody makes with
         # the numbers in front of them.
         "reliability": reliability_stats if is_staff_side else None,
+        # The internal id, on the same terms: ours, and hidden from the brand.
+        "creator_reference": _reference_of(profile) if is_staff_side else None,
         # What arrived against what was asked. `None` on a brief with no
         # counted deliverables, and on one nobody has counted against — which
         # is every collaboration finished before this existed.
@@ -42503,7 +42599,7 @@ async def get_application(
         "draft": _serialize_draft(collab) if _requires_draft_approval(campaign) else None,
         "campaign": {
             "id": str(campaign["_id"]),
-            "reference": _reference_of(campaign),
+            "reference": _reference_of(campaign) if is_staff_side else None,
             "title": campaign.get("title"),
             "status": campaign.get("status"),
             "campaign_type": campaign.get("campaign_type"),
@@ -46205,35 +46301,8 @@ async def _startup():
             "Backfilled city=%s on %d campaign(s)", DEFAULT_CAMPAIGN_CITY, placed.modified_count
         )
 
-    # 11. Reference ids. Every record written before they existed gets one, in
-    #     creation order — so `CMP-0001` is the first brief this operation ever
-    #     posted rather than whichever row the migration happened to reach
-    #     first. The counter is advanced by the same `_next_reference` the
-    #     handlers use, so a record created a second after the backfill runs
-    #     cannot collide with one it just numbered.
-    for kind, collection in (
-        ("brand", db.brand_profiles),
-        ("creator", db.creator_profiles),
-        ("campaign", db.campaigns),
-        ("collaboration", db.collaborations),
-    ):
-        numbered = 0
-        cursor = collection.find(
-            {"$or": [{"reference": {"$exists": False}}, {"reference": None}]},
-            {"_id": 1},
-        ).sort("_id", 1)
-        async for row in cursor:
-            await collection.update_one(
-                {"_id": row["_id"]},
-                {"$set": {"reference": await _next_reference(kind)}},
-            )
-            numbered += 1
-        if numbered:
-            logger.info("Gave %d %s record(s) a reference id", numbered, kind)
-        # Unique and sparse: a duplicate would make two records answer to one
-        # name, and sparse so the index does not object while a backfill on a
-        # very large collection is still running.
-        await collection.create_index("reference", unique=True, sparse=True)
+    # 11. Reference ids.
+    await backfill_references()
 
     # The nudge loop. Off entirely when the interval is zero, so a deployment
     # that has its own scheduler can drive POST /admin/jobs/creator-nudges

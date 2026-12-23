@@ -71,8 +71,8 @@ export default function UnfinishedProfiles() {
         },
         {
             key: "reference",
-            header: "Ref",
-            width: "w-24",
+            header: "ID",
+            width: "w-28",
             hideBelow: true,
             cell: (r) => (
                 <span className={`${TEXT.meta} text-muted-foreground`}>{r.reference || "—"}</span>

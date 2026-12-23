@@ -1072,7 +1072,7 @@ class TestAdminCreation:
         ))
         out = run(server.admin_create_campaign(self._campaign(world), world.admin))
         doc = run(world.db.campaigns.find_one({"_id": ObjectId(out["id"])}))
-        assert server._reference_of(doc).startswith("CMP-")
+        assert server._reference_of(doc).startswith("CM")
 
     # -- the brand -----------------------------------------------------------
 

@@ -520,6 +520,17 @@ export default function ApplicationDetail({
                                     app.creator?.name || "—"
                                 )}
                             </Field>
+                            {/* Internal: the server sends it to staff only. */}
+                            {app.creator_reference && (
+                                <Field label="ID">
+                                    <span
+                                        data-testid={APPLICATION.creatorReference}
+                                        className="tabular-nums"
+                                    >
+                                        {app.creator_reference}
+                                    </span>
+                                </Field>
+                            )}
                             <Field label="Instagram">
                                 {app.creator?.instagram_handle
                                     ? `@${app.creator.instagram_handle}`

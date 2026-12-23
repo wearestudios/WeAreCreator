@@ -765,19 +765,16 @@ class TestEveryEntityListCarriesItsReference:
         for name in ("AdminCreators.jsx", "AdminCampaigns.jsx", "AdminBrands.jsx"):
             src = read("components", "admin", name)
             block = src[src.index('key: "reference"') : src.index('key: "reference"') + 400]
-            assert 'header: "Ref"' in block, name
-            # Sortable, because a reference sorts by when the record was
-            # created — the one ordering an ObjectId column could never show.
+            assert 'header: "ID"' in block, name
             assert "sortable: true" in block, name
 
     def test_the_palette_still_renders_one(self):
         assert "item.reference" in read("components", "admin", "CommandPalette.jsx")
 
     def test_the_migration_numbers_in_creation_order(self):
-        """`CMP-0001` is the first brief this operation ever posted rather than
-        whichever row the migration happened to reach first."""
-        source = inspect.getsource(server._startup)
-        block = source[source.index("# 11. Reference ids") :]
+        """`COL-0001` is the first application this operation ever took rather
+        than whichever row the migration happened to reach first."""
+        block = inspect.getsource(server.backfill_references)
         assert '.sort("_id", 1)' in block
         assert "unique=True, sparse=True" in block
 

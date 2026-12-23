@@ -766,6 +766,11 @@ export default function CampaignDetailPage() {
                                                             name={a.name}
                                                             className="min-w-0 flex-1 text-meta"
                                                         />
+                                                        {a.creator_reference && (
+                                                            <span className="flex-none text-meta tabular-nums text-muted-foreground">
+                                                                {a.creator_reference}
+                                                            </span>
+                                                        )}
                                                         {/* An invitation has no collaboration, so
                                                             it has no quote, no agreed fee and
                                                             nothing to open. It says when it was
