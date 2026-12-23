@@ -314,7 +314,14 @@ def _grounds(page):
     out = []
     tokens = re.finditer(
         r"<(Hero|WhoBuiltIt|CreatorDoor|MoneyBand) |<Band ground=\"(\w+)\"|<PhotoBand |<ProcessSpine |<AiSection |<HeroSlider |"
-        r"<PromiseBand|<ComparisonBand[^>]*ground=\"([\w-]+)\"|<Closing\b([^>]*)>",
+        r"<PromiseBand|<ComparisonBand[^>]*ground=\"([\w-]+)\"|<Closing\b([^>]*)>|"
+        # The four counted sections, which take their ground as a prop. They
+        # render their own `Band`, so the ground is the call site's answer and
+        # not the component's — a page decides where in its own alternation a
+        # section sits. **Appended last on purpose**: a named group still gets
+        # a number, so putting it anywhere else would renumber the four above
+        # it and quietly re-point every branch below.
+        r"<(?:ProofStrip|BrandWall|CaseStudyStrip|CreatorLeaderboard) ground=\"(?P<proof>\w+)\"",
         body,
     )
     for t in tokens:
@@ -333,6 +340,8 @@ def _grounds(page):
             out.append(re.search(r'<Band ground="(\w+)"', helpers[helpers.index("function AiSection(") :]).group(1))
         elif t.group(0).startswith("<PromiseBand"):
             out.append("navy")
+        elif t.group("proof"):
+            out.append(t.group("proof"))
         elif t.group(3):
             out.append({"bg-muted": "tint", "bg-background": "page"}[t.group(3)])
         else:
@@ -350,15 +359,16 @@ def _footer_is_navy():
     return 'ground: "hsl(var(--brand-navy))"' in footer
 
 
-# The one pair of neighbours allowed to share a ground, per page. On home it
-# is the process spine and the footer: both navy, deliberately, with the beam
-# footer's 1px accent rule as the divider — the page ends on its argument and
-# the footer reads as its foot rather than a new band. **On the audience pages
-# it is the navy close and the footer**, which is how they already stood
-# before home was cut to two sections; recorded here rather than left implicit,
-# so a third pair anywhere fails.
+# The one pair of neighbours allowed to share a ground, per page. **On home
+# there is none any more.** It was the process spine and the footer, both navy,
+# with the beam footer's 1px accent rule as the divider — the deliberate
+# exception a two-section page had no way to avoid. The creators' row sits
+# between them now, so the exception is spent rather than waived, and home is
+# held to the rule the whole site is. **On the audience pages it is the navy
+# close and the footer**, which is how they already stood; recorded here rather
+# than left implicit, so a third pair anywhere fails.
 SAME_GROUND = {
-    "home": {(1, 2)},
+    "home": set(),
     "brands": {(8, 9)},
     "creators": {(7, 8)},
     "about": set(),
@@ -366,9 +376,9 @@ SAME_GROUND = {
 
 
 @pytest.mark.parametrize("page,expected", [
-    # Two sections: the hero slider on the page ground, then the navy spine,
-    # then the navy footer.
-    ("home", ["page", "navy", "footer"]),
+    # The slider, the three counted sections above the spine, the navy spine,
+    # the creators' row, then the navy footer. Every pair differs.
+    ("home", ["page", "tint", "page", "tint", "navy", "page", "footer"]),
     ("brands", ["page", "tint", "page", "tint", "photo", "navy", "page", "tint", "navy", "footer"]),
     ("creators", ["page", "tint", "navy", "page", "photo", "tint", "page", "navy", "footer"]),
     ("about", ["page", "tint", "page", "footer"]),
@@ -390,6 +400,11 @@ def test_the_grounds_alternate_and_navy_is_at_most_twice(page, expected):
         body = code[code.index("export default function") :]
         assert body.index("<ProcessSpine") > body.index("<HeroSlider")
         assert "PromiseBand" not in code and "AiSection" not in code
+        # The spine is the only navy section, so no AI switch and no absent
+        # floor can make two navy bands touch: a counted section that renders
+        # nothing takes its ground off the page with it, and the grounds
+        # either side of the spine are page and the footer's navy.
+        assert _grounds("home").count("navy") == 1
 
 
 def test_the_bands_are_the_existing_tokens():

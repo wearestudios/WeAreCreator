@@ -32,6 +32,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import CountUp from "@/components/marketing/CountUp";
 import Reveal from "@/components/marketing/Reveal";
+import { Band } from "@/components/marketing/SiteParts";
 import { MARKETING as IDS } from "@/constants/testIds";
 
 const LABEL = {
@@ -53,7 +54,14 @@ const ORDER = ["creators", "campaigns", "cities"];
 // the desktop number right and the mobile one wrong in exactly this way.
 const RESERVED = "min-h-[200px] md:min-h-[148px]";
 
-export function ProofStrip({ only, className = "" }) {
+/**
+ * `children` sits under the figures, inside the same band — home puts the
+ * counted city there. It belongs in this band rather than one of its own
+ * because it is the same claim from the same payload behind the same floor:
+ * a city named beside no figures is a statistic with no denominator, which
+ * is exactly what `PROOF_FLOORS` gates the set for.
+ */
+export function ProofStrip({ only, ground = "page", className = "", children }) {
     const [stats, setStats] = useState(null);
 
     useEffect(() => {
@@ -74,21 +82,25 @@ export function ProofStrip({ only, className = "" }) {
     // In flight: hold the space. Resolved with nothing: say nothing.
     if (stats === null) {
         return (
-            <section
-                aria-hidden
-                data-testid={IDS.proofReserve}
-                className={`border-y border-border bg-card/30 ${RESERVED} ${className}`}
+            <Band
+                ground={ground}
+                ariaHidden
+                testid={IDS.proofReserve}
+                className={`border-y border-border ${RESERVED} ${className}`}
             />
         );
     }
     if (!keys.length) return null;
 
     return (
-        <section
-            data-testid={IDS.proof}
-            className={`border-y border-border bg-card/30 ${RESERVED} ${className}`}
+        <Band
+            ground={ground}
+            track="proof"
+            testid={IDS.proof}
+            className={`border-y border-border ${RESERVED} ${className}`}
         >
-            <div className="mx-auto flex max-w-7xl flex-wrap items-baseline justify-center gap-x-14 gap-y-6 px-6 py-10">
+            <div className="mx-auto max-w-7xl px-6 py-10">
+              <div className="flex flex-wrap items-baseline justify-center gap-x-14 gap-y-6">
                 {keys.map((k, i) => (
                     <Reveal
                         key={k}
@@ -103,13 +115,22 @@ export function ProofStrip({ only, className = "" }) {
                         <p className="font-serif text-fluid-3xl leading-none tracking-tight">
                             <CountUp value={stats[k]} />
                         </p>
-                        <p className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                        {/* Sentence case at the body-meta size. It was
+                            10px tracked capitals, which is below anything
+                            else on the site and two steps outside the one
+                            place capitals are allowed. */}
+                        <p className="mt-2 text-meta text-muted-foreground">
                             {LABEL[k]}
                         </p>
                     </Reveal>
                 ))}
+              </div>
+              {/* Under the row rather than a fourth figure in it: the city is
+                  a name, and a name sitting on the baseline beside three
+                  numbers reads as a fourth statistic. */}
+              {children}
             </div>
-        </section>
+        </Band>
     );
 }
 
