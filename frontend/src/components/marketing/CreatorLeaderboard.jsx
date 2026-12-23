@@ -39,12 +39,12 @@ import { api } from "@/lib/api";
 import Reveal from "@/components/marketing/Reveal";
 import { CARD_HOVER } from "@/components/marketing/motion";
 import { CARD_SHADOW } from "@/components/marketing/FloatingCards";
-import { Eyebrow } from "@/components/marketing/Sections";
+import { Band, SectionHead } from "@/components/marketing/SiteParts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MARKETING as IDS } from "@/constants/testIds";
 
 const COPY = {
-    eyebrow: "Who is working",
+    label: "Who is working",
     title: "Creators the work keeps coming back to.",
     line: "Featured with their permission, and ranked on how they deliver rather than on what they charge.",
 };
@@ -143,7 +143,7 @@ function CreatorCard({ creator, i }) {
                         the server's one-word verdict. Neither is a position. */}
                     <p
                         data-testid={IDS.leaderboardSignal(creator.id)}
-                        className="mt-auto pt-3 text-xs uppercase tracking-[0.15em] text-primary"
+                        className="mt-auto pt-3 text-meta text-muted-foreground"
                     >
                         {creator.campaigns_completed}{" "}
                         {creator.campaigns_completed === 1 ? "campaign" : "campaigns"}
@@ -156,7 +156,7 @@ function CreatorCard({ creator, i }) {
     );
 }
 
-export function CreatorLeaderboard() {
+export function CreatorLeaderboard({ ground = "page" }) {
     const [creators, setCreators] = useState(null);
     // Whether the section has come close enough to the viewport to be worth
     // fetching for. Starts false on every load, so a visitor who never scrolls
@@ -241,28 +241,26 @@ export function CreatorLeaderboard() {
     const loading = !creators;
 
     return (
-        <section
+        <Band
             ref={anchor}
-            data-testid={loading ? IDS.leaderboardSkeleton : IDS.leaderboard}
-            aria-hidden={loading || undefined}
+            ground={ground}
+            track="leaderboard"
+            testid={loading ? IDS.leaderboardSkeleton : IDS.leaderboard}
+            ariaHidden={loading || undefined}
             className="border-t border-border py-16 md:py-24"
         >
             <div className="mx-auto max-w-7xl px-6">
-                {/* **The heading is not skeletoned.** It is static copy that
-                    is known at build time, so drawing grey bars in its place
-                    would reserve a *different* height from the real thing —
-                    measured at 136px of error on a phone, where the headline
-                    wraps to three lines and three bars do not. The only part
-                    that has to wait is the part that comes from the server. */}
-                <Reveal>
-                    <Eyebrow>{COPY.eyebrow}</Eyebrow>
-                    <h2 className="mt-3 max-w-2xl font-serif text-fluid-3xl leading-[1.05] tracking-tight">
-                        {COPY.title}
-                    </h2>
-                    <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                        {COPY.line}
-                    </p>
-                </Reveal>
+                {/* **A labelled rule, not an eyebrow.** These three were
+                    written when every section opened on tracked capitals in
+                    the brand red; the site has since moved to a section name
+                    in the mono label face followed by a hairline, and that
+                    rule is the only place those capitals are allowed. Coming
+                    back onto a page means coming back under the register it
+                    has now. **The heading is not skeletoned**, for the reason
+                    recorded below: it is static copy known at build time, so
+                    grey bars in its place reserve a different height from the
+                    real thing. */}
+                <SectionHead label={COPY.label} title={COPY.title} lead={COPY.line} />
 
                 <ul className="mt-10 grid grid-cols-2 gap-4 md:mt-14 md:grid-cols-4">
                     {loading
@@ -297,7 +295,7 @@ export function CreatorLeaderboard() {
                           ))}
                 </ul>
             </div>
-        </section>
+        </Band>
     );
 }
 

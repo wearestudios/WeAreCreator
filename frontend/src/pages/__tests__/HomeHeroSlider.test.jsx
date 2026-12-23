@@ -1,4 +1,4 @@
-// Home, rendered: two sections (the hero slider, then the spine), the AI slide
+// Home, rendered: the slider, the evidence sections, the spine, the AI slide
 // with 0, 1, 2 and 3 switches on, the badge and "AI-powered" only from two,
 // one h1 and it is slide A's, one unnumbered rule, the carousel's ARIA, what a tab
 // click, an arrow key and the timer do, reduced motion, and the phone's sticky
@@ -101,10 +101,29 @@ describe.each(CASES)("switches on: %j", (on, count) => {
         render();
     });
 
-    test("home is exactly two sections: the hero slider, then the spine", () => {
+    test("the slider, the evidence that reserves its shape, and the spine", async () => {
+        // The evidence is one lazy chunk, so it is a tick behind the render.
+        await settle();
+        // **With the API stalled, this is what a visitor sees on first
+        // paint**, which is the state worth pinning: the slider, the counted
+        // strip and the brand wall holding their boxes, and the spine. The
+        // case studies and the creators' row draw nothing until their own
+        // request is in flight — deliberately, and for opposite reasons
+        // recorded in their files: one sits at the fold and must reserve,
+        // the other is at the foot and a permanent section-shaped hole there
+        // is worse than a late arrival.
         const sections = all("main > section");
-        expect(sections.map((s) => s.getAttribute("data-testid"))).toEqual(["hero-section", "process-section"]);
-        expect(sections.map((s) => s.getAttribute("data-ground"))).toEqual(["page", "navy"]);
+        expect(sections.map((s) => s.getAttribute("data-testid"))).toEqual([
+            "hero-section",
+            "marketing-proof-reserve",
+            "marketing-brand-wall-skeleton",
+            "process-section",
+        ]);
+        // No two neighbours share a ground, the footer's navy included.
+        expect(sections.map((s) => s.getAttribute("data-ground"))).toEqual(["page", "tint", "page", "navy"]);
+        // A reserved box is not content: it is out of the accessibility tree
+        // until it has something to say.
+        expect(sections.map((s) => s.getAttribute("aria-hidden"))).toEqual([null, "true", "true", null]);
         // What used to be below the spine, and the strip inside it, are gone.
         for (const gone of [
             "compare-section", "landing-band", "landing-ai", "landing-promises", "landing-clients",
@@ -123,10 +142,18 @@ describe.each(CASES)("switches on: %j", (on, count) => {
         expect(byId("hero-slide-0").getAttribute("data-slide")).toBe("deal");
     });
 
-    test("one section rule, How it works', unnumbered; the slider has none", () => {
+    test("every section opens on a labelled rule, unnumbered; the slider has none", () => {
+        // The brand wall's heading is *not* skeletoned — it is static copy
+        // known at build time, and grey bars in its place reserve a different
+        // height from the real thing. So its rule is on screen while its
+        // logos are still coming, which is why it is counted here.
         const rules = all('[data-testid^="section-rule-"]');
-        expect(rules.map((el) => el.getAttribute("data-testid"))).toEqual(["section-rule-how-it-works"]);
-        expect(rules[0].textContent).toBe(HOME.processSpine.label);
+        expect(rules.map((el) => el.getAttribute("data-testid"))).toEqual([
+            "section-rule-the-brands",
+            "section-rule-how-it-works",
+        ]);
+        for (const el of rules) expect(/^\d\d$/.test(el.textContent.trim())).toBe(false);
+        expect(rules[1].textContent).toBe(HOME.processSpine.label);
         expect(byId("hero-section").querySelector('[data-testid^="section-rule-"]')).toBeNull();
         expect(byId("hero-section").textContent).not.toContain("At a glance");
         expect(HOME.slides.label).toBeUndefined();
