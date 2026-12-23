@@ -30,6 +30,7 @@ import {
     ALL_COMPENSATION_OPTIONS,
     DEFAULT_COMPENSATION_TYPE,
     compensationType,
+    formatFee,
 } from "@/lib/compensation";
 import DeliverablePicker, {
     emptyDeliverables,
@@ -394,8 +395,8 @@ export function AdvanceDialog({
                                 placeholder="e.g. 8000"
                             />
                             <p className="mt-2 text-meta text-muted-foreground">
-                                Creator quoted ₹{formatRupees(collab?.quoted_rate)} · brand budget ₹
-                                {formatRupees(collab?.campaign?.budget_per_creator)}
+                                Creator quoted ₹{formatRupees(collab?.quoted_rate)} · brand budget{" "}
+                                {formatFee(collab?.campaign?.budget_per_creator)}
                             </p>
                         </div>
                     )}

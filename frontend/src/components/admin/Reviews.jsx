@@ -45,6 +45,7 @@ import {
     CAMPAIGN_STATUS_META,
     CreatorAvatar,
     formatCompact,
+    feeFigure,
     formatDate,
     formatRupees,
 } from "./shared";
@@ -727,7 +728,7 @@ export function CampaignReviews({ onChanged }) {
                 secondary: (r) =>
                     [
                         r.brand_name || "Unknown brand",
-                        r.budget_per_creator != null
+                        feeFigure(r.budget_per_creator) != null
                             ? `₹${formatRupees(r.budget_per_creator)} per creator`
                             : null,
                         r.area,
@@ -836,7 +837,7 @@ export function CampaignReviews({ onChanged }) {
                                 ["Type", (r.campaign_type || "").replace(/_/g, " ")],
                                 [
                                     "Budget",
-                                    r.budget_per_creator != null
+                                    feeFigure(r.budget_per_creator) != null
                                         ? `₹${formatRupees(r.budget_per_creator)} per creator`
                                         : null,
                                 ],

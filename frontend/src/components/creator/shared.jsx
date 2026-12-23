@@ -87,12 +87,14 @@ export const formatDateTime = (iso) => {
     }
 };
 
-export const CAT_LABEL = {
-    fnb: "F&B",
-    hospitality: "Hospitality",
-    retail: "Retail",
-    lifestyle: "Lifestyle",
-};
+// Re-exported, not re-declared. There were five of these maps across the
+// frontend and two of them — this one and the brief page's — held four of the
+// eight categories, so a fashion, travel, wellness or real-estate brief
+// printed its raw database value (`real_estate`) on the two screens a creator
+// actually reads. `lib/categories.js` is the one list, and its own header says
+// why: "fnb" is a database value and the mapping to what a person reads is not
+// something a formatter should be guessing at.
+export { categoryLabel } from "@/lib/categories";
 
 // ---------------------------------------------------------------------------
 // The lifecycle, as a creator reads it

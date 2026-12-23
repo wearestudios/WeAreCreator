@@ -567,6 +567,14 @@ export default function PostCampaign() {
             const budgetNum = Number(budget);
             if (!Number.isFinite(budgetNum) || budgetNum < 0)
                 return "Please enter a valid budget per creator.";
+            // `Number("")` is `0`, which is finite and not negative — so an
+            // empty box used to post a fixed-fee brief that pays nothing.
+            // There is exactly one way to say "no money" here and it is
+            // barter, which has to say what the creator gets instead. A
+            // *negotiated* brief with no guide price is ordinary and stays
+            // allowed; every surface reads that zero as "no figure named".
+            if (compensationType === "fixed" && budgetNum <= 0)
+                return "A fixed-fee brief needs a fee. Enter what each creator is paid, or switch to negotiated or barter.";
         } else if (!barterDescription.trim()) {
             // The server refuses this too (`_refuse_unstated_barter`), on
             // every write path. Here so a brand hears it with the box in

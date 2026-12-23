@@ -25,7 +25,7 @@ import {
 
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { api } from "@/lib/api";
-import { compensationLabel, isBarter } from "@/lib/compensation";
+import { compensationLabel, feeFigure, isBarter } from "@/lib/compensation";
 import { EXECUTION_FILTERS } from "@/lib/execution";
 import ExecutionBadge from "@/components/ExecutionBadge";
 import { EXECUTION_META, executionOwner } from "@/lib/execution";
@@ -49,7 +49,7 @@ import PeekPanel, { PeekField } from "./console/PeekPanel";
 import SaveFilter from "./console/SaveFilter";
 import { PeekButton, RowButton } from "./console/RowActions";
 import StatusTag from "./console/StatusTag";
-import { TimeAgo, rupees } from "./console/format";
+import { TimeAgo, fee, rupees } from "./console/format";
 import { CALM, DENSITY, FOCUS, PANEL, TEXT } from "./console/tokens";
 import useListState from "./console/useListState";
 import useTableKeys from "./console/useTableKeys";
@@ -92,7 +92,7 @@ const DEFAULTS = {
 const asDate = (v) => (v ? new Date(v) : null);
 
 /** What a brief is worth, said honestly: barter never renders as a figure. */
-const money = (c) => (isBarter(c) ? "Barter" : rupees(c.budget_per_creator));
+const money = (c) => (isBarter(c) ? "Barter" : fee(c.budget_per_creator));
 
 export default function AdminCampaigns({
     brandFilter,
@@ -383,7 +383,7 @@ export default function AdminCampaigns({
                 sortable: true,
                 numeric: true,
                 width: "w-32",
-                value: (c) => (isBarter(c) ? null : c.budget_per_creator ?? null),
+                value: (c) => (isBarter(c) ? null : feeFigure(c.budget_per_creator)),
                 cell: (c) => (
                     <span title={compensationLabel(c)}>{money(c)}</span>
                 ),

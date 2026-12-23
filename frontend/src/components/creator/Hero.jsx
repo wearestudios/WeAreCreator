@@ -198,8 +198,18 @@ export default function Hero({ user, profile, earnings }) {
                     >
                         <CountUp value={lifetime} testid={IDS.lifetime} />
                     </Money>
+                    {/* **This said "after our fee", which is the pitch
+                      * backwards.** The commission is charged to the brand on
+                      * top of the creator's rate and never deducted from it —
+                      * `COMMISSION_TERMS` in server.py, and the line the
+                      * public site has carried from the start: "charged to
+                      * the brand on top, never taken out of yours". A
+                      * creator reading their own lifetime earnings is the
+                      * one person who most needs that to be true, and was
+                      * being told the opposite. */}
                     <p className="mt-4 text-meta leading-relaxed text-muted-foreground">
-                        Paid out to you, after our fee.
+                        Every rupee that was agreed. Our fee is charged to the brand, never
+                        taken out of yours.
                     </p>
                 </div>
 

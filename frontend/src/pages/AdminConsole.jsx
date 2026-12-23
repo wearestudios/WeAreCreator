@@ -121,10 +121,37 @@ export default function AdminConsole() {
             const awaiting = data.awaiting || {};
             setCounts({
                 ...awaiting,
-                // What the action queue holds that the review sections don't.
+                // **The badge says what the page will show.** It was
+                // `collaborations_to_move + payouts_to_record` — "what the
+                // action queue holds that the review sections don't" — on the
+                // reasoning that a row counted under Creator reviews as well
+                // would be counted twice. But the badge sits on the item
+                // labelled "Action queue", and a badge on an item means "this
+                // many are waiting in here": a console with nine moves and
+                // four brands to verify read `9` over a page that then said
+                // "13 of 13", which is the one way a badge can be read as
+                // broken. The queue is deliberately every decision in one
+                // list, so a row appearing under two numbers is the same work
+                // reachable two ways, which is what somebody expects.
+                //
+                // The kinds are exactly what `ActionQueue` fetches, in the
+                // same order; `questions_unanswered` is the last and is a
+                // reduction rather than a filter, which is why the server
+                // computes it through the same function the queue's own rows
+                // come from.
                 queue_rest:
+                    (awaiting.brands_to_verify || 0) +
+                    (awaiting.campaigns_to_review || 0) +
+                    // The queue does not ask for the two creator queues
+                    // unless the console is an admin's — one 403 inside its
+                    // `Promise.all` would empty a list that is otherwise
+                    // entirely a team member's — so the badge must not count
+                    // rows that page will not draw.
+                    (allAccess ? awaiting.creators_to_review || 0 : 0) +
+                    (allAccess ? awaiting.creator_edits_to_review || 0 : 0) +
                     (awaiting.collaborations_to_move || 0) +
-                    (awaiting.payouts_to_record || 0),
+                    (awaiting.payouts_to_record || 0) +
+                    (awaiting.questions_unanswered || 0),
             });
             if (metrics) setFeePercent(metrics.data.platform_fee_percent);
         } catch {

@@ -30,6 +30,7 @@ import ExecutionBadge from "@/components/ExecutionBadge";
 import ShareButton from "@/components/ShareButton";
 import BrandName from "@/components/BrandName";
 import { HERO_EYEBROW } from "@/lib/siteNav";
+import { categoryLabel } from "@/lib/categories";
 import CampaignCover from "@/components/CampaignCover";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,16 +45,6 @@ import { useAuth } from "@/context/AuthContext";
 import BarterLabel from "@/components/BarterLabel";
 import BarterFeedToggle from "@/components/creator/BarterFeedToggle";
 const ANY = "__any__";
-const CAT_LABEL = {
-    fnb: "F&B",
-    hospitality: "Hospitality",
-    retail: "Retail",
-    real_estate: "Real Estate",
-    fashion: "Fashion",
-    travel: "Travel",
-    wellness: "Wellness",
-    lifestyle: "Lifestyle",
-};
 
 // Editorial budget buckets — always relevant regardless of live data.
 // The words for the two enums the filters now cover. The API sends the raw
@@ -217,7 +208,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     )}
                     {c.category && (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 uppercase tracking-[0.15em]">
-                            {CAT_LABEL[c.category] || c.category}
+                            {categoryLabel(c.category)}
                         </span>
                     )}
                     {/* Who you'd be dealing with, on the card — it changes whose
@@ -418,7 +409,7 @@ export default function Campaigns() {
         {
             key: "category",
             label: "Category",
-            value: category === ANY ? "" : CAT_LABEL[category] || category,
+            value: category === ANY ? "" : categoryLabel(category),
             onRemove: () => setCategory(ANY),
         },
         {
@@ -600,7 +591,7 @@ export default function Campaigns() {
                                     key={c}
                                     data-testid={`filter-category-${c}`}
                                 >
-                                    {CAT_LABEL[c] || c}
+                                    {categoryLabel(c)}
                                 </SelectItem>
                             ))}
                         </SelectContent>

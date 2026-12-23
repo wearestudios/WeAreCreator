@@ -28,7 +28,7 @@ import { formatCollabMoney } from "@/lib/compensation";
 import Invitations from "./Invitations";
 import { CREATOR_APPLICATIONS as IDS } from "@/constants/testIds";
 import {
-    CAT_LABEL,
+    categoryLabel,
     EmptyState,
     Money,
     SectionHead,
@@ -63,7 +63,7 @@ const Row = ({ row, testid, muted, onWithdraw, onRefresh }) => {
                 <span className="truncate">
                     {row.brand_name || "Brand"}
                     {row.area ? ` · ${row.area}` : ""}
-                    {row.category ? ` · ${CAT_LABEL[row.category] || row.category}` : ""}
+                    {row.category ? ` · ${categoryLabel(row.category)}` : ""}
                 </span>
             </span>
             <span

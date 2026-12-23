@@ -128,7 +128,7 @@ def test_the_formatter_behaves(tmp_path):
     )
     (tmp_path / "run.mjs").write_text(
         """
-import { formatRupees, formatInr, formatCollabMoney, formatCompensation } from "./compensation.mjs";
+import { formatRupees, formatInr, formatFee, feeFigure, formatCollabMoney, formatCompensation } from "./compensation.mjs";
 console.log(JSON.stringify({
   whole: formatRupees(1250000),
   paise: formatRupees(1234.5),
@@ -144,6 +144,17 @@ console.log(JSON.stringify({
   quotedOnly: formatCollabMoney({ compensationType: "negotiated", agreed: null, quoted: 9000 }),
   brief: formatCompensation({ compensation_type: "fixed", budget_per_creator: 18000 }).text,
   briefMissing: formatCompensation({ compensation_type: "fixed" }).text,
+  // Zero is not a fee. A negotiated brief posted with no guide price stores
+  // `0`, and `₹0` beside an Apply button is a claim no brand made.
+  feeZero: feeFigure(0),
+  feeNegative: feeFigure(-1),
+  feeReal: feeFigure(18000),
+  feeString: feeFigure("18000"),
+  formatFeeZero: formatFee(0),
+  formatFeeReal: formatFee(18000),
+  briefZeroNegotiated: formatCompensation({ compensation_type: "negotiated", budget_per_creator: 0 }).text,
+  briefZeroFixed: formatCompensation({ compensation_type: "fixed", budget_per_creator: 0 }).text,
+  briefZeroAmount: formatCompensation({ compensation_type: "negotiated", budget_per_creator: 0 }).amount,
 }));
 """,
         encoding="utf-8",
@@ -158,6 +169,14 @@ console.log(JSON.stringify({
     assert out["string"] == "18,000"
     assert out["missing"] == "—" and out["nan"] == "—"
     assert out["missingNull"] is None
+    # A fee of zero is a fee nobody named.
+    assert out["feeZero"] is None and out["feeNegative"] is None
+    assert out["feeReal"] == 18000 and out["feeString"] == 18000
+    assert out["formatFeeZero"] == "—"
+    assert out["formatFeeReal"] == "₹18,000"
+    assert out["briefZeroNegotiated"] == "Fee negotiable"
+    assert out["briefZeroFixed"] == "—"
+    assert out["briefZeroAmount"] is None
     assert out["inr"] == "₹18,000" and out["inrMissing"] == "—"
     assert out["barter"] == {"text": "Barter · Dinner for two", "isBarter": True}
     assert out["barterBare"]["text"] == "Barter"
@@ -166,3 +185,65 @@ console.log(JSON.stringify({
     assert out["quotedOnly"]["text"] == "₹9,000" and out["quotedOnly"]["quoted"] is True
     assert out["brief"] == "₹18,000"
     assert out["briefMissing"] == "—"
+
+
+def test_zero_is_not_a_fee_on_the_server_either():
+    """`_fee_figure` mirrors `feeFigure` in lib/compensation.js.
+
+    The share page, the WhatsApp preview line and the brand page's brief cards
+    all rendered `float(campaign["budget_per_creator"])` behind an
+    `is not None` check — so a negotiated brief posted with no guide price,
+    which stores `0`, previewed as "₹0 per creator". That line is the one that
+    decides whether somebody taps.
+    """
+    import server
+
+    assert server._fee_figure({"budget_per_creator": 18000}) == 18000
+    assert server._fee_figure({"budget_per_creator": 0}) is None
+    assert server._fee_figure({"budget_per_creator": 0.0}) is None
+    assert server._fee_figure({"budget_per_creator": -5}) is None
+    assert server._fee_figure({"budget_per_creator": None}) is None
+    assert server._fee_figure({}) is None
+    assert server._fee_figure({"budget_per_creator": "not a number"}) is None
+    assert server._fee_figure(None) is None
+
+
+def test_no_surface_prints_a_bare_zero_fee():
+    """The preview line and the share page say so in words instead."""
+    import server
+
+    brief = {
+        "_id": "x", "title": "Six cocktails, one evening",
+        "compensation_type": "negotiated", "budget_per_creator": 0.0,
+        "area": "Indiranagar",
+    }
+    summary = server._share_summary(brief, {"business_name": "A bar"})
+    assert "₹0" not in summary
+    assert "negotiable" in summary.lower()
+
+    paid = server._share_summary(
+        {**brief, "compensation_type": "fixed", "budget_per_creator": 18000},
+        {"business_name": "A bar"},
+    )
+    assert "₹18,000 per creator" in paid
+
+
+def test_the_two_fee_readers_agree():
+    """A drift test, the `followerTiers.js` arrangement: the rule is written
+    twice because the browser needs it before any request, so the two copies
+    have to be checked against each other."""
+    import inspect
+    import re
+    import server
+
+    js = (SRC / HOME).read_text(encoding="utf-8")
+    assert re.search(r"export const feeFigure\s*=", js), (
+        "feeFigure is gone from lib/compensation.js — the browser half of the "
+        "rule that zero is not a fee."
+    )
+    # Both halves refuse anything at or below zero, and both say where the
+    # other one lives, so neither can be changed in ignorance of it.
+    assert "value <= 0" in js
+    assert "number <= 0" in inspect.getsource(server._fee_figure)
+    assert "compensation.js" in inspect.getsource(server._fee_figure)
+    assert "feeFigure" in inspect.getsource(server._fee_figure)

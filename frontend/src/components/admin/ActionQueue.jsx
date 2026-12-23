@@ -36,7 +36,7 @@ import { TimeAgo } from "./console/format";
 import { CALM, DENSITY, FOCUS, PANEL, ROW_H, TEXT } from "./console/tokens";
 import useListState from "./console/useListState";
 import useTableKeys from "./console/useTableKeys";
-import { ADVANCE_VERB, formatDate, formatRupees } from "./shared";
+import { ADVANCE_VERB, feeFigure, formatDate, formatRupees } from "./shared";
 
 import AgeBadge from "@/components/AgeBadge";
 import SuspensionPrompts from "./SuspensionPrompts";
@@ -178,7 +178,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                     primary: c.title,
                     secondary: [
                         c.brand_name || "Unknown brand",
-                        c.budget_per_creator != null ? `₹${formatRupees(c.budget_per_creator)}` : null,
+                        feeFigure(c.budget_per_creator) != null ? `₹${formatRupees(c.budget_per_creator)}` : null,
                         c.area,
                     ]
                         .filter(Boolean)

@@ -59,19 +59,10 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { IST } from "@/lib/time";
+import { categoryLabel } from "@/lib/categories";
 
 import OnBehalfNote from "@/components/collab/OnBehalfNote";
 import RevisionAllowance from "@/components/collab/RevisionAllowance";
-const CAT_LABEL = {
-    fnb: "F&B",
-    hospitality: "Hospitality",
-    retail: "Retail",
-    real_estate: "Real Estate",
-    fashion: "Fashion",
-    travel: "Travel",
-    wellness: "Wellness",
-    lifestyle: "Lifestyle",
-};
 
 const STATE_META = {
     applied: {
@@ -1133,7 +1124,7 @@ export default function BrandCampaignApplicants() {
                     </span>
                     {campaign.area && <span>{campaign.area}</span>}
                     {campaign.category && (
-                        <span>{CAT_LABEL[campaign.category] || campaign.category}</span>
+                        <span>{categoryLabel(campaign.category)}</span>
                     )}
                 </div>
 

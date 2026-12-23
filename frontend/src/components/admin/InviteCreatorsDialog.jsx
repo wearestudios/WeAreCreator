@@ -20,7 +20,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { ADMIN_INVITE as IDS } from "@/constants/testIds";
-import { CreatorAvatar, formatCompact, formatRupees } from "./shared";
+import { CreatorAvatar, feeFigure, formatCompact, formatRupees } from "./shared";
 
 // One page of candidates is enough to pick from by eye; past that, search.
 const PAGE_SIZE = 50;
@@ -150,9 +150,15 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                         {campaign?.title}
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
-                        {campaign?.brand_name || "Unknown brand"} · ₹
-                        {formatRupees(campaign?.budget_per_creator)} per creator. They get a
-                        WhatsApp message and a note in their dashboard.
+                        {[
+                            campaign?.brand_name || "Unknown brand",
+                            feeFigure(campaign?.budget_per_creator) != null
+                                ? `₹${formatRupees(campaign.budget_per_creator)} per creator`
+                                : null,
+                        ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        . They get a WhatsApp message and a note in their dashboard.
                     </DialogDescription>
                 </DialogHeader>
 
