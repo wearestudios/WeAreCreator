@@ -7,17 +7,17 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Globe, Instagram } from "lucide-react";
 
+import { categoryLabel } from "@/lib/categories";
+import { businessTypeLabel } from "@/lib/businessTypes";
 import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { isBarter } from "@/lib/compensation";
 import { Button } from "@/components/ui/button";
-import {
-    ADMIN_BRAND_PAGE as IDS,
-    ADMIN_DETAIL as DIDS,
-} from "@/constants/testIds";
+import { ADMIN_BRAND_PAGE as IDS, ADMIN_DETAIL as DIDS } from "@/constants/testIds";
 import {
     AuditTrail,
     DetailShell,
+    DetailTabs,
     Field,
     Panel,
     Section,
@@ -34,7 +34,6 @@ import { ConfirmDialog } from "@/components/admin/dialogs";
 import { CampaignLink } from "@/components/admin/links";
 import { PerformanceRollup } from "@/components/admin/Performance";
 import { ViewAsButton } from "@/components/admin/ViewAsButton";
-import BrandAvatar from "@/components/BrandAvatar";
 import BrandTeamPanel from "@/components/admin/BrandTeamPanel";
 import CancellationHistory from "@/components/admin/CancellationHistory";
 import BrandInvoices from "@/components/admin/BrandInvoices";
@@ -42,6 +41,7 @@ import BrandDocuments from "@/components/admin/BrandDocuments";
 import BrandTrust from "@/components/admin/BrandTrust";
 import BrandHomepageLogo from "@/components/admin/BrandHomepageLogo";
 import { CommissionControl } from "@/components/admin/CommercialTerms";
+import { FactsCard, WorkRow } from "@/components/admin/console/ListDetail";
 import { useAdminConsole } from "@/pages/AdminConsole";
 
 const STATE_LABEL = {
@@ -126,33 +126,67 @@ export default function BrandDetailPage() {
                 { key: "brands", label: "Brands", to: "/admin/brands" },
                 { key: "brand", label: brand?.business_name || "Brand" },
             ]}
-            kicker={brand?.reference ? `Brand · ${brand.reference}` : "Brand"}
             title={brand?.business_name || "Brand"}
-            avatar={brand && <BrandAvatar brand={brand} size="h-11 w-11" />}
             loading={!data && !error && !notFound}
             error={error}
             notFound={notFound}
             notFoundMessage="This brand doesn't exist, or its profile was removed."
+            hero={{
+                src: data?.campaigns?.find((c) => c.cover_image_url)?.cover_image_url,
+                badge: brand && (
+                    <span className="rounded-pill bg-brand-white px-3 py-1 text-label text-foreground">
+                        {STATE_LABEL[brand.verification_state] || brand.verification_state}
+                    </span>
+                ),
+                line: brand && [brand.category && categoryLabel(brand.category), brand.areas?.join(", ")].filter(Boolean).join(", "),
+            }}
+            tiles={
+                data && (
+                    <>
+                        <Stat
+                            testid={DIDS.stat("active")}
+                            label="Live"
+                            value={data.totals.active_campaign_count}
+                            sub={`of ${data.totals.campaign_count} ${data.totals.campaign_count === 1 ? "campaign" : "campaigns"}`}
+                        />
+                        <Stat
+                            testid={DIDS.stat("spend")}
+                            label="Spent"
+                            value={`₹${formatRupees(data.totals.total_spend)}`}
+                            sub={`${data.totals.creators_booked} ${data.totals.creators_booked === 1 ? "creator" : "creators"} booked`}
+                        />
+                    </>
+                )
+            }
+            side={
+                brand && (
+                    <FactsCard
+                        title="Agreed with them"
+                        facts={[
+                            brand.commission_effective?.percent != null && {
+                                label: "Our fee",
+                                value: `${brand.commission_effective.percent}% on top of creator fees`,
+                            },
+                            {
+                                label: "Contact",
+                                value:
+                                    [brand.manager_name, brand.manager_designation]
+                                        .filter(Boolean)
+                                        .join(", ") || "Nobody named",
+                            },
+                            {
+                                label: "Papers",
+                                value: data.documents.length
+                                    ? `${data.documents.length} on file`
+                                    : "None sent yet",
+                            },
+                        ]}
+                    />
+                )
+            }
             subtitle={
                 brand && (
-                    <>
-                        <span
-                            className={
-                                "rounded-full border px-2.5 py-1 text-label " +
-                                (brand.verified
-                                    ? "border-state-approved/30 bg-state-approved-wash text-state-approved"
-                                    : brand.verification_state === "rejected"
-                                      ? "border-state-rejected/25 bg-state-rejected-wash text-state-rejected"
-                                      : "border-state-pending/30 bg-state-pending-wash text-state-pending")
-                            }
-                        >
-                            {STATE_LABEL[brand.verification_state] || brand.verification_state}
-                        </span>
-                        {/* **How many times they have come back.** A fourth
-                            attempt on the same business is a different
-                            conversation from a first, and a reviewer picking
-                            up the queue item cannot tell them apart without a
-                            count. Absent at zero, which is the ordinary case. */}
+                    <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted-foreground">
                         {brand.verification_resubmissions > 0 && (
                             <span
                                 data-testid={IDS.resubmissions}
@@ -163,10 +197,9 @@ export default function BrandDetailPage() {
                                     : `Resubmitted ${brand.verification_resubmissions} times`}
                             </span>
                         )}
-                        {brand.category && <span>{brand.category}</span>}
-                        {brand.areas?.length > 0 && <span>{brand.areas.join(", ")}</span>}
                         <span>Signed up {formatDate(brand.signed_up_at)}</span>
-                    </>
+                        {brand.reference && <span>{brand.reference}</span>}
+                    </span>
                 )
             }
             aside={
@@ -183,7 +216,6 @@ export default function BrandDetailPage() {
                                         "Brand verified",
                                     )
                                 }
-                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 Verify
                             </Button>
@@ -193,7 +225,6 @@ export default function BrandDetailPage() {
                                 variant="outline"
                                 data-testid={DIDS.action("unverify")}
                                 onClick={() => setDialog({ kind: "unverify" })}
-                                className="rounded-full border-border bg-transparent hover:bg-tint/5"
                             >
                                 Unverify
                             </Button>
@@ -211,7 +242,7 @@ export default function BrandDetailPage() {
                                 variant="outline"
                                 data-testid={DIDS.action("reject")}
                                 onClick={() => setDialog({ kind: "reject" })}
-                                className="rounded-full border-destructive/30 bg-transparent text-destructive hover:bg-destructive/10"
+                                className="text-destructive"
                             >
                                 Reject
                             </Button>
@@ -222,259 +253,289 @@ export default function BrandDetailPage() {
         >
             {data && (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <Stat
-                            testid={DIDS.stat("spend")}
-                            label="Total spend"
-                            value={`₹${formatRupees(data.totals.total_spend)}`}
-                        />
-                        <Stat
-                            testid={DIDS.stat("campaigns")}
-                            label="Campaigns"
-                            value={data.totals.campaign_count}
-                        />
-                        <Stat
-                            testid={DIDS.stat("active")}
-                            label="Active now"
-                            value={data.totals.active_campaign_count}
-                            highlight={data.totals.active_campaign_count > 0}
-                        />
-                        <Stat
-                            testid={DIDS.stat("booked")}
-                            label="Creators booked"
-                            value={data.totals.creators_booked}
-                        />
-                    </div>
-
-                    <div className="grid gap-8 lg:grid-cols-3">
-                        <Section id="business" title="The business" className="lg:col-span-2">
-                            <Panel>
-                                <dl className="grid gap-5 sm:grid-cols-2">
-                                    <Field label="Trading name">{brand.business_name}</Field>
-                                    <Field label="Legal entity">
-                                        {brand.legal_entity_name}
-                                    </Field>
-                                    <Field label="Business type">{brand.business_type}</Field>
-                                    <Field label="GST number">{brand.gst_number}</Field>
-                                    {/* What we asked for last time. The current
-                                        refusal is cleared on a resubmission —
-                                        it is not a verdict on what they have
-                                        just sent — but the reviewer wants to
-                                        know what they were told to fix. */}
-                                    {brand.previous_verification_reason && (
-                                        <Field
-                                            label="Last time we asked for"
-                                            className="sm:col-span-2"
-                                        >
-                                            {brand.previous_verification_reason}
-                                        </Field>
-                                    )}
-                                    <Field label="Registered address" className="sm:col-span-2">
-                                        {brand.registered_address}
-                                    </Field>
-                                    <Field label="Website">
-                                        {brand.website && (
-                                            <a
-                                                href={brand.website}
-                                                target="_blank"
-                                                rel="noreferrer noopener"
-                                                className="inline-flex items-center gap-1.5 break-all text-primary-ink hover:text-primary-ink"
-                                            >
-                                                <Globe className="h-3.5 w-3.5 flex-none" />
-                                                {brand.website}
-                                            </a>
-                                        )}
-                                    </Field>
-                                    <Field label="Instagram">
-                                        {brand.instagram_handle && (
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <Instagram className="h-3.5 w-3.5" />@
-                                                {brand.instagram_handle}
-                                            </span>
-                                        )}
-                                    </Field>
-                                </dl>
-                                {brand.verification_reason && (
-                                    <p className="mt-6 rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-body leading-relaxed text-state-pending">
-                                        Last decision: {brand.verification_reason}
-                                    </p>
-                                )}
-                            </Panel>
-                        </Section>
-
-                        <Section id="manager" title="Brand manager">
-                            <Panel data-testid={IDS.manager}>
-                                <p className="font-bold text-h3">
-                                    {brand.manager_name || "Nobody named"}
-                                </p>
-                                <p className="mt-1 text-meta text-muted-foreground">
-                                    {brand.manager_designation || "—"}
-                                </p>
-                                <dl className="mt-6 space-y-4 border-t border-border pt-5">
-                                    <Field label="WhatsApp (their login)">
-                                        {brand.manager_phone}
-                                    </Field>
-                                    <Field label="Work email">{brand.manager_email}</Field>
-                                    <Field label="Account status">{brand.status}</Field>
-                                </dl>
-                                {brand.contact_email_is_free_domain && (
-                                    <p className="mt-5 rounded-md border border-state-pending/30 bg-state-pending-wash p-3 text-body leading-relaxed text-state-pending">
-                                        That's a free mail address. Not a problem on its own —
-                                        plenty of real small businesses use one — but a domain
-                                        address is the cheapest evidence somebody works there.
-                                    </p>
-                                )}
-                                <p className="mt-5 text-body leading-relaxed text-muted-foreground">
-                                    One login per brand. There is no way to add a second.
-                                </p>
-                            </Panel>
-                        </Section>
-                    </div>
-
-                    <PerformanceRollup performance={data.performance} scope="brand" />
-
-                    {/* **Readable here, and decided here.** The endpoints
-                        for both existed for months with no caller, so
-                        verifying a brand meant judging a GST certificate by
-                        its filename. */}
-                    <Section id="documents" title="Documents" count={data.documents.length}>
-                        <BrandDocuments
-                            brandId={id}
-                            documents={data.documents}
-                            onChanged={load}
-                        />
-                    </Section>
-
-                    <Section id="campaigns" title="Campaigns" count={data.campaigns.length}>
+                    <section data-testid={DIDS.section("campaigns")} className="app-card md:!p-7">
+                        <h2 className="app-name mb-4 !text-h3">Campaigns</h2>
                         {data.campaigns.length === 0 ? (
                             <p
                                 data-testid={IDS.campaignsEmpty}
-                                className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
+                                className="text-body text-muted-foreground"
                             >
                                 They haven't posted anything yet.
                             </p>
                         ) : (
-                            <ul className="divide-y divide-divider rounded-md border border-border bg-card">
+                            <ul>
                                 {data.campaigns.map((c) => (
-                                    <li
+                                    <WorkRow
                                         key={c.id}
-                                        data-testid={IDS.campaign(c.id)}
-                                        className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:gap-6"
-                                    >
-                                        <span className="min-w-0 flex-1 text-meta">
-                                            <CampaignLink id={c.id} title={c.title} />
-                                            <span className="block text-meta text-muted-foreground">
-                                                {c.area}
-                                                {c.manager_name ? ` · ${c.manager_name}` : ""}
-                                            </span>
-                                        </span>
-                                        <span className="flex-none text-meta text-muted-foreground">
-                                            {c.filled_slots}/{c.creators_needed} filled
-                                        </span>
-                                        <span className="w-24 flex-none text-meta">
-                                            {isBarter(c) ? "Barter" : `₹${formatRupees(c.spend)}`}
-                                        </span>
-                                        <Pill
-                                            meta={CAMPAIGN_STATUS_META}
-                                            value={c.status}
-                                            testid={`admin-brand-campaign-status-${c.id}`}
-                                        />
-                                    </li>
+                                        testid={IDS.campaign(c.id)}
+                                        src={c.cover_image_url}
+                                        name={c.title}
+                                        title={<CampaignLink id={c.id} title={c.title} />}
+                                        sub={[
+                                            c.area,
+                                            (c.event_date || c.start_date) &&
+                                                formatDate(c.event_date || c.start_date),
+                                            isBarter(c)
+                                                ? "barter"
+                                                : c.spend > 0 && `₹${formatRupees(c.spend)} spent`,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(", ")}
+                                        state={
+                                            <Pill
+                                                meta={CAMPAIGN_STATUS_META}
+                                                value={c.status}
+                                                testid={`admin-brand-campaign-status-${c.id}`}
+                                            />
+                                        }
+                                        figure={`${c.filled_slots} of ${c.creators_needed}`}
+                                    />
                                 ))}
                             </ul>
                         )}
-                    </Section>
+                    </section>
 
-                    {/* How often work has fallen over around this brand, and
-                        on whose call. A number that only lives in the audit log
-                        is a number nobody looks at before agreeing to the next
-                        campaign. Renders nothing when nothing has. */}
-                    {data.cancellations?.length > 0 && (
-                        <Section
-                            id="cancellations"
-                            title="Cancelled and withdrawn"
-                            count={data.cancellations.length}
-                        >
-                            <CancellationHistory rows={data.cancellations} showCreator />
-                        </Section>
-                    )}
-
-                    {/* Money owed to us, and the one way past the block it
-                        causes. Admin-only: a scoped console can see that a
-                        brand is overdue, and letting somebody unblock the
-                        brand whose campaigns they run is not a control. */}
-                    {/* Whether their briefs still queue behind a person, and
-                        the way to put them back in the queue. */}
-                    {allAccess && (
-                        <Section id="trust" title="Reviewing their campaigns">
-                            <BrandTrust
-                                userId={id}
-                                trust={data.trust}
-                                onChanged={load}
-                            />
-                        </Section>
-                    )}
-
-                    {/* **What we charge them, and who last said so.**
-                        `allAccess` because the rate is the relationship rather
-                        than scoped work — a `weare_team` member prices a
-                        campaign, an admin prices the client. The brand reads
-                        the rate on its own profile and has nowhere to write
-                        one. */}
-                    {allAccess && (
-                        <Section id="commission" title="What we charge them">
-                            <CommissionControl
-                                label="Commission on this brand"
-                                endpoint={`/admin/brands/${id}/commission`}
-                                value={data.brand.commission_percent}
-                                effective={data.brand.commission_effective}
-                                setAt={data.brand.commission_set_at}
-                                setBy={data.brand.commission_set_by_name}
-                                setReason={data.brand.commission_reason}
-                                onSaved={load}
-                            />
-                        </Section>
-                    )}
-
-                    {/* **Admin-only, not CONSOLE_ROLES** — the split case
-                        studies make. A logo on the home page is a claim this
-                        operation puts on the open internet under its own name,
-                        and a role scoped to assigned brands putting one there
-                        is not a scope. */}
-                    {allAccess && (
-                        <Section id="homepage-logo" title="On the home page">
-                            <BrandHomepageLogo
-                                userId={id}
-                                block={data.homepage_logo}
-                                onChanged={load}
-                            />
-                        </Section>
-                    )}
-
-                    {allAccess && (
-                        <Section id="invoices" title="What they owe us">
-                            <BrandInvoices
-                                userId={id}
-                                owing={data.invoices}
-                                override={data.invoice_override}
-                                onChanged={load}
-                            />
-                        </Section>
-                    )}
-
-                    <Section id="team" title="Who at WeAre runs this">
-                        <BrandTeamPanel brandId={id} canAssign={allAccess} />
-                    </Section>
-
-                    {allAccess && (
-                    <Section id="audit" title="Everything that happened" count={audit?.length}>
-                        <AuditTrail
-                            rows={audit}
-                            formatWhen={formatDateTime}
-                            emptyMessage="Nothing recorded against this brand yet."
-                        />
-                    </Section>
-                    )}
+                    <DetailTabs
+                        label="More about this brand"
+                        tabs={[
+                            {
+                                key: "business",
+                                label: "Business",
+                                node: (
+                                    <div className="grid gap-5 lg:grid-cols-3">
+                                        <Section
+                                            id="business"
+                                            title="The business"
+                                            className="lg:col-span-2"
+                                        >
+                                            <Panel>
+                                                <dl className="grid gap-5 sm:grid-cols-2">
+                                                    <Field label="Trading name">
+                                                        {brand.business_name}
+                                                    </Field>
+                                                    <Field label="Legal entity">
+                                                        {brand.legal_entity_name}
+                                                    </Field>
+                                                    <Field label="Business type">
+                                                        {businessTypeLabel(brand.business_type)}
+                                                    </Field>
+                                                    <Field label="GST number">
+                                                        {brand.gst_number}
+                                                    </Field>
+                                                    {/* What we asked for last time. The current
+                                        refusal is cleared on a resubmission —
+                                        it is not a verdict on what they have
+                                        just sent — but the reviewer wants to
+                                        know what they were told to fix. */}
+                                                    {brand.previous_verification_reason && (
+                                                        <Field
+                                                            label="Last time we asked for"
+                                                            className="sm:col-span-2"
+                                                        >
+                                                            {brand.previous_verification_reason}
+                                                        </Field>
+                                                    )}
+                                                    <Field
+                                                        label="Registered address"
+                                                        className="sm:col-span-2"
+                                                    >
+                                                        {brand.registered_address}
+                                                    </Field>
+                                                    <Field label="Website">
+                                                        {brand.website && (
+                                                            <a
+                                                                href={brand.website}
+                                                                target="_blank"
+                                                                rel="noreferrer noopener"
+                                                                className="inline-flex items-center gap-1.5 break-all text-primary-ink hover:text-primary-ink"
+                                                            >
+                                                                <Globe className="h-3.5 w-3.5 flex-none" />
+                                                                {brand.website}
+                                                            </a>
+                                                        )}
+                                                    </Field>
+                                                    <Field label="Instagram">
+                                                        {brand.instagram_handle && (
+                                                            <span className="inline-flex items-center gap-1.5">
+                                                                <Instagram className="h-3.5 w-3.5" />
+                                                                @{brand.instagram_handle}
+                                                            </span>
+                                                        )}
+                                                    </Field>
+                                                </dl>
+                                                {brand.verification_reason && (
+                                                    <p className="mt-6 rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-body leading-relaxed text-state-pending">
+                                                        Last decision: {brand.verification_reason}
+                                                    </p>
+                                                )}
+                                            </Panel>
+                                        </Section>
+                                        <Section id="manager" title="Brand manager">
+                                            <Panel data-testid={IDS.manager}>
+                                                <p className="font-bold text-h3">
+                                                    {brand.manager_name || "Nobody named"}
+                                                </p>
+                                                <p className="mt-1 text-meta text-muted-foreground">
+                                                    {brand.manager_designation || "—"}
+                                                </p>
+                                                <dl className="mt-6 space-y-4 border-t border-border pt-5">
+                                                    <Field label="WhatsApp (their login)">
+                                                        {brand.manager_phone}
+                                                    </Field>
+                                                    <Field label="Work email">
+                                                        {brand.manager_email}
+                                                    </Field>
+                                                    <Field label="Account status">
+                                                        {brand.status}
+                                                    </Field>
+                                                </dl>
+                                                {brand.contact_email_is_free_domain && (
+                                                    <p className="mt-5 rounded-md border border-state-pending/30 bg-state-pending-wash p-3 text-body leading-relaxed text-state-pending">
+                                                        That's a free mail address. Not a problem on
+                                                        its own — plenty of real small businesses
+                                                        use one — but a domain address is the
+                                                        cheapest evidence somebody works there.
+                                                    </p>
+                                                )}
+                                                <p className="mt-5 text-body leading-relaxed text-muted-foreground">
+                                                    One login per brand. There is no way to add a
+                                                    second.
+                                                </p>
+                                            </Panel>
+                                        </Section>
+                                    </div>
+                                ),
+                            },
+                            // Reading and judging a paper, not only seeing that
+                            // one was uploaded.
+                            {
+                                key: "papers",
+                                label: "Papers",
+                                count: data.documents.length,
+                                node: (
+                                    <Section
+                                        id="documents"
+                                        title="Documents"
+                                        count={data.documents.length}
+                                    >
+                                        <BrandDocuments
+                                            brandId={id}
+                                            documents={data.documents}
+                                            onChanged={load}
+                                        />
+                                    </Section>
+                                ),
+                            },
+                            // The rate, the debt and the trust rule are the
+                            // relationship with a client rather than scoped
+                            // work, so all of these are an admin's alone.
+                            {
+                                key: "money",
+                                label: "Money",
+                                node: allAccess && (
+                                    <>
+                                        <Section id="invoices" title="What they owe us">
+                                            <BrandInvoices
+                                                userId={id}
+                                                owing={data.invoices}
+                                                override={data.invoice_override}
+                                                onChanged={load}
+                                            />
+                                        </Section>
+                                        <Section id="commission" title="What we charge them">
+                                            <CommissionControl
+                                                label="Commission on this brand"
+                                                endpoint={`/admin/brands/${id}/commission`}
+                                                value={data.brand.commission_percent}
+                                                effective={data.brand.commission_effective}
+                                                setAt={data.brand.commission_set_at}
+                                                setBy={data.brand.commission_set_by_name}
+                                                setReason={data.brand.commission_reason}
+                                                onSaved={load}
+                                            />
+                                        </Section>
+                                    </>
+                                ),
+                            },
+                            {
+                                key: "results",
+                                label: "Results",
+                                node: (
+                                    <>
+                                        <PerformanceRollup
+                                            performance={data.performance}
+                                            scope="brand"
+                                        />
+                                        {data.cancellations?.length > 0 && (
+                                            <Section
+                                                id="cancellations"
+                                                title="Cancelled and withdrawn"
+                                                count={data.cancellations.length}
+                                            >
+                                                <CancellationHistory
+                                                    rows={data.cancellations}
+                                                    showCreator
+                                                />
+                                            </Section>
+                                        )}
+                                    </>
+                                ),
+                            },
+                            {
+                                key: "team",
+                                label: "Our side",
+                                node: (
+                                    <>
+                                        <Section id="team" title="Who at WeAre runs this">
+                                            <BrandTeamPanel brandId={id} canAssign={allAccess} />
+                                        </Section>
+                                        {allAccess && (
+                                            <>
+                                                <Section
+                                                    id="trust"
+                                                    title="Reviewing their campaigns"
+                                                >
+                                                    <BrandTrust
+                                                        userId={id}
+                                                        trust={data.trust}
+                                                        onChanged={load}
+                                                    />
+                                                </Section>
+                                                <Section
+                                                    id="homepage-logo"
+                                                    title="On the home page"
+                                                >
+                                                    <BrandHomepageLogo
+                                                        userId={id}
+                                                        block={data.homepage_logo}
+                                                        onChanged={load}
+                                                    />
+                                                </Section>
+                                            </>
+                                        )}
+                                    </>
+                                ),
+                            },
+                            {
+                                key: "history",
+                                label: "History",
+                                count: audit?.length,
+                                node: allAccess && (
+                                    <Section
+                                        id="audit"
+                                        title="Everything that happened"
+                                        count={audit?.length}
+                                    >
+                                        <AuditTrail
+                                            rows={audit}
+                                            formatWhen={formatDateTime}
+                                            emptyMessage="Nothing recorded against this brand yet."
+                                        />
+                                    </Section>
+                                ),
+                            },
+                        ]}
+                    />
                 </>
             )}
 

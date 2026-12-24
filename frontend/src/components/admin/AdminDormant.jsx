@@ -9,162 +9,110 @@
 // that has not briefed in two months is a sales conversation; a creator who
 // has not worked in two months is a supply one, and mixing them gives whoever
 // is working the list two jobs on one screen.
-import React, { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { MoonStar } from "lucide-react";
 
 import { api } from "@/lib/api";
+import { categoryLabel } from "@/lib/categories";
 import { notifyError } from "@/lib/feedback";
+import { formatDate } from "@/lib/time";
 import { ADMIN_DORMANT as IDS } from "@/constants/testIds";
 import { ListEmptyState } from "@/components/data/DenseView";
-import DataTable from "./console/DataTable";
-import { TimeAgo } from "./console/format";
-import { CALM, TEXT } from "./console/tokens";
-import { formatCompact } from "./shared";
-
-const KINDS = [
-    { value: "brands", label: "Brands" },
-    { value: "creators", label: "Creators" },
-];
+import { useAdminConsole } from "@/pages/AdminConsole";
+import { compact } from "./console/format";
+import { QuietList, QuietTabs } from "./console/Quiet";
+import { CALM, FOCUS } from "./console/tokens";
+import { PageHead } from "./shared";
 
 export default function AdminDormant() {
-    const [kind, setKind] = useState("brands");
+    const [params] = useSearchParams();
+    const kind = params.get("kind") === "creators" ? "creators" : "brands";
+    const { allAccess } = useAdminConsole();
     const [data, setData] = useState(null);
-
-    const load = useCallback(async () => {
-        setData(null);
-        try {
-            const { data: payload } = await api.get("/admin/dormant", { params: { kind } });
-            setData(payload);
-        } catch (err) {
-            notifyError(err, { fallback: "That list couldn't load." });
-            setData({});
-        }
-    }, [kind]);
+    const [stopped, setStopped] = useState(null);
 
     useEffect(() => {
-        load();
-    }, [load]);
+        // Both lists in one call, so each tab can say how many are behind it.
+        api.get("/admin/dormant")
+            .then(({ data: payload }) => setData(payload))
+            .catch((err) => {
+                notifyError(err, { fallback: "That list couldn't load." });
+                setData({});
+            });
+        if (allAccess) {
+            api.get("/admin/creators/incomplete")
+                .then(({ data: rows }) => setStopped(rows.length))
+                .catch(() => setStopped(null));
+        }
+    }, [allAccess]);
 
-    const rows = (data?.[kind] || []).map((r) => ({ ...r, id: r.id }));
-
-    const columns = [
-        {
-            key: "name",
-            mobile: "primary",
-            header: "Name",
-            sortable: true,
-            value: (r) => r.name,
-            cell: (r) => (
-                <Link
-                    to={r.href}
-                    data-testid={IDS.row(r.id)}
-                    className="truncate hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                    {r.name}
-                </Link>
-            ),
-        },
-        {
-            key: "reference",
-            header: "ID",
-            width: "w-28",
-            hideBelow: true,
-            cell: (r) => (
-                <span className={`${TEXT.meta} text-muted-foreground`}>{r.reference || "—"}</span>
-            ),
-        },
-        {
-            key: "detail",
-            mobile: "meta",
-            header: kind === "brands" ? "Category" : "Reach",
-            width: "w-32",
-            cell: (r) =>
-                kind === "brands"
-                    ? r.category || "—"
-                    : r.follower_count != null
-                    ? formatCompact(r.follower_count)
-                    : "—",
-        },
-        {
-            key: "quiet",
-            mobile: "trailing",
-            header: "Quiet for",
-            sortable: true,
-            numeric: true,
-            width: "w-32",
-            // **Never active sorts first, not last.** A brand we verified and
-            // never heard from again got stuck somewhere and nobody found out,
-            // which is the strongest signal on this list rather than the
-            // weakest — the opposite of how an unknown sorts in a data column.
-            value: (r) => (r.never_active ? Number.MAX_SAFE_INTEGER : r.days_quiet ?? 0),
-            cell: (r) =>
-                r.never_active ? (
-                    <span className="text-state-pending">Never</span>
-                ) : (
-                    <span className="tabular-nums">{r.days_quiet}d</span>
-                ),
-        },
-        {
-            key: "last",
-            header: "Last active",
-            width: "w-32",
-            hideBelow: true,
-            cell: (r) =>
-                r.last_active_at ? <TimeAgo iso={r.last_active_at} /> : <span>—</span>,
-        },
-    ];
+    // **Never active comes first**, which is the order the server sends. A
+    // brand we checked and never heard from again got stuck somewhere, and
+    // that is the strongest signal on this list rather than the weakest.
+    const rows = data?.[kind]?.map((r) => ({
+        id: r.id,
+        name: r.name,
+        href: r.href,
+        sub: [
+            kind === "brands"
+                ? r.category && categoryLabel(r.category)
+                : r.follower_count != null && `${compact(r.follower_count)} followers`,
+            r.city,
+        ]
+            .filter(Boolean)
+            .join(", "),
+        a: r.never_active
+            ? kind === "brands"
+                ? "Never posted"
+                : "Never worked"
+            : formatDate(r.last_active_at),
+        b: r.never_active ? "Always" : `${r.days_quiet} days`,
+    }));
 
     return (
-        <div data-testid={IDS.page} className="space-y-section">
-            <div className="flex flex-wrap items-center gap-3">
-                <MoonStar className="h-4 w-4 text-muted-foreground" />
-                <h1 className={`${TEXT.body} font-medium`}>Gone quiet</h1>
-                <p className={`${TEXT.meta} text-muted-foreground`}>
-                    Nothing in {data?.window_days ?? 60} days. Longest first, and anybody who
-                    never started at the top — that is somebody who got stuck.
-                </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                {KINDS.map((k) => (
-                    <button
-                        key={k.value}
-                        type="button"
-                        aria-pressed={kind === k.value}
-                        onClick={() => setKind(k.value)}
-                        data-testid={IDS.tab(k.value)}
-                        className={
-                            `rounded border px-3 py-1.5 ${TEXT.meta} text-label ${CALM} ` +
-                            (kind === k.value
-                                ? "border-primary/40 bg-primary/10 text-primary-ink"
-                                : "border-border text-muted-foreground hover:text-foreground")
-                        }
-                    >
-                        {k.label}
-                        {data?.[`${k.value}_total`] != null && kind === k.value ? (
-                            <span data-testid={IDS.count(k.value)} className="ml-2">
-                                {data[`${k.value}_total`]}
-                            </span>
-                        ) : null}
-                    </button>
-                ))}
-            </div>
-
-            {data && rows.length === 0 ? (
+        <div data-testid={IDS.page}>
+            <PageHead title="Gone quiet">
+                <QuietTabs
+                    value={kind}
+                    counts={{
+                        brands: data?.brands_total,
+                        creators: data?.creators_total,
+                        unfinished: stopped,
+                    }}
+                />
+            </PageHead>
+            {data && !rows?.length ? (
                 <ListEmptyState
                     Icon={MoonStar}
                     testid={IDS.empty}
                     emptyTitle="Everybody is active"
-                    emptyBody={`No ${kind} have been quiet for ${data.window_days} days.`}
+                    emptyBody={`No ${kind} have been quiet for ${data.window_days || 60} days.`}
                 />
             ) : (
-                <DataTable
+                <QuietList
                     rows={rows}
-                    columns={columns}
-                    loading={!data}
-                    rowTestId={(r) => IDS.row(r.id)}
+                    heads={[kind === "brands" ? "Last posted" : "Last worked", "Quiet for"]}
+                    rowTestId={IDS.row}
                 />
+            )}
+            {stopped > 0 && (
+                <div className="app-card mt-5 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <p className="text-body-lg font-semibold">
+                            {stopped === 1
+                                ? "1 creator stopped halfway through their profile"
+                                : `${stopped} creators stopped halfway through their profile`}
+                        </p>
+                        <p className="text-body">A reminder goes out once, by itself</p>
+                    </div>
+                    <Link
+                        to="/admin/unfinished"
+                        className={`inline-flex h-12 items-center rounded-pill bg-foreground px-6 text-body font-semibold text-background ${CALM} ${FOCUS}`}
+                    >
+                        See who
+                    </Link>
+                </div>
             )}
         </div>
     );

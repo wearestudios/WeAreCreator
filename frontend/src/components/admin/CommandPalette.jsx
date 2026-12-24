@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { Building2, CornerDownLeft, Search, Sparkles, Users } from "lucide-react";
 
 import { api } from "@/lib/api";
+import { labelFor } from "@/components/admin/console/tokens";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { COMMAND_PALETTE as IDS } from "@/constants/testIds";
 
@@ -23,7 +24,7 @@ const GROUP_ICON = { creators: Users, brands: Building2, campaigns: Sparkles };
 /** The server's floor, repeated so the UI can explain itself before a round trip. */
 const MIN_CHARS = 2;
 
-export function CommandPalette() {
+export function CommandPalette({ triggerClassName }) {
     const [open, setOpen] = useState(false);
     const [q, setQ] = useState("");
     const [data, setData] = useState(null);
@@ -126,21 +127,16 @@ export function CommandPalette() {
 
     return (
         <>
-            {/* The visible way in, for people who do not know the shortcut.
-                The shortcut is printed on it, which is how they learn it. */}
+            {/* The visible way in, for people who do not know the shortcut. */}
             <button
                 type="button"
                 onClick={() => setOpen(true)}
                 data-testid={IDS.trigger}
-                className="inline-flex min-h-[2.75rem] w-full items-center gap-2.5 rounded-md border border-border bg-card px-3.5 text-meta text-muted-foreground transition-colors duration-150 hover:border-tint/25 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-0 md:h-10 md:w-72"
+                aria-label="Search everything"
+                title="Search everything (⌘K)"
+                className={triggerClassName}
             >
-                <Search className="h-4 w-4 flex-none" />
-                <span className="min-w-0 flex-1 truncate text-left">
-                    Search everything
-                </span>
-                <kbd className="hidden flex-none rounded border border-border px-1.5 py-0.5 font-sans text-label text-muted-foreground md:inline">
-                    ⌘K
-                </kbd>
+                <Search className="h-5 w-5" aria-hidden />
             </button>
 
             <Dialog open={open} onOpenChange={setOpen}>
@@ -149,12 +145,12 @@ export function CommandPalette() {
                     aria-describedby={undefined}
                     // Anchored high rather than centred: the list grows
                     // downwards, and a centred box jumps as results arrive.
-                    className="top-[8%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-md border border-border bg-card p-0"
+                    className="top-[8%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-[1.875rem] border border-border bg-card p-0"
                 >
                     <DialogTitle className="sr-only">Search everything</DialogTitle>
 
-                    <div className="flex items-center gap-3 border-b border-border px-4">
-                        <Search className="h-4 w-4 flex-none text-muted-foreground" />
+                    <div className="flex items-center gap-3 border-b border-border pl-6 pr-14">
+                        <Search className="h-5 w-5 flex-none text-muted-foreground" />
                         <input
                             ref={inputRef}
                             autoFocus
@@ -163,8 +159,8 @@ export function CommandPalette() {
                             onKeyDown={onKeyDown}
                             data-testid={IDS.input}
                             aria-label="Search creators, brands, campaigns and phone numbers"
-                            placeholder="Name, business, campaign, phone number, or an id like CR10984738…"
-                            className="h-14 min-w-0 flex-1 bg-transparent text-meta outline-none placeholder:text-muted-foreground"
+                            placeholder="A name, a campaign or a phone number"
+                            className="h-16 min-w-0 flex-1 bg-transparent text-body-lg outline-none focus-visible:!outline-none placeholder:text-muted-foreground"
                         />
                     </div>
 
@@ -172,22 +168,21 @@ export function CommandPalette() {
                         {term.length < MIN_CHARS ? (
                             <p
                                 data-testid={IDS.hint}
-                                className="px-4 py-8 text-body leading-relaxed text-muted-foreground"
+                                className="px-6 py-8 text-body text-muted-foreground"
                             >
-                                Type at least {MIN_CHARS} characters. A phone number works —
-                                paste the one they messaged from, with or without the country
-                                code.
+                                Type at least {MIN_CHARS} letters. Phone numbers and ids like
+                                CR10984738 work too.
                             </p>
                         ) : loading && !data ? (
-                            <p className="px-4 py-8 text-meta text-muted-foreground">Looking…</p>
+                            <p className="px-6 py-8 text-body text-muted-foreground">Looking…</p>
                         ) : flat.length === 0 ? (
                             <p
                                 data-testid={IDS.empty}
-                                className="px-4 py-8 text-body leading-relaxed text-muted-foreground"
+                                className="px-6 py-8 text-body text-muted-foreground"
                             >
                                 Nothing matches “{term}”.
                                 {data && data.matched_phone === false && /^\+?[\d\s-]+$/.test(term)
-                                    ? " That looks like a number — a phone match needs the last 10 digits."
+                                    ? " A phone number needs its last 10 digits."
                                     : " Try a name, a business, or a campaign title."}
                             </p>
                         ) : (
@@ -195,9 +190,9 @@ export function CommandPalette() {
                                 const Icon = GROUP_ICON[g.key] || Search;
                                 return (
                                     <div key={g.key} data-testid={IDS.group(g.key)}>
-                                        <p className="sticky top-0 bg-card/95 px-4 py-2 text-label text-muted-foreground backdrop-blur-sm">
+                                        <p className="sticky top-0 bg-card px-6 py-2 text-meta text-muted-foreground">
                                             {g.label}
-                                            <span className="ml-2 text-primary-ink">
+                                            <span className="ml-1.5 tabular-nums">
                                                 {g.items.length}
                                             </span>
                                         </p>
@@ -216,27 +211,27 @@ export function CommandPalette() {
                                                             onMouseEnter={() => setCursor(i)}
                                                             onClick={() => go(item)}
                                                             className={
-                                                                "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 " +
-                                                                (active ? "bg-primary/10" : "")
+                                                                "mx-2 flex w-[calc(100%-1rem)] items-center gap-3 rounded-md px-4 py-3 text-left transition-colors duration-150 " +
+                                                                (active ? "bg-muted" : "")
                                                             }
                                                         >
                                                             <Icon
                                                                 className={
                                                                     "h-4 w-4 flex-none " +
                                                                     (active
-                                                                        ? "text-primary-ink"
+                                                                        ? "text-foreground"
                                                                         : "text-muted-foreground")
                                                                 }
                                                             />
                                                             <span className="min-w-0 flex-1">
                                                                 <span className="flex items-baseline gap-2">
-                                                                    <span className="min-w-0 truncate text-meta">
+                                                                    <span className="min-w-0 truncate text-body font-medium">
                                                                         {item.label}
                                                                     </span>
                                                                     {/* The name somebody types to
                                                                         get back here. */}
                                                                     {item.reference && (
-                                                                        <span className="flex-none text-label text-muted-foreground/70">
+                                                                        <span className="flex-none text-label text-muted-foreground">
                                                                             {item.reference}
                                                                         </span>
                                                                     )}
@@ -248,12 +243,12 @@ export function CommandPalette() {
                                                                 )}
                                                             </span>
                                                             {item.badge && (
-                                                                <span className="flex-none rounded-full border border-border px-2 py-0.5 text-label text-muted-foreground">
-                                                                    {item.badge}
+                                                                <span className="flex-none rounded-pill bg-muted px-3 py-1 text-meta">
+                                                                    {labelFor(item.badge)}
                                                                 </span>
                                                             )}
                                                             {active && (
-                                                                <CornerDownLeft className="h-3.5 w-3.5 flex-none text-primary-ink" />
+                                                                <CornerDownLeft className="h-4 w-4 flex-none text-muted-foreground" />
                                                             )}
                                                         </button>
                                                     </li>
@@ -266,10 +261,10 @@ export function CommandPalette() {
                         )}
                     </div>
 
-                    <div className="flex items-center gap-4 border-t border-border px-4 py-2.5 text-label text-muted-foreground">
-                        <span>↑↓ move</span>
-                        <span>⏎ open</span>
-                        <span>esc close</span>
+                    <div className="hidden items-center gap-4 border-t border-border px-6 py-3 text-meta md:flex text-muted-foreground">
+                        <span>↑↓ to move</span>
+                        <span>Enter to open</span>
+                        <span>Esc to close</span>
                     </div>
                 </DialogContent>
             </Dialog>

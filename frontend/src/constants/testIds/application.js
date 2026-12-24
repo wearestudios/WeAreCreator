@@ -71,6 +71,7 @@ export const APPLICATION = {
 	amountError: 'application-amount-error',
 
 	actions: 'application-actions',
+	posts: 'application-posts',
 	approveProfile: 'application-approve-profile',
 	accept: 'application-accept',
 	decline: 'application-decline',

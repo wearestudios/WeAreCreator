@@ -185,8 +185,8 @@ export function EmptyState({ Icon, title, children, action, testid, className = 
         <div
             data-testid={testid}
             className={
-                "flex flex-col items-start gap-3 rounded-lg border border-dashed border-border " +
-                "bg-card/40 px-6 py-10 md:px-8 md:py-12 " + className
+                "flex flex-col items-start gap-3 rounded-xl border border-border " +
+                "bg-card px-6 py-10 md:px-8 md:py-12 " + className
             }
         >
             {Icon && <Icon className="h-5 w-5 text-primary-ink" />}

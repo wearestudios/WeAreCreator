@@ -9,15 +9,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
+    ArrowUpRight,
     BadgeCheck,
-    ChevronDown,
     Download,
     Pause,
     Pencil,
     Play,
     Search,
-    Plus,
     Send,
+    SlidersHorizontal,
     Sparkles,
     Star,
     X,
@@ -27,54 +27,61 @@ import {
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { api } from "@/lib/api";
 import { useArrivingFilter, useClearArrivingFilter } from "@/lib/arrivingFilter";
-import { compensationLabel, feeFigure, isBarter, isTravelOnly } from "@/lib/compensation";
+import { isBarter, isTravelOnly } from "@/lib/compensation";
 import { EXECUTION_FILTERS } from "@/lib/execution";
 import { canShare, shareCode } from "@/lib/shareLink";
-import ShareButton, { shareUrlFor } from "@/components/ShareButton";
-import useCopyLink from "@/lib/useCopyLink";
-import { isFinished } from "@/lib/campaignStage";
-import CampaignStatusBar, {
-    CampaignStatusTrack,
-} from "@/components/campaign/CampaignStatusBar";
+import ShareButton from "@/components/ShareButton";
+import { formatDate, formatTime } from "@/lib/time";
+import CampaignStatusBar from "@/components/campaign/CampaignStatusBar";
 import ExecutionBadge from "@/components/ExecutionBadge";
-import { EXECUTION_META, executionOwner } from "@/lib/execution";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
     ADMIN_CAMPAIGNS as IDS,
-    ADMIN_CREATE as CREATE_IDS,
     ADMIN_PEEK,
     ADMIN_TABLE as TABLE_IDS,
     EXECUTION,
     PERFORMANCE as PERF_IDS,
-    SHARE,
 } from "@/constants/testIds";
 import { FilterChips, ListEmptyState } from "@/components/data/DenseView";
 
 import InviteCreatorsDialog from "./InviteCreatorsDialog";
 import { CampaignEditDialog, ConfirmDialog } from "./dialogs";
-import { CreateCampaignDialog } from "./CreateDialogs";
 import { downloadPostsReport } from "./Performance";
-import DataTable, { sortRows } from "./console/DataTable";
-import PeekPanel, { PeekField } from "./console/PeekPanel";
+import CardList, { sortRows } from "./console/CardList";
+import BrandFilter from "./console/BrandFilter";
+import ListDetail, {
+    DetailHero,
+    PersonRow,
+    PickCard,
+    Ring,
+    StatBlock,
+    usePair,
+} from "./console/ListDetail";
+import PeekPanel from "./console/PeekPanel";
 import SaveFilter from "./console/SaveFilter";
 import { PeekButton, RowButton } from "./console/RowActions";
-import StatusTag from "./console/StatusTag";
-import { TimeAgo, fee, rupees } from "./console/format";
-import { CALM, DENSITY, FOCUS, PANEL, TEXT } from "./console/tokens";
+import { fee, rupees } from "./console/format";
+import { CALM, FOCUS, TEXT, labelFor } from "./console/tokens";
 import useListState from "./console/useListState";
 import useTableKeys from "./console/useTableKeys";
 import {
     CAMPAIGN_STATUS_META,
     DateFilter,
-    FilterSelect,
+    FilterSelect, SortSelect,
     INVITABLE_STATUSES,
+    PageHead,
+    PillTabs,
     endOfDay,
-    formatDate,
     formatRupees,
 } from "./shared";
+import { useLatest } from "@/lib/useLatest";
 
 const PAGE_SIZE = 50;
+
+/** The day of the shoot, or the first of the days it can happen on. */
+const shootDay = (c) => c.event_date || c.start_date;
+const dayOf = (iso) => formatDate(iso, { day: "numeric", year: undefined });
 
 const STATUS_OPTIONS = Object.entries(CAMPAIGN_STATUS_META).map(([value, m]) => ({
     value,
@@ -88,7 +95,7 @@ const DELIVERED_STATES = ["content_submitted", "content_approved", "in_payment",
 
 const DEFAULTS = {
     q: "",
-    status: "",
+    status: "live",
     // Set by arriving from the analytics supply panel, which counted briefs
     // by exactly these two. A keyword search over titles would open a
     // different set from the figure that offered the link.
@@ -103,6 +110,33 @@ const DEFAULTS = {
     sort: { key: "created_at", dir: "desc" },
 };
 
+// What the list can be put in order of. The cards carry the rest.
+const SORTS = [
+    { key: "created_at", header: "Newest", sortable: true, dir: "desc", value: (c) => new Date(c.created_at || 0).getTime() },
+    { key: "title", header: "Name", sortable: true, value: (c) => c.title || "" },
+    { key: "start_date", header: "Shoot day", sortable: true, value: (c) => (shootDay(c) ? new Date(shootDay(c)).getTime() : null) },
+    { key: "open", header: "Most seats open", sortable: true, dir: "desc", value: (c) => c.creators_needed - c.filled_slots },
+    {
+        // The internal id. Staff screens only: creators and brands are never
+        // sent it.
+        key: "reference",
+        header: "ID",
+        sortable: true,
+        value: (c) => c.reference || "",
+    },
+];
+
+// The four questions the list is opened with. "Live" and "Finished" are each
+// more than one status, and the server decides which.
+const TABS = [
+    { key: "live", label: "Live" },
+    { key: "pending_review", label: "To approve" },
+    { key: "draft", label: "Drafts" },
+    { key: "finished", label: "Finished" },
+];
+
+const STAGE_KEYS = ["", ...TABS.map((t) => t.key)];
+
 const asDate = (v) => (v ? new Date(v) : null);
 
 /** What a brief is worth, said honestly: barter never renders as a figure. */
@@ -111,16 +145,94 @@ const money = (c) =>
         ? "Barter"
         : `${fee(c.budget_per_creator)}${isTravelOnly(c) ? " travel" : ""}`;
 
-function CopyLinkRowButton({ campaign }) {
-    const [copied, copy] = useCopyLink(shareUrlFor(shareCode(campaign)));
+const hasPosts = (c) => (c.creators || []).some((r) => DELIVERED_STATES.includes(r.state));
+
+function OpenCampaign({ campaign }) {
     return (
-        <RowButton onClick={copy} testid={SHARE.row(campaign.id)}>
-            <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
-        </RowButton>
+        <Button asChild variant="outline" className="ml-auto">
+            <Link to={`/admin/campaigns/${campaign.id}`} data-testid={IDS.open(campaign.id)}>
+                Open
+                <ArrowUpRight className="ml-1.5 h-4 w-4" />
+            </Link>
+        </Button>
     );
 }
 
-const hasPosts = (c) => (c.creators || []).some((r) => DELIVERED_STATES.includes(r.state));
+/** One brief: its picture, its three numbers and everybody on it. */
+function CampaignDetail({ campaign: c, onRefund }) {
+    const day = shootDay(c);
+    return (
+        <>
+            <DetailHero src={c.cover_image_url} over={c.brand_name} title={c.title} />
+            <div className="p-[1.625rem] pt-[1.375rem]">
+                <div className="flex flex-wrap gap-3">
+                    <StatBlock
+                        loud
+                        value={`${c.filled_slots} of ${c.creators_needed}`}
+                        label="creators"
+                    />
+                    <StatBlock value={day ? dayOf(day) : "Not set"} label="shoot day" />
+                    <StatBlock value={money(c)} label={isBarter(c) ? "no fee" : "each"} />
+                </div>
+                <CampaignStatusBar campaign={c} className="mt-5" />
+                <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted-foreground">
+                    {c.reference && <span>{c.reference}</span>}
+                    <ExecutionBadge campaign={c} />
+                    {c.area && <span>{c.area}</span>}
+                    {c.showcase && (
+                        <span data-testid={PERF_IDS.showcaseBadge(c.id)} className="inline-flex items-center gap-1">
+                            <Star className="h-3.5 w-3.5 fill-current" /> Showcase
+                        </span>
+                    )}
+                </p>
+                {c.review_reason && c.status === "draft" && (
+                    <p
+                        data-testid={IDS.reviewReason(c.id)}
+                        className="mt-4 rounded-lg bg-muted p-4 text-body"
+                    >
+                        Sent back: {c.review_reason}
+                    </p>
+                )}
+                {c.creators.length === 0 ? (
+                    <p data-testid={IDS.creatorsEmpty(c.id)} className="mt-5 text-body text-muted-foreground">
+                        Nobody has applied yet.
+                    </p>
+                ) : (
+                    <ul data-testid={IDS.creators(c.id)} className="mt-5">
+                        {c.creators.map((r) => (
+                            <PersonRow
+                                key={r.collaboration_id}
+                                testid={IDS.creatorRow(r.collaboration_id)}
+                                to={`/admin/collaborations/${r.collaboration_id}`}
+                                name={r.name || "Unnamed"}
+                                sub={[
+                                    labelFor(r.state),
+                                    r.scheduled_at &&
+                                        `${dayOf(r.scheduled_at)}, ${formatTime(r.scheduled_at)}`,
+                                    r.agreed_amount != null && rupees(r.agreed_amount),
+                                ]
+                                    .filter(Boolean)
+                                    .join(", ")}
+                                ask={r.state === "applied" ? "Review" : undefined}
+                                done={r.state === "slot_booked" || r.state === "closed"}
+                            >
+                                {r.payment_state === "paid" && (
+                                    <RowButton
+                                        tone="bad"
+                                        onClick={() => onRefund(r, c)}
+                                        testid={`admin-collab-refund-${r.collaboration_id}`}
+                                    >
+                                        Refund
+                                    </RowButton>
+                                )}
+                            </PersonRow>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        </>
+    );
+}
 
 export default function AdminCampaigns({
     brandFilter,
@@ -128,7 +240,7 @@ export default function AdminCampaigns({
     onChanged,
     allAccess = true,
 }) {
-    const [creating, setCreating] = useState(false);
+    const pair = usePair();
     const [data, setData] = useState(null);
     const [busyId, setBusyId] = useState(null);
     const [submitting, setSubmitting] = useState(false);
@@ -137,16 +249,19 @@ export default function AdminCampaigns({
     const [inviteFor, setInviteFor] = useState(null);
     const [focused, setFocused] = useState(-1);
     const [peekId, setPeekId] = useState(null);
-    const { state, patch, reset, scrollRef, saved, save, apply } = useListState(
+    const { state, patch, reset, listRef, saved, save, apply } = useListState(
         "campaigns",
         DEFAULTS,
     );
+    const [more, setMore] = useState(false);
     const { q, status, category, city, showcase, execution, from, to, page, sort } = state;
     const [typed, setTyped] = useState(q);
     const location = useLocation();
 
     useEffect(() => {
-        if (location.state?.savedFilter) apply(location.state.savedFilter);
+        // A set that names no stage means every stage, not the tab the
+        // list happens to open on.
+        if (location.state?.savedFilter) apply({ status: "", ...location.state.savedFilter });
     }, [location.state, apply]);
 
     // **Arrived from the Overview's "Live briefs".** That figure counts
@@ -155,6 +270,7 @@ export default function AdminCampaigns({
     // the health panel's `?panel=suggested` fault again, where the control
     // existed and the screen read nothing.
     useArrivingFilter(["status"], (next) => patch({ ...next, page: 1 }));
+
     const dropArriving = useClearArrivingFilter(["status"]);
 
     useEffect(() => {
@@ -175,7 +291,9 @@ export default function AdminCampaigns({
         patch({ page: 1 });
     }, [brandFilter, patch]);
 
+    const ask = useLatest();
     const load = useCallback(async () => {
+        const current = ask();
         setData(null);
         try {
             const { data: d } = await api.get("/admin/campaigns", {
@@ -193,12 +311,14 @@ export default function AdminCampaigns({
                     ...(to ? { date_to: endOfDay(new Date(to)).toISOString() } : {}),
                 },
             });
+            if (!current()) return;
             setData(d);
         } catch (e) {
+            if (!current()) return;
             notifyError(e);
             setData({ campaigns: [], total: 0, pages: 0 });
         }
-    }, [page, q, status, category, city, showcase, execution, brandFilter, from, to]);
+    }, [page, q, status, category, city, showcase, execution, brandFilter, from, to, ask]);
 
     useEffect(() => {
         load();
@@ -304,223 +424,10 @@ export default function AdminCampaigns({
         [run],
     );
 
-    const columns = useMemo(
-        () => [
-            {
-                key: "title",
-                mobile: "primary",
-                header: "Brief",
-                sortable: true,
-                value: (c) => c.title || "",
-                cell: (c) => (
-                    <span className="flex min-w-0 items-center gap-1.5">
-                        {/* Kept as its own control: the chevron says "look
-                            inside", the title says "go there". One row, two
-                            different intentions. */}
-                        {/* The table's "look inside" affordance. Hidden on a
-                            phone, where the whole row is the tap target and a
-                            disclosure caret next to every title is chrome
-                            pretending to be a control. */}
-                        <ChevronDown
-                            data-testid={IDS.expand(c.id)}
-                            aria-hidden
-                            className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/60 md:block"
-                        />
-                        <Link
-                            to={`/admin/campaigns/${c.id}`}
-                            onClick={(e) => e.stopPropagation()}
-                            data-testid={IDS.open(c.id)}
-                            className={`truncate ${CALM} hover:text-primary-ink ${FOCUS}`}
-                        >
-                            {c.title}
-                        </Link>
-                        {c.showcase && (
-                            <Star
-                                data-testid={PERF_IDS.showcaseBadge(c.id)}
-                                title={c.showcase_note || "Marked as a showcase campaign"}
-                                className="h-3 w-3 shrink-0 fill-current text-primary-ink"
-                            />
-                        )}
-                    </span>
-                ),
-            },
-            {
-                // The internal id. Staff screens only: creators and brands
-                // are never sent it. Hidden below `lg`: on a phone the row is
-                // a stacked card and this is not what somebody scans for.
-                key: "reference",
-                header: "ID",
-                width: "w-28",
-                hideBelow: true,
-                sortable: true,
-                value: (r) => r.reference || "",
-                cell: (r) => (
-                    <span className={`${TEXT.meta} text-muted-foreground`}>
-                        {r.reference || "—"}
-                    </span>
-                ),
-            },
-            {
-                key: "brand_name",
-                mobile: "meta",
-                header: "Brand",
-                sortable: true,
-                hideBelow: true,
-                width: "w-36",
-                // Who runs it sits under the brand, in `ExecutionBadge`'s own
-                // words. As a column of its own it left the campaign's name no
-                // width at all on a laptop.
-                cell: (c) => (
-                    <span className="block min-w-0 text-muted-foreground">
-                        <span className="block truncate">{c.brand_name || "Unknown brand"}</span>
-                        <span className={`block truncate ${TEXT.meta}`}>
-                            {EXECUTION_META[executionOwner(c)].label}
-                        </span>
-                    </span>
-                ),
-                mobileCell: (c) => c.brand_name || "Unknown brand",
-            },
-            {
-                key: "status",
-                mobile: "meta",
-                header: "Status",
-                sortable: true,
-                width: "w-32",
-                cell: (c) => (
-                    <span className="inline-flex flex-col gap-1">
-                        <StatusTag
-                            state={c.status}
-                            label={CAMPAIGN_STATUS_META[c.status]?.label}
-                        />
-                        <CampaignStatusTrack campaign={c} className="w-24" />
-                    </span>
-                ),
-            },
-            {
-                key: "filled",
-                mobile: "meta",
-                header: "Filled",
-                sortable: true,
-                numeric: true,
-                width: "w-20",
-                // Sorted on how full it is, not on the raw count: "which brief
-                // is closest to short" is the question, and 2/2 is finished
-                // where 2/12 is a problem.
-                value: (c) =>
-                    c.creators_needed ? (c.filled_slots || 0) / c.creators_needed : null,
-                cell: (c) => `${c.filled_slots}/${c.creators_needed}`,
-            },
-            {
-                key: "budget_per_creator",
-                mobile: "trailing",
-                header: "Per creator",
-                sortable: true,
-                numeric: true,
-                width: "w-28",
-                value: (c) => (isBarter(c) ? null : feeFigure(c.budget_per_creator)),
-                cell: (c) => (
-                    <span title={compensationLabel(c)}>{money(c)}</span>
-                ),
-            },
-            {
-                key: "created_at",
-                header: "Age",
-                sortable: true,
-                numeric: true,
-                width: "w-24",
-                hideBelow: true,
-                // In review, the number that matters is how long they have been
-                // waiting on us, not how long ago they wrote it.
-                value: (c) =>
-                    new Date(
-                        (c.status === "pending_review" && c.submitted_for_review_at) ||
-                            c.created_at ||
-                            0,
-                    ).getTime() || null,
-                cell: (c) => (
-                    <TimeAgo
-                        iso={
-                            (c.status === "pending_review" && c.submitted_for_review_at) ||
-                            c.created_at
-                        }
-                    />
-                ),
-            },
-            {
-                key: "decision",
-                mobile: "action",
-                header: "",
-                // Wide enough for the widest pair, measured: "Send back" and
-                // "Approve" side by side clipped to "end back" at w-36.
-                width: "w-48",
-                cell: (c) => (
-                    <span className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-                        {c.status === "pending_review" ? (
-                            <>
-                                <RowButton
-                                    tone="bad"
-                                    disabled={busyId === c.id}
-                                    onClick={() => actions.reject(c)}
-                                    testid={IDS.reject(c.id)}
-                                >
-                                    Send back
-                                </RowButton>
-                                <RowButton
-                                    tone="primary"
-                                    disabled={busyId === c.id}
-                                    onClick={() => actions.approve(c)}
-                                    testid={IDS.approve(c.id)}
-                                >
-                                    Approve
-                                </RowButton>
-                            </>
-                        ) : c.status === "paused" ? (
-                            <RowButton
-                                tone="primary"
-                                disabled={busyId === c.id}
-                                onClick={() => actions.resume(c)}
-                                testid={IDS.resume(c.id)}
-                            >
-                                Resume
-                            </RowButton>
-                        ) : c.staff_can_publish ? (
-                            <RowButton
-                                tone="primary"
-                                disabled={busyId === c.id}
-                                onClick={() => actions.publish(c)}
-                                testid={IDS.publish(c.id)}
-                            >
-                                Publish
-                            </RowButton>
-                        ) : isFinished(c) && hasPosts(c) ? (
-                            <RowButton
-                                onClick={() => actions.report(c)}
-                                testid={IDS.report(c.id)}
-                            >
-                                Report
-                            </RowButton>
-                        ) : LIVE_STATUSES.includes(c.status) ? (
-                            <>
-                                {canShare(c) && <CopyLinkRowButton campaign={c} />}
-                                <RowButton
-                                    disabled={busyId === c.id}
-                                    onClick={() => actions.pause(c)}
-                                    testid={IDS.pause(c.id)}
-                                >
-                                    Pause
-                                </RowButton>
-                            </>
-                        ) : null}
-                    </span>
-                ),
-            },
-        ],
-        [actions, busyId],
-    );
-
     const raw = useMemo(() => data?.campaigns || [], [data]);
-    const rows = useMemo(() => sortRows(raw, columns, sort), [raw, columns, sort]);
-    const peek = useMemo(() => rows.find((c) => c.id === peekId) || null, [rows, peekId]);
+    const rows = useMemo(() => sortRows(raw, SORTS, sort), [raw, sort]);
+    const peek = useMemo(() => rows.find((c) => c.id === peekId) || (pair ? rows[0] : null) || null,
+        [rows, peekId, pair]);
 
     const openPeek = useCallback(
         (i) => {
@@ -549,12 +456,18 @@ export default function AdminCampaigns({
         enabled: !confirm && !editFor && !inviteFor,
     });
 
-    const filtered = Boolean(q || status || showcase || execution || brandFilter || from || to);
+    const filtered = Boolean(q || (status && status !== DEFAULTS.status) || showcase || execution || brandFilter || from || to);
     const pages = data?.pages || 0;
 
     const brandName = useMemo(
         () => rows.find((c) => c.brand_id === brandFilter)?.brand_name,
         [rows, brandFilter],
+    );
+
+    // The tabs and the brand picker already show what they are set to; only what
+    // sits behind "Filters" needs saying.
+    const hidden = Boolean(
+        q || category || city || showcase || execution || from || to || !STAGE_KEYS.includes(status),
     );
 
     const clearFilters = () => {
@@ -589,56 +502,155 @@ export default function AdminCampaigns({
     const canInvite = peek && INVITABLE_STATUSES.includes(peek.status);
     const peekLive = peek && LIVE_STATUSES.includes(peek.status);
 
+    const peekActions = peek && (
+        <>
+            {(peekLive || peek.status === "paused") && (
+                <>
+                    <PeekButton
+                    disabled={busyId === peek.id}
+                        onClick={() => actions.edit(peek)}
+                        testid={IDS.edit(peek.id)}
+                    >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                    </PeekButton>
+                    {peek.status === "paused" ? (
+                        <PeekButton
+                    disabled={busyId === peek.id}
+                            tone="primary"
+                            onClick={() => actions.resume(peek)}
+                            testid={ADMIN_PEEK.action("resume")}
+                        >
+                            <Play className="h-3.5 w-3.5" />
+                            Resume
+                        </PeekButton>
+                    ) : (
+                        <PeekButton
+                    disabled={busyId === peek.id}
+                            onClick={() => actions.pause(peek)}
+                            testid={ADMIN_PEEK.action("pause")}
+                        >
+                            <Pause className="h-3.5 w-3.5" />
+                            Pause
+                        </PeekButton>
+                    )}
+                    <PeekButton
+                    disabled={busyId === peek.id}
+                        tone="bad"
+                        onClick={() => actions.close(peek)}
+                        testid={IDS.close(peek.id)}
+                    >
+                        <XCircle className="h-3.5 w-3.5" />
+                        Close
+                    </PeekButton>
+                </>
+            )}
+            {peek.status === "pending_review" && (
+                <>
+                    <PeekButton
+                    disabled={busyId === peek.id}
+                        tone="bad"
+                        onClick={() => actions.reject(peek)}
+                        testid={ADMIN_PEEK.action("send-back")}
+                    >
+                        <XCircle className="h-3.5 w-3.5" />
+                        Send back
+                    </PeekButton>
+                    <PeekButton
+                    disabled={busyId === peek.id}
+                        tone="primary"
+                        onClick={() => actions.approve(peek)}
+                        testid={ADMIN_PEEK.action("approve")}
+                    >
+                        <BadgeCheck className="h-3.5 w-3.5" />
+                        Approve
+                    </PeekButton>
+                </>
+            )}
+            {peek.staff_can_publish && (
+                <PeekButton
+                    disabled={busyId === peek.id}
+                    tone="primary"
+                    onClick={() => actions.publish(peek)}
+                    testid={ADMIN_PEEK.action("publish")}
+                >
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    Publish
+                </PeekButton>
+            )}
+            {hasPosts(peek) && (
+                <PeekButton
+                    disabled={busyId === peek.id}
+                    onClick={() => actions.report(peek)}
+                    testid={ADMIN_PEEK.action("report")}
+                >
+                    <Download className="h-3.5 w-3.5" />
+                    Download report
+                </PeekButton>
+            )}
+            {canShare(peek) && (
+                <ShareButton
+                    code={shareCode(peek)}
+                    title={peek.title}
+                    variant="icon"
+                />
+            )}
+            {canInvite && (
+                <PeekButton
+                    disabled={busyId === peek.id}
+                    onClick={() => actions.invite(peek)}
+                    testid={IDS.inviteOpen(peek.id)}
+                >
+                    <Send className="h-3.5 w-3.5" />
+                    Invite
+                </PeekButton>
+            )}
+        </>
+    );
+    const detail = peek && (
+        <CampaignDetail campaign={peek} onRefund={actions.refund} />
+    );
+
     return (
         <section data-testid={IDS.section}>
-            <header className="mb-section flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className={TEXT.heading}>Campaigns</h1>
-                    <p data-testid={IDS.count} className={`${TEXT.meta} text-muted-foreground`}>
-                        {data
-                            ? data.total
-                                ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, data.total)} of ${data.total}`
-                                : "No campaigns"
-                            : "Loading…"}
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    {/* Admin-only, and deliberately: this route skips the
-                        review gate and can post barter, both of which are ours
-                        to decide rather than a scoped console's. */}
-                    {allAccess && (
-                        <Button
-                            size="sm"
-                            data-testid={CREATE_IDS.campaignOpen}
-                            onClick={() => setCreating(true)}
-                        >
-                            <Plus className="mr-1.5 h-3.5 w-3.5" />
-                            New campaign
-                        </Button>
-                    )}
-                    <SaveFilter onSave={save} disabled={!filtered} savedNames={saved.map((s) => s.name)} />
-                </div>
-            </header>
+            <PageHead title="Campaigns">
+                <PillTabs
+                    label="Campaigns by stage"
+                    value={status}
+                    onChange={(key) => {
+                        dropArriving();
+                        setPeekId(null);
+                        patch({ status: status === key ? "" : key, page: 1 });
+                    }}
+                    testid={IDS.tab}
+                    tabs={TABS.map((t) => ({ ...t, count: data?.counts?.[t.key] }))}
+                />
+                <BrandFilter />
+                <Button
+                    variant="outline"
+                    aria-expanded={more}
+                    onClick={() => setMore((v) => !v)}
+                    data-testid={IDS.more}
+                >
+                    <SlidersHorizontal className="h-4 w-4" />
+                    Filters
+                </Button>
+            </PageHead>
 
-            <CreateCampaignDialog
-                open={creating}
-                onOpenChange={setCreating}
-                onCreated={() => load()}
-            />
-
+            {more && (
             <div
                 data-testid={TABLE_IDS.toolbar}
-                className={`mb-section flex flex-wrap items-center gap-2 ${PANEL} ${DENSITY.row}`}
+                className={`app-card mb-5 flex flex-wrap items-center gap-2 !p-3`}
             >
-                <div className="relative min-w-[9rem] flex-1">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <div className="relative min-w-[12rem] flex-1">
+                    <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         value={typed}
                         onChange={(e) => setTyped(e.target.value)}
                         data-testid={IDS.search}
                         placeholder="Campaign title"
                         aria-label="Search campaigns"
-                        className={`h-8 border-border bg-transparent pl-8 ${TEXT.body}`}
+                        className="pl-10"
                     />
                 </div>
                 <FilterSelect
@@ -666,10 +678,10 @@ export default function AdminCampaigns({
                     onClick={() => patch({ showcase: showcase ? "" : "1", page: 1 })}
                     data-testid={PERF_IDS.showcaseFilter}
                     className={
-                        `inline-flex h-8 flex-none items-center gap-1.5 rounded border px-2 ${TEXT.body} ${CALM} ${FOCUS} ` +
+                        `inline-flex h-10 flex-none items-center gap-1.5 rounded-pill border px-4 ${TEXT.body} ${CALM} ${FOCUS} ` +
                         (showcase
-                            ? "border-primary bg-primary/10 text-primary-ink"
-                            : "border-border text-muted-foreground hover:border-tint/25")
+                            ? "border-foreground bg-foreground text-background"
+                            : "border-border bg-card hover:bg-muted")
                     }
                 >
                     <Star className={"h-3.5 w-3.5 " + (showcase ? "fill-current" : "")} />
@@ -689,6 +701,8 @@ export default function AdminCampaigns({
                     onChange={(d) => patch({ to: d ? d.toISOString() : null, page: 1 })}
                     testid={IDS.filterDateTo}
                 />
+                <SortSelect sorts={SORTS} value={sort} onChange={(v) => patch({ sort: v })} testid={IDS.sort} />
+                <SaveFilter onSave={save} disabled={!filtered} savedNames={saved.map((x) => x.name)} />
                 {filtered && (
                     <button
                         type="button"
@@ -701,36 +715,73 @@ export default function AdminCampaigns({
                     </button>
                 )}
             </div>
+            )}
 
-            {filtered && (
+            {hidden && (
                 <div className="mb-3">
                     <FilterChips chips={chips} onClearAll={clearFilters} />
                 </div>
             )}
 
-            <DataTable
-                columns={columns}
+            <ListDetail
+                testid={ADMIN_PEEK.beside}
+                detail={
+                    pair && peek ? (
+                        <>
+                            {detail}
+                            <div className="flex flex-wrap items-center gap-2 px-[1.625rem] pb-[1.625rem]">
+                                {peekActions}
+                                <OpenCampaign campaign={peek} />
+                            </div>
+                        </>
+                    ) : null
+                }
+            >
+            <CardList
                 rows={rows}
                 rowKey={(c) => c.id}
                 rowTestId={(c) => IDS.row(c.id)}
                 sort={sort}
-                onSortChange={(s) => patch({ sort: s })}
+                settleKey={status}
                 focused={focused}
                 onFocus={setFocused}
                 onOpen={openPeek}
                 loading={!data}
-                scrollRef={scrollRef}
+                listRef={listRef}
                 testid={IDS.list}
+                selectedKey={pair ? peek?.id : undefined}
+                card={(c, { selected }) => (
+                    <PickCard
+                        src={c.cover_image_url}
+                        name={c.brand_name || c.title}
+                        title={c.title}
+                        sub={[c.brand_name, shootDay(c) && dayOf(shootDay(c))].filter(Boolean).join(", ")}
+                        selected={selected}
+                        end={
+                            c.status === "draft" || c.status === "pending_review" ? (
+                                <span className="flex-none text-meta font-medium">
+                                    {CAMPAIGN_STATUS_META[c.status].label}
+                                </span>
+                            ) : (
+                                <Ring
+                                    done={c.filled_slots}
+                                    total={c.creators_needed}
+                                    label={`${c.filled_slots} of ${c.creators_needed} creators`}
+                                />
+                            )
+                        }
+                    />
+                )}
                 empty={
                     <ListEmptyState
                         Icon={Sparkles}
                         testid={IDS.empty}
-                        filtered={filtered}
+                        filtered={Object.values(data?.counts || {}).some(Boolean) || hidden}
                         onClearFilters={clearFilters}
                         emptyTitle="No campaign has been posted yet."
-                        emptyBody="Briefs appear here the moment a brand drafts one, in every state from draft to closed."
-                        filteredTitle="No campaign matches those filters."
-                        filteredBody="Widen the date range, or clear the status and brand filters."
+                        emptyBody="They show up here as soon as one is drafted."
+                        filteredTitle="No campaigns here."
+                        filteredBody="Pick another tab, or clear the filters."
                     />
                 }
             />
@@ -762,186 +813,20 @@ export default function AdminCampaigns({
                 </div>
             )}
 
-            {/* The panel is where the rest of the decisions live, and where the
-                applicants are — the question "who is actually on this?" is the
-                one the chevron was always answering. */}
+            </ListDetail>
+
+            {/* Where there is no room beside the list, the same detail opens
+                over it. */}
             <PeekPanel
-                open={Boolean(peek)}
+                open={!pair && Boolean(peekId && peek)}
                 onOpenChange={(o) => !o && setPeekId(null)}
                 title={peek?.title || "Campaign"}
                 subtitle={peek?.brand_name}
                 href={peek ? `/admin/campaigns/${peek.id}` : undefined}
-                actions={
-                    peek ? (
-                        <>
-                            {(peekLive || peek.status === "paused") && (
-                                <>
-                                    <PeekButton
-                                        onClick={() => actions.edit(peek)}
-                                        testid={IDS.edit(peek.id)}
-                                    >
-                                        <Pencil className="h-3.5 w-3.5" />
-                                        Edit
-                                    </PeekButton>
-                                    {peek.status === "paused" ? (
-                                        <PeekButton
-                                            tone="primary"
-                                            onClick={() => actions.resume(peek)}
-                                            testid={ADMIN_PEEK.action("resume")}
-                                        >
-                                            <Play className="h-3.5 w-3.5" />
-                                            Resume
-                                        </PeekButton>
-                                    ) : (
-                                        <PeekButton
-                                            onClick={() => actions.pause(peek)}
-                                            testid={ADMIN_PEEK.action("pause")}
-                                        >
-                                            <Pause className="h-3.5 w-3.5" />
-                                            Pause
-                                        </PeekButton>
-                                    )}
-                                    <PeekButton
-                                        tone="bad"
-                                        onClick={() => actions.close(peek)}
-                                        testid={IDS.close(peek.id)}
-                                    >
-                                        <XCircle className="h-3.5 w-3.5" />
-                                        Close
-                                    </PeekButton>
-                                </>
-                            )}
-                            {peek.status === "pending_review" && (
-                                <>
-                                    <PeekButton
-                                        tone="bad"
-                                        onClick={() => actions.reject(peek)}
-                                        testid={ADMIN_PEEK.action("send-back")}
-                                    >
-                                        <XCircle className="h-3.5 w-3.5" />
-                                        Send back
-                                    </PeekButton>
-                                    <PeekButton
-                                        tone="primary"
-                                        onClick={() => actions.approve(peek)}
-                                        testid={ADMIN_PEEK.action("approve")}
-                                    >
-                                        <BadgeCheck className="h-3.5 w-3.5" />
-                                        Approve
-                                    </PeekButton>
-                                </>
-                            )}
-                            {peek.staff_can_publish && (
-                                <PeekButton
-                                    tone="primary"
-                                    onClick={() => actions.publish(peek)}
-                                    testid={ADMIN_PEEK.action("publish")}
-                                >
-                                    <BadgeCheck className="h-3.5 w-3.5" />
-                                    Publish
-                                </PeekButton>
-                            )}
-                            {hasPosts(peek) && (
-                                <PeekButton
-                                    onClick={() => actions.report(peek)}
-                                    testid={ADMIN_PEEK.action("report")}
-                                >
-                                    <Download className="h-3.5 w-3.5" />
-                                    Download report
-                                </PeekButton>
-                            )}
-                            {canShare(peek) && (
-                                <ShareButton
-                                    code={shareCode(peek)}
-                                    title={peek.title}
-                                    variant="icon"
-                                />
-                            )}
-                            {canInvite && (
-                                <PeekButton
-                                    onClick={() => actions.invite(peek)}
-                                    testid={IDS.inviteOpen(peek.id)}
-                                >
-                                    <Send className="h-3.5 w-3.5" />
-                                    Invite
-                                </PeekButton>
-                            )}
-                        </>
-                    ) : null
-                }
+                actions={peekActions}
+                flush
             >
-                {peek && (
-                    <div>
-                        <CampaignStatusBar campaign={peek} className="mb-3" />
-                        <PeekField label="Run by">
-                            <ExecutionBadge campaign={peek} />
-                        </PeekField>
-                        <PeekField label="Per creator">
-                            {money(peek)} · {compensationLabel(peek)}
-                        </PeekField>
-                        <PeekField label="Filled">
-                            {peek.filled_slots}/{peek.creators_needed}
-                        </PeekField>
-                        <PeekField label="Where">{peek.area}</PeekField>
-                        <PeekField label="Created">
-                            <TimeAgo iso={peek.created_at} />
-                        </PeekField>
-
-                        {peek.review_reason && peek.status === "draft" && (
-                            <p
-                                data-testid={IDS.reviewReason(peek.id)}
-                                className={`mt-3 rounded border border-state-pending/25 bg-state-pending-wash p-3 ${TEXT.body} text-state-pending`}
-                            >
-                                Sent back: {peek.review_reason}
-                            </p>
-                        )}
-
-                        <h3 className={`mb-1 mt-5 ${TEXT.meta} text-label text-muted-foreground`}>
-                            On this brief
-                        </h3>
-                        {peek.creators.length === 0 ? (
-                            <p
-                                data-testid={IDS.creatorsEmpty(peek.id)}
-                                className={`${TEXT.body} text-muted-foreground`}
-                            >
-                                Nobody has applied to this brief yet.
-                            </p>
-                        ) : (
-                            <ul data-testid={IDS.creators(peek.id)}>
-                                {peek.creators.map((c) => (
-                                    <li
-                                        key={c.collaboration_id}
-                                        data-testid={IDS.creatorRow(c.collaboration_id)}
-                                        className="flex items-center justify-between gap-3 border-b border-divider py-2"
-                                    >
-                                        <span className="min-w-0">
-                                            <span className={`block truncate ${TEXT.body}`}>
-                                                {c.name || "Unnamed"}
-                                            </span>
-                                            <StatusTag state={c.state} className={TEXT.meta} />
-                                        </span>
-                                        <span className="flex flex-none items-center gap-2">
-                                            <span className={`${TEXT.meta} tabular-nums text-muted-foreground`}>
-                                                {c.agreed_amount != null
-                                                    ? rupees(c.agreed_amount)
-                                                    : "Not agreed"}
-                                            </span>
-                                            {c.payment_state === "paid" && (
-                                                <RowButton
-                                                    tone="bad"
-                                                    onClick={() => actions.refund(c, peek)}
-                                                    testid={`admin-collab-refund-${c.collaboration_id}`}
-                                                >
-                                                    Refund
-                                                </RowButton>
-                                            )}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                )}
+                {detail}
             </PeekPanel>
 
             <ConfirmDialog

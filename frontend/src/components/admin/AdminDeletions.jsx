@@ -11,26 +11,42 @@
 // is re-read on the server at the moment of erasure rather than trusted from
 // when the request was made.
 import React, { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Trash2, UserX } from "lucide-react";
+import { AlertTriangle, UserX } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
-import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/time";
 import { ADMIN_DELETIONS as IDS } from "@/constants/testIds";
-import { ListEmptyState } from "@/components/data/DenseView";
 import { ConfirmDialog } from "@/components/admin/dialogs";
 
-import { TimeAgo } from "./console/format";
-import { CALM, PANEL, TEXT } from "./console/tokens";
+import { DecisionButton, waited } from "./console/Decision";
+import Inbox from "./console/Inbox";
+import { STATE_META } from "./shared";
 
-const STATES = [
-    { value: "requested", label: "Waiting" },
-    { value: "erased", label: "Erased" },
-    { value: "declined", label: "Declined" },
-    { value: "withdrawn", label: "Taken back" },
+const TABS = [
+    { key: "requested", label: "Waiting" },
+    { key: "erased", label: "Erased" },
+    { key: "declined", label: "Declined" },
+    { key: "withdrawn", label: "Taken back" },
 ];
 
-export default function AdminDeletions() {
+const ROLE = {
+    creator: "Creator",
+    brand: "Brand",
+    brand_manager: "Brand",
+    campaign_manager: "Campaign manager",
+    weare_team: "Brand team",
+};
+
+const EMPTY = {
+    requested: ["Nobody is waiting", "Requests show here when somebody asks to be deleted."],
+    erased: ["Nobody erased yet", "Accounts you erase are listed here."],
+    declined: ["None declined", "Requests you decline are kept here."],
+    withdrawn: ["None taken back", "Requests somebody cancelled are kept here."],
+};
+
+export default function AdminDeletions({ onChanged }) {
     const [state, setState] = useState("requested");
     const [rows, setRows] = useState(null);
     const [dialog, setDialog] = useState({ kind: null });
@@ -57,9 +73,10 @@ export default function AdminDeletions() {
         setBusy(true);
         try {
             await api.post(`/admin/deletion-requests/${row.id}/${kind}`, { note });
-            notifySuccess(kind === "erase" ? "Erased" : "Declined — they've been told");
+            notifySuccess(kind === "erase" ? "Erased" : "Declined, and they've been told");
             setDialog({ kind: null });
             await load();
+            onChanged?.();
         } catch (err) {
             notifyError(err, { fallback: "That couldn't be recorded." });
         } finally {
@@ -67,123 +84,94 @@ export default function AdminDeletions() {
         }
     };
 
+    const [emptyTitle, emptyBody] = EMPTY[state];
+
     return (
-        <div data-testid={IDS.page} className="space-y-section">
-            <div className="flex flex-wrap items-center gap-3">
-                <UserX className="h-4 w-4 text-muted-foreground" />
-                <h1 className={`${TEXT.body} font-medium`}>Deletion requests</h1>
-                <p className={`${TEXT.meta} text-muted-foreground`}>
-                    {/* The consequential sentence, on the screen rather than in
-                        a doc: what "erased" means here is not "everything
-                        vanishes". */}
-                    Erasing removes the person and keeps the arithmetic — names,
-                    numbers, addresses and payout details go; collaborations, amounts
-                    and audit lines stay without them.
-                </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                {STATES.map((s) => (
-                    <button
-                        key={s.value}
-                        type="button"
-                        aria-pressed={state === s.value}
-                        onClick={() => setState(s.value)}
-                        className={
-                            `rounded border px-3 py-1.5 ${TEXT.meta} text-label ${CALM} ` +
-                            (state === s.value
-                                ? "border-primary/40 bg-primary/10 text-primary-ink"
-                                : "border-border text-muted-foreground hover:text-foreground")
-                        }
-                    >
-                        {s.label}
-                    </button>
-                ))}
-            </div>
-
-            {rows && rows.length === 0 ? (
-                <ListEmptyState
-                    Icon={UserX}
-                    testid={IDS.empty}
-                    emptyTitle="Nobody is waiting"
-                    emptyBody="Requests appear here the moment somebody asks to be deleted."
-                />
-            ) : (
-                <ul className="space-y-3">
-                    {(rows || []).map((row) => (
-                        <li
-                            key={row.id}
-                            data-testid={IDS.row(row.id)}
-                            className={`${PANEL} p-4`}
+        <>
+            <Inbox
+                testid={IDS.page}
+                title="Deletion requests"
+                tabs={TABS}
+                tab={state}
+                onTab={setState}
+                rows={rows}
+                rowTestId={IDS.row}
+                empty={{ Icon: UserX, testid: IDS.empty, title: emptyTitle, body: emptyBody }}
+                row={(r) => ({
+                    kind: "deletion",
+                    title: r.name || "Unnamed",
+                    sub: ROLE[r.role] || "Account",
+                    wait: state === "requested" ? waited(null, r.requested_at) : null,
+                })}
+                detail={(r) => ({
+                    name: r.name || "Unnamed",
+                    sub: `${ROLE[r.role] || "Account"}, asked ${formatDate(r.requested_at)}`,
+                    said: r.reason ? [{ name: r.name, text: r.reason }] : [],
+                    checks: [
+                        // The consequential sentence: "erased" here does not
+                        // mean everything vanishes.
+                        { label: "Goes for good", value: "Name, numbers, address, payout details" },
+                        {
+                            label: "Stays, without their name",
+                            value: "Campaigns, amounts, activity log",
+                        },
+                        r.decision_note && {
+                            label: r.decided_by_name || "WeAre",
+                            value: r.decision_note,
+                        },
+                    ],
+                })}
+                // **Re-read now, not from when they asked.** Work can start in
+                // between, and erasing then would leave a brand with a booking
+                // against nobody.
+                foot={(r) =>
+                    r.blocking?.length > 0 && (
+                        <div
+                            data-testid={IDS.blocked(r.id)}
+                            className="mt-4 rounded-lg bg-muted px-4 py-3.5"
                         >
-                            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                <span className="text-meta">{row.name || "Unnamed"}</span>
-                                <span className={`${TEXT.meta} text-muted-foreground`}>
-                                    {row.role} · asked <TimeAgo iso={row.requested_at} />
-                                </span>
-                            </div>
-                            {row.reason && (
-                                <p className="mt-2 text-meta text-muted-foreground">
-                                    “{row.reason}”
-                                </p>
-                            )}
-
-                            {/* **Re-read now, not from when they asked.** Work
-                                can start in between, and erasing then would
-                                leave a brand with a booking against nobody. */}
-                            {row.blocking?.length > 0 && (
-                                <div
-                                    data-testid={IDS.blocked(row.id)}
-                                    className="mt-3 rounded border border-state-pending/30 bg-state-pending-wash p-3"
-                                >
-                                    <p className="flex items-center gap-2 text-meta text-state-pending">
-                                        <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
-                                        {row.blocking.length} collaboration
-                                        {row.blocking.length === 1 ? "" : "s"} still under way
-                                    </p>
-                                    <ul className={`mt-2 space-y-1 ${TEXT.meta} text-state-pending`}>
-                                        {row.blocking.map((b) => (
-                                            <li key={b.collaboration_id}>
-                                                {b.campaign_title} — {b.state?.replace(/_/g, " ")}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-
-                            {state === "requested" && (
-                                <div className="mt-4 flex flex-wrap gap-2">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={row.blocking?.length > 0}
-                                        onClick={() => setDialog({ kind: "erase", row })}
-                                        data-testid={IDS.erase(row.id)}
-                                        className="border-destructive/40 bg-transparent text-destructive hover:bg-destructive/10"
-                                    >
-                                        <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                                        Erase
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => setDialog({ kind: "decline", row })}
-                                        data-testid={IDS.decline(row.id)}
-                                    >
-                                        Decline
-                                    </Button>
-                                </div>
-                            )}
-
-                            {row.decision_note && (
-                                <p className={`mt-3 ${TEXT.meta} text-muted-foreground`}>
-                                    {row.decided_by_name}: {row.decision_note}
-                                </p>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                            <p className="flex items-center gap-2 text-body-lg font-semibold">
+                                <AlertTriangle aria-hidden className="h-4 w-4 flex-none" />
+                                Finish this work first
+                            </p>
+                            <ul className="mt-1.5 space-y-1 text-body">
+                                {r.blocking.map((b) => (
+                                    <li key={b.collaboration_id}>
+                                        <Link
+                                            to={`/admin/collaborations/${b.collaboration_id}`}
+                                            className="underline underline-offset-4"
+                                        >
+                                            {b.campaign_title}
+                                        </Link>
+                                        ,{" "}
+                                        {STATE_META[b.state]?.label || b.state?.replace(/_/g, " ")}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )
+                }
+                actions={(r) =>
+                    state === "requested" && (
+                        <>
+                            <DecisionButton
+                                onClick={() => setDialog({ kind: "decline", row: r })}
+                                data-testid={IDS.decline(r.id)}
+                            >
+                                Decline
+                            </DecisionButton>
+                            <DecisionButton
+                                loud
+                                disabled={r.blocking?.length > 0}
+                                onClick={() => setDialog({ kind: "erase", row: r })}
+                                data-testid={IDS.erase(r.id)}
+                            >
+                                Erase them
+                            </DecisionButton>
+                        </>
+                    )
+                }
+            />
 
             {/* **Irreversible, so it is confirmed by name and demands a
                 note.** Every other queue in this console is built for speed;
@@ -202,17 +190,15 @@ export default function AdminDeletions() {
                 }
                 description={
                     dialog.kind === "erase"
-                        ? "Their personal details go for good. The collaborations, amounts and audit lines stay, without them in them. This cannot be undone."
-                        : "They're told what you write here. Being refused with no reason is worse than being refused."
+                        ? "Their personal details go for good. Campaigns and amounts stay without their name. This cannot be undone."
+                        : "They're told what you write here."
                 }
                 reasonLabel={dialog.kind === "erase" ? "Note" : "Why not"}
-                confirmLabel={
-                    dialog.kind === "erase" ? "Erase permanently" : "Decline the request"
-                }
+                confirmLabel={dialog.kind === "erase" ? "Erase permanently" : "Decline the request"}
                 destructive={dialog.kind === "erase"}
                 submitting={busy}
                 onSubmit={({ reason }) => act(dialog.row, dialog.kind, reason)}
             />
-        </div>
+        </>
     );
 }

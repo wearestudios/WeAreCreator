@@ -1,45 +1,24 @@
-// Our own staff, and what each of them runs.
+// Everybody at WeAre who can sign in, and what each of them can see.
 //
-// **Two staff roles, two blocks, and they must not read as one.** Both are
-// accounts an admin creates and both sign in with email and password — which
-// is the whole case for one screen — but what they can *see* is different, and
-// that is the only fact a person choosing between them needs:
-//
-//   - `weare_team` is the console with a scope around it: the same sidebar,
-//     queue, entity pages and actions, filtered on the server to the brands
-//     that person is assigned to.
-//   - `campaign_manager` is scoped per assigned *campaign* and reads the
-//     roster and the daysheet — **creators' phone numbers** — because that is
-//     the job of the person standing at the door.
-//
-// So each block says what the role sees rather than what it is called. A
-// screen that offered "add staff" and a role dropdown would make the phone
-// numbers a detail inside a picker.
-//
-// **Creating an account is here; assigning it is elsewhere.** A team member
-// goes on a brand from the brand's own page; a manager goes on a campaign from
-// the campaign's. That is the way round the work actually goes — somebody is
-// put on a brand when the brand is being talked about — and it is why both
-// tables' assignment columns are *readouts* rather than editors.
-//
-// Both halves are admin-only on the server. The team half is safe to draw
-// anyway because the whole section is out of a team member's sidebar; the
-// manager half is additionally gated on `allAccess`, because `POST
-// /admin/managers` is `require_roles("admin")` where much of this console is
-// `CONSOLE_ROLES` — and a form that 403s is worse than one that is absent.
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Copy, KeyRound, UserCog, Users } from "lucide-react";
+// Two kinds of account, and the difference that matters when choosing one is
+// what it can read: a campaign manager reads creators' phone numbers on the
+// campaigns they run, and a brand-team member reads only the brands they are
+// given. So both cards say that, and so do both choices in the add window.
+import React, { useCallback, useEffect, useState } from "react";
+import { Check, Copy, Plus } from "lucide-react";
 
-import { api } from "@/lib/api";
+import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
-    ADMIN_MANAGERS as MANAGER_IDS,
-    ADMIN_TEAM as IDS,
-    ADMIN_TABLE as TABLE_IDS,
-} from "@/constants/testIds";
-import { ListEmptyState } from "@/components/data/DenseView";
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ADMIN_MANAGERS as MANAGER_IDS, ADMIN_TEAM as IDS } from "@/constants/testIds";
 
 import DataTable, { sortRows } from "./console/DataTable";
 import { BrandLink } from "./links";
@@ -52,15 +31,13 @@ const DEFAULTS = { sort: { key: "created_at", dir: "desc" } };
 
 const BLANK = { name: "", email: "", password: "", phone: "" };
 
-/**
- * A password somebody can read out over a phone and type once.
- *
- * Generated in the browser from `crypto.getRandomValues`, never from
- * `Math.random`, and never sent anywhere but the create call. The alphabet
- * leaves out the characters that get misread when this is dictated — no
- * `O`/`0`, no `l`/`1`/`I` — because the first thing that happens to it is
- * somebody reading it to the person it belongs to.
- */
+const SEES = {
+    manager: "They see creators' phone numbers for their campaigns.",
+    team: "They see only the brands you give them.",
+};
+
+// Leaves out the characters that get misread when a password is dictated over
+// a phone: no O or 0, no l, 1 or I.
 const SAFE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
 function generatePassword(length = 16) {
@@ -70,42 +47,31 @@ function generatePassword(length = 16) {
 }
 
 /**
- * The one place a created password is on screen, and it is on screen once.
- *
- * **The server never returns it and nothing here logs it.** `POST
- * /admin/managers` answers with the account and no credential, so this is the
- * value the browser generated a moment ago, held in state until the admin
- * dismisses it. Reloading the screen loses it, which is the honest behaviour:
- * there is no second copy to go and read.
+ * A generated password, on screen once. The server never sends one back, so
+ * this is the browser's own copy and closing the window is the end of it.
  */
 function IssuedPassword({ account, password, onDismiss }) {
     const [copied, setCopied] = useState(false);
-
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(password);
             setCopied(true);
         } catch {
-            // No clipboard permission. The value is on screen to be typed,
-            // which is why it is rendered as text rather than only copied.
             setCopied(false);
         }
     };
-
     return (
-        <div
-            data-testid={MANAGER_IDS.issued}
-            className={`${PANEL} space-y-3 border-primary/30 bg-primary/5 p-3`}
-        >
-            <p className={`${TEXT.body} font-medium`}>
-                {account.name}&apos;s account is ready — copy this password now
-            </p>
-            <p className={`${TEXT.meta} text-muted-foreground`}>
-                It is not stored anywhere you can read it again. Send it to them,
-                then dismiss this. If it is lost, make a new account.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-                <code className="select-all rounded-md border border-tint/15 bg-background/70 px-3 py-2 font-mono text-sm tracking-wider">
+        <div data-testid={MANAGER_IDS.issued} className="space-y-4">
+            <DialogHeader className="text-left">
+                <DialogTitle className="app-name text-[1.75rem]">
+                    {account.name} can sign in
+                </DialogTitle>
+                <DialogDescription className="text-body text-muted-foreground">
+                    Send them this password now. It won't be shown again.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center gap-3 rounded-lg bg-muted p-3 pl-5">
+                <code className="min-w-0 flex-1 select-all break-all font-mono text-body-lg">
                     {password}
                 </code>
                 <Button
@@ -115,71 +81,46 @@ function IssuedPassword({ account, password, onDismiss }) {
                     data-testid={MANAGER_IDS.copy}
                 >
                     {copied ? (
-                        <>
-                            <Check className="mr-2 h-4 w-4" />
-                            Copied
-                        </>
+                        <Check className="mr-2 h-4 w-4" />
                     ) : (
-                        <>
-                            <Copy className="mr-2 h-4 w-4" />
-                            Copy
-                        </>
+                        <Copy className="mr-2 h-4 w-4" />
                     )}
+                    {copied ? "Copied" : "Copy"}
                 </Button>
-                <button
-                    type="button"
-                    onClick={onDismiss}
-                    data-testid={MANAGER_IDS.dismiss}
-                    className={`${TEXT.meta} text-label min-h-[2.75rem] px-2 text-muted-foreground transition-colors duration-150 hover:text-foreground`}
-                >
-                    Done
-                </button>
             </div>
+            <Button
+                onClick={onDismiss}
+                data-testid={MANAGER_IDS.dismiss}
+                className="w-full bg-foreground text-background hover:bg-foreground/90"
+            >
+                Done
+            </Button>
         </div>
     );
 }
 
-/**
- * Campaign managers: the people who run a shoot.
- *
- * This had no screen at all, which was not a cosmetic gap. Every
- * brand-posted brief is weare-run, so with no manager account in existence no
- * weare-run campaign could be staffed — no roster, no daysheet, no check-in
- * on any of them — and the campaign page's own assign dialog said "create one
- * first" while pointing at nothing.
- */
-function Managers() {
-    const [rows, setRows] = useState(null);
+function AddSomeone({ open, onClose, onAdded }) {
+    const [role, setRole] = useState("manager");
     const [form, setForm] = useState(BLANK);
-    const [saving, setSaving] = useState(false);
+    const [made, setMade] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
     const [issued, setIssued] = useState(null);
-    // Whether the value in the box is one this screen made. Only a generated
-    // password is shown back afterwards — one the admin typed is one they
-    // already have.
-    const [generated, setGenerated] = useState(false);
-    // Held so a generated value can be shown after the account exists without
-    // reading it back out of the form, which is cleared on success.
-    const pendingPassword = useRef("");
 
-    const load = useCallback(async () => {
-        setRows(null);
-        try {
-            const { data } = await api.get("/admin/managers");
-            setRows(data);
-        } catch (err) {
-            notifyError(err, { fallback: "The manager list couldn't load." });
-            setRows([]);
-        }
-    }, []);
+    // The password goes with the window, not into the next one.
+    const close = () => {
+        setForm(BLANK);
+        setMade(false);
+        setError("");
+        setIssued(null);
+        onClose();
+    };
 
-    useEffect(() => {
-        load();
-    }, [load]);
-
-    const create = async (e) => {
+    const submit = async (e) => {
         e.preventDefault();
-        setSaving(true);
-        pendingPassword.current = form.password;
+        setBusy(true);
+        setError("");
+        const body = { ...form, phone: form.phone || null };
         try {
             const { data } = await api.post("/admin/managers", {
                 name: form.name,
@@ -194,10 +135,9 @@ function Managers() {
             setGenerated(false);
             load();
         } catch (err) {
-            notifyError(err, { fallback: "That account couldn't be created." });
+            setError(formatApiError(err));
         } finally {
-            pendingPassword.current = "";
-            setSaving(false);
+            setBusy(false);
         }
     };
 
@@ -309,18 +249,63 @@ function Managers() {
                             }}
                             className={generated ? "font-mono tracking-wider" : undefined}
                         />
+                        <BoxField
+                            label="Work email"
+                            required
+                            type="email"
+                            value={form.email}
+                            onChange={set("email")}
+                            data-testid={ids.email}
+                        />
+                        <div className="flex items-stretch gap-3">
+                            <BoxField
+                                className="flex-1"
+                                label="Password"
+                                hint="8 letters or more"
+                                required
+                                type={made ? "text" : "password"}
+                                autoComplete="new-password"
+                                minLength={8}
+                                maxLength={128}
+                                value={form.password}
+                                onChange={(e) => {
+                                    setMade(false);
+                                    set("password")(e);
+                                }}
+                                data-testid={ids.password}
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-auto rounded-lg px-5"
+                                data-testid={MANAGER_IDS.generate}
+                                onClick={() => {
+                                    setForm((f) => ({ ...f, password: generatePassword() }));
+                                    setMade(true);
+                                }}
+                            >
+                                Make one
+                            </Button>
+                        </div>
+                        <BoxField
+                            label="WhatsApp"
+                            hint="if you have it"
+                            value={form.phone}
+                            onChange={set("phone")}
+                            data-testid={ids.phone}
+                        />
+                        {error && (
+                            <p role="alert" className="text-body text-destructive">
+                                {error}
+                            </p>
+                        )}
                         <Button
-                            type="button"
-                            variant="outline"
-                            title="Generate a password"
-                            data-testid={MANAGER_IDS.generate}
-                            onClick={() => {
-                                setForm((f) => ({ ...f, password: generatePassword() }));
-                                setGenerated(true);
-                            }}
-                            className="flex-none"
+                            type="submit"
+                            disabled={busy}
+                            data-testid={ids.submit}
+                            className="w-full"
                         >
-                            <KeyRound className="h-4 w-4" />
+                            {busy ? "Adding" : "Add"}
                         </Button>
                     </div>
                 </label>
@@ -360,31 +345,28 @@ function Managers() {
     );
 }
 
-export default function AdminTeam({ allAccess = true }) {
-    const [rows, setRows] = useState(null);
-    const [form, setForm] = useState(BLANK);
-    const [saving, setSaving] = useState(false);
-    const { state, patch, scrollRef } = useListState("team", DEFAULTS);
-    const { sort } = state;
-
-    const load = useCallback(async () => {
-        setRows(null);
-        try {
-            const { data } = await api.get("/admin/team");
-            setRows(data);
-        } catch (err) {
-            notifyError(err, { fallback: "The team list couldn't load." });
-            setRows([]);
-        }
-    }, []);
+/** Which brands one person sees. A tap gives or takes a brand straight away. */
+function ChangeBrands({ member, onClose, onChanged }) {
+    const [brands, setBrands] = useState(null);
+    const [mine, setMine] = useState([]);
+    const [busy, setBusy] = useState(null);
 
     useEffect(() => {
-        load();
-    }, [load]);
+        if (!member) return;
+        setMine((member.brands || []).map((b) => b.user_id));
+        setBrands(null);
+        api.get("/admin/brands")
+            .then(({ data }) => setBrands(data))
+            .catch((err) => {
+                notifyError(err, { fallback: "The brands couldn't load." });
+                setBrands([]);
+            });
+    }, [member]);
 
-    const create = async (e) => {
-        e.preventDefault();
-        setSaving(true);
+    const flip = async (brand) => {
+        const id = brand.user_id;
+        const on = mine.includes(id);
+        setBusy(id);
         try {
             const { data } = await api.post("/admin/team", {
                 ...form,
@@ -396,9 +378,9 @@ export default function AdminTeam({ allAccess = true }) {
             setForm(BLANK);
             load();
         } catch (err) {
-            notifyError(err, { fallback: "That account couldn't be created." });
+            notifyError(err, { fallback: "That couldn't be changed." });
         } finally {
-            setSaving(false);
+            setBusy(null);
         }
     };
 
@@ -461,8 +443,43 @@ export default function AdminTeam({ allAccess = true }) {
         ...staffAccessColumns(load),
     ];
 
-    const sorted = rows ? sortRows(rows, columns, sort) : [];
+function People({ title, sees, rows, empty, testid, children }) {
+    return (
+        <section data-testid={testid} className="app-card flex min-w-0 flex-col lg:min-h-[20rem]">
+            <h2 className="app-name pb-3 text-[1.75rem]">{title}</h2>
+            {!rows ? (
+                <div className="space-y-3 border-t border-border pt-3">
+                    <Skeleton className="h-12" />
+                    <Skeleton className="h-12" />
+                </div>
+            ) : rows.length ? (
+                <ul>{rows.map(children)}</ul>
+            ) : (
+                <div className="border-t border-border pt-4 text-body">{empty}</div>
+            )}
+            <p className="mt-auto pt-6 text-meta text-muted-foreground">{sees}</p>
+        </section>
+    );
+}
 
+function Person({ row, sub, testid, children }) {
+    return (
+        <li
+            data-testid={testid}
+            className="flex min-h-[4.5rem] items-center gap-3.5 border-t border-border py-3"
+        >
+            <CreatorAvatar creator={{ name: row.name }} size="h-11 w-11" />
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-body-lg font-semibold">{row.name || "No name"}</p>
+                <p className="truncate text-meta text-muted-foreground">{sub}</p>
+            </div>
+            {children}
+        </li>
+    );
+}
+
+/** The people who run a shoot. Picked on each campaign's own page. */
+function Managers({ rows }) {
     return (
         <div data-testid={IDS.page} className="space-y-10">
             <section className="space-y-4">
@@ -474,7 +491,11 @@ export default function AdminTeam({ allAccess = true }) {
                         brands they are on, and no creator contact details. We email
                         them a link to choose their own password.
                     </span>
-                </div>
+                </Person>
+            )}
+        </People>
+    );
+}
 
                 <form
                     onSubmit={create}
@@ -529,7 +550,8 @@ export default function AdminTeam({ allAccess = true }) {
                     <Button type="submit" disabled={saving} data-testid={IDS.submit}>
                         {saving ? "Adding…" : "Add"}
                     </Button>
-                </form>
+                )}
+            </PageHead>
 
                 <DataTable
                     columns={columns}
@@ -553,9 +575,8 @@ export default function AdminTeam({ allAccess = true }) {
                 />
             </section>
 
-            {/* Admin-only, because the route is. A `weare_team` member reaching
-                this section at all would be reaching a form the server refuses. */}
-            {allAccess && <Managers />}
+            <AddSomeone open={adding} onClose={() => setAdding(false)} onAdded={load} />
+            <ChangeBrands member={changing} onClose={() => setChanging(null)} onChanged={load} />
         </div>
     );
 }

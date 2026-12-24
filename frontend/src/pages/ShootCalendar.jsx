@@ -16,10 +16,11 @@
 // an admin everything — and all three get the same shape, carrying no contact
 // detail for anybody.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
+import { useLatest } from "@/lib/useLatest";
 import { useAuth } from "@/context/AuthContext";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
@@ -55,12 +56,13 @@ const WEEKDAY_HEADS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
 const endOfMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59);
 
-/** The six-week block a month grid draws, Monday-first. */
+/** The whole weeks a month grid draws, Monday-first. */
 function gridDays(month) {
     const first = startOfMonth(month);
     const offset = (first.getDay() + 6) % 7; // JS Sunday-0 → Monday-0
     const start = new Date(first.getFullYear(), first.getMonth(), 1 - offset);
-    return Array.from({ length: 42 }, (_, i) =>
+    const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    return Array.from({ length: Math.ceil((offset + last) / 7) * 7 }, (_, i) =>
         new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
     );
 }
@@ -71,22 +73,36 @@ const timeOf = (iso) => {
     return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: IST });
 };
 
+/** The prefix each role's own application route sits under. */
+const HOME = { admin: "/admin", weare_team: "/admin", campaign_manager: "/manager" };
+
+/** One line per sitting: six creators at one table is one shoot. */
+const sittingsOf = (rows) => {
+    const seen = new Map();
+    for (const e of rows) {
+        const key = `${e.campaign_id}|${e.starts_at}`;
+        if (!seen.has(key)) seen.set(key, { ...e, people: [] });
+        seen.get(key).people.push(e.creator_name);
+    }
+    return [...seen.values()];
+};
+
 const longDay = (d) =>
     d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: IST });
 
-function EntryRow({ entry }) {
+function EntryRow({ entry, home }) {
     const meta = STATE_META[entry.state] || {};
     return (
         <li data-testid={IDS.entry(entry.id)}>
             <Link
-                to={entry.href}
-                className="flex items-start gap-3 rounded-md border border-border bg-card/60 p-4 transition-colors duration-200 hover:border-primary/40"
+                to={`${home}${entry.href}`}
+                className="flex items-start gap-3 rounded-lg bg-card p-4 shadow-card transition-colors duration-150 hover:bg-muted"
             >
-                <span className="w-16 flex-none font-bold text-meta leading-tight text-primary">
+                <span className="w-20 flex-none text-body font-semibold tabular-nums">
                     {timeOf(entry.starts_at)}
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate text-meta">{entry.creator_name}</span>
+                    <span className="block truncate text-body font-medium">{entry.creator_name}</span>
                     <span className="mt-1 block truncate text-meta text-muted-foreground">
                         {entry.campaign_title}
                         {entry.brand_name ? ` · ${entry.brand_name}` : ""}
@@ -113,14 +129,20 @@ function EntryRow({ entry }) {
     );
 }
 
-export default function ShootCalendar() {
+export default function ShootCalendar({ embedded = false, filters = null }) {
     const { user } = useAuth();
+    const [params] = useSearchParams();
+    // The console's brand picker writes here; nothing else sets it.
+    const brand = (embedded && params.get("brand")) || "";
+    const home = HOME[user?.role] || "/brand";
     const [month, setMonth] = useState(() => startOfMonth(istCalendarDate()));
     const [campaign, setCampaign] = useState(ALL);
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
 
+    const ask = useLatest();
     const load = useCallback(async () => {
+        const current = ask();
         setData(null);
         setError("");
         try {
@@ -129,13 +151,14 @@ export default function ShootCalendar() {
                     start: startOfMonth(month).toISOString(),
                     end: endOfMonth(month).toISOString(),
                     ...(campaign !== ALL ? { campaign } : {}),
+                    ...(brand ? { brand } : {}),
                 },
             });
-            setData(res);
+            if (current()) setData(res);
         } catch (e) {
-            setError(formatApiError(e));
+            if (current()) setError(formatApiError(e));
         }
-    }, [month, campaign]);
+    }, [month, campaign, brand, ask]);
 
     useEffect(() => {
         load();
@@ -168,23 +191,41 @@ export default function ShootCalendar() {
 
     if (!user) return null;
 
-    return (
-        <div
-            data-testid={IDS.page}
-            className="min-h-screen bg-background text-foreground grain-page"
-        >
-            <Navbar />
-            <main className="mx-auto max-w-6xl px-6 py-12 md:py-16">
-                <header className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="text-label text-primary">
-                            Calendar
-                        </p>
-                        <h1 className="app-title mt-3">
-                            Every shoot on the books.
-                        </h1>
-                    </div>
-                    <div className="flex items-center gap-2">
+    const nextKey = agendaDays.find((k) => k >= todayKey);
+    const round =
+        "grid h-11 w-11 flex-none place-items-center rounded-full border border-border bg-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+    // The console's calendar has no list under it on a laptop, so its days
+    // name every shoot they hold.
+    const cap = embedded ? Infinity : 2;
+
+    const body = (
+        <>
+                <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
+                    <h1 data-testid={IDS.monthLabel} className="app-title">
+                        {monthLabel}
+                    </h1>
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                        {filters}
+                        {(data?.campaigns || []).length > 1 && (
+                            <Select value={campaign} onValueChange={setCampaign}>
+                                <SelectTrigger
+                                    data-testid={IDS.campaignFilter}
+                                    aria-label="Campaign"
+                                    className="h-11 w-full gap-2 rounded-pill border-border bg-card px-[1.125rem] text-body font-medium sm:w-auto sm:max-w-[15rem]"
+                                >
+                                    <SelectValue placeholder="All campaigns" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={ALL}>All campaigns</SelectItem>
+                                    {data.campaigns.map((c) => (
+                                        <SelectItem key={c.id} value={c.id}>
+                                            {c.title}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
                         <button
                             type="button"
                             aria-label="Previous month"
@@ -192,16 +233,19 @@ export default function ShootCalendar() {
                             onClick={() =>
                                 setMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
                             }
-                            className="grid h-11 w-11 place-items-center rounded-full border border-input text-muted-foreground transition-colors duration-200 hover:text-primary"
+                            className={round}
                         >
-                            <ChevronLeft className="h-4 w-4" />
+                            <ChevronLeft className="h-5 w-5" />
                         </button>
-                        <span
-                            data-testid={IDS.monthLabel}
-                            className="min-w-[9rem] text-center font-bold text-body-lg"
+                        <Button
+                            type="button"
+                            variant="outline"
+                            data-testid={IDS.today}
+                            onClick={() => setMonth(startOfMonth(istCalendarDate()))}
+                            className="h-11 rounded-pill border-border bg-card px-[1.125rem] text-body md:h-11"
                         >
-                            {monthLabel}
-                        </span>
+                            Today
+                        </Button>
                         <button
                             type="button"
                             aria-label="Next month"
@@ -209,42 +253,12 @@ export default function ShootCalendar() {
                             onClick={() =>
                                 setMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
                             }
-                            className="grid h-11 w-11 place-items-center rounded-full border border-input text-muted-foreground transition-colors duration-200 hover:text-primary"
+                            className={round}
                         >
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-5 w-5" />
                         </button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            data-testid={IDS.today}
-                            onClick={() => setMonth(startOfMonth(istCalendarDate()))}
-                            className="h-11 rounded-full border-input bg-transparent hover:bg-muted"
-                        >
-                            Today
-                        </Button>
                     </div>
                 </header>
-
-                {(data?.campaigns || []).length > 1 && (
-                    <div className="mt-8 max-w-sm">
-                        <Select value={campaign} onValueChange={setCampaign}>
-                            <SelectTrigger
-                                data-testid={IDS.campaignFilter}
-                                className="h-11 border-border bg-card/60 focus:ring-primary"
-                            >
-                                <SelectValue placeholder="All campaigns" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={ALL}>All campaigns</SelectItem>
-                                {data.campaigns.map((c) => (
-                                    <SelectItem key={c.id} value={c.id}>
-                                        {c.title}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                )}
 
                 {error && (
                     <p data-testid={IDS.error} className="mt-8 text-meta text-destructive">
@@ -253,87 +267,102 @@ export default function ShootCalendar() {
                 )}
 
                 {!data && !error && (
-                    <div data-testid={IDS.skeleton} aria-hidden="true" className="mt-10 space-y-3">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                            <Skeleton key={i} className="h-20 w-full rounded-md" />
-                        ))}
+                    <div data-testid={IDS.skeleton} aria-hidden="true">
+                        <Skeleton className="hidden h-[46rem] rounded-xl md:block" />
+                        <div className="space-y-3 md:hidden">
+                            {[0, 1, 2, 3].map((i) => (
+                                <Skeleton key={i} className="h-20 rounded-lg" />
+                            ))}
+                        </div>
                     </div>
                 )}
 
                 {data && (
                     <>
-                        {/* The grid: desktop only, because a month of
+                        {/* The grid: from `md` up, because a month of
                             centimetre-square cells on a phone can hold a
                             number and nothing else. */}
-                        <div
-                            data-testid={IDS.grid}
-                            className="mt-10 hidden md:block"
-                        >
-                            <div className="grid grid-cols-7 gap-px rounded-md border border-border bg-muted overflow-hidden">
+                        <div data-testid={IDS.grid} className="hidden md:block">
+                            <div className="grid grid-cols-7 gap-2.5">
                                 {WEEKDAY_HEADS.map((d) => (
-                                    <div
-                                        key={d}
-                                        className="bg-background px-3 py-2 text-label text-muted-foreground"
-                                    >
+                                    <div key={d} className="px-1 text-meta text-muted-foreground">
                                         {d}
                                     </div>
                                 ))}
                                 {gridDays(month).map((d) => {
                                     const key = cellKey(d);
-                                    const rows = byDay.get(key) || [];
-                                    const otherMonth = d.getMonth() !== month.getMonth();
+                                    const rows = sittingsOf(byDay.get(key) || []);
+                                    const other = d.getMonth() !== month.getMonth();
+                                    const today = key === todayKey;
+                                    const tone = today
+                                        ? "bg-foreground text-background"
+                                        : key === nextKey
+                                          ? "bg-primary text-primary-foreground"
+                                          : rows.length
+                                            ? "bg-chart-quiet"
+                                            : "bg-card";
                                     return (
                                         <div
                                             key={key}
                                             data-testid={IDS.day(key)}
-                                            className={
-                                                "min-h-[7rem] bg-card/60 p-2 " +
-                                                (otherMonth ? "opacity-40" : "") +
-                                                (key === todayKey
-                                                    ? " ring-1 ring-inset ring-primary/50"
-                                                    : "")
-                                            }
+                                            className={`flex min-h-[8.5rem] min-w-0 flex-col justify-between gap-3 rounded-lg p-3.5 ${tone}`}
                                         >
-                                            <div className="flex items-baseline justify-between">
-                                                <span className="text-meta text-muted-foreground">
-                                                    {d.getDate()}
-                                                </span>
-                                                {rows.length > 0 && (
-                                                    <span
-                                                        data-testid={IDS.dayCount(key)}
-                                                        className="rounded-full bg-primary/15 px-1.5 text-label text-primary"
-                                                    >
-                                                        {rows.length}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <ul className="mt-1.5 space-y-1">
-                                                {rows.slice(0, 3).map((e) => (
-                                                    <li key={e.id}>
-                                                        <Link
-                                                            to={e.href}
-                                                            className="block truncate rounded-sm bg-muted px-1.5 py-1 text-label leading-tight transition-colors duration-200 hover:bg-primary/15 hover:text-primary"
+                                            <span
+                                                className={
+                                                    "app-figure text-h3 leading-none " +
+                                                    (!today &&
+                                                    !rows.length &&
+                                                    (other || key < todayKey)
+                                                        ? "text-muted-foreground"
+                                                        : "")
+                                                }
+                                            >
+                                                {d.getDate()}
+                                            </span>
+                                            {rows.length === 0 && today && (
+                                                <span className="text-body font-medium">Today</span>
+                                            )}
+                                            {rows.length > 0 && (
+                                                <ul className="space-y-1.5">
+                                                    {rows.slice(0, cap).map((e) => (
+                                                        <li key={e.id}>
+                                                            <Link
+                                                                to={
+                                                                    e.people.length > 1 && home === "/admin"
+                                                                        ? `/admin/campaigns/${e.campaign_id}`
+                                                                        : `${home}${e.href}`
+                                                                }
+                                                                title={`${e.campaign_title}: ${e.people.join(", ")}`}
+                                                                className="block min-w-0 rounded-sm leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                            >
+                                                                <span className="block truncate text-body font-medium">
+                                                                    {e.campaign_title}
+                                                                </span>
+                                                                <span className="block truncate text-meta">
+                                                                    {timeOf(e.starts_at)}
+                                                                </span>
+                                                            </Link>
+                                                        </li>
+                                                    ))}
+                                                    {rows.length > cap && (
+                                                        <li
+                                                            data-testid={IDS.dayCount(key)}
+                                                            className="text-meta"
                                                         >
-                                                            {timeOf(e.starts_at)}{" "}
-                                                            {e.creator_name}
-                                                        </Link>
-                                                    </li>
-                                                ))}
-                                                {rows.length > 3 && (
-                                                    <li className="px-1.5 text-label text-muted-foreground">
-                                                        +{rows.length - 3} more
-                                                    </li>
-                                                )}
-                                            </ul>
+                                                            {rows.length - cap} more
+                                                        </li>
+                                                    )}
+                                                </ul>
+                                            )}
                                         </div>
                                     );
                                 })}
                             </div>
                         </div>
 
-                        {/* The agenda: the whole view on a phone, and a
-                            readable index under the grid on a laptop. */}
-                        <div data-testid={IDS.agenda} className="mt-10 space-y-8">
+                        {/* The agenda: the whole view on a phone, and who is
+                            coming under the grid on a laptop. */}
+                        <div data-testid={IDS.agenda} className={`space-y-6 ${embedded ? "md:hidden" : "md:mt-8"}`}>
                             {agendaDays.length === 0 ? (
                                 <ListEmptyState
                                     testid={IDS.empty}
@@ -351,18 +380,16 @@ export default function ShootCalendar() {
                                     <section key={key} data-testid={IDS.agendaDay(key)}>
                                         <p
                                             className={
-                                                "text-label " +
-                                                (key === todayKey
-                                                    ? "text-primary"
-                                                    : "text-muted-foreground")
+                                                "text-body-lg font-semibold " +
+                                                (key < todayKey ? "text-muted-foreground" : "")
                                             }
                                         >
                                             {key === todayKey ? "Today · " : ""}
                                             {longDay(new Date(`${key}T00:00:00`))}
                                         </p>
-                                        <ul className="mt-4 space-y-2">
+                                        <ul className="mt-3 space-y-2">
                                             {byDay.get(key).map((e) => (
-                                                <EntryRow key={e.id} entry={e} />
+                                                <EntryRow key={e.id} entry={e} home={home} />
                                             ))}
                                         </ul>
                                     </section>
@@ -371,7 +398,16 @@ export default function ShootCalendar() {
                         </div>
                     </>
                 )}
-            </main>
+        </>
+    );
+
+    // Inside the console the shell already carries the header and the gutter.
+    if (embedded) return <section data-testid={IDS.page}>{body}</section>;
+
+    return (
+        <div data-testid={IDS.page} className="min-h-screen bg-background text-foreground">
+            <Navbar />
+            <main className="mx-auto max-w-7xl px-4 py-8 md:px-7">{body}</main>
         </div>
     );
 }

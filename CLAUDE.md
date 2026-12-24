@@ -894,7 +894,7 @@ that this operation runs campaigns end to end.
   which is what stops the next pick reading as a replace of the row just
   added.
 - **The screen it all sits on had never rendered.** Three of the list's
-  columns carried a `value` and no `cell`, and `DataTable` calls
+  columns carried a `value` and no `cell`, and the console's old table called
   `col.cell(row, index)` on every render path — so Case studies threw
   `col.cell is not a function` on first paint and the section had only ever
   shown "Case studies couldn't load". `value` is what sorts and `cell` is what
@@ -3515,7 +3515,7 @@ was Send back, which pulls a live brief off the feed.
   button counts what it will actually send, the skipped ones are **named in
   the confirmation** rather than silently dropped, and it is disabled with the
   reason in its title when everything picked is excluded.
-- **The sidebar badge counts both kinds, and reports the live half apart.** It
+- **The badge counts both kinds, and reports the live half apart.** It
   was `campaigns_by_status[pending_review]`, which a status aggregation can
   answer and which is therefore blind to the other half — those rows carry
   status `open`. A console with four live briefs awaiting a read showed `0`
@@ -3525,7 +3525,7 @@ was Send back, which pulls a live brief off the feed.
   cost is a brief on the feed nobody has read.
 
   **There are two `awaiting` dicts and only one feeds the badge.** The copy in
-  `admin_metrics` is admin-only and not what the sidebar reads; `AdminConsole`
+  `admin_metrics` is admin-only and not what the menu reads; `AdminConsole`
   reads `/admin/dashboard`. Both are fixed, and the dashboard's is the one
   that mattered — a fix applied only to the first would have looked right in
   the diff and changed nothing on screen.
@@ -5786,163 +5786,89 @@ The creator page goes through `_console_creator_or_404`, which gives a 404
 outside the team's creators. It narrows the work shown to the team's briefs and
 drops `_TEAM_HIDDEN_CREATOR_FIELDS` (contact, address, pin, payout). `scope:
 "team"` tells the page to leave out the admin's decisions. A team member gets
-manager names and load only. The sidebar's `adminOnly` flags are checked
+manager names and load only. The menu's `adminOnly` flags are checked
 against the server's own guards (`SECTION_READS` in `test_access_matrix.py`)
 rather than against a hand-kept list.
 
 ## The admin console
 
 `/admin` is a **layout**, not a page (`pages/AdminConsole.jsx`): it owns the
-sidebar and the badge counts and renders the matched route into an `<Outlet>`.
-The URL is the state. It used to be one route with a `useState` tab, which made
-every screen unaddressable — no deep link, no back button, and a reload always
-landed on Overview.
+menu and the badge counts and renders the matched route into an `<Outlet>`.
+The URL is the state.
 
-- Eighteen list routes off the sidebar (`""` index, `queue`, `creator-reviews`,
-  `campaign-reviews`, `brand-reviews`, `disputes`, `circumvention`, `creators`,
-  `campaigns`, `brands`, `performance`, `health`, `audit`, `team`, `deletions`,
-  `dormant`, `retention`, `settings`) and four detail routes:
-  `/admin/campaigns/:id`, `/creators/:id`, `/brands/:id`,
-  `/collaborations/:id`. `ADMIN_SECTIONS` in `components/admin/console/Sidebar.jsx`
-  is both the navigation and the route table, re-exported as `ADMIN_TABS` under
-  its old name because the router builds from it; a unit test fails a section
-  that routes nowhere.
-- `/admin/login` is declared **outside** the layout — it is the one `/admin`
+- **`ADMIN_SECTIONS` in `components/admin/console/sections.js` is both the
+  navigation and the route table** (re-exported as `ADMIN_TABS`); a unit test
+  fails a section that routes nowhere or has no door.
+- `/admin/login` is declared **outside** the layout: it is the one `/admin`
   path that must not require an admin.
-- Filters that are worth sharing live in the query string, not in state:
-  `/admin/campaigns?brand=<id>` is what the Brands list links to.
-- `useAdminConsole()` is how a screen reads `reloadCounts` and `feePercent` off
-  the outlet context; it throws rather than destructuring undefined.
-- `components/admin/routes.jsx` holds thin adapters between the router and the
-  section components. Nothing there holds state — if a wrapper wants some, it
-  belongs in the section or in the URL.
-- `components/admin/DetailPage.jsx` is the shared scaffold: `DetailShell`
-  (back link, title, loading/error/404), `Section`, `Field`, `Stat`, `Panel`
-  and `AuditTrail`. Four pages solving loading and failure four ways is how a
-  console starts feeling like four consoles.
-- Rows **link**. A creator tile used to open a drawer, so a creator had no
-  address at all; the drawer is gone. Campaign rows keep the chevron as a
-  peek-inline affordance, with the title as the link — two affordances, kept
-  separate.
+- Filters worth sharing live in the query string: `/admin/campaigns?brand=<id>`.
+- `useAdminConsole()` reads `reloadCounts` and `feePercent` off the outlet
+  context and throws rather than destructuring undefined.
+- `components/admin/routes.jsx` holds thin adapters. Nothing there holds state.
+- Rows **link**: every record has an address.
 
-### The working surface
+### The look WeAre picked, and what it replaced
 
-Everything above is the architecture. **How it looks and handles is a separate
-set of decisions, and they are the ones a person notices after the fortieth
-load.** The console was built like the rest of the product — cards, grain,
-entrance motion, a horizontal tab strip — which is right for a page a creator
-reads once and wrong for a tool somebody sits in front of for an hour.
-`components/admin/console/` is the kit, and `tests/unit/test_admin_console.py`
-holds every rule below.
+Rebuilt December 2026 from mockups WeAre approved ("One accent"). The console
+was a rail of twenty-three links and a table on every screen, and the verdict
+was too many details and not modern. `test_admin_console.py`,
+`test_new_console_reads.py` and `NewConsole.test.jsx` hold what follows.
 
-- **A sidebar, not a tab strip.** Nine tabs across the top scrolled sideways on
-  anything under a laptop, so half the sections and all of their badge counts
-  were off-screen — you could not see that six brands were waiting without
-  scrolling the navigation. It also spent the screen's widest dimension on
-  chrome when the thing that needs width is a table. Collapse to icons persists
-  (`localStorage`), because it is a preference rather than a per-visit choice,
-  and **below `md` the icon rail is the only form** — 224px of a 390px screen
-  spent on navigation leaves 166px for the table.
-- **Tables, through one `DataTable`.** Cards are right when each item is a
-  thing you look *at* and wrong when they are rows you look *across*: you
-  cannot compare a follower count in card three with the one in card eleven,
-  and a screen that fits nine cards fits about thirty rows. Sticky header,
-  44px rows, right-aligned numerics in tabular figures, and **a column sorts
-  on its `value`, not on what its `cell` prints** — sorting the formatted
-  string is how "9k" ends up above "24k". Nullish sorts last in both
-  directions: a row with no value is unknown, not smallest. Past
-  `VIRTUALISE_ABOVE` (150) the body is windowed; below it everything stays in
-  the DOM, because windowing forty rows costs more than it saves and breaks
-  ⌘F. Measured: 400 rows render 31, and the page still scrolls at 390px.
-  Cards survive in exactly one place — Overview's stat tiles, which are things
-  you look at.
-- **One density scale** (`tokens.js`): `DENSITY`, `ROW_H`/`ROW_PX` (which must
-  agree — one renders, the other is what virtualisation measures with), and
-  `TEXT`, where `text-xs` means *true* metadata. The console had 158 uses of
-  it and was effectively set in 12px; a test now fails any `text-xs` that is
-  not on an uppercase eyebrow.
-- **One semantic colour per state, always with the word beside it.**
-  `STATUS_TONE` is five tones, `TONE_BY_STATE` maps every wire value onto one,
-  and `StatusTag` is the only thing that draws a state — the four `meta`
-  objects it replaced are why a closed campaign read grey on one screen and
-  red on the next. **Ember is never a status**: it is the primary action, and
-  a status wearing it makes every row look like a call to action.
-- **The console is calm, and the rule narrowed rather than went.** No grain
-  (the shared dialog primitive grains itself, so the three console dialogs
-  turn it off at the call site), 150ms colour transitions, and **no marketing
-  entrance motion** — `<Reveal>`, `<CountUp>`, `framer-motion` and
-  `animate-in` are all still banned here by a test. The reason stands: a list
-  that animates in is a list you cannot read until it has finished, and an
-  admin loads it forty times a day.
+- **A top menu, `TopNav.jsx`, with the daily work on it.** Everything else is
+  on `/admin/more` (`MorePage.jsx`), grouped by `MORE_GROUPS`. **A menu may not
+  hide a count**: `waitingUnder` sums what is behind More onto it. On a phone
+  the same sections are a sheet. The bar spans the page's own width, which is
+  what fixed the logo sitting 664px in on a wide screen.
+- **Overview is six tiles, and each links to the list it counted**, with a
+  brand and a campaign filter over them. A figure no list can show is not a
+  link.
+- **No tables and no windowing.** `CardList.jsx` is the one list: rows of
+  cards, `sort` keys instead of column headers, and each row keeps the test id
+  its screen already had. Lists page or cap at the server.
+- **List and detail** (`ListDetail.jsx`) for campaigns, creators and queues:
+  a row opens beside the list on a laptop and over it on a phone, and always
+  offers its full page. Creators, brands and case studies are card walls.
+- **A record page is a hero, tiles, then tabs.** The shared pieces are
+  `DetailPage.jsx`, `ListDetail.jsx`, `FieldCard.jsx` and `SelectCard.jsx`.
+- **The queue and the three reviews decide in one place**, `Decision.jsx`;
+  enquiries and deletion requests are `Inbox.jsx`; settings are `Stepper.jsx`.
+- **One application page, with a desk around it for staff.** The shared
+  `ApplicationDetail` takes a `desk` prop at `/admin/applications/:id` and
+  `/admin/collaborations/:id`. The component still never asks what role is
+  looking. An admin's `can_decline` follows `_DECLINABLE_STATES`, the rule the
+  decline route itself applies.
+- `/admin/campaigns/new` (`NewCampaign.jsx`) is a page, not a dialog, with the
+  brief writer on it: admin-only, on its own ten drafts a day.
+- `/admin/payments` lists payments with their own filters, `/admin/calendar`
+  is the shared calendar with a brand filter (`weare_team` sees its own
+  brands), and `GET /admin/results` feeds the Results page.
+- **The activity log reads as sentences.** `_audit_subjects` resolves the
+  names on the server; an unknown action falls back to its own words.
 
-  What changed is that `Reveal` is 200ms with a **70ms stagger and no cap**,
-  which on six marketing sections is a page arriving and on forty rows is 2.8
-  seconds of cascade. The shared settle is 200ms with a **30ms stagger capped
-  at eight rows**, so any list has finished at 440ms however long it is, and
-  it is off entirely past `VIRTUALISE_ABOVE` because windowed rows mount as
-  you scroll into them. `AnimatedNumber` is allowed where `CountUp` is not,
-  and that is a real difference rather than a rename: `CountUp` travels from
-  zero on first paint, so an admin opening the queue would watch "0" become
-  "14". See "Motion in the authenticated product". Skeletons stay: that is
-  shape, not motion, and CLS measures 0.0000 with the API delayed.
-- **The peek panel** (`PeekPanel`) is a row's detail without leaving the list —
-  working a queue is "check this one, act, next", and a full-page round trip
-  per row loses the filter, the sort and the scroll forty times an hour. It
-  **always offers "Open full page"**: a peek that quietly became the only way
-  to see something would be a detail page with less in it.
+### Rules the working surface keeps
+
+- **The newest request wins.** Every list that refetches on a filter reads
+  through `lib/useLatest.js`. Without it a slow first answer landed last and
+  put live campaigns under a tab that said Drafts.
+- **A record opens at its top, and back returns to where the list was.**
+  `AdminConsole` scrolls to zero on a path change unless it is a `POP`;
+  `useListState` restores the list. Filters and sort persist per section in
+  `sessionStorage`; saved filter sets are in `localStorage`, because naming
+  one is an explicit act.
+- **One tone per state, always with the word beside it.** `STATUS_TONE`,
+  `TONE_BY_STATE` and `StatusTag` are the only way a state is drawn.
+  **Selected is black; red is for what is waiting or wrong, and for the one
+  button to press.**
+- **Calm.** No grain, 150ms colour changes, and no marketing entrances:
+  `<Reveal>`, `<CountUp>`, `framer-motion` and `animate-in` are banned here by
+  a test. The settle and `AnimatedNumber` are allowed; see "Motion in the
+  authenticated product".
 - **The keyboard is a faster way to the same actions, never a way around a
-  confirmation.** `useTableKeys` binds ↑↓/kj, Enter, A, R, Esc and ?; A and R
-  call the same handlers the buttons do, so R still opens the reason dialog —
-  verified by pressing it and watching nothing POST until a reason was typed.
-  **Typing is never intercepted**: every handler bails on an input, a textarea,
-  a select, anything `contentEditable`, and anything inside a Radix dialog, so
-  "j" in a search box is a letter. `ShortcutsOverlay` is generated from one
-  `SHORTCUTS` list and a test checks the bindings it advertises exist.
-- **Filters, sort and scroll persist per section** (`useListState`), in
-  `sessionStorage` — a working context should survive a detail page and a
-  refresh and be gone tomorrow. **Saved filter sets are the deliberate
-  exception** and live in `localStorage`, appearing under their section in the
-  sidebar; naming one is an explicit act, so it should still be there next
-  week. The sidebar picks a new set up through a `weare:saved-filters` event
-  rather than a prop drilled through the shell.
-- **A row keeps the test id its screen already had.** `DataTable` takes a
-  `rowTestId`, so the creator list's rows are still `admin-creator-tile-<id>`
-  and a column header can carry the id its sort chip used to. Changing the
-  layout is not a reason to break "the element for creator X".
-
-#### On a phone it is not a table at all
-
-A table earns its keep by letting you read *across*, and at 390px there is no
-across: six columns become two and the rest — **including every action** — sit
-behind a sideways scroll nobody finds. Measured on the action queue, whose
-entire purpose is the approve/reject pair: both were off-screen. The first
-attempt at a fix made it worse in a different way, squashing the name column to
-nothing and overlapping two headers.
-
-- **Below `md`, `DataTable` renders a stacked list of the same rows**, and the
-  call site says which column goes where: `mobile: "primary" | "meta" |
-  "trailing" | "action"`. No hint means desktop-only, which is the honest
-  default — most columns exist to be compared, and comparison is the thing a
-  phone cannot do. A test fails a list that declares no `primary`, and one
-  with decisions that declares no `action`.
-- `useWide()` reads `matchMedia` **synchronously on first render**, so neither
-  form appears for a frame before being replaced. Only one of the two is in
-  the DOM.
-- **The phone list is not its own scroll container** — the page scrolls, which
-  is what a phone expects, and a fixed-height box inside a short viewport is
-  worse than the problem it solves. That means no windowing there: measured,
-  400 rows all render. The lists that get long are paginated at 50 or capped
-  at 200, so the ceiling is the audit log at 200 rows.
-- `mobileCell` is the escape hatch for a value whose desktop form is a
-  compromise with a column width — used once, for the queue's overdue marker,
-  which is "!" in a 7rem column and "· overdue" where there is room.
-- **The icon rail is not the phone's navigation.** 56px of a 390px screen is
-  14% of the width spent on nine unlabelled glyphs, on a device with no hover
-  to explain them — the `title` that carries the rail on a laptop is invisible
-  under a finger. The rail is `hidden md:flex`; below that the sections are
-  `AdminNavSheet`, opened from the console's own header. Both render the same
-  `SectionLink`, so a phone cannot find a different set of sections from a
-  laptop, and the badge is a number wherever there is room to read one.
+  confirmation.** `useTableKeys` binds the arrows/kj, Enter, A, R, Esc and ?;
+  R still opens the reason dialog. Typing is never intercepted: every handler
+  bails on an input, anything `contentEditable`, and anything in a dialog.
+  `ShortcutsOverlay` is generated from the one `SHORTCUTS` list. The row the
+  keyboard is on wears a ring.
 
 Backed by three detail endpoints — `GET /admin/campaigns/{id}`,
 `/admin/brands/{user_id}`, `/admin/collaborations/{id}` — each **declared after
@@ -5977,7 +5903,7 @@ the crumbs say what you are inside, the back link is the one-tap way out.
 
 WeAre runs campaigns for its own clients, and the people who do that are not
 admins: they need the console, and they need it to end at the brands they are
-on. `weare_team` is that role — **the same sidebar, action queue, review tabs,
+on. `weare_team` is that role — **the same menu, action queue, review tabs,
 entity pages, collaboration actions and exports, filtered server-side to
 assigned brands.**
 
@@ -6021,8 +5947,8 @@ is the one place "everything" is decided, and it is only ever `admin`.
 
 The frontend half is a courtesy on top, never the enforcement.
 `lib/consoleScope.js` mirrors the two roles with a drift test, `adminOnly` on a
-section in `Sidebar.jsx` keeps it out of `sectionsFor(role)` — which feeds the
-rail *and* the sheet, so a phone cannot find a different set from a laptop —
+section in `sections.js` keeps it out of `sectionsFor(role)` — which feeds the
+top menu, More *and* the phone's sheet, so a phone cannot find a different set from a laptop —
 and the action queue simply does not ask for the two creator queues, because
 one 403 inside its `Promise.all` would empty a queue that is otherwise entirely
 theirs to work. `BrandFilter` writes `?brand=<id>` to the URL rather than to
@@ -6109,7 +6035,7 @@ with no phone, email or password.
   notification goes out; it is off the dormancy list; `_has_public_page` keeps
   it off `/brands/{id}` and the sitemap; `_serialize_campaign` sends no
   `brand_id` so `BrandName` is plain text. Its campaigns are public as usual.
-- The dialog opens on typing a name. "Who runs it" is gone from it, barter asks
+- The form opens on typing a name. "Who runs it" is gone from it, barter asks
   what is on offer, and a group event sends its one sitting; the last two were
   422s before, because the dialog never sent what the route requires.
 
@@ -6155,11 +6081,9 @@ signup screen for an account nobody would ever log into.
 - All three are **admin-only, not `CONSOLE_ROLES`**: minting a verified brand
   is a statement about a check, and a scoped console could otherwise create the
   brand it then gets assigned to.
-- The UI is `components/admin/CreateDialogs.jsx`, three dialogs opened from the
-  list each new row lands in. The campaign one carries what the payload
-  requires and no more — everything else is editable on the campaign's own page
-  a moment later, and a twenty-field dialog is a form somebody abandons. It is
-  the second control in the product that can set barter (`CampaignEditDialog`
+- A brand and a creator are dialogs (`components/admin/CreateDialogs.jsx`)
+  opened from the list each lands in. A campaign is a page,
+  `/admin/campaigns/new`. It is the second control in the product that can set barter (`CampaignEditDialog`
   is the other), and dates go out as instants the way the brand's form sends
   them. `lib/categories.js` holds the category list, which until this was
   written out twice and about to be a third time.
@@ -6270,52 +6194,58 @@ onboarding and authoring a brief — has its own type, and the public site
 keeps its own. **The line is `[data-surface="app"]` on `<html>`**, written by
 the pre-paint script in `public/index.html` and by `applyAppScope` in
 `lib/surfaceTheme.js` (from `SurfaceGuard`), for every path `isAppPath` says
-yes to: every product path except `/admin/login`, which is an auth screen.
+yes to: every product path, `/admin/login` included.
 On `<html>` rather than a wrapper because Radix portals dialogs into
 `<body>`. `test_app_type.py` evaluates the script and the module in node over
 thirty paths and fails them if they disagree.
 
 ### Type
 
-- **Manrope is the one sans** — self-hosted, wght 400–800, built by
-  `scripts/build-fonts.py` with metric-matched fallbacks (Arial/Liberation and
-  Roboto). Only an app path preloads it (the pre-paint script appends the
-  link), so a visitor who never signs in never downloads it.
-- **Inside the scope every family token is Manrope**: `--font-sans`,
-  `--font-serif`, `--font-display`, `--font-label`. That is what makes "no
-  Inter Tight and no JetBrains Mono in the app" true of a shared component
-  too: `BrandAvatar`'s initial, the navbar's sheet, `DenseView`'s table head
-  render on public pages in the public faces and inside the app in Manrope,
-  with no fork. A rule naming a family outside the tokens would escape this,
-  and a test refuses one.
-- **Fraunces is reachable only through `.app-title`**: the screen's own
-  title, 28→38px, weight 600, on an `h1`/`h2`, carrying no size, weight,
-  tracking or leading utility of its own so the floor is structural. The
-  files allowed to carry it are `TITLE_OWNERS` in the test, each with a
-  reason; one screen shows one. Measured in a browser on eleven app screens
-  at 1440 and 390: exactly one Fraunces element (38px / 28.3px), the rest
-  Manrope.
-- Body 15px, meta 13.5px (13 compact), labels 12.5px — **`text-label`**,
-  Manrope 600, sentence case, untracked, the eyebrow's replacement. Nothing
-  below 12px and nothing lighter than 400; bold and extrabold are real
-  weights here, so `test_site_foundations.py`'s ban on them stops at the
-  app's own files (`app_surface.APP_ONLY`, walked from the router). A
-  heading is Manrope 700 through a `:where()` rule a class can override.
-- `.app-figure` is a stat: 800, -0.02em, tabular. Every figure is tabular
-  anyway (the document rule); the app scope does not touch it.
-- A shared component's eyebrow (`text-eyebrow uppercase tracking-eyebrow`)
-  reads as a label inside the scope: `--tracking-eyebrow` is 0 there and
-  `[data-surface="app"] .text-eyebrow` drops the transform. App-only files
-  carry no eyebrow at all. The three IFSC/PAN inputs keep `uppercase`, which
-  upper-cases what somebody types and is not a label; the team screen's
-  one-time password keeps a monospace face, because it is read aloud.
+- **Geist is the app's sans and Bricolage Grotesque its title face**, both
+  self-hosted by `scripts/build-fonts.py` with metric-matched fallbacks and a
+  separate small file for the rupee sign. Only an app path preloads them.
+- **Inside the scope every family token is Geist**: `--font-sans`,
+  `--font-serif`, `--font-display`, `--font-label`, so a component shared with
+  a public page changes face with no fork. A rule naming a family outside the
+  tokens would escape this, and a test refuses one.
+- **Bricolage is reachable through three classes.** `.app-title` is the
+  screen's own title (28→42px, 700, on an `h1`/`h2`, carrying no size, weight,
+  tracking or leading of its own); the files allowed to use it are
+  `TITLE_OWNERS` in the test, each with a reason. `.app-figure` is a big
+  number, tabular. `.app-name` is the name on a card, 20px.
+- Body 15px, meta 13.5px, labels 12.5px (`text-label`, sentence case). Nothing
+  below 12px and nothing lighter than 400. A heading is Geist 600 through a
+  `:where()` rule a class can override.
+- A shared component's eyebrow reads as a label inside the scope; app-only
+  files carry none. The three IFSC/PAN inputs keep `uppercase`, and the team
+  screen's one-time password keeps a monospace face, because it is read aloud.
+
+### Colour: one accent
+
+WeAre's pick. A cool near-white page (#F6F6F7), white cards, near-black ink
+(#17171A), one grey (#63636B) and the logo's own red (#FF2731), which is the
+only colour in the product. The tokens are `html[data-surface="app"]` in
+`index.css`, so the public site keeps its own.
+
+- **Red is a fill or a mark, with ink on it.** Ink on the red is 4.76:1; white
+  on it is 3.76:1 and fails. So a primary button here is red with black words,
+  unlike the public site's navy one.
+- **Selected is black** (`bg-foreground text-background`), never red.
+- **A state is a word first.** Good, moving and finished are ink on the quiet
+  grey (#EFEFF1); only what is waiting or wrong carries the red tint.
+- The grey is 5.95:1 on white and 5.18:1 on the quiet fill.
+- `.app-card` carries the one soft shadow on a page. Radii are 12 / 16 / 24 /
+  30px and controls are pills.
+- An admin who chose dark gets a neutral dark set, not the navy one.
 
 ## Design system
 
 `design_guidelines.json` describes what ships: light by default, navy headings
 and primary buttons, red as the accent, tinted ink (never pure `#000`), the
 radius scale below, generous padding, targeted transitions (never
-`transition-all`), left-aligned content.
+`transition-all`), left-aligned content. **Everything in this section is the
+base the public site uses**; the signed-in app lays its own colours, type and
+radii over it, see "The app's look".
 
 ### Light is `:root`, and the navy set is asked for
 
@@ -6338,7 +6268,7 @@ became "Default", which is light. The pre-paint script and `applyTheme` write
 - **Primary buttons are navy with white text** (`--primary`), never red, on light.
 - **Navy inverts rather than retiring**: `[data-surface="inverse"]` redefines
   the semantic tokens to the inverse values (#091426 / #15294A, ink #EDF1F7 /
-  #AEB8C7) and sets `color-scheme: dark`, so the admin sidebar's links still
+  #AEB8C7) and sets `color-scheme: dark`, so a panel's links still
   say `bg-card text-muted-foreground` and get navy and light ink.
 - **A state is ink on its own wash** (`text-state-x bg-state-x-wash`), the
   brief's info/warn/good/danger. Warn is #9E6000, not the brief's #B06B00, which
@@ -6373,35 +6303,31 @@ drawn to it. `rounded` (4px) is kept for controls too small for 10px — a 16px
 checkbox at `rounded-sm` is a circle.
 
 **Focus** is a 2px `--ring` with a 2–3px offset everywhere: navy on light
-(18.43:1 on white), the inverse ink on the sidebar (16.26:1), red on the dark
+(18.43:1 on white), the inverse ink on a navy panel (16.26:1), red on the dark
 set. The old global rule also set `border-radius: 6px` on whatever had focus,
 reshaping a pill for as long as it was focused; it is gone.
 
 ### Density, for an admin's queue
 
-`data-density="compact"` redefines `--space-row-y` 22→9px, `--text-body`
-16→14px, `--text-meta` 14→13px, `--space-section` 26→16px and `--row-h` 70→42px,
-and hides `.density-avatar`. Nothing else: the compact block in `index.css` may
-contain those five names and a test fails a sixth. `DensityScope` in
+`data-density="compact"` redefines `--space-row-y` 22→9px, `--text-body` to
+14px, `--text-meta` to 13px and `--space-section` 26→16px, and hides
+`.density-avatar`. Nothing else: the compact block in `index.css` may contain
+those four names and a test fails a fifth. `DensityScope` in
 `components/admin/console/density.jsx` is the **one writer** of the attribute,
-takes a `surface` from `DENSITY_SURFACES` (the action queue, the console's data
-tables, the audit log — never the overview), and **throws in development**
-off its own list route. `test_density.py` fails any other writer, any scope
-outside `routes.jsx`, and any import of the module from outside the console.
+takes a `surface` from `DENSITY_SURFACES` (the queues, the console's lists and
+the activity log, never the overview), and **throws in development** off its
+own list route. `test_density.py` fails any other writer, any scope outside
+`routes.jsx`, and any import of the module from outside the console.
 
 - Stored as `admin_density` on the admin's own user record —
   `PUT /auth/me/density`, `require_roles("admin")`, a 403 for every other role
   including `weare_team` — and only an admin's `/auth/me` carries the key.
   localStorage (`weare:admin-density`) caches it so a table's first paint is
   right; the account wins when it lands.
-- `DataTable` reads `--row-h` off its own element for the windowing arithmetic,
-  so the row height is written once, in CSS. A two-line row still outgrows it
-  — as it outgrew the old 44px — which only matters past the 150-row windowing
-  threshold.
-- The control is a two-button segmented pill with `aria-pressed`, in the
-  console header, admin-only and only on a density surface, hidden below `sm`.
+- The control is a two-button pill with `aria-pressed`, in the account menu,
+  for an admin only.
 
-On the public site, typography is **Fraunces** (`font-serif`, headings) and **Inter Tight** (body) — the signed-in app is Manrope, see "The app's look" —
+On the public site, typography is **Fraunces** (`font-serif`, headings) and **Inter Tight** (body) — the signed-in app is Geist, see "The app's look" —
 defined in `tailwind.config.js` and `src/index.css`. `design_guidelines.json` now
 matches; if the two ever disagree again, the code wins. The fonts are
 self-hosted and declared once, by `@font-face` at the top of `src/index.css`;
@@ -6706,13 +6632,13 @@ every rule below.
 - **A CSS entrance fires when an element is created, so a list that re-renders
   into reused DOM nodes never replays it.** That is every filter and sort
   change — the one moment a reader most needs telling the set is different.
-  `settleKey` is what remounts them; `DataTable` builds its stamp from the
+  `settleKey` is what remounts them; `CardList` builds its stamp from the
   caller's key plus the sort, and row identity *within* a stamp is preserved so
   an optimistic patch updates in place rather than remounting.
 - **The route settle restarts an animation rather than remounting a subtree.**
   `<div key={pathname}>` replays a CSS entrance for free and is wrong here:
-  `/admin` is a layout route owning the sidebar, the badge counts and eighteen
-  sections in an `<Outlet>`, so a key there would rebuild and refetch all of it
+  `/admin` is a layout route owning the menu, the badge counts and every
+  section in an `<Outlet>`, so a key there would rebuild and refetch all of it
   every time somebody pressed a section. The wrapper is stable and the class is
   removed, a reflow forced, and the class re-added. Keyed on the **surface**
   (the first path segment), because fading the navigation somebody is using is
@@ -6756,7 +6682,7 @@ check-ins, made for every other button.
   its refetch would pin a stale value on screen forever.
 - **A failure rolls back where the reader can see it** — the value returns
   *and* the row is marked failed for `ROLLBACK_FLASH_MS`, because somebody who
-  watched a row change and looked away believes it changed. `DataTable` takes a
+  watched a row change and looked away believes it changed. `CardList` takes a
   `rowClass` for the flash, in destructive rather than ember: ember is the
   primary action in the console and a row wearing it reads as something to
   press.
@@ -7108,7 +7034,7 @@ two.
 
 `components/RouteFallback.jsx` is the Suspense fallback, and it is **not a
 guess at the page underneath**. Marketing pages carry `MarketingNavbar`, the app
-carries `Navbar`, the console has a sidebar — drawing one would draw the wrong
+carries `Navbar`, the console has a menu of its own — drawing one would draw the wrong
 one about half the time, and a header that appears and is then replaced by a
 different header is worse than one that arrives once. What it does match is the
 ground: the same `min-h-screen bg-background grain-page` every page sits on, a

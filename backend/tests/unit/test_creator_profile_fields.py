@@ -331,4 +331,4 @@ def test_the_review_queue_is_no_longer_called_vetting():
     source = (FRONTEND / "components" / "admin" / "Reviews.jsx").read_text()
 
     assert "waiting to be vetted" not in source
-    assert "Pending creator approvals" in source
+    assert "New creators" in source

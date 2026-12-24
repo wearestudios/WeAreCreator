@@ -51,14 +51,11 @@ const twMerge = extendTailwindMerge({
       spacing: ["card-sm", "card", "card-lg", "inner", "section", "row"],
       // theme.extend.borderRadius; sm/md/lg/xl are Tailwind's own names and
       // merge already.
-      radius: ["pill"],
+      radius: ["pill", "control"],
       // theme.extend.letterSpacing
       tracking: ["tightest", "eyebrow"],
     },
     classGroups: {
-      // theme.extend.height. There is no `height` theme key in
-      // tailwind-merge, so the name goes on the group.
-      h: [{ h: ["list-row"] }],
       // theme.extend.maxWidth
       "max-w": [{ "max-w": ["measure"] }],
     },

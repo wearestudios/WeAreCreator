@@ -2,7 +2,7 @@
 // campaign oversight view and the collaborations board render a state pill or a
 // rupee figure the same way rather than three ways.
 import React from "react";
-import { CalendarDays, RotateCw } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -104,6 +104,7 @@ export const CAMPAIGN_STATUS_META = {
         label: "In review",
         tone: "bg-state-pending-wash text-state-pending border-state-pending/30",
     },
+    rejected: { label: "Sent back", tone: "bg-muted text-foreground border-border" },
     upcoming: { label: "Upcoming", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
     open: { label: "Open", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
     in_progress: { label: "In progress", tone: "bg-primary/15 text-primary-ink border-primary/30" },
@@ -221,7 +222,7 @@ export const CreatorAvatar = ({ creator, size = "h-12 w-12", testids = {} }) => 
                 loading="lazy"
                 data-testid={testids.photo}
                 onError={() => setBroken(true)}
-                className={`${size} aspect-square flex-none rounded-md border border-border object-cover`}
+                className={`${size} aspect-square flex-none rounded-full object-cover`}
             />
         );
     }
@@ -229,38 +230,50 @@ export const CreatorAvatar = ({ creator, size = "h-12 w-12", testids = {} }) => 
         <span
             aria-hidden="true"
             data-testid={testids.monogram}
-            className={`${size} grid flex-none place-items-center rounded-md border border-border bg-primary/10 font-semibold text-body-lg text-primary-ink`}
+            className={`${size} grid flex-none place-items-center rounded-full bg-muted font-semibold text-body-lg text-foreground`}
         >
             {monogram}
         </span>
     );
 };
 
-export const SectionHeader = ({ kicker, title, blurb, onRefresh, refreshTestId, children }) => (
-    <div className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-6">
-            <div>
-                <p className="text-label text-primary-ink">{kicker}</p>
-                <h2 className="app-title mt-3">
-                    {title}
-                </h2>
-            </div>
-            {onRefresh && (
-                <button
-                    type="button"
-                    onClick={onRefresh}
-                    data-testid={refreshTestId}
-                    className="-my-2 min-h-[2.75rem] py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:my-0 md:min-h-0 md:py-0 inline-flex flex-none items-center gap-1.5 text-label text-muted-foreground transition-colors duration-150 hover:text-primary-ink"
-                >
-                    <RotateCw className="h-3.5 w-3.5" />
-                    Refresh
-                </button>
-            )}
-        </div>
-        {blurb && (
-            <p className="max-w-xl text-body leading-relaxed text-muted-foreground">{blurb}</p>
-        )}
-        {children}
+/**
+ * The top of a screen: its name on the left, what narrows it on the right.
+ *
+ * One line. The kicker and the paragraph every screen used to open with said
+ * what the title and the content already say, so neither is a prop here.
+ */
+export const PageHead = ({ title, children, testid }) => (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
+        <h1 data-testid={testid} className="app-title">
+            {title}
+        </h1>
+        {children && <div className="grid w-full grid-cols-2 gap-2 empty:hidden [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">{children}</div>}
+    </div>
+);
+
+/** A row of tabs drawn as pills; the one that is on is black. */
+export const PillTabs = ({ tabs, value, onChange, testid, label }) => (
+    <div role="tablist" aria-label={label} className="col-span-full flex max-w-full gap-2 overflow-x-auto">
+        {tabs.map((t) => (
+            <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={value === t.key}
+                data-testid={testid?.(t.key)}
+                onClick={() => onChange(t.key)}
+                className={
+                    "h-11 flex-none rounded-pill border px-[1.125rem] text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
+                    (value === t.key
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border bg-card text-foreground hover:bg-muted")
+                }
+            >
+                {t.label}
+                {t.count != null && <span className="ml-1.5 tabular-nums">{t.count}</span>}
+            </button>
+        ))}
     </div>
 );
 
@@ -278,9 +291,8 @@ export const FilterSelect = ({ label, value, onChange, options, testid, dense = 
             data-testid={testid}
             aria-label={label}
             className={
-                (dense
-                    ? "h-8 w-full rounded border-border bg-transparent text-meta capitalize focus:ring-ring sm:w-40 "
-                    : "h-11 md:h-10 w-full rounded-md border-border bg-background/60 text-meta capitalize focus:ring-ring sm:w-44 ") +
+                "w-full gap-2 rounded-pill border-border bg-card font-medium focus:ring-ring sm:w-auto sm:max-w-[15rem] " +
+                (dense ? "h-11 px-4 text-meta md:h-10 " : "h-11 px-[1.125rem] text-body md:text-body ") +
                 className
             }
         >
@@ -293,13 +305,35 @@ export const FilterSelect = ({ label, value, onChange, options, testid, dense = 
                 {label}
             </SelectItem>
             {options.map((o) => (
-                <SelectItem key={o.value} value={o.value} className="text-meta capitalize">
+                <SelectItem key={o.value} value={o.value} className="text-meta first-letter:uppercase">
                     {o.label}
                 </SelectItem>
             ))}
         </SelectContent>
     </Select>
 );
+
+/** What order a list of cards is in. The first entry of `sorts` is the default. */
+export const SortSelect = ({ sorts, value, onChange, testid }) => {
+    const [first, ...rest] = sorts;
+    const pick = (key) => {
+        const s = sorts.find((x) => x.key === key) || first;
+        onChange({ key: s.key, dir: s.dir || "asc" });
+    };
+    return (
+        <FilterSelect
+            dense
+            label={`By ${first.header.toLowerCase()}`}
+            value={!value?.key || value.key === first.key ? "" : value.key}
+            onChange={pick}
+            options={rest.map((o) => ({
+                value: o.key,
+                label: `By ${o.header === "ID" ? "ID" : o.header.toLowerCase()}`,
+            }))}
+            testid={testid}
+        />
+    );
+};
 
 /** Skeletons. One shape per section, so a loading console reads like the loaded one. */
 export const TileSkeleton = () => (
@@ -349,7 +383,7 @@ export const DateFilter = ({ value, onChange, label, testid, dense = false }) =>
                     className={
                         (dense
                             ? "inline-flex h-8 items-center gap-2 rounded border border-border bg-transparent px-2 text-meta transition-colors duration-150 hover:border-tint/25 "
-                            : "inline-flex h-11 md:h-10 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-meta transition-colors duration-150 hover:border-tint/25 ") +
+                            : "inline-flex h-11 items-center gap-2 rounded-pill border border-border bg-card px-4 text-body font-medium transition-colors duration-150 hover:bg-muted ") +
                         (value ? "text-foreground" : "text-muted-foreground")
                     }
                 >

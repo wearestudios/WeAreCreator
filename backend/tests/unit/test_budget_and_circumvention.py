@@ -1445,7 +1445,7 @@ class TestItIsActuallyReachable:
     def test_the_console_section_routes_somewhere(self):
         # `ADMIN_SECTIONS` is both the navigation and the route table, and a
         # section that routes nowhere is a sidebar entry that 404s.
-        assert 'to: "circumvention"' in read("components", "admin", "console", "Sidebar.jsx")
+        assert 'to: "circumvention"' in read("components", "admin", "console", "sections.js")
         assert 'path="circumvention"' in read("..", "src", "App.js")
         assert "CircumventionRoute" in read("components", "admin", "routes.jsx")
 

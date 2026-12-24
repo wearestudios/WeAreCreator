@@ -1,9 +1,9 @@
 // A campaign's results, for the brand that ran it — and the same screen for
 // an admin looking at any campaign.
 //
-// The order is the order a business owner asks in: how many people saw it
-// (one very large number), who did the work and whether everybody posted,
-// what people did with it, how it built up, who drove it, and every post.
+// The order is the order a business owner asks in: how many people saw it and
+// how that built up (one card, one very large number), shares and who posted,
+// then the posts themselves, then who drove it and the rest of the numbers.
 // Everything is read from `GET /brand/campaigns/{id}/analytics`'s
 // `dashboard` block; nothing here works out a total for itself.
 //
@@ -18,7 +18,7 @@ import { ArrowDownRight, ArrowLeft, ArrowUpRight, Download, Layers, Play } from 
 import { api } from "@/lib/api";
 import { notifyError } from "@/lib/feedback";
 import { downloadCsv } from "@/lib/download";
-import { formatIN, formatPercent } from "@/lib/indianNumber";
+import { formatIN, formatPercent, shortIN } from "@/lib/indianNumber";
 import { formatDate, timeAgo } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 import { DASHBOARD as IDS } from "@/constants/testIds";
@@ -27,6 +27,7 @@ import SummaryLine from "./SummaryLine";
 import { useCountUp } from "./useCountUp";
 import {
     ChartCard,
+    TableToggle,
     ViewsByCreator,
     ViewsByCreatorTable,
     ViewsOverTime,
@@ -34,7 +35,13 @@ import {
 } from "./charts";
 
 const REFRESH_MS = 5 * 60 * 1000;
-const FORMAT_LABEL = { reel: "Reels", carousel: "Carousels", image: "Photos", story: "Stories", post: "Posts" };
+const FORMAT_LABEL = {
+    reel: "Reels",
+    carousel: "Carousels",
+    image: "Photos",
+    story: "Stories",
+    post: "Posts",
+};
 
 const rise = (animate, i) =>
     animate ? { className: "dash-rise", style: { "--i": i } } : { className: "", style: undefined };
@@ -53,7 +60,7 @@ function Card({ children, className = "", animate, index, testid }) {
     return (
         <section
             data-testid={testid}
-            className={`rounded-lg border border-border bg-card p-card-sm md:p-card ${r.className} ${className}`}
+            className={`app-card min-w-0 p-5 md:p-7 ${r.className} ${className}`}
             style={r.style}
         >
             {children}
@@ -67,7 +74,10 @@ function Delta({ block }) {
     const Icon = up ? ArrowUpRight : ArrowDownRight;
     return (
         <p data-testid={IDS.delta} className="mt-3 inline-flex items-center gap-1.5 text-meta">
-            <Icon className={`h-4 w-4 ${up ? "text-state-good" : "text-state-danger"}`} aria-hidden />
+            <Icon
+                className={`h-4 w-4 ${up ? "text-state-good" : "text-state-danger"}`}
+                aria-hidden
+            />
             <span className="tabular-nums font-medium">
                 {up ? "+" : ""}
                 {formatPercent(block.change_percent)}
@@ -79,46 +89,55 @@ function Delta({ block }) {
     );
 }
 
-function FormatSplit({ formats, total }) {
-    if (!formats?.length) return null;
+function FormatSplit({ formats: all }) {
+    const formats = (all || []).filter((f) => f.views !== null && f.views !== undefined);
+    if (!formats.length) return null;
     return (
-        <div data-testid={IDS.split} className="mt-6">
-            <div className="flex h-2 overflow-hidden rounded-pill bg-muted" aria-hidden>
-                {formats.map((f, i) => (
-                    <span
-                        key={f.format}
-                        className="block h-full bg-primary"
-                        style={{ width: `${total ? ((f.views || 0) / total) * 100 : 0}%`, opacity: 1 - i * 0.35 }}
-                    />
-                ))}
-            </div>
-            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-meta">
-                {formats.map((f) => (
-                    <div key={f.format} className="flex items-baseline gap-2">
-                        <dt className="text-muted-foreground">
-                            {FORMAT_LABEL[f.format] || f.format} · {f.posts}
-                        </dt>
-                        <dd className="font-medium tabular-nums">{formatIN(f.views)}</dd>
-                    </div>
-                ))}
-            </dl>
-        </div>
+        <dl data-testid={IDS.split} className="mt-4 flex flex-wrap gap-2">
+            {formats.map((f) => (
+                <div
+                    key={f.format}
+                    className="flex items-baseline gap-2 rounded-pill bg-muted px-4 py-2 text-meta"
+                >
+                    <dt className="text-muted-foreground">{FORMAT_LABEL[f.format] || f.format}</dt>
+                    <dd className="font-semibold tabular-nums">{formatIN(f.views)}</dd>
+                </div>
+            ))}
+        </dl>
     );
 }
 
-function Tile({ id, label, sublabel, value, animate, index, wide = false }) {
-    const r = rise(animate, index);
+/** A big figure in a card of its own, sat at the foot of it. */
+function BigTile({ label, sublabel, value, testid, animate, index }) {
     return (
-        <div
-            data-testid={IDS.tile(id)}
-            className={`rounded-lg border border-border bg-card p-card-sm ${wide ? "col-span-2 md:col-span-1" : ""} ${r.className}`}
-            style={r.style}
+        <Card
+            animate={animate}
+            index={index}
+            testid={testid}
+            className="flex min-h-[9rem] flex-1 flex-col justify-between"
         >
-            <p className="text-meta text-muted-foreground">{label}</p>
-            <p className="mt-1 app-figure text-h2 leading-none">
-                <Count value={value} animate={animate} />
-            </p>
-            {sublabel ? <p className="mt-2 text-meta text-muted-foreground">{sublabel}</p> : null}
+            <p className="text-body font-medium">{label}</p>
+            <div>
+                <p className="app-figure text-[2.5rem] leading-none md:text-[3.25rem]">
+                    <Count value={value} animate={animate} />
+                </p>
+                {sublabel ? <p className="mt-2 text-body">{sublabel}</p> : null}
+            </div>
+        </Card>
+    );
+}
+
+/** One of the other numbers: a line, not a card. */
+function Line({ id, label, sublabel, children }) {
+    return (
+        <div data-testid={id} className="flex items-baseline justify-between gap-4 py-3.5">
+            <dt className="min-w-0 text-body">
+                {label}
+                {sublabel ? (
+                    <span className="block text-meta text-muted-foreground">{sublabel}</span>
+                ) : null}
+            </dt>
+            <dd className="app-figure text-h3 leading-none">{children}</dd>
         </div>
     );
 }
@@ -128,7 +147,9 @@ function Tile({ id, label, sublabel, value, animate, index, wide = false }) {
  *  image. */
 function PostTile({ post, index, animate }) {
     const [broken, setBroken] = useState(!post.thumbnail_url);
-    const r = animate ? { className: "dash-thumb", style: { "--i": index } } : { className: "", style: undefined };
+    const r = animate
+        ? { className: "dash-thumb", style: { "--i": index } }
+        : { className: "", style: undefined };
     const Tag = post.permalink ? "a" : "div";
     const linkProps = post.permalink
         ? { href: post.permalink, target: "_blank", rel: "noopener noreferrer" }
@@ -139,16 +160,20 @@ function PostTile({ post, index, animate }) {
                 {...linkProps}
                 data-testid={IDS.post(post.key)}
                 aria-label={`${post.creator_name}'s ${post.media_type}: ${formatIN(post.views)} views, ${formatIN(post.shares)} shares`}
-                className="group block overflow-hidden rounded-md border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="group block overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-                <div className="relative aspect-[4/5] bg-muted">
+                <div className="relative aspect-[4/5] bg-foreground sm:aspect-[5/4]">
                     {broken ? (
                         <div
                             data-testid={IDS.postFallback(post.key)}
-                            className="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground"
+                            className="absolute inset-0 flex items-center justify-center text-background/40"
                             aria-hidden
                         >
-                            {post.media_type === "carousel" ? <Layers className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+                            {post.media_type === "carousel" ? (
+                                <Layers className="h-6 w-6" />
+                            ) : (
+                                <Play className="h-6 w-6" />
+                            )}
                         </div>
                     ) : (
                         <img
@@ -170,15 +195,21 @@ function PostTile({ post, index, animate }) {
                             1/{post.carousel_count}
                         </span>
                     ) : null}
-                </div>
-                <div className="px-2.5 py-2">
-                    <p className="truncate text-meta font-medium">{post.creator_name}</p>
-                    <p className="text-meta tabular-nums text-muted-foreground">
-                        {formatIN(post.views)} views · {formatIN(post.shares)} shares
-                    </p>
-                    {post.source === "manual" ? (
-                        <p className="text-xs text-muted-foreground">Entered by hand</p>
-                    ) : null}
+                    <div className="shoot-shade absolute inset-0" aria-hidden />
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-brand-white md:p-5">
+                        {post.views === null || post.views === undefined ? null : (
+                            <p className="app-figure mb-2 text-[1.75rem] leading-none md:text-[2.5rem]">
+                                {shortIN(post.views)}
+                            </p>
+                        )}
+                        <p className="truncate text-body">
+                            {post.views === null || post.views === undefined ? "" : "views, "}
+                            {post.creator_name}
+                        </p>
+                        {post.source === "manual" ? (
+                            <p className="text-meta text-brand-white/80">Entered by hand</p>
+                        ) : null}
+                    </div>
                 </div>
             </Tag>
         </li>
@@ -187,16 +218,22 @@ function PostTile({ post, index, animate }) {
 
 function EmptyState({ creators }) {
     return (
-        <section data-testid={IDS.empty} className="rounded-lg border border-border bg-card p-card-sm md:p-card">
-            <h2 className="font-bold text-h3">Nothing is live yet</h2>
-            <p className="mt-2 max-w-measure text-body text-muted-foreground">
-                Results appear here as each post goes live. This is where everybody is.
+        <section data-testid={IDS.empty} className="app-card p-5 md:p-7">
+            <h2 className="app-name text-[1.75rem]">Nothing is live yet</h2>
+            <p className="mt-1 text-body text-muted-foreground">
+                Results show up here as posts go live.
             </p>
-            <ul className="mt-5 divide-y divide-divider">
+            <ul className="mt-4 divide-y divide-divider">
                 {creators.map((c, i) => (
-                    <li key={`${c.name}-${i}`} data-testid={IDS.emptyCreator(i)} className="flex items-center justify-between py-3">
-                        <span className="text-body">{c.name}</span>
-                        <span className="text-meta text-muted-foreground">{c.status}</span>
+                    <li
+                        key={`${c.name}-${i}`}
+                        data-testid={IDS.emptyCreator(i)}
+                        className="flex items-center justify-between gap-4 py-4"
+                    >
+                        <span className="text-body font-medium">{c.name}</span>
+                        <span className="rounded-pill bg-muted px-3 py-1.5 text-meta">
+                            {c.status}
+                        </span>
                     </li>
                 ))}
             </ul>
@@ -206,20 +243,64 @@ function EmptyState({ creators }) {
 
 function Skeleton() {
     return (
-        <div data-testid={IDS.loading} aria-hidden className="space-y-5">
-            <div className="h-10 w-2/3 rounded-md bg-muted" />
-            <div className="h-14 rounded-lg bg-muted" />
-            <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
-                <div className="h-64 rounded-lg bg-muted" />
-                <div className="grid gap-5">
-                    <div className="h-28 rounded-lg bg-muted" />
-                    <div className="h-28 rounded-lg bg-muted" />
+        <div data-testid={IDS.loading} aria-hidden className="space-y-4">
+            <div className="h-12 w-2/3 rounded-pill bg-muted" />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
+                <div className="h-[27rem] rounded-xl bg-muted" />
+                <div className="flex flex-col gap-4">
+                    <div className="min-h-[9rem] flex-1 rounded-xl bg-muted" />
+                    <div className="min-h-[9rem] flex-1 rounded-xl bg-muted" />
                 </div>
             </div>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-                {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-28 rounded-lg bg-muted" />)}
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="aspect-[5/4] rounded-xl bg-muted" />
+                ))}
             </div>
         </div>
+    );
+}
+
+/** The headline: how many views, and the line that got there. */
+function ViewsCard({ data, live, animate }) {
+    const { totals, creators, by_format: byFormat, timeseries, markers } = data;
+    const [asTable, setAsTable] = useState(false);
+    const known = totals.views !== null && totals.views !== undefined;
+    return (
+        <Card animate={animate} index={0} className="flex flex-col">
+            <div className="flex items-baseline justify-between gap-3">
+                <p className="text-body font-medium">Views since going live</p>
+                {timeseries.length ? (
+                    <TableToggle
+                        chart="line"
+                        shown={asTable}
+                        onToggle={() => setAsTable((v) => !v)}
+                    />
+                ) : null}
+            </div>
+            {known ? (
+                <p className="mt-2 app-figure text-[clamp(3rem,7vw,5.25rem)] leading-none">
+                    <Count value={totals.views} animate={animate} testid={IDS.totalViews} />
+                </p>
+            ) : (
+                <p className="mt-2 app-name text-[1.75rem]">No numbers yet</p>
+            )}
+            <p data-testid={IDS.across} className="mt-3 text-body text-muted-foreground">
+                across {formatIN(live)} {live === 1 ? "post" : "posts"} from{" "}
+                {formatIN(creators.posted)} {creators.posted === 1 ? "creator" : "creators"}
+            </p>
+            <Delta block={data.versus_last_campaign} />
+            {timeseries.length ? (
+                <div className="mt-4">
+                    {asTable ? (
+                        <ViewsOverTimeTable series={timeseries} />
+                    ) : (
+                        <ViewsOverTime series={timeseries} markers={markers} animate={animate} />
+                    )}
+                </div>
+            ) : null}
+            <FormatSplit formats={byFormat} />
+        </Card>
     );
 }
 
@@ -270,32 +351,40 @@ export default function CampaignDashboard({ campaignId, backTo, backLabel = "Bac
     }
     if (!data) return <Skeleton />;
 
-    const { campaign, totals, creators, posts, by_format: byFormat, by_creator: byCreator } = data;
+    const { campaign, totals, creators, posts, by_creator: byCreator } = data;
     const live = posts.live;
+    // Posts can be up before anybody has read their numbers. A page of dashes
+    // says nothing, so the cards that would hold only dashes wait.
+    const measured = Object.values(totals).some((v) => typeof v === "number");
     const liveLine =
         live === 0
             ? "No posts live yet"
             : live >= posts.total
-                ? `All ${formatIN(live)} posts live`
-                : `${formatIN(live)} of ${formatIN(posts.total)} posts live`;
+              ? `All ${formatIN(live)} posts live`
+              : `${formatIN(live)} of ${formatIN(posts.total)} posts live`;
     const exportCsv = () => {
-        downloadCsv(`/brand/analytics/export?campaign_id=${campaignId}`, `${campaign.title || "campaign"}-results.csv`)
-            .catch(notifyError);
+        downloadCsv(
+            `/brand/analytics/export?campaign_id=${campaignId}`,
+            `${campaign.title || "campaign"}-results.csv`,
+        ).catch(notifyError);
     };
 
     return (
-        <div data-testid={IDS.root} className="space-y-section">
-            <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div data-testid={IDS.root} className="space-y-4">
+            <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="min-w-0">
                     {backTo ? (
-                        <Link to={backTo} className="mb-3 inline-flex items-center gap-1.5 text-meta text-muted-foreground hover:text-foreground">
+                        <Link
+                            to={backTo}
+                            className="mb-3 inline-flex items-center gap-1.5 text-meta text-muted-foreground hover:text-foreground"
+                        >
                             <ArrowLeft className="h-4 w-4" /> {backLabel}
                         </Link>
                     ) : null}
                     <h1 data-testid={IDS.title} className="app-title">
                         {campaign.title || "Campaign results"}
                     </h1>
-                    <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-meta text-muted-foreground">
+                    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-body text-muted-foreground">
                         {campaign.start_date ? (
                             <span data-testid={IDS.dates}>
                                 {formatDate(campaign.start_date)}
@@ -305,13 +394,22 @@ export default function CampaignDashboard({ campaignId, backTo, backLabel = "Bac
                             </span>
                         ) : null}
                         {data.updated_at ? (
-                            <span data-testid={IDS.updated}>updated {timeAgo(data.updated_at)}</span>
+                            <span data-testid={IDS.updated}>
+                                updated {timeAgo(data.updated_at)}
+                            </span>
                         ) : null}
-                        <span data-testid={IDS.live} className="font-medium text-foreground">{liveLine}</span>
+                        <span data-testid={IDS.live} className="font-medium text-foreground">
+                            {liveLine}
+                        </span>
                     </p>
                 </div>
-                <Button variant="outline" onClick={exportCsv} data-testid={IDS.export} className="self-start md:self-auto">
-                    <Download className="mr-2 h-4 w-4" /> Export
+                <Button
+                    variant="outline"
+                    onClick={exportCsv}
+                    data-testid={IDS.export}
+                    className="h-12 self-start rounded-pill border-border bg-card px-6 font-semibold hover:bg-muted"
+                >
+                    <Download className="mr-2 h-4 w-4" /> Download
                 </Button>
             </header>
 
@@ -321,80 +419,88 @@ export default function CampaignDashboard({ campaignId, backTo, backLabel = "Bac
                 <EmptyState creators={creators.list} />
             ) : (
                 <>
-                    <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
-                        <Card animate={animate} index={0}>
-                            <p className="text-meta text-muted-foreground">Total views</p>
-                            <p className="mt-2 app-figure text-[clamp(3.25rem,9vw,6.5rem)] leading-none tracking-[-0.02em]">
-                                <Count value={totals.views} animate={animate} testid={IDS.totalViews} />
-                            </p>
-                            <p data-testid={IDS.across} className="mt-3 text-body text-muted-foreground">
-                                across {formatIN(live)} {live === 1 ? "post" : "posts"} from {formatIN(creators.posted)}{" "}
-                                {creators.posted === 1 ? "creator" : "creators"}
-                            </p>
-                            <Delta block={data.versus_last_campaign} />
-                            <FormatSplit formats={byFormat} total={totals.views} />
-                        </Card>
-                        <div className="grid gap-5">
-                            <Card animate={animate} index={1} testid={IDS.creators}>
-                                <p className="text-meta text-muted-foreground">Creators</p>
-                                <p className="mt-1 app-figure text-h1 leading-none tabular-nums">
-                                    <Count value={creators.posted} animate={animate} />
-                                </p>
-                                <p className="mt-2 text-meta text-muted-foreground">
-                                    {creators.posted >= creators.total
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
+                        <ViewsCard data={data} live={live} animate={animate} />
+                        <div className="flex gap-4 lg:flex-col">
+                            {measured ? (
+                                <BigTile
+                                    testid={IDS.tile("shares")}
+                                    label="Shares"
+                                    value={totals.shares}
+                                    animate={animate}
+                                    index={1}
+                                />
+                            ) : null}
+                            <BigTile
+                                testid={IDS.creators}
+                                label="Creators"
+                                value={creators.posted}
+                                sublabel={
+                                    creators.posted >= creators.total
                                         ? "all posted"
-                                        : `${formatIN(creators.posted)} of ${formatIN(creators.total)} posted`}
-                                </p>
-                            </Card>
-                            <Card animate={animate} index={2} testid={IDS.engagement}>
-                                <p className="text-meta text-muted-foreground">Engagement rate</p>
-                                <p className="mt-1 app-figure text-h1 leading-none">
-                                    <Count value={totals.engagement_rate} format={formatPercent} animate={animate} />
-                                </p>
-                                <p className="mt-2 text-meta text-muted-foreground">interactions ÷ accounts reached</p>
-                            </Card>
+                                        : `of ${formatIN(creators.total)} posted`
+                                }
+                                animate={animate}
+                                index={2}
+                            />
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-                        <Tile id="reach" label="Accounts reached" sublabel="added across posts" value={totals.reach_sum} animate={animate} index={3} wide />
-                        <Tile id="likes" label="Likes" value={totals.likes} animate={animate} index={4} />
-                        <Tile id="shares" label="Shares" value={totals.shares} animate={animate} index={5} />
-                        <Tile id="saves" label="Saves" value={totals.saves} animate={animate} index={6} />
-                        <Tile id="comments" label="Comments" value={totals.comments} animate={animate} index={7} />
-                    </div>
+                    <ul
+                        data-testid={IDS.wall}
+                        aria-label="Every post"
+                        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+                    >
+                        {posts.items.map((p, i) => (
+                            <PostTile key={p.key} post={p} index={i} animate={animate} />
+                        ))}
+                    </ul>
 
-                    <div className="grid gap-5 lg:grid-cols-2">
-                        {data.timeseries.length ? (
+                    {measured ? (
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                             <ChartCard
-                                title="Views, building up"
-                                chart="line"
+                                title="Views by creator"
+                                chart="bars"
                                 className={animate ? "dash-rise" : ""}
-                                style={animate ? { "--i": 8 } : undefined}
-                                table={<ViewsOverTimeTable series={data.timeseries} />}
+                                style={animate ? { "--i": 9 } : undefined}
+                                table={<ViewsByCreatorTable rows={byCreator} />}
                             >
-                                <ViewsOverTime series={data.timeseries} markers={data.markers} animate={animate} />
+                                <ViewsByCreator rows={byCreator} animate={animate} />
                             </ChartCard>
-                        ) : null}
-                        <ChartCard
-                            title="Views by creator"
-                            chart="bars"
-                            className={animate ? "dash-rise" : ""}
-                            style={animate ? { "--i": 9 } : undefined}
-                            table={<ViewsByCreatorTable rows={byCreator} />}
-                        >
-                            <ViewsByCreator rows={byCreator} animate={animate} />
-                        </ChartCard>
-                    </div>
-
-                    <section>
-                        <h2 className="mb-4 font-bold text-h3">Every post</h2>
-                        <ul data-testid={IDS.wall} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                            {posts.items.map((p, i) => (
-                                <PostTile key={p.key} post={p} index={i} animate={animate} />
-                            ))}
-                        </ul>
-                    </section>
+                            <Card animate={animate} index={10}>
+                                <h2 className="app-name text-[1.5rem]">More numbers</h2>
+                                <dl className="mt-2 divide-y divide-divider">
+                                    <Line
+                                        id={IDS.tile("reach")}
+                                        label="People reached"
+                                        sublabel="added across posts"
+                                    >
+                                        <Count value={totals.reach_sum} animate={animate} />
+                                    </Line>
+                                    <Line
+                                        id={IDS.engagement}
+                                        label="Engagement rate"
+                                        sublabel="likes, comments, shares and saves, out of people reached"
+                                    >
+                                        <Count
+                                            value={totals.engagement_rate}
+                                            format={formatPercent}
+                                            animate={animate}
+                                        />
+                                    </Line>
+                                    <Line id={IDS.tile("likes")} label="Likes">
+                                        <Count value={totals.likes} animate={animate} />
+                                    </Line>
+                                    <Line id={IDS.tile("comments")} label="Comments">
+                                        <Count value={totals.comments} animate={animate} />
+                                    </Line>
+                                    <Line id={IDS.tile("saves")} label="Saves">
+                                        <Count value={totals.saves} animate={animate} />
+                                    </Line>
+                                </dl>
+                            </Card>
+                        </div>
+                    ) : null}
                 </>
             )}
         </div>

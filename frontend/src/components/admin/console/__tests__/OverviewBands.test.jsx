@@ -1,41 +1,33 @@
-// The console's landing bands, rendered, because the two things worth pinning
-// here are both invisible to a source sweep: a link whose destination depends
-// on the reader, and a list that draws only the queues with something in them.
-//
-// The second has bitten this console before — the sidebar badge counted two of
-// seven row kinds and said 0 over a queue with four rows in it, and a badge
-// saying there is nothing to do is read, believed and not clicked.
+// The console's six tiles, rendered, because what is worth pinning here is
+// invisible to a source sweep: which queues are drawn, for whom, where each
+// tile goes, and what a tile says when there is nothing in it.
 import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 
 import {
-    MoneyHero,
-    NeedsDoing,
-    Operating,
+    DueLine,
+    DueTile,
+    LiveTile,
+    MonthTile,
     NEEDS_DOING,
+    NeedsTile,
+    NextShootTile,
+    PaidTile,
 } from "@/components/admin/console/OverviewBands";
+import { ADMIN_OVERVIEW as IDS } from "@/constants/testIds";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
 let root;
 
-const PAYOUTS = {
-    pending: 40000,
-    pending_count: 2,
-    stuck: 12000,
-    stuck_count: 1,
-    oldest_days: 22,
-    stuck_after_days: 15,
-};
-
 const draw = (node) =>
     act(() => root.render(<MemoryRouter initialEntries={["/admin"]}>{node}</MemoryRouter>));
-
-const q = (sel) => container.querySelector(sel);
-const testid = (id) => q(`[data-testid="${id}"]`);
+const byId = (id) => container.querySelector(`[data-testid="${id}"]`);
+const rows = () =>
+    NEEDS_DOING.filter((r) => byId(IDS.needsRow(r.key))).map((r) => r.key);
 
 beforeEach(() => {
     container = document.createElement("div");
@@ -47,150 +39,107 @@ afterEach(() => {
     container.remove();
 });
 
-describe("the stuck figure leads somewhere its reader can go", () => {
-    // `/admin/health` is `require_roles("admin")`. Pointing a scoped console
-    // at it is a figure whose one next step answers 403, which the reader
-    // finds out by pressing it.
-    const hero = (allAccess) => (
-        <MoneyHero
-            allAccess={allAccess}
-            period={{ days: 30, paid: 10000, previous: { paid: 8000 } }}
-            series={[]}
-            payouts={PAYOUTS}
-        />
-    );
-
-    // The destination carries the narrowing now ("₹2.4L owed across 9
-    // approvals" is a count of exactly the queue's payment rows), so these
-    // match on the path and the filter rather than on an exact href.
-    const stuckHref = () => testid("admin-overview-hero-stuck")?.getAttribute("href");
-
-    it("sends an admin to the health panel", () => {
-        draw(hero(true));
-        expect(stuckHref()).toBe("/admin/health");
+describe("what needs somebody", () => {
+    test("only the queues with something in them, the costliest first", () => {
+        draw(<NeedsTile awaiting={{ brands_to_verify: 2, disputes_open: 1, creators_to_review: 0 }} />);
+        expect(rows()).toEqual(["disputes_open", "brands_to_verify"]);
+        expect(byId(IDS.needsRow("disputes_open")).getAttribute("href")).toBe("/admin/disputes");
+        expect(byId(IDS.needsEmpty)).toBeNull();
     });
 
-    it("sends a scoped console to the action queue instead", () => {
-        draw(hero(false));
-        expect(stuckHref()).toBe("/admin/queue?kind=payment");
+    test("nothing waiting is said, not left blank", () => {
+        draw(<NeedsTile awaiting={{}} />);
+        expect(byId(IDS.needsEmpty).textContent).toBe("Nothing waiting.");
     });
 
-    it("offers no link at all when nothing is stuck", () => {
-        draw(
-            <MoneyHero
-                allAccess
-                period={{ days: 30, paid: 0 }}
-                series={[]}
-                payouts={{ ...PAYOUTS, stuck: 0, stuck_count: 0 }}
-            />,
-        );
-        expect(q('a[href="/admin/health"]')).toBeNull();
-        expect(testid("admin-overview-hero-stuck").tagName).toBe("DIV");
-        expect(container.textContent).toContain("nothing past the window");
-    });
-});
-
-describe("whose money this is", () => {
-    it("says so on a scoped console", () => {
-        draw(
-            <MoneyHero
-                allAccess={false}
-                period={{ days: 30, paid: 1 }}
-                series={[]}
-                payouts={PAYOUTS}
-            />,
-        );
-        expect(testid("admin-overview-hero-scope")).not.toBeNull();
-    });
-
-    it("leaves an admin's unsaid, because theirs is the platform", () => {
-        draw(
-            <MoneyHero allAccess period={{ days: 30, paid: 1 }} series={[]} payouts={PAYOUTS} />,
-        );
-        expect(testid("admin-overview-hero-scope")).toBeNull();
-    });
-});
-
-describe("needs doing draws the queues with something in them", () => {
-    const rows = () =>
-        [...container.querySelectorAll('[data-testid^="admin-overview-needs-"]')].map((el) =>
-            el.textContent.trim(),
-        );
-
-    it("leaves out every queue at zero", () => {
-        draw(<NeedsDoing allAccess awaiting={{ disputes_open: 2, payouts_to_record: 0 }} />);
-        expect(rows()).toHaveLength(1);
-        expect(rows()[0]).toContain("Disputes");
-    });
-
-    it("says so rather than vanishing when nothing waits", () => {
-        draw(<NeedsDoing allAccess awaiting={{ disputes_open: 0 }} />);
-        expect(rows()).toHaveLength(0);
-        expect(testid("admin-overview-nothing-waiting")).not.toBeNull();
-    });
-
-    it("keeps the two creator queues off a scoped console", () => {
-        // They are admin-only on the server, and the action queue does not
-        // even ask for them — one 403 inside its `Promise.all` would empty a
-        // list that is otherwise entirely theirs.
-        const awaiting = { creators_to_review: 3, creator_edits_to_review: 1, disputes_open: 1 };
-        draw(<NeedsDoing allAccess={false} awaiting={awaiting} />);
-        expect(rows()).toHaveLength(1);
-        draw(<NeedsDoing allAccess awaiting={awaiting} />);
+    test("a scoped console is not shown a queue it cannot open", () => {
+        const awaiting = { creators_to_review: 3, enquiries_unhandled: 1, brands_to_verify: 1 };
+        draw(<NeedsTile awaiting={awaiting} allAccess={false} />);
+        expect(rows()).toEqual(["brands_to_verify"]);
+        draw(<NeedsTile awaiting={awaiting} allAccess />);
         expect(rows()).toHaveLength(3);
     });
 
-    it("orders by what it costs to leave it, not by how many there are", () => {
-        const awaiting = { questions_unanswered: 99, disputes_open: 1 };
-        draw(<NeedsDoing allAccess awaiting={awaiting} />);
-        expect(rows()[0]).toContain("Disputes");
+    test("five fit; past that the rest fold into one line with their sum", () => {
+        const all = Object.fromEntries(NEEDS_DOING.map((r) => [r.key, 2]));
+        const five = Object.fromEntries(NEEDS_DOING.slice(0, 5).map((r) => [r.key, 2]));
+        draw(<NeedsTile awaiting={five} />);
+        expect(rows()).toHaveLength(5);
+        expect(byId(IDS.needsMore)).toBeNull();
+        draw(<NeedsTile awaiting={all} />);
+        expect(rows()).toHaveLength(4);
+        expect(byId(IDS.needsMore).textContent).toBe(`${(NEEDS_DOING.length - 4) * 2}Everything else`);
     });
 
-    it("gives every row somewhere to go", () => {
-        expect(NEEDS_DOING.every((r) => r.to.startsWith("/admin/"))).toBe(true);
+    test("payments says the number the payments screen lists", () => {
+        draw(<NeedsTile awaiting={{ payouts_to_record: 1 }} due={4} />);
+        expect(byId(IDS.needsRow("payouts_to_record")).textContent).toContain("4");
     });
 });
 
-describe("running now, and which figures are doors", () => {
-    // WeAre asked for clickable tiles. The rule that keeps that honest is the
-    // health panel's: a figure leads to the list it counted, or it leads
-    // nowhere — a tile landing somewhere approximate is worse than one that
-    // does nothing, because the reader believes the list.
-    const band = () => (
-        <Operating
-            campaigns={{ live: 4, upcoming: 2, filled: 11, needed: 18, short: 4 }}
-            operations={{ creators_working: 7, shoots_booked: 3 }}
-        />
-    );
-    const href = (key) =>
-        testid(`admin-overview-operating-${key}`)?.getAttribute("href") ?? null;
-
-    it("sends both brief figures to the live list", () => {
-        draw(band());
-        expect(href("live")).toBe("/admin/campaigns?status=open");
-        expect(href("seats")).toBe("/admin/campaigns?status=open");
+describe("the live tile", () => {
+    test("counts, says the seats as people, and opens the live list", () => {
+        draw(<LiveTile campaigns={{ live: 7 }} operations={{ seats_needed: 18, seats_filled: 11 }} />);
+        expect(byId(IDS.liveCount).textContent).toBe("7");
+        expect(byId(IDS.liveSeats).textContent).toContain("11 of 18");
+        expect(byId(IDS.live).getAttribute("href")).toBe("/admin/campaigns?status=live");
     });
 
-    it("sends the booked shoots to the calendar", () => {
-        draw(band());
-        expect(href("shoots")).toBe("/calendar");
+    test("with nothing live it makes no claim about seats", () => {
+        draw(<LiveTile campaigns={{ live: 0 }} operations={{ seats_needed: 0 }} />);
+        expect(byId(IDS.liveCount).textContent).toBe("0");
+        expect(byId(IDS.liveSeats)).toBeNull();
+    });
+});
+
+describe("the money tiles", () => {
+    const week = (paid, i) => ({ from: `2026-10-${String(i + 1).padStart(2, "0")}T00:00:00+00:00`, paid });
+
+    test("the chart says its best week in words", () => {
+        draw(<PaidTile period={{ days: 30, paid: 148200 }} series={[0, 9000, 21000].map(week)} />);
+        expect(byId(IDS.paidTotal).textContent).toBe("₹1,48,200");
+        expect(byId(IDS.paidChart).getAttribute("aria-label")).toContain("The most was ₹21,000");
     });
 
-    it("leaves creators working as a readout", () => {
-        // No list in this console holds creators mid-collaboration: the
-        // directory is everybody and the queue's rows are the ones needing a
-        // move, which is a different question.
-        draw(band());
-        expect(href("working")).toBeNull();
-        expect(testid("admin-overview-operating-working").tagName).toBe("DIV");
+    test("twelve empty weeks are not a best week", () => {
+        draw(<PaidTile period={{ days: 30, paid: 0 }} series={[0, 0].map(week)} />);
+        expect(byId(IDS.paidChart).getAttribute("aria-label")).toBe(
+            "No payments in the last twelve weeks.",
+        );
     });
 
-    it("never nests one link inside another", () => {
-        // An anchor inside an anchor is invalid markup, which browsers
-        // resolve by dropping one of them — the campaign card's rule.
-        draw(band());
-        for (const a of container.querySelectorAll("a")) {
-            expect(a.querySelector("a")).toBeNull();
-        }
+    test("nobody owed is good news and says so", () => {
+        draw(<DueTile payments={{ due: [], totals: { due: 0 } }} />);
+        expect(byId(IDS.due).textContent).toContain("Everyone is paid.");
+    });
+
+    test.each([
+        [{ frozen: true, over: true }, "On hold, in dispute"],
+        [{ over: true, days_left: -20 }, "Unpaid over 15 days"],
+        [{ days_left: -1 }, "1 day late"],
+        [{ days_left: 0 }, "Due today"],
+        [{ days_left: 3 }, "3 days left"],
+        // Nobody has said when: not "due today", which is what a zero reads as.
+        [{ days_left: null }, "Waiting"],
+    ])("%o reads %s", (row, text) => {
+        draw(<DueLine row={row} overAfter={15} />);
+        expect(container.textContent).toBe(text);
+    });
+});
+
+describe("the shoots", () => {
+    test("an empty calendar is a month with nothing marked", () => {
+        draw(<MonthTile shoots={[]} />);
+        expect(byId(IDS.month).textContent).toContain("0 shoots left");
+        expect(container.querySelector(".bg-primary")).toBeNull();
+    });
+
+    test("the next one opens its own campaign, and none opens the calendar", () => {
+        draw(<NextShootTile />);
+        expect(byId(IDS.nextShoot).getAttribute("href")).toBe("/admin/calendar");
+        expect(container.textContent).toContain("Nothing booked yet.");
+        const starts_at = new Date(Date.now() + 1000).toISOString();
+        draw(<NextShootTile shoot={{ campaign_id: "abc", campaign_title: "Dinner", starts_at }} />);
+        expect(byId(IDS.nextShoot).getAttribute("href")).toBe("/admin/campaigns/abc");
     });
 });

@@ -414,7 +414,7 @@ class TestPaidWithinSevenDays:
         )
         assert row["payout_at_risk"] is True
         queue = (FRONTEND / "components" / "admin" / "ActionQueue.jsx").read_text()
-        assert "payout_at_risk" in queue and "7-day promise" in queue
+        assert "payout_at_risk" in queue and "We promised to pay by" in queue
 
 
 # ---------------------------------------------------------------------------

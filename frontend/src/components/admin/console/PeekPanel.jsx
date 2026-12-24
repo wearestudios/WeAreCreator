@@ -63,6 +63,8 @@ export function PeekPanel({
     href,
     actions,
     children,
+    // The body brings its own heading and its own edges, as a picture does.
+    flush = false,
     testid = IDS.root,
 }) {
     return (
@@ -82,8 +84,10 @@ export function PeekPanel({
                     // than either.
                     className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-border bg-card sm:max-w-md"
                 >
-                    <div className={`flex items-start justify-between gap-3 border-b border-border ${DENSITY.panel}`}>
-                        <div className="min-w-0">
+                    <div className={flush
+                            ? "absolute right-4 top-4 z-10"
+                            : `flex items-start justify-between gap-3 border-b border-border ${DENSITY.panel}`}>
+                        <div className={flush ? "sr-only" : "min-w-0"}>
                             <Dialog.Title className={`${TEXT.heading} truncate`}>
                                 {title}
                             </Dialog.Title>
@@ -98,13 +102,13 @@ export function PeekPanel({
                         <Dialog.Close
                             data-testid={IDS.close}
                             aria-label="Close"
-                            className={`grid h-8 w-8 shrink-0 place-items-center rounded ${CALM} text-muted-foreground hover:bg-tint/5 hover:text-foreground ${FOCUS}`}
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-pill border border-border bg-card ${CALM} hover:bg-muted ${FOCUS}`}
                         >
                             <X className="h-4 w-4" />
                         </Dialog.Close>
                     </div>
 
-                    <div className={`flex-1 overflow-y-auto ${DENSITY.panel}`}>{children}</div>
+                    <div className={`flex-1 overflow-y-auto ${flush ? "" : DENSITY.panel}`}>{children}</div>
 
                     <div className={`flex flex-wrap items-center gap-2 border-t border-border ${DENSITY.panel}`}>
                         {actions}
@@ -112,10 +116,10 @@ export function PeekPanel({
                             <Link
                                 to={href}
                                 data-testid={IDS.openFull}
-                                className={`ml-auto inline-flex items-center gap-1.5 rounded px-2 py-1 ${TEXT.meta} ${CALM} text-muted-foreground hover:text-primary-ink ${FOCUS}`}
+                                className={`${flush ? "w-full justify-center" : "ml-auto border border-border bg-card px-[1.125rem]"} inline-flex h-11 items-center gap-1.5 rounded-pill font-medium ${TEXT.body} ${CALM} hover:bg-muted ${FOCUS}`}
                             >
                                 Open full page
-                                <ExternalLink className="h-3 w-3" />
+                                <ExternalLink className="h-3.5 w-3.5" />
                             </Link>
                         ) : null}
                     </div>

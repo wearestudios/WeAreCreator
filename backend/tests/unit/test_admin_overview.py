@@ -145,62 +145,24 @@ def _ms(iso: str) -> float:
     return datetime.fromisoformat(iso).timestamp() * 1000
 
 
-class TestThePageReadsNothingTheEndpointDoesNotSend:
-    def test_every_campaign_key_the_overview_reads_is_carried(self, world):
+class TestTheListReadsNothingTheEndpointDoesNotSend:
+    def test_every_campaign_key_the_card_reads_is_carried(self, world):
         """The rule `ManagerCampaign`'s roster is already held to, pointed at
-        the screen an admin opens first. It reads the column definitions and
-        the filters, which is where every key on a summary row is used."""
-        sent = set(summary(world)[0])
-        page = no_comments(FRONTEND / "components" / "admin" / "Overview.jsx")
-        block = page.split("const rows = useMemo", 1)[1].split("const columns", 1)[0]
-        block += page.split("const columns", 1)[1].split("        [],", 1)[0]
-        read = set(re.findall(r"\bc\.(\w+)\b", block))
-        missing = sorted(read - sent)
-        assert not missing, (
-            f"the Overview reads campaign_summary.{missing} and the dashboard "
-            "does not send it"
-        )
+        the campaigns an admin looks through all day. They used to be a table
+        on the Overview; the Overview links here now."""
+        out = run(server.list_all_campaigns(user=world.admin_user))
+        sent = set(out["campaigns"][0])
+        page = no_comments(FRONTEND / "components" / "admin" / "AdminCampaigns.jsx")
+        read = set(re.findall(r"\bc\.(\w+)\b", page))
+        assert {"title", "status", "creators_needed"} <= read, "the card did not parse"
+        assert not read - sent, sorted(read - sent)
 
-
-class TestAControlThatLooksPressableDoesSomething:
-    """Six identical tiles in one row, under "Every number here is a filter.
-    Tap one to see the campaigns behind it." — and three of them had no filter
-    to apply. They took `aria-pressed`, lit up, and left the table exactly as
-    it was, which reads as a broken filter rather than as no filter at all.
-
-    **The split that fixed it has since been superseded and the rule has
-    not.** The three totals are gone from the page altogether — they were
-    lifetime readouts with no direction in them, and the money hero says more
-    with four figures of four different kinds — and the three filters are a
-    status strip over the table rather than a row of cards. So what is pinned
-    is the rule itself, pointed at whatever the page now draws: anything
-    announced as pressed has to change the list under it.
-    """
-
-    def _page(self) -> str:
-        return no_comments(FRONTEND / "components" / "admin" / "Overview.jsx")
-
-    def test_every_pressable_status_carries_a_status_to_apply(self):
-        rows = self._page().split("const STATUS_FILTERS = [", 1)[1].split("\n];", 1)[0]
-        keys = re.findall(r"key: \"(\w+)\"", rows)
-        assert keys, "STATUS_FILTERS is empty"
-        assert len(re.findall(r"status: \"\w+\"", rows)) == len(keys), (
-            "a control in STATUS_FILTERS has nothing to apply, which is the "
-            "state that made the page claim something it did not do"
-        )
-
-    def test_nothing_else_on_the_page_announces_itself_as_pressed(self):
-        """The fault was `aria-pressed` on a control with no handler. One
-        `aria-pressed` on the page, and it is the status strip's."""
-        page = self._page()
-        assert page.count("aria-pressed") == 1
-        strip = page.split("STATUS_FILTERS.map(", 1)[1].split("</div>", 1)[0]
-        assert "aria-pressed" in strip and "onClick" in strip
-
-    def test_the_blurb_promises_only_what_the_page_does(self):
-        blurb = re.search(r'blurb="([^"]+)"', self._page()).group(1)
-        assert "Every number here is a filter" not in blurb
-        assert "Tap a status" not in blurb, (
-            "the strip is no longer the first thing on the page, so a blurb "
-            "about it describes the wrong band"
-        )
+    def test_every_tab_has_a_count_and_a_filter(self, world):
+        """A tab that shows a number and then lists something else reads as a
+        broken filter."""
+        page = no_comments(FRONTEND / "components" / "admin" / "AdminCampaigns.jsx")
+        tabs = re.findall(r'key: "(\w+)"', page.split("const TABS = [", 1)[1].split("];", 1)[0])
+        assert tabs
+        for tab in tabs:
+            out = run(server.list_all_campaigns(status=tab, user=world.admin_user))
+            assert out["counts"][tab] == out["total"], tab

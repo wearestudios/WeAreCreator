@@ -1486,6 +1486,10 @@ class TestAuditCoverage:
         for path, fn, body in self._admin_mutations():
             if "await audit(" in body:
                 continue
+            # Writes no record: it hands back words for a form, and the
+            # campaign made from them is audited when it is posted.
+            if fn == "admin_draft_brief":
+                continue
             # Some endpoints delegate to a helper that audits on their behalf.
             # The helpers are named rather than discovered so that adding a
             # thin wrapper around an unaudited action still fails this.
@@ -2596,8 +2600,10 @@ class TestDashboardEndpoint:
     def test_a_bad_campaign_id_is_a_422_and_a_missing_one_a_404(self):
         import inspect
 
-        src = inspect.getsource(server.admin_dashboard)
-        assert "422" in src and "404" in src
+        # One reader for the picker, shared by every screen that has one.
+        assert "await _picked_scope(" in inspect.getsource(server.admin_dashboard)
+        src = inspect.getsource(server._picked_scope)
+        assert "422" in src and "_admin_campaign_or_404(" in src
 
     def test_the_collections_are_read_with_facets_not_loops(self):
         import inspect
@@ -2624,12 +2630,13 @@ class TestDashboardEndpoint:
         src = inspect.getsource(server.admin_dashboard)
         assert "{s: 0 for s in CampaignStatus.__args__}" in src
 
-    def test_live_is_an_alias_for_open(self):
-        # The creator feed calls it live; the console should agree.
+    def test_live_is_what_the_live_list_shows(self):
+        # The number on the tile and the list it opens are one definition.
         import inspect
 
         src = inspect.getsource(server.admin_dashboard)
-        assert '"live": campaigns_by_status.get("open", 0)' in src
+        assert "for s in ACTIVE_CAMPAIGN_STATUSES)" in src
+        assert server.CAMPAIGN_STATUS_GROUPS["live"] == server.ACTIVE_CAMPAIGN_STATUSES
 
     def test_every_queue_the_console_shows_is_counted(self):
         import inspect

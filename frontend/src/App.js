@@ -143,11 +143,16 @@ const adminRoute = (key) =>
         })),
     );
 const OverviewRoute = adminRoute("OverviewRoute");
+const PaymentsRoute = adminRoute("PaymentsRoute");
+const CalendarRoute = adminRoute("CalendarRoute");
+const MoreRoute = adminRoute("MoreRoute");
+const DownloadsRoute = adminRoute("DownloadsRoute");
 const CreatorReviewsRoute = adminRoute("CreatorReviewsRoute");
 const CampaignReviewsRoute = adminRoute("CampaignReviewsRoute");
 const BrandReviewsRoute = adminRoute("BrandReviewsRoute");
 const QueueRoute = adminRoute("QueueRoute");
 const CampaignsRoute = adminRoute("CampaignsRoute");
+const NewCampaignRoute = adminRoute("NewCampaignRoute");
 const CreatorsRoute = adminRoute("CreatorsRoute");
 const BrandsRoute = adminRoute("BrandsRoute");
 const PerformanceRoute = adminRoute("PerformanceRoute");
@@ -530,6 +535,7 @@ function App() {
                                 paths so the tab strip stays put and only the
                                 panel under it changes. */}
                             <Route path="campaigns" element={<CampaignsRoute />} />
+                            <Route path="campaigns/new" element={<NewCampaignRoute />} />
                             <Route path="campaigns/:id" element={<AdminCampaignDetail />} />
                             <Route path="campaigns/:id/results" element={<AdminCampaignResults />} />
                             <Route path="creators" element={<CreatorsRoute />} />
@@ -550,18 +556,12 @@ function App() {
                                 differently. */}
                             <Route
                                 path="applications/:id"
-                                element={
-                                    <ApplicationDetail
-                                        backTo="/admin/campaigns"
-                                        backLabel="Campaigns"
-                                        crumbs={[
-                                            { label: "Console", to: "/admin" },
-                                            { label: "Applications" },
-                                        ]}
-                                        entityLinks
-                                    />
-                                }
+                                element={<AdminCollaborationDetail />}
                             />
+                            <Route path="payments" element={<PaymentsRoute />} />
+                            <Route path="calendar" element={<CalendarRoute />} />
+                            <Route path="more" element={<MoreRoute />} />
+                            <Route path="downloads" element={<DownloadsRoute />} />
                             <Route path="performance" element={<PerformanceRoute />} />
                             <Route path="analytics" element={<AnalyticsRoute />} />
                             <Route path="health" element={<HealthRoute />} />

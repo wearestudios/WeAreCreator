@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { notifySuccess } from "@/lib/feedback";
-import { Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { FIELD, FieldCard } from "@/components/admin/console/FieldCard";
+import { FOCUS } from "@/components/admin/console/tokens";
+import { PLACEHOLDER_PHOTOS } from "@/content/photoSlots";
 import { LOGIN } from "@/constants/testIds";
 import Logo from "@/components/brand/Logo";
+
+const PHOTO = PLACEHOLDER_PHOTOS["auth-login"];
 
 export default function AdminLogin() {
     const { login } = useAuth();
@@ -35,88 +36,99 @@ export default function AdminLogin() {
     };
 
     return (
-        <div data-testid="admin-login-page" className="grid min-h-screen place-items-center bg-background p-6 grain-page">
-            <div className="w-full max-w-md">
-                <Link to="/" className="mb-8 inline-block">
-                    <Logo variant="horizontal" height={30} />
+        <div
+            data-testid="admin-login-page"
+            className="grid min-h-screen grid-cols-1 bg-background md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-6 md:p-5"
+        >
+            <aside className="relative hidden overflow-hidden rounded-[1.875rem] bg-foreground md:block">
+                {/* Lazy: below `md` this is never drawn, and an eager picture in
+                    a hidden box is still downloaded. */}
+                <img
+                    src={PHOTO.src}
+                    srcSet={PHOTO.srcSet}
+                    sizes="50vw"
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover"
+                />
+                <span aria-hidden className="shoot-shade absolute inset-0" />
+                <Link to="/" className={`absolute left-8 top-8 rounded-sm ${FOCUS}`}>
+                    <Logo variant="horizontal" height={38} tone="white" />
                 </Link>
-                <p className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground">Team admin</p>
-                <h1 className="mt-3 font-serif text-h1 leading-none tracking-tight">
-                    Sign in to the console
-                </h1>
-                <p className="mt-4 text-meta text-muted-foreground">
-                    Creators and brands, please{" "}
-                    <Link to="/login" data-testid="link-to-login" className="text-primary underline-offset-4 hover:underline">
-                        log in here
-                    </Link>
-                    .
+                <p className="app-name absolute inset-x-8 bottom-8 text-[2.75rem] leading-[1.05] text-brand-white lg:text-[3.5rem]">
+                    Good to see you again.
                 </p>
+            </aside>
 
-                <form onSubmit={onSubmit} className="mt-10 space-y-5">
-                    <div>
-                        <Label htmlFor="email" className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
-                            Email
-                        </Label>
-                        <Input
-                            id="email"
+            <main className="mx-auto flex w-full max-w-[29rem] flex-col justify-center px-4 py-10 md:px-0">
+                <Link to="/" className={`mb-10 self-start rounded-sm md:hidden ${FOCUS}`}>
+                    <Logo variant="horizontal" height={36} />
+                </Link>
+                <h1 className="app-title">Sign in</h1>
+                <p className="mt-2 text-body-lg text-muted-foreground">For the WeAre team.</p>
+
+                <form onSubmit={onSubmit} className="mt-6 space-y-3.5">
+                    <FieldCard label="Email">
+                        <input
                             data-testid="admin-login-email-input"
                             type="email"
                             autoComplete="email"
                             required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="mt-2 h-11 border-border bg-card/60 text-foreground focus-visible:ring-primary"
-                            placeholder="you@wearemonk.in"
+                            className={FIELD}
                         />
-                    </div>
-                    <div>
-                        <Label htmlFor="password" className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
-                            Password
-                        </Label>
-                        <Input
-                            id="password"
+                    </FieldCard>
+                    <FieldCard label="Password">
+                        <input
                             data-testid="admin-login-password-input"
                             type="password"
                             autoComplete="current-password"
                             required
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="mt-2 h-11 border-border bg-card/60 text-foreground focus-visible:ring-primary"
-                            placeholder="••••••••"
+                            className={FIELD}
                         />
-                    </div>
+                    </FieldCard>
 
                     {error && (
-                        <p data-testid="admin-login-error" className="text-meta text-destructive">
+                        <p
+                            role="alert"
+                            data-testid="admin-login-error"
+                            className="px-1 text-body text-state-danger"
+                        >
                             {error}
                         </p>
                     )}
 
+                    <button
+                        type="submit"
+                        data-testid="admin-login-submit-btn"
+                        disabled={submitting}
+                        className={`h-14 w-full rounded-pill bg-primary text-body-lg font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-60 ${FOCUS}`}
+                    >
+                        {submitting ? "Signing in…" : "Sign in"}
+                    </button>
+                </form>
+
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6">
                     <Link
                         to="/forgot-password"
                         state={{ email }}
                         data-testid={LOGIN.forgotPasswordLink}
-                        className="inline-flex min-h-[2.75rem] items-center text-meta text-primary underline-offset-4 hover:underline"
+                        className={`inline-flex min-h-[2.75rem] items-center rounded-sm text-body text-muted-foreground hover:text-foreground ${FOCUS}`}
                     >
-                        Forgot your password?
+                        Forgot password?
                     </Link>
-
-                    <Button
-                        type="submit"
-                        data-testid="admin-login-submit-btn"
-                        disabled={submitting}
-                        className="h-11 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                    <Link
+                        to="/login"
+                        data-testid="link-to-login"
+                        className={`inline-flex min-h-[2.75rem] items-center rounded-sm text-body font-medium underline underline-offset-4 ${FOCUS}`}
                     >
-                        {submitting ? (
-                            <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing in…
-                            </>
-                        ) : (
-                            "Log in"
-                        )}
-                    </Button>
-                </form>
-            </div>
+                        Creators and brands
+                    </Link>
+                </div>
+            </main>
         </div>
     );
 }

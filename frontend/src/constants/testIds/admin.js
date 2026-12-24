@@ -69,6 +69,19 @@ export const PERFORMANCE = {
 	showcaseBadge: (id) => `admin-campaign-showcase-${id}`,
 };
 
+export const ADMIN_RESULTS = {
+	page: 'admin-results',
+	brand: 'admin-results-brand',
+	window: 'admin-results-window',
+	download: 'admin-results-download',
+	error: 'admin-results-error',
+	views: 'admin-results-views',
+	shares: 'admin-results-shares',
+	cost: 'admin-results-cost',
+	months: 'admin-results-months',
+	best: (id) => `admin-results-best-${id}`,
+};
+
 export const ADMIN_HEALTH = {
 	section: 'admin-health-section',
 	skeleton: 'admin-health-skeleton',
@@ -114,11 +127,15 @@ export const ADMIN_DETAIL = {
 	timelineEvent: (id) => `admin-detail-timeline-${id}`,
 	timelineEmpty: 'admin-detail-timeline-empty',
 	auditRow: (id) => `admin-detail-audit-${id}`,
+	tab: (key) => `admin-detail-tab-${key}`,
+	moreActions: 'admin-detail-more',
 };
 
 export const ADMIN_CAMPAIGN_PAGE = {
 	page: 'admin-campaign-page',
 	status: 'admin-campaign-page-status',
+	column: (key) => `admin-campaign-page-column-${key}`,
+	columnRow: (id) => `admin-campaign-page-column-row-${id}`,
 	brandLink: 'admin-campaign-page-brand',
 	brandManaged: 'admin-campaign-page-brand-managed',
 	managerName: 'admin-campaign-page-manager',
@@ -218,44 +235,27 @@ export const ADMIN_ON_BEHALF = {
 
 export const ADMIN_OVERVIEW = {
 	section: 'admin-overview-section',
-	refresh: 'admin-overview-refresh',
-	statsSkeleton: 'admin-overview-stats-skeleton',
-	stats: 'admin-overview-stats',
-	stat: (key) => `admin-overview-stat-${key}`,
-	statClear: 'admin-overview-stat-clear',
-	// Band one: the money, its direction and its shape.
-	hero: 'admin-overview-hero',
-	heroFigure: (key) => `admin-overview-hero-${key}`,
-	heroDelta: 'admin-overview-hero-delta',
-	heroChart: 'admin-overview-hero-chart',
-	heroScope: 'admin-overview-hero-scope',
-	operating: 'admin-overview-operating',
-	operatingFigure: (k) => `admin-overview-operating-${k}`,
-	// Band two: the queues with something in them.
+	title: 'admin-overview-title',
+	skeleton: 'admin-overview-skeleton',
+	filterBrand: 'admin-overview-filter-brand',
+	filterCampaign: 'admin-overview-filter-campaign',
+	live: 'admin-overview-live',
+	liveCount: 'admin-overview-live-count',
+	liveSeats: 'admin-overview-live-seats',
+	paid: 'admin-overview-paid',
+	paidTotal: 'admin-overview-paid-total',
+	paidChart: 'admin-overview-paid-chart',
+	month: 'admin-overview-month',
 	needs: 'admin-overview-needs',
 	needsRow: (key) => `admin-overview-needs-${key}`,
+	needsMore: 'admin-overview-more-waiting',
 	// Not 'admin-overview-needs-empty': the row ids are 'admin-overview-needs-<key>',
 	// so a state sharing their prefix is a state that answers a selector for rows.
 	needsEmpty: 'admin-overview-nothing-waiting',
-	// The status strip over the table, which is what the three filter tiles
-	// became — the same filters, at the size of a label rather than a card.
-	statusStrip: 'admin-overview-status-strip',
-	tableSkeleton: 'admin-overview-table-skeleton',
-	table: 'admin-overview-table',
-	empty: 'admin-overview-empty',
-	count: 'admin-overview-count',
-	filterBrand: 'admin-overview-filter-brand',
-	filterCampaign: 'admin-overview-filter-campaign',
-	filterStatus: 'admin-overview-filter-status',
-	filterType: 'admin-overview-filter-type',
-	filterDateFrom: 'admin-overview-filter-date-from',
-	filterDateTo: 'admin-overview-filter-date-to',
-	filterClear: 'admin-overview-filter-clear',
-	sort: (key) => `admin-overview-sort-${key}`,
-	row: (id) => `admin-overview-row-${id}`,
-	rowApplied: (id) => `admin-overview-applied-${id}`,
-	rowApproved: (id) => `admin-overview-approved-${id}`,
-	rowRejected: (id) => `admin-overview-rejected-${id}`,
+	due: 'admin-overview-due',
+	dueTotal: 'admin-overview-due-total',
+	dueRow: (id) => `admin-overview-due-${id}`,
+	nextShoot: 'admin-overview-next-shoot',
 };
 
 export const ADMIN_CAMPAIGN_DETAIL = {
@@ -278,9 +278,8 @@ export const ADMIN_REVIEWS = {
 	skeleton: (kind) => `admin-reviews-${kind}-skeleton`,
 	empty: (kind) => `admin-reviews-${kind}-empty`,
 	list: (kind) => `admin-reviews-${kind}-list`,
-	count: (kind) => `admin-reviews-${kind}-count`,
+	sort: (kind) => `admin-reviews-${kind}-sort`,
 	row: (id) => `admin-review-row-${id}`,
-	expand: (id) => `admin-review-expand-${id}`,
 	detail: (id) => `admin-review-detail-${id}`,
 	// The way to the whole record. A queue row is a summary and a peek is a
 	// preview; the decision needs the page.
@@ -288,7 +287,6 @@ export const ADMIN_REVIEWS = {
 	approve: (id) => `admin-review-approve-${id}`,
 	reject: (id) => `admin-review-reject-${id}`,
 	instagram: (id) => `admin-review-instagram-${id}`,
-	blockedNote: 'admin-reviews-blocked-note',
 };
 
 export const ADMIN_QUEUE = {
@@ -298,7 +296,7 @@ export const ADMIN_QUEUE = {
 	empty: 'admin-queue-empty',
 	list: 'admin-queue-list',
 	count: 'admin-queue-count',
-	stats: 'admin-queue-stats',
+	sort: 'admin-queue-sort',
 	filter: (kind) => `admin-queue-filter-${kind}`,
 	showWaiting: 'admin-queue-show-waiting',
 	waitingList: 'admin-queue-waiting-list',
@@ -321,6 +319,11 @@ export const ADMIN_CREATORS = {
 	search: 'admin-creators-search',
 	filterStatus: 'admin-creators-filter-status',
 	filterNiche: 'admin-creators-filter-niche',
+	filterLanguage: 'admin-creators-filter-language',
+	filterLocality: 'admin-creators-filter-locality',
+	more: 'admin-creators-more',
+	sort: 'admin-creators-sort',
+	toVerify: 'admin-creators-to-verify',
 	filterArea: 'admin-creators-filter-area',
 	filterClear: 'admin-creators-filter-clear',
 	// The grid became a table. `tile(id)` is deliberately kept as the row's id
@@ -362,6 +365,9 @@ export const ADMIN_CAMPAIGNS = {
 	section: 'admin-campaigns-section',
 	refresh: 'admin-campaigns-refresh',
 	search: 'admin-campaigns-search',
+	tab: (key) => `admin-campaigns-tab-${key}`,
+	more: 'admin-campaigns-more-filters',
+	sort: 'admin-campaigns-sort',
 	filterBrand: 'admin-campaigns-filter-brand',
 	filterStatus: 'admin-campaigns-filter-status',
 	filterDateFrom: 'admin-campaigns-filter-date-from',
@@ -417,6 +423,10 @@ export const ADMIN_BRANDS = {
 	section: 'admin-brands-section',
 	refresh: 'admin-brands-refresh',
 	search: 'admin-brands-search',
+	tab: (key) => `admin-brands-tab-${key}`,
+	more: 'admin-brands-more',
+	sort: 'admin-brands-sort',
+	collect: (id) => `admin-brand-to-collect-${id}`,
 	filterStatus: 'admin-brands-filter-status',
 	list: 'admin-brands-list',
 	empty: 'admin-brands-empty',
@@ -499,17 +509,32 @@ export const ADMIN_INVITE = {
 // untouched: anything already written against `admin-tab-*`, a row id or a
 // dialog keeps finding the same control.
 
-export const ADMIN_SIDEBAR = {
-	root: 'admin-sidebar',
+export const ADMIN_MENU = {
+	root: 'admin-menu',
 	item: (key) => `admin-nav-${key}`,
-	// The heading of a foldable group, which is a button rather than a label.
-	group: (key) => `admin-nav-group-${key}`,
 	badge: (key) => `admin-nav-badge-${key}`,
-	// The accent edge on the item the reader is on.
-	activeMarker: 'admin-nav-active-marker',
-	collapse: 'admin-sidebar-collapse',
+	newCampaign: 'admin-new-campaign',
+	backToMore: 'admin-back-to-more',
 	savedFilter: (section, name) =>
 		`admin-saved-filter-${section}-${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+};
+
+export const ADMIN_MORE = {
+	page: 'admin-more',
+	group: (key) => `admin-more-group-${key}`,
+	item: (key) => `admin-more-${key}`,
+	badge: (key) => `admin-more-badge-${key}`,
+};
+
+export const ADMIN_PAYMENTS = {
+	page: 'admin-payments',
+	tile: (key) => `admin-payments-tile-${key}`,
+	tab: (key) => `admin-payments-tab-${key}`,
+	row: (id) => `admin-payments-row-${id}`,
+	pay: (id) => `admin-payments-pay-${id}`,
+	download: 'admin-payments-download',
+	brandFilter: 'admin-payments-brand',
+	campaignFilter: 'admin-payments-campaign',
 };
 
 export const ADMIN_TABLE = {
@@ -524,6 +549,8 @@ export const ADMIN_TABLE = {
 
 export const ADMIN_PEEK = {
 	root: 'admin-peek',
+	// The same detail, standing beside the list instead of over it.
+	beside: 'admin-peek-beside',
 	close: 'admin-peek-close',
 	openFull: 'admin-peek-open-full',
 	action: (key) => `admin-peek-action-${key}`,
@@ -612,7 +639,19 @@ export const ADMIN_CREATE = {
 	creatorCity: 'admin-create-creator-city',
 
 	campaignOpen: 'admin-create-campaign-open',
-	campaignDialog: 'admin-create-campaign-dialog',
+	campaignPage: 'admin-create-campaign-page',
+	campaignFrom: 'admin-create-campaign-from',
+	campaignLine: 'admin-create-campaign-line',
+	campaignFill: 'admin-create-campaign-fill',
+	campaignReplace: 'admin-create-campaign-replace',
+	campaignPhoto: 'admin-create-campaign-photo',
+	campaignVenue: 'admin-create-campaign-venue',
+	campaignTime: 'admin-create-campaign-time',
+	campaignAddSitting: 'admin-create-campaign-add-sitting',
+	campaignSitting: (i) => `admin-create-campaign-sitting-${i}`,
+	campaignMore: 'admin-create-campaign-more',
+	campaignDraft: 'admin-create-campaign-draft',
+	campaignTotal: 'admin-create-campaign-total',
 	campaignBrand: 'admin-create-campaign-brand',
 	campaignBrandName: 'admin-create-campaign-brand-name',
 	campaignTitle: 'admin-create-campaign-title',
@@ -625,7 +664,6 @@ export const ADMIN_CREATE = {
 	campaignCategory: 'admin-create-campaign-category',
 	campaignArea: 'admin-create-campaign-area',
 	campaignType: 'admin-create-campaign-type',
-	campaignStatus: 'admin-create-campaign-status',
 	campaignEventDate: 'admin-create-campaign-event-date',
 	campaignStart: 'admin-create-campaign-start',
 	campaignEnd: 'admin-create-campaign-end',
@@ -638,8 +676,7 @@ export const ADMIN_CREATE = {
 // The scoped console's own chrome: which of your brands you are looking at.
 export const ADMIN_BRAND_FILTER = {
 	root: 'admin-brand-filter',
-	option: (id) => `admin-brand-filter-option-${id}`,
-	clear: 'admin-brand-filter-clear',
+	campaign: 'admin-campaign-filter',
 };
 
 // Work that fell over, on the creator's page and the brand's.

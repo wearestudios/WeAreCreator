@@ -13,11 +13,10 @@
 // empty box headed "possible suspensions" is a heading that stops being read.
 import React from "react";
 import { Link } from "react-router-dom";
-import { UserX } from "lucide-react";
 
 import { SUSPENSION as IDS } from "@/constants/testIds";
 import { TimeAgo } from "./console/format";
-import { CALM, PANEL, TEXT } from "./console/tokens";
+import { CALM, TEXT } from "./console/tokens";
 
 /**
  * @param {object} [props.data]  `{threshold, prompts}` from
@@ -31,34 +30,24 @@ export default function SuspensionPrompts({ data }) {
     if (prompts.length === 0) return null;
 
     return (
-        <section
-            data-testid={IDS.panel}
-            className="mb-4 rounded-md border border-state-pending/30 bg-state-pending-wash p-4"
-        >
-            <div className="flex flex-wrap items-center gap-2">
-                <UserX aria-hidden="true" className="h-4 w-4 text-state-pending" />
-                <p className={`${TEXT.meta} text-label text-state-pending`}>
-                    Worth a look
-                </p>
-                <p className={`${TEXT.meta} text-muted-foreground`}>
-                    {prompts.length}{" "}
-                    {prompts.length === 1 ? "creator has" : "creators have"}{" "}
-                    {data?.threshold ?? 3} or more no-shows. Nothing has happened
-                    automatically — open the page to decide.
-                </p>
-            </div>
+        <section data-testid={IDS.panel} className="app-card mb-5">
+            <h2 className="app-name">Worth a look</h2>
+            <p className="mt-0.5 text-body text-muted-foreground">
+                {prompts.length} {prompts.length === 1 ? "creator has" : "creators have"} missed{" "}
+                {data?.threshold ?? 3} or more shoots. Nothing happens until you decide.
+            </p>
 
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-3">
                 {prompts.map((p) => (
                     <li
                         key={p.user_id}
                         data-testid={IDS.row(p.user_id)}
-                        className={`${PANEL} flex flex-wrap items-center gap-x-4 gap-y-1 p-3`}
+                        className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border py-3"
                     >
                         <Link
                             to={p.href}
                             data-testid={IDS.suspend(p.user_id)}
-                            className={`min-w-0 flex-1 truncate text-meta hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${CALM}`}
+                            className={`min-w-0 flex-1 basis-40 truncate rounded-sm text-body-lg font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${CALM}`}
                         >
                             {p.name}
                             {p.reference ? (
@@ -72,11 +61,9 @@ export default function SuspensionPrompts({ data }) {
                             four is a different account from three out of
                             forty, and a row that omits the second number is
                             asking somebody to decide blind. */}
-                        <span className={`${TEXT.meta} tabular-nums text-state-pending`}>
-                            {p.no_shows} no-show{p.no_shows === 1 ? "" : "s"}
-                            {typeof p.completed === "number"
-                                ? ` · ${p.completed} completed`
-                                : ""}
+                        <span className="text-body font-medium tabular-nums">
+                            {p.no_shows} missed
+                            {typeof p.completed === "number" ? `, ${p.completed} finished` : ""}
                         </span>
 
                         {p.last_no_show_at && (

@@ -171,7 +171,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                 type="button"
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
-                className="flex min-h-[2.75rem] w-full items-center justify-between gap-3 rounded-md border border-border bg-card/60 px-4 text-left transition-colors duration-150 hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex min-h-[2.75rem] w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3.5 text-left transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <span>
                     <span className="block text-label text-muted-foreground">

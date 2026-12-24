@@ -12,15 +12,14 @@
 // measured is the wrong person to be able to move the line. The server holds
 // that; this screen simply is not in a scoped console's navigation.
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, RotateCcw, Timer } from "lucide-react";
+import { Loader2, RotateCcw } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ADMIN_SLA as IDS } from "@/constants/testIds";
 import { TimeAgo } from "./console/format";
-import { CALM, PANEL, TEXT } from "./console/tokens";
+import Stepper from "./console/Stepper";
 
 /** Hours, said the way somebody thinks about them. */
 const inWords = (hours) => {
@@ -28,6 +27,20 @@ const inWords = (hours) => {
     if (hours < 48) return `${hours} hours`;
     const days = hours / 24;
     return Number.isInteger(days) ? `${days} days` : `${hours} hours`;
+};
+
+// The server's names for these are the ones the alerts use. These say the wait
+// the way somebody setting it would.
+const WORDS = {
+    creator_verification: "Check a new creator",
+    brand_verification: "Check a new brand",
+    campaign_review: "Check a new campaign",
+    application_response: "Answer a pitch",
+    commercial_agreement: "Agree a fee",
+    slot_booking: "Creator picks a time",
+    draft_review: "Check a draft",
+    content_submission: "Creator posts after the shoot",
+    payment: "Pay for approved work",
 };
 
 export default function SlaSettings() {
@@ -53,28 +66,21 @@ export default function SlaSettings() {
         load();
     }, [load]);
 
-    // **The heading is not something this page has to fetch.** It used to sit
-    // inside the loaded branch, behind a fixed-height skeleton that was a
-    // guess at how tall nine target rows are — so the title and every row
-    // under it moved when the settings landed. Measured at 0.19 CLS, all of
-    // it this. The header renders from the first paint; only the list waits.
+    // The heading is not something this page has to fetch, so it does not wait.
     const header = (
-        <div className="flex flex-wrap items-center gap-3">
-            <Timer className="h-4 w-4 text-muted-foreground" />
-            <h1 className={`${TEXT.body} font-medium`}>Response targets</h1>
-            <p className={`${TEXT.meta} text-muted-foreground`}>
-                How long a record may sit in each state before it is chased and
-                escalated. Changing one takes effect on the next page load — nothing
-                already sent goes out again.
+        <div>
+            <h2 className="app-name text-[1.75rem]">When to chase</h2>
+            <p className="text-meta text-muted-foreground">
+                After this long we send a reminder and show it as late.
             </p>
         </div>
     );
 
     if (!data) {
         return (
-            <div data-testid={IDS.page} className="space-y-4">
+            <div data-testid={IDS.page} className="mt-8 space-y-4">
                 {header}
-                <div className={`${PANEL} h-64 animate-pulse`} />
+                <div className="app-card h-64 animate-pulse" />
             </div>
         );
     }
@@ -118,90 +124,76 @@ export default function SlaSettings() {
     };
 
     return (
-        <div data-testid={IDS.page} className="space-y-4">
-            {header}
+        <div data-testid={IDS.page} className="mt-8 space-y-4">
+            <div className="flex min-h-[2.75rem] flex-wrap items-end justify-between gap-3">
+                {header}
+                {changed.length > 0 && (
+                    <Button
+                        onClick={save}
+                        disabled={busy}
+                        data-testid={IDS.save}
+                        className="bg-foreground text-background hover:bg-foreground/90"
+                    >
+                        {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Save {changed.length} change{changed.length === 1 ? "" : "s"}
+                    </Button>
+                )}
+            </div>
 
-            <ul className="space-y-2">
+            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {Object.keys(defaults).map((key) => {
-                    const meta = labels[key] || { label: key, blurb: "" };
+                    const label = WORDS[key] || labels[key]?.label || key;
                     const isDefault = String(form[key]) === String(defaults[key]);
                     return (
                         <li
                             key={key}
                             data-testid={IDS.row(key)}
-                            className={`${PANEL} flex flex-wrap items-center gap-x-4 gap-y-2 p-4`}
+                            title={labels[key]?.blurb}
+                            className="app-card flex items-center gap-3"
                         >
                             <div className="min-w-0 flex-1">
-                                <p className="text-meta">{meta.label}</p>
-                                {/* Half of these measure our delay and half
-                                    somebody else's, and an operator setting a
-                                    number has to know which. */}
-                                <p className={`mt-0.5 ${TEXT.meta} text-muted-foreground`}>
-                                    {meta.blurb}
+                                <p className="text-body font-medium">{label}</p>
+                                <p className="flex items-center gap-1.5 text-meta text-muted-foreground">
+                                    {inWords(Number(form[key]))}
+                                    {!isDefault && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setForm((f) => ({
+                                                    ...f,
+                                                    [key]: String(defaults[key]),
+                                                }))
+                                            }
+                                            data-testid={IDS.reset(key)}
+                                            title={`Back to ${inWords(defaults[key])}`}
+                                            className="rounded-sm p-1 hover:text-foreground"
+                                        >
+                                            <RotateCcw className="h-3.5 w-3.5" />
+                                            <span className="sr-only">Back to default</span>
+                                        </button>
+                                    )}
                                 </p>
                             </div>
-
-                            <div className="flex items-center gap-2">
-                                <Input
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={limits.min_hours}
-                                    max={limits.max_hours}
-                                    value={form[key] ?? ""}
-                                    onChange={(e) =>
-                                        setForm((f) => ({ ...f, [key]: e.target.value }))
-                                    }
-                                    data-testid={IDS.input(key)}
-                                    className="h-9 w-24 border-border bg-background/60 text-right tabular-nums"
-                                />
-                                <span className={`${TEXT.meta} w-20 text-muted-foreground`}>
-                                    hrs · {inWords(Number(form[key]))}
-                                </span>
-                                {/* **A way back.** A settings screen that
-                                    cannot tell you what it started as is one
-                                    nobody dares touch. */}
-                                <button
-                                    type="button"
-                                    disabled={isDefault}
-                                    onClick={() =>
-                                        setForm((f) => ({ ...f, [key]: String(defaults[key]) }))
-                                    }
-                                    data-testid={IDS.reset(key)}
-                                    title={`Back to the default, ${inWords(defaults[key])}`}
-                                    className={`rounded border border-border p-1.5 ${CALM} ${
-                                        isDefault
-                                            ? "opacity-30"
-                                            : "text-muted-foreground hover:border-primary/40 hover:text-primary-ink"
-                                    }`}
-                                >
-                                    <RotateCcw className="h-3.5 w-3.5" />
-                                    <span className="sr-only">Back to default</span>
-                                </button>
-                            </div>
+                            <Stepper
+                                label={`${label}, hours`}
+                                value={form[key] ?? ""}
+                                onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
+                                min={limits.min_hours}
+                                max={limits.max_hours}
+                                step={12}
+                                testid={IDS.input(key)}
+                            />
                         </li>
                     );
                 })}
             </ul>
 
-            <div className="flex flex-wrap items-center gap-3">
-                <Button
-                    onClick={save}
-                    disabled={busy || changed.length === 0}
-                    data-testid={IDS.save}
-                    className="min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover"
-                >
-                    {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {changed.length === 0
-                        ? "Nothing changed"
-                        : `Save ${changed.length} change${changed.length === 1 ? "" : "s"}`}
-                </Button>
-                {data.updated_at && (
-                    <p className={`${TEXT.meta} text-muted-foreground`}>
-                        Last changed by {data.updated_by_name || "somebody"}{" "}
-                        <TimeAgo iso={data.updated_at} />
-                    </p>
-                )}
-            </div>
+            {data.updated_at && (
+                <p className="text-meta text-muted-foreground">
+                    Last changed by {data.updated_by_name || "somebody"}{" "}
+                    <TimeAgo iso={data.updated_at} />
+                </p>
+            )}
         </div>
     );
 }

@@ -10,8 +10,7 @@
 // **The mechanism is one attribute.** `data-density` on a wrapper redefines
 // the custom properties every row, cell and type token already reads. No
 // duplicated components, no second stylesheet, no className that branches on
-// the density — `DataTable` reads `--row-h` off the element for its windowing
-// arithmetic rather than knowing a number.
+// the density.
 //
 // **Where it may go is enforced, not documented.** `DensityScope` is the only
 // thing that writes the attribute; it takes a `surface` from

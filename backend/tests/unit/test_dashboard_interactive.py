@@ -30,7 +30,7 @@ from test_dashboard_scope import TwoBrands
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend" / "src"
 CONSOLE = FRONTEND / "components" / "admin" / "console"
 BANDS = CONSOLE / "OverviewBands.jsx"
-SIDEBAR = CONSOLE / "Sidebar.jsx"
+SIDEBAR = CONSOLE / "sections.js"
 QUEUE = FRONTEND / "components" / "admin" / "ActionQueue.jsx"
 APP = FRONTEND / "App.js"
 
@@ -189,10 +189,11 @@ class TestEveryFigureLeadsToTheListBehindIt:
         hook = (FRONTEND / "lib" / "arrivingFilter.js").read_text()
         assert "useRef" in hook and "replace: true" in hook
 
-    def test_a_figure_with_no_list_of_its_own_is_not_a_link(self):
-        """Creators working counts collaborations in flight, and no list in
-        this console holds that set — the directory is everybody and the
-        queue's rows are the ones needing a move. It stays a readout."""
+    def test_every_tile_is_one_door_and_never_two(self):
+        """A tile is a link to the list it counted. A figure no list in this
+        console holds (creators working) is not on the page as a door, and a
+        tile that is a link holds no second one inside it."""
         src = BANDS.read_text()
-        block = src[src.index('label="Creators working"') :][:400]
-        assert "to=" not in block
+        assert "Creators working" not in src
+        live = src.split("export function LiveTile", 1)[1].split("\nexport function", 1)[0]
+        assert live.count("<Link") == 1 and "status=live" in live

@@ -33,13 +33,9 @@ SRC = FRONTEND / "src"
 # two agree rather than trusting this copy.
 PRODUCT_PREFIXES = ["/dashboard", "/onboarding", "/profile", "/admin", "/manager",
                     "/calendar", "/check-in", "/campaigns", "/brand/"]
-APP_EXCLUDED_PATHS = ["/admin/login"]
 
 
 def is_app_path(path: str) -> bool:
-    bare = path.rstrip("/") or "/"
-    if bare in APP_EXCLUDED_PATHS:
-        return False
     return any(path == p.rstrip("/") or path.startswith(p) for p in PRODUCT_PREFIXES)
 
 

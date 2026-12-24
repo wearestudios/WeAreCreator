@@ -17006,17 +17006,28 @@ async def _brief_writer_status(brand_id) -> dict:
 async def draft_brief(payload: BriefWriterPayload, user: dict = Depends(require_roles(*BRAND_ROLES))):
     """Draft the form's fields from a description. Ten a day per brand,
     counting failed attempts; twenty seconds, then the brand fills it in."""
+    brand_id = _brand_scope(user)
+    profile = await db.brand_profiles.find_one({"user_id": brand_id}) or {}
+    return await _draft_brief_fields(payload.text, user, brand_id, profile)
+
+
+async def _draft_brief_fields(text: str, user: dict, account_id, profile: dict) -> dict:
+    """The one implementation behind the brand's form and the console's.
+
+    `account_id` is whose ten a day this is: the brand's own, or the admin
+    doing the typing. `profile` is the brand the brief is for, which is where
+    a venue comes from; empty for a client who has only a name.
+    """
     if not ai.ai_configured():
         raise HTTPException(
             status_code=503,
             detail={"code": "ai_off", "message": "Drafting isn't available right now — fill the brief in below."},
         )
-    brand_id = _brand_scope(user)
     day = brief_writer.day_key()
     # Claimed before the call, so a slow failure still counts and two tabs
     # cannot both take the tenth draft.
     row = await db.brief_writer_uses.find_one_and_update(
-        {"brand_id": brand_id, "day": day},
+        {"brand_id": account_id, "day": day},
         {"$inc": {"count": 1}, "$setOnInsert": {"created_at": datetime.now(timezone.utc)}},
         upsert=True,
         return_document=True,
@@ -17031,8 +17042,7 @@ async def draft_brief(payload: BriefWriterPayload, user: dict = Depends(require_
                 "message": f"That's today's {brief_writer.DRAFTS_PER_DAY} drafts. Fill the brief in below, or draft again tomorrow.",
             },
         )
-    profile = await db.brand_profiles.find_one({"user_id": brand_id}) or {}
-    text = payload.text.strip()
+    text = text.strip()
     today = brief_writer.today_ist()
     try:
         draft = await asyncio.wait_for(
@@ -17044,7 +17054,7 @@ async def draft_brief(payload: BriefWriterPayload, user: dict = Depends(require_
                 prompt_version=brief_writer.PROMPT.version,
                 max_output_tokens=1200,
                 timeout_s=brief_writer.TIMEOUT_S,
-                account=str(brand_id),
+                account=str(account_id),
                 check=lambda d: brief_writer.text_problems(d, text),
             ),
             timeout=brief_writer.TIMEOUT_S,
@@ -17057,7 +17067,7 @@ async def draft_brief(payload: BriefWriterPayload, user: dict = Depends(require_
         )
     out = brief_writer.finalise(draft, text, today=today, venue=_brief_writer_venue(profile))
     await audit(
-        user, "campaign.brief_drafted", "brand_profile", brand_id,
+        user, "campaign.brief_drafted", "brand_profile", profile.get("user_id") or account_id,
         after={"fields": sorted(out["fields"]), "dropped": out["dropped"]},
     )
     return {
@@ -21211,6 +21221,9 @@ async def list_all_creators(
     category: Optional[str] = None,
     city: Optional[str] = None,
     area: Optional[str] = None,  # alias for city; creators carry a city, not an area
+    language: Optional[str] = None,
+    locality: Optional[str] = None,  # a neighbourhood they shoot in, off their tags
+    awaiting_review: bool = False,
     onboarded_only: bool = False,
     sort: Optional[str] = None,  # "newest" | "earned_desc" | "name"
     page: int = 1,
@@ -21234,6 +21247,12 @@ async def list_all_creators(
                 detail="verification_status must be pending, verified or rejected.",
             )
         match["verification_status"] = verification_status
+    if awaiting_review:
+        match.update(_AWAITING_REVIEW_QUERY)
+    if language:
+        match["tag_languages"] = language.strip()
+    if locality:
+        match["tag_areas"] = locality.strip()
     if niche:
         match["niches"] = {"$regex": f"^{re.escape(niche.strip())}$", "$options": "i"}
     if category:
@@ -21354,6 +21373,7 @@ async def list_all_creators(
         row.update(
             {
                 "status": (d.get("user") or {}).get("status"),
+                "tag_areas": d.get("tag_areas") or [],
                 "pending_review": bool(d.get("pending_review", False)),
                 "payout_ready": payout_ready(d),
                 "campaigns_completed": s["completed"],
@@ -21370,6 +21390,8 @@ async def list_all_creators(
         "page": page,
         "page_size": page_size,
         "total": total,
+        # Whatever else is filtered, how many people are waiting on us.
+        "to_verify": await db.creator_profiles.count_documents(_AWAITING_REVIEW_QUERY),
         "pages": (total + page_size - 1) // page_size if page_size else 0,
     }
 
@@ -21536,6 +21558,8 @@ async def get_creator_detail(
                     "campaign_title": "$campaign.title",
                     "campaign_status": "$campaign.status",
                     "campaign_area": "$campaign.area",
+                    "cover_image_url": "$campaign.cover_image_url",
+                    "compensation_type": "$campaign.compensation_type",
                     "brand_name": "$brand.business_name",
                     "payment_state": "$payment.state",
                     "creator_payout": "$payment.creator_payout",
@@ -21555,6 +21579,8 @@ async def get_creator_detail(
             "id": str(r["_id"]),
             "campaign_id": str(r["campaign_id"]),
             "campaign_title": r.get("campaign_title"),
+            "cover_image_url": r.get("cover_image_url"),
+            "compensation_type": _compensation_type(r),
             "campaign_status": r.get("campaign_status"),
             "area": r.get("campaign_area"),
             "brand_name": r.get("brand_name"),
@@ -25781,6 +25807,135 @@ ANALYTICS_DEFAULT_DAYS = 180
 ANALYTICS_WINDOWS = (30, 90, 180, 365)
 
 
+# The results page: how many months of finished work, and how long the list is.
+RESULTS_MONTHS = 6
+RESULTS_BEST_CAMPAIGNS = 5
+
+
+@admin_router.get("/results")
+async def admin_campaign_results(
+    days: int = 90,
+    brand_id: Optional[str] = None,
+    user: dict = Depends(require_roles("admin")),
+):
+    """What the work did: views, shares, what the views cost, and the best briefs.
+
+    A delivery is in the window when it went live in it, so a reading taken
+    again months later does not move old work into this quarter. Nothing
+    measured is `None` rather than `0`, and the cost is the paid work's spend
+    over the paid work's views, on both sides, for the reason
+    `_rollup_performance` gives: barter views would report a cost we never got.
+    """
+    if days not in ANALYTICS_WINDOWS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"days must be one of: {', '.join(str(d) for d in ANALYTICS_WINDOWS)}",
+        )
+    if brand_id and not ObjectId.is_valid(brand_id):
+        raise HTTPException(status_code=422, detail="That isn't a brand.")
+    scope = {"brand_id": ObjectId(brand_id)} if brand_id else {}
+    campaigns = {
+        c["_id"]: c
+        for c in await db.campaigns.find(
+            scope,
+            {
+                "title": 1, "brand_id": 1, "brand_name": 1, "status": 1,
+                "state_since": 1, "updated_at": 1, "created_at": 1,
+            },
+        ).to_list(length=5000)
+    }
+
+    since = _days_ago(days)
+    readings = await db.content_performance.find(
+        {"campaign_id": {"$in": list(campaigns)}}
+    ).to_list(length=20000)
+    went_live = {
+        c["_id"]: c.get("content_submitted_at")
+        for c in await db.collaborations.find(
+            {"_id": {"$in": [r["collaboration_id"] for r in readings]}},
+            {"content_submitted_at": 1},
+        ).to_list(length=20000)
+    }
+
+    def _in_window(reading: dict) -> bool:
+        when = went_live.get(reading["collaboration_id"]) or reading.get("captured_at")
+        return isinstance(when, datetime) and _aware(when) >= since
+
+    readings = [r for r in readings if _in_window(r)]
+    paid = {
+        p["collaboration_id"]: float(p.get("creator_payout") or 0)
+        for p in await db.payments.find(
+            {
+                "collaboration_id": {"$in": [r["collaboration_id"] for r in readings]},
+                "state": "paid",
+            },
+            {"collaboration_id": 1, "creator_payout": 1},
+        ).to_list(length=20000)
+    }
+
+    def _total(rows: list, metric: str) -> Optional[int]:
+        known = [r[metric] for r in rows if r.get(metric) is not None]
+        return sum(known) if known else None
+
+    paid_rows = [r for r in readings if r["collaboration_id"] in paid and r.get("views")]
+    paid_views = _total(paid_rows, "views")
+    spend = sum(paid[r["collaboration_id"]] for r in paid_rows)
+
+    by_campaign: dict = {}
+    for r in readings:
+        by_campaign.setdefault(r["campaign_id"], []).append(r)
+    best = sorted(
+        ((cid, _total(rows, "views")) for cid, rows in by_campaign.items()),
+        key=lambda pair: pair[1] or 0,
+        reverse=True,
+    )
+    best = [(cid, views) for cid, views in best if views][:RESULTS_BEST_CAMPAIGNS]
+    names = {
+        b["user_id"]: b.get("business_name")
+        for b in await db.brand_profiles.find(
+            {"user_id": {"$in": [campaigns[cid].get("brand_id") for cid, _ in best]}},
+            {"user_id": 1, "business_name": 1},
+        ).to_list(length=RESULTS_BEST_CAMPAIGNS)
+    }
+
+    # Whole months in IST, oldest first, the quiet ones included.
+    today = _ist(datetime.now(timezone.utc))
+    months = []
+    for back in range(RESULTS_MONTHS - 1, -1, -1):
+        year, month = divmod(today.year * 12 + today.month - 1 - back, 12)
+        months.append(f"{year}-{month + 1:02d}")
+    finished = dict.fromkeys(months, 0)
+    for c in campaigns.values():
+        if c.get("status") not in _CLOSED_CAMPAIGN_STATUSES:
+            continue
+        when = _ist(_state_since(c))
+        key = when.strftime("%Y-%m") if when else None
+        if key in finished:
+            finished[key] += 1
+
+    return {
+        "days": days,
+        # Only the briefs whose views were read, since that is what it sits under.
+        "campaigns": len({r["campaign_id"] for r in readings if r.get("views") is not None}),
+        "views": _total(readings, "views"),
+        "shares": _total(readings, "shares"),
+        "cost_per_thousand_views": (
+            round(spend / paid_views * 1000, 2) if paid_views and spend else None
+        ),
+        "finished_by_month": [{"month": m, "campaigns": n} for m, n in finished.items()],
+        "best": [
+            {
+                "campaign_id": str(cid),
+                "title": campaigns[cid].get("title"),
+                "brand_name": names.get(campaigns[cid].get("brand_id"))
+                or campaigns[cid].get("brand_name"),
+                "views": views,
+            }
+            for cid, views in best
+        ],
+    }
+
+
 async def _compute_admin_analytics(days: int = ANALYTICS_DEFAULT_DAYS) -> dict:
     """The four metrics, and where supply is against demand.
 
@@ -26459,6 +26614,29 @@ async def impersonate_user(
 # --- Brand verification (GAP 5) --------------------------------------------
 
 
+# The tabs on the console's campaign list. A tab is a stage of the work rather
+# than one status: a brief that has filled is still running, and "completed"
+# and "closed" are the same answer to "is this over".
+CAMPAIGN_STATUS_GROUPS = {
+    "live": ACTIVE_CAMPAIGN_STATUSES,
+    "finished": ("completed", "closed"),
+}
+
+
+def _campaign_status_match(status: Optional[str]) -> Optional[dict]:
+    """One status, or one of the tabs above, as a filter on `status`."""
+    if not status:
+        return None
+    if status in CAMPAIGN_STATUS_GROUPS:
+        return {"$in": list(CAMPAIGN_STATUS_GROUPS[status])}
+    if status not in CampaignStatus.__args__:
+        allowed = (*CAMPAIGN_STATUS_GROUPS, *CampaignStatus.__args__)
+        raise HTTPException(
+            status_code=422, detail=f"status must be one of: {', '.join(allowed)}."
+        )
+    return {"$eq": status}
+
+
 @admin_router.get("/campaigns")
 async def list_all_campaigns(
     brand_id: Optional[str] = None,
@@ -26491,13 +26669,7 @@ async def list_all_campaigns(
         )
 
     match: dict = {}
-    if status:
-        if status not in CampaignStatus.__args__:
-            raise HTTPException(
-                status_code=422,
-                detail=f"status must be one of: {', '.join(CampaignStatus.__args__)}.",
-            )
-        match["status"] = status
+    status_match = _campaign_status_match(status)
     if execution_owner:
         if execution_owner not in EXECUTION_OWNERS:
             raise HTTPException(
@@ -26553,6 +26725,9 @@ async def list_all_campaigns(
         # unparseable one 422s there, naming what is allowed.
         match["city"] = _canonical_city(city)
 
+    # The status is applied inside the facet, so the tab counts can be taken
+    # over every status the other filters let through.
+    in_status = [{"$match": {"status": status_match}}] if status_match else []
     pipeline: list = []
     if match:
         pipeline.append({"$match": match})
@@ -26560,8 +26735,13 @@ async def list_all_campaigns(
         {"$sort": {"created_at": -1}},
         {
             "$facet": {
-                "rows": [{"$skip": (page - 1) * page_size}, {"$limit": page_size}],
-                "total": [{"$count": "n"}],
+                "rows": [
+                    *in_status,
+                    {"$skip": (page - 1) * page_size},
+                    {"$limit": page_size},
+                ],
+                "total": [*in_status, {"$count": "n"}],
+                "by_status": [{"$group": {"_id": "$status", "n": {"$sum": 1}}}],
             }
         },
     ]
@@ -26571,6 +26751,14 @@ async def list_all_campaigns(
     docs = facet.get("rows") or []
     total_rows = facet.get("total") or []
     total = total_rows[0]["n"] if total_rows else 0
+    by_status = {row["_id"]: row["n"] for row in facet.get("by_status") or []}
+    counts = {
+        **{s: by_status.get(s, 0) for s in CampaignStatus.__args__},
+        **{
+            group: sum(by_status.get(s, 0) for s in statuses)
+            for group, statuses in CAMPAIGN_STATUS_GROUPS.items()
+        },
+    }
 
     campaign_ids = [d["_id"] for d in docs]
     brand_map = await _load_brand_map([d["brand_id"] for d in docs])
@@ -26677,6 +26865,7 @@ async def list_all_campaigns(
                 "manager_id": str(d["manager_id"]) if d.get("manager_id") else None,
                 "manager_name": d.get("manager_name"),
                 "status": d.get("status"),
+                "review_reason": d.get("review_reason"),
                 "paused_from_status": d.get("paused_from_status"),
                 "posted_by_weare": _posted_by_weare(d, brand),
                 "staff_can_publish": _staff_can_publish(d, brand),
@@ -26693,11 +26882,39 @@ async def list_all_campaigns(
 
     return {
         "campaigns": campaigns,
+        # What each tab would show under the same filters.
+        "counts": counts,
         "page": page,
         "page_size": page_size,
         "total": total,
         "pages": (total + page_size - 1) // page_size if page_size else 0,
     }
+
+
+# Declared before `/campaigns/{campaign_id}`, or "brief-writer" is read as an id.
+class AdminBriefWriterPayload(BriefWriterPayload):
+    # The brand the brief is for, when it is one with a record here.
+    brand_id: Optional[str] = None
+
+
+@admin_router.get("/campaigns/brief-writer")
+async def admin_brief_writer_status(user: dict = Depends(require_roles("admin"))):
+    """Whether the console's form offers to fill itself in, and how many are
+    left today. The same shape a brand reads off its own profile."""
+    return await _brief_writer_status(user["_id"])
+
+
+@admin_router.post("/campaigns/brief-writer")
+async def admin_draft_brief(
+    payload: AdminBriefWriterPayload, user: dict = Depends(require_roles("admin"))
+):
+    """Fill in the console's campaign form from one line. Creates nothing."""
+    profile = {}
+    if payload.brand_id:
+        profile = await db.brand_profiles.find_one(
+            {"user_id": _as_oid(payload.brand_id)}
+        ) or {}
+    return await _draft_brief_fields(payload.text, user, user["_id"], profile)
 
 
 @admin_router.get("/campaigns/pending")
@@ -28331,8 +28548,17 @@ async def invite_creators_to_campaign(
     return await _invite_creators(campaign, payload, user)
 
 
-async def _brand_spend_map(brand_ids: list) -> dict:
+# What a brand still owes us: billed or about to be, on work that stands.
+_BRAND_OWES_QUERY = {
+    "state": {"$nin": ["cancelled", "refunded"]},
+    "brand_invoice_state": {"$in": ["pending", INVOICE_ISSUED]},
+}
+
+
+async def _brand_spend_map(brand_ids: list, match: Optional[dict] = None) -> dict:
     """What each brand has actually paid, in one round trip.
+
+    `match` picks other payments to add up the same way (`_BRAND_OWES_QUERY`).
 
     Walks payments → collaborations → campaigns inside the pipeline. Older
     payment rows predate `brand_invoice_amount`, so it falls back to the payout
@@ -28342,7 +28568,7 @@ async def _brand_spend_map(brand_ids: list) -> dict:
         return {}
     rows = await db.payments.aggregate(
         [
-            {"$match": {"state": "paid"}},
+            {"$match": match or {"state": "paid"}},
             {
                 "$lookup": {
                     "from": "collaborations",
@@ -28418,15 +28644,19 @@ async def list_brands_for_review(
     users = await db.users.find({"_id": {"$in": user_ids}}).to_list(length=len(user_ids))
     users_by_id = {u["_id"]: u for u in users}
 
-    # Total and active campaign counts in a single grouped pass.
+    # Total and active campaign counts in a single grouped pass, with the
+    # newest picture each brand has put on a brief.
     counts: dict = {}
     async for row in db.campaigns.aggregate(
         [
             {"$match": {"brand_id": {"$in": user_ids}}},
+            {"$sort": {"created_at": -1}},
             {
                 "$group": {
                     "_id": "$brand_id",
                     "total": {"$sum": 1},
+                    "last": {"$max": "$created_at"},
+                    "covers": {"$push": "$cover_image_url"},
                     "active": {
                         "$sum": {
                             "$cond": [
@@ -28442,21 +28672,38 @@ async def list_brands_for_review(
     ):
         counts[row["_id"]] = row
 
-    spend = await _brand_spend_map(user_ids)
+    spend, owed = await asyncio.gather(
+        _brand_spend_map(user_ids),
+        _brand_spend_map(user_ids, _BRAND_OWES_QUERY),
+    )
+    quiet_since = _days_ago(DORMANT_AFTER_DAYS)
 
     out = []
     for p in profiles:
         u = users_by_id.get(p["user_id"], {})
         c = counts.get(p["user_id"]) or {}
         s = spend.get(p["user_id"]) or {}
+        last = _as_utc(c.get("last"))
         out.append(
             {
                 "user_id": str(p["user_id"]),
+                "reference": _reference_of(p),
                 "business_name": p.get("business_name"),
+                "logo_url": p.get("logo_url"),
+                "cover_image_url": next((x for x in c.get("covers") or [] if x), None),
                 "category": p.get("category"),
                 "areas": p.get("areas") or [],
                 "managed_by_weare": bool(p.get("managed_by_weare")),
                 "verified": bool(p.get("verified", False)),
+                "verification_state": _brand_verification_state(p),
+                "verification_reason": p.get("verification_reason"),
+                # The rule `/admin/dormant` lists by, so the two agree.
+                "quiet": bool(p.get("verified"))
+                and not p.get("managed_by_weare")
+                and not (last and last > quiet_since),
+                "to_collect": round(
+                    float((owed.get(p["user_id"]) or {}).get("spend", 0) or 0), 2
+                ),
                 "email": u.get("email"),
                 "phone": u.get("phone"),
                 "status": u.get("status"),
@@ -28696,6 +28943,7 @@ async def get_admin_brand_detail(
             {
                 "id": str(c["_id"]),
                 "title": c.get("title"),
+                "cover_image_url": c.get("cover_image_url"),
                 "status": c.get("status"),
                 "category": c.get("category"),
                 "area": c.get("area"),
@@ -31995,6 +32243,223 @@ async def _window_money(match: dict, start: datetime, end: datetime) -> dict:
     }
 
 
+async def _picked_scope(
+    user: dict, brand_id: Optional[str], campaign_id: Optional[str]
+) -> tuple:
+    """`(campaign_match, collab_match, campaign_oid)` for the console's two
+    pickers, laid over whatever the caller may see.
+
+    The narrower wins where both arrive. A brand outside a scoped console's
+    reach answers the empty set rather than a refusal, which is the rule the
+    campaigns list holds: whether that brand exists is not the caller's to
+    learn. A malformed id is a 422, because that is a broken link.
+    """
+    if campaign_id:
+        oid = _as_oid(campaign_id)
+        if oid is None:
+            raise HTTPException(status_code=422, detail="campaign_id is not a valid id.")
+        await _admin_campaign_or_404(str(oid), user)
+        return {"_id": oid}, {"campaign_id": oid}, oid
+    if brand_id:
+        brand_oid = _as_oid(brand_id)
+        if brand_oid is None:
+            raise HTTPException(status_code=422, detail="brand_id is not a valid id.")
+        allowed = [brand_oid] if _console_may_see_brand(user, brand_oid) else []
+        match = {"brand_id": {"$in": allowed}}
+        ids = await db.campaigns.distinct("_id", match) if allowed else []
+        return match, {"campaign_id": {"$in": ids}}, None
+    return _console_brand_query(user), await _console_campaign_query(user), None
+
+
+# What the payments screen draws of each list. The totals are counted over
+# everything; only the rows are capped.
+PAYMENTS_LIST_LIMIT = 200
+
+
+def _payment_due_row(collab: dict, campaign: dict, payment: Optional[dict]) -> Optional[dict]:
+    """One amount we owe a creator and have not sent, or `None`.
+
+    Three shapes of owed, because leaving any of them out would make the total
+    a smaller number than the truth: a payment raised and waiting, a kill fee
+    on a cancelled collaboration, and approved work nobody has raised a payment
+    for yet. Days are counted from the approval through `_payout_unpaid_days`,
+    the one clock the rest of the console reads.
+    """
+    kill_fee = bool((payment or {}).get("is_kill_fee"))
+    pending = (payment or {}).get("state") == "pending"
+    days = _payout_unpaid_days(collab, campaign)
+    since = collab.get("content_approved_at") or _state_since(collab)
+    if pending:
+        amount = float(payment.get("creator_payout") or 0.0)
+        if days is None:
+            # A kill fee: nothing was approved, so it is owed from the day
+            # the cancellation raised it.
+            since = payment.get("created_at")
+            at = _aware(since)
+            days = (datetime.now(timezone.utc) - at).days if at else None
+    elif payment is None and days is not None and collab.get("agreed_amount"):
+        amount = float(collab["agreed_amount"])
+    else:
+        return None
+    return {
+        "amount": round(amount, 2),
+        "since": _iso(since),
+        "days": days,
+        "over": days is not None and days >= PAYOUT_STUCK_DAYS,
+        "kill_fee": kill_fee,
+        "to_raise": not pending,
+        "frozen": (collab.get("dispute") or {}).get("state") == "open",
+    }
+
+
+@admin_router.get("/payments")
+async def list_admin_payments(
+    brand_id: Optional[str] = None,
+    campaign_id: Optional[str] = None,
+    user: dict = Depends(require_roles(*CONSOLE_ROLES)),
+):
+    """What we owe creators, what we have paid them, and what brands owe us.
+
+    Payments were only reachable one at a time, through the action queue or a
+    collaboration's own page, so "what is outstanding" was a number on the
+    overview with no list behind it. This is the list, scoped and filtered by
+    the same resolver as the overview, so the two cannot disagree.
+
+    Payout details are masked, the way every admin surface receives them.
+    """
+    _campaigns, collab_match, _oid = await _picked_scope(user, brand_id, campaign_id)
+
+    collab_ids = None
+    if collab_match:
+        collab_ids = await db.collaborations.distinct("_id", collab_match)
+    payment_match = (
+        {"collaboration_id": {"$in": collab_ids}} if collab_ids is not None else {}
+    )
+    payments = await db.payments.find(payment_match).to_list(length=20000)
+    by_collab = {p["collaboration_id"]: p for p in payments}
+
+    # Approved work with no payment raised has no row in `payments` to find.
+    awaiting = await db.collaborations.find(
+        {**collab_match, "state": {"$in": list(_AWAITING_PAYOUT_STATES)}}
+    ).to_list(length=5000)
+    collabs = {c["_id"]: c for c in awaiting}
+    rest = [i for i in by_collab if i not in collabs]
+    if rest:
+        for c in await db.collaborations.find({"_id": {"$in": rest}}).to_list(
+            length=len(rest)
+        ):
+            collabs[c["_id"]] = c
+    campaign_ids = list({c["campaign_id"] for c in collabs.values()})
+    campaigns = {
+        c["_id"]: c
+        for c in await db.campaigns.find({"_id": {"$in": campaign_ids}}).to_list(
+            length=len(campaign_ids) or 1
+        )
+    }
+    brands = await _load_brand_map([c["brand_id"] for c in campaigns.values()])
+    creator_ids = list({c["creator_id"] for c in collabs.values()})
+    names = await _creator_names_for(creator_ids)
+    profiles = {
+        p["user_id"]: p
+        for p in await db.creator_profiles.find(
+            {"user_id": {"$in": creator_ids}}
+        ).to_list(length=len(creator_ids) or 1)
+    }
+    default_days = await creator_payout_days()
+    terms = await payment_terms_days()
+
+    def _base(collab: dict, payment: Optional[dict]) -> dict:
+        campaign = campaigns.get(collab["campaign_id"]) or {}
+        brand = brands.get(campaign.get("brand_id")) or {}
+        profile = profiles.get(collab["creator_id"]) or {}
+        return {
+            "id": str((payment or collab)["_id"]),
+            "payment_id": str(payment["_id"]) if payment else None,
+            "collaboration_id": str(collab["_id"]),
+            "state": collab.get("state"),
+            "creator_id": str(collab["creator_id"]),
+            "creator_name": names.get(collab["creator_id"]) or "Creator",
+            "profile_image_url": profile.get("profile_image_url"),
+            "campaign_id": str(collab["campaign_id"]),
+            "campaign_title": campaign.get("title"),
+            "brand_id": str(campaign["brand_id"]) if campaign.get("brand_id") else None,
+            "brand_name": brand.get("business_name") or brand.get("name"),
+        }
+
+    due, paid, from_brands = [], [], []
+    paid_since = datetime.now(timezone.utc) - timedelta(days=DASHBOARD_WINDOW_DAYS)
+    paid_total, paid_count = 0.0, 0
+    for collab in collabs.values():
+        campaign = campaigns.get(collab["campaign_id"]) or {}
+        payment = by_collab.get(collab["_id"])
+        owed = _payment_due_row(collab, campaign, payment)
+        if owed:
+            due_at = _payout_due_at(collab, campaign, default_days)
+            due.append(
+                {
+                    **_base(collab, payment),
+                    **owed,
+                    "due_at": _iso(due_at),
+                    "days_left": (_aware(due_at) - datetime.now(timezone.utc)).days
+                    if due_at
+                    else None,
+                    "payout": _masked_payout(profiles.get(collab["creator_id"])),
+                }
+            )
+        if not payment:
+            continue
+        if payment.get("state") == "paid":
+            at = _aware(payment.get("paid_at"))
+            amount = float(payment.get("creator_payout") or 0.0)
+            if at and at >= paid_since:
+                paid_total += amount
+                paid_count += 1
+            paid.append(
+                {
+                    **_base(collab, payment),
+                    "amount": round(amount, 2),
+                    "paid_at": _iso(at),
+                    "reference": payment.get("payment_reference"),
+                    "tds_amount": payment.get("tds_amount"),
+                }
+            )
+        # A refund voids the invoice, and a settled one is money we have.
+        if payment.get("brand_invoice_state") in ("pending", INVOICE_ISSUED):
+            from_brands.append(
+                {
+                    **_base(collab, payment),
+                    "amount": round(float(payment.get("brand_invoice_amount") or 0.0), 2),
+                    "invoice_state": payment.get("brand_invoice_state"),
+                    "due_at": _iso(_invoice_due_at(payment, terms)),
+                    "overdue": _invoice_overdue(payment, terms),
+                }
+            )
+
+    # The longest wait first: working this list from the top is the point.
+    due.sort(key=lambda r: -(r["days"] if r["days"] is not None else -1))
+    paid.sort(key=lambda r: r["paid_at"] or "", reverse=True)
+    from_brands.sort(key=lambda r: (not r["overdue"], r["due_at"] or "9999"))
+    over = [r for r in due if r["over"]]
+    return {
+        "totals": {
+            "over": round(sum(r["amount"] for r in over), 2),
+            "over_count": len(over),
+            "over_after_days": PAYOUT_STUCK_DAYS,
+            "due": round(sum(r["amount"] for r in due), 2),
+            "due_count": len(due),
+            "paid": round(paid_total, 2),
+            "paid_count": paid_count,
+            "paid_days": DASHBOARD_WINDOW_DAYS,
+            "paid_all_count": len(paid),
+            "from_brands": round(sum(r["amount"] for r in from_brands), 2),
+            "from_brands_count": len(from_brands),
+        },
+        "due": due[:PAYMENTS_LIST_LIMIT],
+        "paid": paid[:PAYMENTS_LIST_LIMIT],
+        "from_brands": from_brands[:PAYMENTS_LIST_LIMIT],
+    }
+
+
 @admin_router.get("/dashboard")
 async def admin_dashboard(
     brand_id: Optional[str] = None,
@@ -32021,48 +32486,13 @@ async def admin_dashboard(
     await _expire_stale_campaigns()
 
     limit = max(1, min(int(limit or 50), 200))
-    scoped_oid = None
-    if campaign_id:
-        try:
-            scoped_oid = ObjectId(campaign_id)
-        except Exception:
-            raise HTTPException(status_code=422, detail="campaign_id is not a valid id.")
-        # Through the console guard, so zooming into a campaign outside the
-        # caller's scope 404s rather than answering with its numbers.
-        await _admin_campaign_or_404(str(scoped_oid), user)
+    # One resolver for both halves of this page and for the payments screen:
+    # two copies of a scope filter is how a picker reads as a dashboard whose
+    # halves contradict each other.
+    campaign_match, collab_match, scoped_oid = await _picked_scope(
+        user, brand_id, campaign_id
+    )
 
-    brand_oid = None
-    if brand_id and not scoped_oid:
-        brand_oid = _as_oid(brand_id)
-        if brand_oid is None:
-            raise HTTPException(status_code=422, detail="brand_id is not a valid id.")
-
-    # **The scope is resolved once and read twice.** The campaign filter and
-    # the collaboration filter used to be built separately a hundred lines
-    # apart, so a new way of narrowing the page had to be added to both — and
-    # the one that got missed would be a money figure describing a different
-    # set of briefs from the counts above it, which is precisely the fault
-    # `_managed_campaign_query` exists to prevent on the manager's side.
-    if scoped_oid:
-        campaign_match = {"_id": scoped_oid}
-        collab_match = {"campaign_id": scoped_oid}
-    elif brand_oid is not None:
-        # **The empty set rather than a refusal**, the rule `list_all_campaigns`
-        # already holds: answering "no such brand for you" differently from "no
-        # campaigns match" is how a scoped console enumerates the brands it is
-        # not assigned to.
-        scope = _console_brand_ids(user)
-        allowed = [brand_oid] if scope is None or brand_oid in scope else []
-        campaign_match = {"brand_id": {"$in": allowed}}
-        ids = (
-            await db.campaigns.distinct("_id", campaign_match) if allowed else []
-        )
-        collab_match = {"campaign_id": {"$in": ids}}
-    else:
-        campaign_match = _console_brand_query(user)
-        collab_match = await _console_campaign_query(user)
-
-    # --- campaigns: statuses, the summary rows, and the active-brand count ---
     campaign_facet = await db.campaigns.aggregate(
         ([{"$match": campaign_match}] if campaign_match else [])
         + [
@@ -32079,7 +32509,7 @@ async def admin_dashboard(
                     # rule `_sync_campaign_fill` already holds, and `rows` is
                     # capped at `limit` and so cannot answer it.
                     "live": [
-                        {"$match": {"status": {"$in": list(LIVE_CAMPAIGN_STATUSES)}}},
+                        {"$match": {"status": {"$in": list(ACTIVE_CAMPAIGN_STATUSES)}}},
                         {"$project": {"creators_needed": 1}},
                     ],
                     "rows": [
@@ -32443,7 +32873,7 @@ async def admin_dashboard(
         "campaigns": {
             **campaigns_by_status,
             # The feed's word for it, so the console and the creator app agree.
-            "live": campaigns_by_status.get("open", 0),
+            "live": sum(campaigns_by_status.get(s, 0) for s in ACTIVE_CAMPAIGN_STATUSES),
             "total": sum(campaigns_by_status.values()),
         },
         "awaiting": awaiting,
@@ -32681,6 +33111,107 @@ async def admin_campaign_applicants(
     }
 
 
+async def _audit_subjects(docs: list) -> dict:
+    """Who or what each line is about, by log entry id: `{name, href}`.
+
+    Resolved on read, never stored on the line. A name written into the log
+    would outlive an erasure, and the log is the one place that has to keep the
+    line and lose the person.
+    """
+    wanted: dict = {}
+    for d in docs:
+        oid = _as_oid(d.get("subject_id"))
+        if oid is not None:
+            wanted.setdefault(d.get("subject_type"), set()).add(oid)
+
+    async def rows(collection, key, ids, fields):
+        ids = [i for i in ids if i is not None]
+        if not ids:
+            return {}
+        found = await collection.find(
+            {key: {"$in": ids}}, {f: 1 for f in fields}
+        ).to_list(length=len(ids))
+        return {r["_id"]: r for r in found}
+
+    payments = await rows(
+        db.payments, "_id", wanted.get("payment", set()), ("collaboration_id",)
+    )
+    collabs = await rows(
+        db.collaborations,
+        "_id",
+        wanted.get("collaboration", set())
+        | {p.get("collaboration_id") for p in payments.values()},
+        ("creator_id", "campaign_id"),
+    )
+    campaigns = await rows(
+        db.campaigns, "_id", wanted.get("campaign", set()), ("title",)
+    )
+    creator_profiles = await rows(
+        db.creator_profiles, "_id", wanted.get("creator_profile", set()), ("user_id",)
+    )
+    brand_profiles = await rows(
+        db.brand_profiles, "_id", wanted.get("brand_profile", set()), ("user_id",)
+    )
+    people = await rows(
+        db.users,
+        "_id",
+        wanted.get("user", set())
+        | wanted.get("brand", set())
+        # A few lines were written with the account's id under a profile type.
+        | wanted.get("creator_profile", set())
+        | wanted.get("brand_profile", set())
+        | {c.get("creator_id") for c in collabs.values()}
+        | {p.get("user_id") for p in creator_profiles.values()}
+        | {p.get("user_id") for p in brand_profiles.values()},
+        ("name", "role"),
+    )
+    brand_ids = [i for i, p in people.items() if p.get("role") in BRAND_ROLES]
+    brand_names = {
+        p.get("user_id"): p.get("business_name")
+        for p in await db.brand_profiles.find(
+            {"user_id": {"$in": brand_ids}}, {"user_id": 1, "business_name": 1}
+        ).to_list(length=len(brand_ids) or 1)
+    }
+
+    def person(user_id) -> dict:
+        row = people.get(user_id)
+        if not row:
+            return {}
+        if row.get("role") in BRAND_ROLES:
+            return {
+                "name": brand_names.get(user_id) or row.get("name"),
+                "href": f"/admin/brands/{user_id}",
+            }
+        if row.get("role") == "creator":
+            return {"name": row.get("name"), "href": f"/admin/creators/{user_id}"}
+        return {"name": row.get("name"), "href": "/admin/team"}
+
+    def about(kind, oid) -> dict:
+        if kind == "payment":
+            kind, oid = "collaboration", (payments.get(oid) or {}).get("collaboration_id")
+        if kind == "collaboration":
+            row = collabs.get(oid)
+            return row and {
+                "name": person(row.get("creator_id")).get("name"),
+                "href": f"/admin/collaborations/{oid}",
+            } or {}
+        if kind == "campaign":
+            row = campaigns.get(oid)
+            return row and {
+                "name": row.get("title"),
+                "href": f"/admin/campaigns/{oid}",
+            } or {}
+        profile = {
+            "creator_profile": creator_profiles,
+            "brand_profile": brand_profiles,
+        }.get(kind, {}).get(oid)
+        return person(profile.get("user_id") if profile else oid)
+
+    return {
+        d["_id"]: about(d.get("subject_type"), _as_oid(d.get("subject_id"))) for d in docs
+    }
+
+
 @admin_router.get("/audit")
 async def list_audit_log(
     limit: int = 100,
@@ -32747,9 +33278,12 @@ async def list_audit_log(
         .sort("created_at", -1)
         .to_list(length=limit)
     )
+    subjects = await _audit_subjects(docs)
     return [
         {
             "id": str(d["_id"]),
+            "subject_name": subjects[d["_id"]].get("name"),
+            "href": subjects[d["_id"]].get("href"),
             # The id, not just the name: names change, and "which admin" is the
             # question an audit log exists to answer.
             "actor_id": str(d["actor_id"]) if d.get("actor_id") else None,
@@ -44023,7 +44557,10 @@ async def get_application(
         "actions": {
             "can_approve_profile": is_admin and state == "applied" and not frozen,
             "can_accept": state == "verified" and (is_admin or is_brand_side(user)) and not frozen,
-            "can_decline": state in ("applied", "verified", "accepted")
+            # Staff turn somebody down before anyone took them on; past that it
+            # is a cancellation, which their own menu carries.
+            "can_decline": state
+            in (_DECLINABLE_STATES if is_admin else ("applied", "verified", "accepted"))
             and (is_admin or is_brand_side(user))
             and not frozen,
             # The brand records the fee too — they are the ones who negotiated
@@ -44184,6 +44721,9 @@ async def _calendar_campaign_scope(user: dict, campaign_id: Optional[str]) -> Op
         scope["manager_id"] = ObjectId(user["_id"])
     elif is_brand_side(user):
         scope["brand_id"] = _brand_scope(user)
+    elif role == "weare_team":
+        # Their console's calendar ends where the rest of their console does.
+        scope.update(_console_brand_query(user))
     else:
         raise HTTPException(status_code=403, detail="Not allowed")
 
@@ -44203,7 +44743,10 @@ async def shoot_calendar(
     start: Optional[datetime] = None,
     end: Optional[datetime] = None,
     campaign: Optional[str] = None,
-    user: dict = Depends(require_roles(*BRAND_ROLES, "admin", "campaign_manager")),
+    brand: Optional[str] = None,
+    user: dict = Depends(
+        require_roles(*BRAND_ROLES, *CONSOLE_ROLES, "campaign_manager")
+    ),
 ):
     """Booked slots between two dates, for whoever is asking.
 
@@ -44211,6 +44754,10 @@ async def shoot_calendar(
     is a second set of edge cases, and the exports already rely on this one.
     """
     scope = await _calendar_campaign_scope(user, campaign)
+    if brand:
+        # Laid over the scope rather than into it, so naming somebody else's
+        # brand narrows to nothing instead of replacing the caller's own.
+        scope = {"$and": [scope, {"brand_id": _as_oid(brand)}]}
 
     now = datetime.now(timezone.utc)
     from_at = _as_utc(start) or (now - timedelta(days=1))
@@ -44268,6 +44815,7 @@ async def shoot_calendar(
                 "campaign_title": camp.get("title"),
                 "brand_name": brand.get("business_name") or brand.get("name"),
                 "campaign_type": camp.get("campaign_type"),
+                "cover_image_url": camp.get("cover_image_url"),
                 "area": camp.get("area"),
                 "venue_address": camp.get("venue_address"),
                 "starts_at": _iso(c.get("scheduled_at")),

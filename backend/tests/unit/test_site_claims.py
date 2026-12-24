@@ -218,7 +218,13 @@ class TestBrandPromises:
         screen = (FRONTEND / "src/components/dashboard/CampaignDashboard.jsx").read_text()
         for label, key in dashboard_label_to_key.items():
             assert key in backend, f"{label}: {key} is not in the dashboard block"
-            assert label in screen, f"{label} is not printed by the dashboard"
+            # The dashboard says two of them in plainer words.
+            said = {
+                "Total views": "Views since going live",
+                "Accounts reached": "People reached",
+                "Creators": '"creators"',
+            }.get(label, label)
+            assert said in screen, f"{label} is not printed by the dashboard"
         assert "added across posts" in card["totals"][1]["sub"]
         assert set(server.ENGAGEMENT_METRICS) == {"likes", "comments", "shares", "saves"}
 

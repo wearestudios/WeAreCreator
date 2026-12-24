@@ -29,9 +29,6 @@ module.exports = {
             maxWidth: {
                 measure: "var(--measure)",
             },
-            height: {
-                "list-row": "var(--row-h)",
-            },
             spacing: {
                 "card-sm": "var(--space-card-sm)",
                 card: "var(--space-card)",
@@ -59,7 +56,7 @@ module.exports = {
             // larger size, which is the one most of the reading happens at.
             fontSize: {
                 eyebrow: ["var(--text-eyebrow)", { lineHeight: "1.4" }],
-                // The app's label (12.5px, Manrope 600, sentence case) — the
+                // The app's label (12.5px, Geist 600, sentence case) — the
                 // eyebrow's replacement inside `[data-surface="app"]`.
                 label: ["var(--text-label)", { lineHeight: "1.4", fontWeight: "600" }],
                 meta: ["var(--text-meta)", { lineHeight: "1.45" }],
@@ -97,9 +94,29 @@ module.exports = {
                 md: "var(--radius-md)",
                 lg: "var(--radius-lg)",
                 xl: "var(--radius-xl)",
+                // Buttons: a pill in the app, the small corner on the public site.
+                control: "var(--radius-control)",
                 pill: "9999px",
             },
+            boxShadow: {
+                // The app's resting card. Everything else that casts a
+                // shadow is floating.
+                card: "var(--shadow-card)",
+            },
+            // **`text-primary` is a word, so it takes the ink.** `--primary`
+            // is a fill: in the app it is the logo red, which fails AA as
+            // text. Where the two tokens are equal (the light and navy public
+            // sets) this changes nothing.
+            textColor: {
+                primary: {
+                    DEFAULT: "hsl(var(--primary-ink) / <alpha-value>)",
+                    foreground: "hsl(var(--primary-foreground))",
+                    ink: "hsl(var(--primary-ink) / <alpha-value>)",
+                    hover: "hsl(var(--primary-hover) / <alpha-value>)",
+                },
+            },
             colors: {
+                "chart-quiet": "hsl(var(--chart-quiet))",
                 background: "hsl(var(--background))",
                 foreground: "hsl(var(--foreground))",
                 heading: "hsl(var(--heading))",

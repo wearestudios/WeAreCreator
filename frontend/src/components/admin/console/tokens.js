@@ -12,15 +12,6 @@
 // two panels shared a rhythm and every screen looked hand-built. Four steps
 // now, and nothing outside them.
 //
-// **Row height is fixed, and the fixed value lives in CSS.** Fixed rather
-// than content-driven because a table whose rows change height cannot be
-// scanned — the eye tracks a rhythm down the left edge and a row that grows
-// breaks it — and because it is what makes virtualisation possible without
-// measuring each row. It is `--row-h` in index.css: 70px comfortable, 42px
-// compact, each above what a row's content plus its 22px / 9px padding can
-// reach. `DataTable` reads the number off the element for its windowing
-// arithmetic, so the CSS is the one place it is written.
-//
 // **Two text roles, both density-aware.** `text-body` (16px, 14 compact) is
 // primary content; `text-meta` (14px, 13 compact) is true metadata —
 // timestamps, ids, column headers, unit labels. Both read custom properties
@@ -33,18 +24,13 @@ export const DENSITY = {
     tight: "px-2 py-1",
     /** Toolbars, filter bars, form fields, sidebar links — controls. */
     row: "px-3 py-2",
-    /** A list or table row's cell: 22px vertical, 9px in compact. */
+    /** A list row's cell: 22px vertical, 9px in compact. */
     cell: "px-3 py-row",
     /** A panel's inner padding, a dialog's body. */
     panel: "p-inner",
     /** The gap between panels, and a section's own top margin. */
     section: "gap-section",
 };
-
-/** Every table and list row: `--row-h`, 70px comfortable, 42px compact. */
-export const ROW_H = "h-list-row";
-/** What the windowing math falls back to before the element can be read. */
-export const ROW_PX = 70;
 
 /** The one type ramp the console uses. */
 export const TEXT = {
@@ -183,4 +169,7 @@ export const FOCUS =
     "focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** A panel: hairline border, flat surface, no grain, no shadow. */
-export const PANEL = "rounded-md border border-border bg-card";
+export const PANEL = "rounded-xl border border-border bg-card";
+
+/** Cards somebody chooses from by looking: four across on a laptop. */
+export const CARD_GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";

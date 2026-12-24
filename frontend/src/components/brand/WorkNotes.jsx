@@ -9,7 +9,7 @@
 // about a person, not a wall of text on every row of a list.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { notifyError } from "@/lib/feedback";
-import { IndianRupee, Loader2, MessageSquare, Send } from "lucide-react";
+import { Loader2, MessageSquare, Send } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,6 @@ const ROLE_LABEL = {
     campaign_manager: "WeAre manager",
 };
 
-
 function formatWhen(iso) {
     if (!iso) return "";
     const d = new Date(iso);
@@ -35,19 +34,28 @@ function formatWhen(iso) {
         month: "short",
         hour: "numeric",
         minute: "2-digit",
-            timeZone: IST,
+        timeZone: IST,
     });
 }
 
-export function WorkNotes({ collaborationId, agreedAmount, quotedRate, defaultOpen = false }) {
-    const [open, setOpen] = useState(defaultOpen);
+/**
+ * `card` is the application page's form of it: always open, a card of its own,
+ * and without the fee, which that page already says beside it.
+ */
+export function WorkNotes({
+    collaborationId,
+    agreedAmount,
+    quotedRate,
+    defaultOpen = false,
+    card = false,
+}) {
+    const [open, setOpen] = useState(defaultOpen || card);
     const [loading, setLoading] = useState(false);
     const [thread, setThread] = useState(null);
     const [draft, setDraft] = useState("");
     const [sending, setSending] = useState(false);
-    // Notes are append-only and the thread is short, so the newest one is what
-    // you came to read. Scrolling to it beats making the reader hunt.
-    const endRef = useRef(null);
+    // The newest note is the one you came to read.
+    const listRef = useRef(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -66,8 +74,9 @@ export function WorkNotes({ collaborationId, agreedAmount, quotedRate, defaultOp
     }, [open, thread, load]);
 
     useEffect(() => {
-        if (open && thread?.notes?.length) {
-            endRef.current?.scrollIntoView({ block: "nearest" });
+        if (open && thread?.notes?.length && listRef.current) {
+            // The list, never the page: opening this must not move the reader.
+            listRef.current.scrollTop = listRef.current.scrollHeight;
         }
     }, [open, thread]);
 
@@ -97,6 +106,103 @@ export function WorkNotes({ collaborationId, agreedAmount, quotedRate, defaultOp
     const agreed = thread ? thread.agreed_amount : agreedAmount;
     const quoted = thread ? thread.quoted_rate : quotedRate;
 
+    const bubbles =
+        loading && thread === null ? (
+            <div
+                data-testid={WORK_NOTES.loading(collaborationId)}
+                className="flex items-center gap-2 py-4 text-meta text-muted-foreground"
+            >
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Loading the notes
+            </div>
+        ) : notes.length === 0 ? (
+            <p
+                data-testid={WORK_NOTES.empty(collaborationId)}
+                className="py-2 text-body text-muted-foreground"
+            >
+                No notes yet. Write down what was said on the call.
+            </p>
+        ) : (
+            <ol
+                ref={listRef}
+                data-testid={WORK_NOTES.thread(collaborationId)}
+                className="flex max-h-72 flex-col gap-4 overflow-y-auto pr-1"
+            >
+                {notes.map((n) => (
+                    <li
+                        key={n.id}
+                        data-testid={WORK_NOTES.note(n.id)}
+                        className="flex items-end gap-3"
+                    >
+                        <span
+                            aria-hidden="true"
+                            className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-muted text-body font-semibold"
+                        >
+                            {(n.author_name || "?").trim().charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                            <p
+                                data-testid={WORK_NOTES.noteAuthor(n.id)}
+                                className="mb-1 text-label text-muted-foreground"
+                            >
+                                {n.author_name || "Someone"}, {ROLE_LABEL[n.author_role] || "WeAre"}
+                                , {formatWhen(n.created_at)}
+                            </p>
+                            <p
+                                data-testid={WORK_NOTES.noteBody(n.id)}
+                                className="w-fit whitespace-pre-wrap break-words rounded-lg bg-muted px-4 py-2.5 text-body"
+                            >
+                                {n.body}
+                            </p>
+                        </div>
+                    </li>
+                ))}
+            </ol>
+        );
+
+    const form = (
+        <form onSubmit={submit} className="mt-4 flex items-end gap-2">
+            <Textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={card ? 1 : 2}
+                maxLength={4000}
+                placeholder="Add a note"
+                data-testid={WORK_NOTES.input(collaborationId)}
+                aria-label="Add a work note"
+                className="min-h-[3rem] flex-1"
+            />
+            <Button
+                type="submit"
+                size="icon"
+                aria-label="Add note"
+                disabled={!draft.trim() || sending}
+                data-testid={WORK_NOTES.submit(collaborationId)}
+                className="h-12 w-12 flex-none"
+            >
+                {sending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                    <Send className="h-4 w-4" />
+                )}
+            </Button>
+        </form>
+    );
+
+    if (card) {
+        return (
+            <section
+                data-testid={WORK_NOTES.section(collaborationId)}
+                className="app-card flex min-w-0 flex-col"
+            >
+                <h2 className="text-body-lg font-semibold">Notes</h2>
+                <p className="mb-4 text-meta text-muted-foreground">The creator can't see these.</p>
+                {bubbles}
+                <div className="mt-auto">{form}</div>
+            </section>
+        );
+    }
+
     return (
         <div
             data-testid={WORK_NOTES.section(collaborationId)}
@@ -112,13 +218,9 @@ export function WorkNotes({ collaborationId, agreedAmount, quotedRate, defaultOp
                 <span className="inline-flex items-center gap-2 text-label text-muted-foreground">
                     <MessageSquare className="h-3.5 w-3.5" />
                     Work notes
-                    {notes.length > 0 && (
-                        <span className="text-primary">{notes.length}</span>
-                    )}
+                    {notes.length > 0 && <span className="text-foreground">{notes.length}</span>}
                 </span>
-                <span className="text-meta text-muted-foreground">
-                    {open ? "Hide" : "Open"}
-                </span>
+                <span className="text-meta text-muted-foreground">{open ? "Hide" : "Open"}</span>
             </button>
 
             {open && (
@@ -126,102 +228,24 @@ export function WorkNotes({ collaborationId, agreedAmount, quotedRate, defaultOp
                     {/* The number sits above the conversation that produced it. */}
                     <div
                         data-testid={WORK_NOTES.agreed(collaborationId)}
-                        className="mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-1"
+                        className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1"
                     >
                         <span className="text-label text-muted-foreground">
                             {agreed != null ? "Agreed" : "They quoted"}
                         </span>
-                        <span className="inline-flex items-baseline font-bold text-h3">
-                            <IndianRupee className="h-4 w-4 text-primary" />
-                            {formatRupees(agreed ?? quoted)}
-                        </span>
+                        <span className="text-h3 font-bold">₹{formatRupees(agreed ?? quoted)}</span>
                         {agreed != null && quoted != null && agreed !== quoted && (
                             <span className="text-meta text-muted-foreground">
                                 from ₹{formatRupees(quoted)} quoted
                             </span>
                         )}
                     </div>
-
-                    {loading && thread === null ? (
-                        <div
-                            data-testid={WORK_NOTES.loading(collaborationId)}
-                            className="flex items-center gap-2 py-4 text-meta text-muted-foreground"
-                        >
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Loading the thread…
-                        </div>
-                    ) : notes.length === 0 ? (
-                        <p
-                            data-testid={WORK_NOTES.empty(collaborationId)}
-                            className="py-2 text-body leading-relaxed text-muted-foreground"
-                        >
-                            Nothing recorded yet. What was asked for, what was offered, what
-                            was agreed and why — the next person to look at this will only
-                            know what's written here.
-                        </p>
-                    ) : (
-                        <ol
-                            data-testid={WORK_NOTES.thread(collaborationId)}
-                            className="flex max-h-80 flex-col gap-4 overflow-y-auto pr-1"
-                        >
-                            {notes.map((n) => (
-                                <li key={n.id} data-testid={WORK_NOTES.note(n.id)}>
-                                    <div
-                                        data-testid={WORK_NOTES.noteAuthor(n.id)}
-                                        className="flex flex-wrap items-baseline gap-x-2 text-meta"
-                                    >
-                                        <span className="font-medium text-foreground/90">
-                                            {n.author_name || "Someone"}
-                                        </span>
-                                        <span className="rounded-full bg-muted px-2 py-0.5 text-label text-muted-foreground">
-                                            {ROLE_LABEL[n.author_role] || n.author_role}
-                                        </span>
-                                        <span className="text-muted-foreground/70">
-                                            {formatWhen(n.created_at)}
-                                        </span>
-                                    </div>
-                                    <p
-                                        data-testid={WORK_NOTES.noteBody(n.id)}
-                                        className="mt-1 whitespace-pre-wrap border-l-2 border-border pl-3 text-body leading-relaxed text-foreground/85"
-                                    >
-                                        {n.body}
-                                    </p>
-                                </li>
-                            ))}
-                            <li ref={endRef} aria-hidden="true" />
-                        </ol>
-                    )}
-
-                    <form onSubmit={submit} className="mt-4 flex flex-col gap-2">
-                        <Textarea
-                            value={draft}
-                            onChange={(e) => setDraft(e.target.value)}
-                            rows={2}
-                            maxLength={4000}
-                            placeholder="Asked for ₹12k on the call, offered ₹8k…"
-                            data-testid={WORK_NOTES.input(collaborationId)}
-                            aria-label="Add a work note"
-                        />
-                        <div className="flex items-center justify-between gap-3">
-                            {/* Said once, plainly, rather than as a warning banner. */}
-                            <span className="text-label text-muted-foreground">
-                                Only you and the WeAre team can see these.
-                            </span>
-                            <Button
-                                type="submit"
-                                size="sm"
-                                disabled={!draft.trim() || sending}
-                                data-testid={WORK_NOTES.submit(collaborationId)}
-                            >
-                                {sending ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                    <Send className="h-4 w-4" />
-                                )}
-                                Add note
-                            </Button>
-                        </div>
-                    </form>
+                    {bubbles}
+                    {form}
+                    {/* Said once, plainly, rather than as a warning banner. */}
+                    <p className="mt-2 text-label text-muted-foreground">
+                        Only you and the WeAre team can see these.
+                    </p>
                 </div>
             )}
         </div>

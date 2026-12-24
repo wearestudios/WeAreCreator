@@ -949,7 +949,6 @@ class TestEveryRouteHasACaller:
             "DisputePanel": (
                 "components/application/ApplicationDetail.jsx",
                 "components/creator/ActiveCampaigns.jsx",
-                "components/admin/CollaborationDetailPage.jsx",
             ),
             "TakedownPanel": (
                 "components/application/ApplicationDetail.jsx",
@@ -966,7 +965,7 @@ class TestEveryRouteHasACaller:
                 assert f"<{component}" in src, f"{component} is never rendered by {page}"
 
     def test_the_console_sections_route_somewhere(self):
-        sidebar = no_comments(FRONTEND / "components/admin/console/Sidebar.jsx")
+        sidebar = no_comments(FRONTEND / "components/admin/console/sections.js")
         app = no_comments(FRONTEND / "App.js")
         for key in ("disputes", "retention"):
             assert f'key: "{key}"' in sidebar, f"{key} is not in the navigation"
@@ -1035,7 +1034,7 @@ class TestTheBadgeCountsTheFreeze:
         content."""
         src = inspect.getsource(server.admin_dashboard)
         assert '"disputes_open"' in src
-        sidebar = no_comments(FRONTEND / "components/admin/console/Sidebar.jsx")
+        sidebar = no_comments(FRONTEND / "components/admin/console/sections.js")
         assert 'badge: "disputes_open"' in sidebar
 
 

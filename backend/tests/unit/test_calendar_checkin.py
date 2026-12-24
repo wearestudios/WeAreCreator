@@ -429,7 +429,9 @@ def test_the_agenda_is_the_mobile_view_and_the_grid_is_the_extra():
     src = read("pages", "ShootCalendar.jsx")
     grid = src[src.index("IDS.grid") : src.index("IDS.agenda")]
     assert "hidden md:block" in grid
-    assert "hidden" not in src[src.index("data-testid={IDS.agenda}") : src.index("agendaDays.length")]
+    # The agenda may give way to the grid on a laptop, never on a phone.
+    agenda = src[src.index("data-testid={IDS.agenda}") : src.index("agendaDays.length")]
+    assert "hidden" not in agenda.replace("md:hidden", "")
 
 
 def test_the_calendar_buckets_by_the_ist_day():

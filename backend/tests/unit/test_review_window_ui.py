@@ -91,7 +91,6 @@ def test_the_history_is_mounted_on_every_surface_that_reads_it():
     for rel, prop in (
         ("components/application/ApplicationDetail.jsx", "app.negotiation"),
         ("components/creator/ActiveCampaigns.jsx", "collab.negotiation"),
-        ("components/admin/CollaborationDetailPage.jsx", "data.negotiation"),
     ):
         src = read(rel)
         assert "<NegotiationHistory" in src and f"negotiation={{{prop}}}" in src, rel

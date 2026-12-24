@@ -16,6 +16,7 @@
 // **Saved filter sets are the deliberate exception** and do persist, because
 // naming one is an explicit act. They live under their section in the sidebar.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigationType } from "react-router-dom";
 
 const SESSION_KEY = "weare.admin.list";
 const SAVED_KEY = "weare.admin.savedFilters";
@@ -44,7 +45,7 @@ function writeJson(storage, key, value) {
  *
  * @param {string} section  the sidebar key — "creators", "campaigns", …
  * @param {object} initial  the section's defaults, used on a first visit
- * @returns {{state, setState, patch, reset, scrollRef, saved, save, remove, apply}}
+ * @returns {{state, setState, patch, reset, listRef, saved, save, remove, apply}}
  */
 export function useListState(section, initial) {
     const [state, setState] = useState(() => {
@@ -68,32 +69,39 @@ export function useListState(section, initial) {
 
     // --- scroll position -----------------------------------------------------
     //
-    // Restored on mount, saved as you scroll. Kept out of `state` so a scroll
-    // does not re-render the list sixty times a second.
-    const scrollRef = useRef(null);
+    // The page scrolls, not the list, so this is the window's. Put back only on
+    // the way back from a record: a press on the menu starts at the top. Kept
+    // out of `state` so a scroll does not re-render the list.
+    const back = useNavigationType() === "POP";
+    // Nothing is saved until the rows have been drawn, or the short page that
+    // stands in while they load writes nought over the place being kept.
+    const drawn = useRef(false);
+    const listRef = useCallback(
+        (el) => {
+            if (!el || drawn.current) return;
+            drawn.current = true;
+            const y = readJson(window.sessionStorage, `${SESSION_KEY}.scroll`, {})[section];
+            if (back && y && !window.scrollY) requestAnimationFrame(() => window.scrollTo(0, y));
+        },
+        [section, back],
+    );
     useEffect(() => {
-        const el = scrollRef.current;
-        if (!el) return undefined;
-        const all = readJson(window.sessionStorage, `${SESSION_KEY}.scroll`, {});
-        const y = all[section];
-        // After paint, so the rows exist to scroll past.
-        if (y) requestAnimationFrame(() => { el.scrollTop = y; });
-
         let frame = 0;
         const onScroll = () => {
+            if (!drawn.current) return;
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(() => {
                 const now = readJson(window.sessionStorage, `${SESSION_KEY}.scroll`, {});
                 writeJson(window.sessionStorage, `${SESSION_KEY}.scroll`, {
                     ...now,
-                    [section]: el.scrollTop,
+                    [section]: window.scrollY,
                 });
             });
         };
-        el.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("scroll", onScroll, { passive: true });
         return () => {
             cancelAnimationFrame(frame);
-            el.removeEventListener("scroll", onScroll);
+            window.removeEventListener("scroll", onScroll);
         };
     }, [section]);
 
@@ -141,7 +149,7 @@ export function useListState(section, initial) {
 
     const mine = useMemo(() => saved[section] || [], [saved, section]);
 
-    return { state, setState, patch, reset, scrollRef, saved: mine, save, remove, apply };
+    return { state, setState, patch, reset, listRef, saved: mine, save, remove, apply };
 }
 
 /** Every saved set, for the sidebar. Kept here so the storage key has one

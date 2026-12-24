@@ -15,7 +15,7 @@
 // very different facts about somebody, and the second is what stops a creator
 // being marked down unfairly.
 import React, { useState } from "react";
-import { Clock, Loader2, ShieldAlert } from "lucide-react";
+import { Clock, Loader2 } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
@@ -85,7 +85,7 @@ export default function TakedownPanel({
                     reason_code: code,
                     detail: detail.trim(),
                 }),
-            "Asked — the creator has been told."
+            "Asked — the creator has been told.",
         );
 
     const respond = (actioned) =>
@@ -95,44 +95,32 @@ export default function TakedownPanel({
                     actioned,
                     note: note.trim() || null,
                 }),
-            actioned ? "Thanks — recorded." : "Recorded, and they've been told why."
+            actioned ? "Thanks — recorded." : "Recorded, and they've been told why.",
         );
 
     return (
         <section
             data-testid={IDS.panel}
-            className={`rounded-md border p-4 ${
-                pending
-                    ? "border-state-pending/40 bg-state-pending-wash"
-                    : "border-border bg-card"
-            }`}
+            // With nothing asked it is one quiet button, not a card about it.
+            className={takedown || asking ? "app-card" : ""}
         >
-            <div className="flex flex-wrap items-center gap-2">
-                <ShieldAlert
-                    aria-hidden="true"
-                    className={`h-4 w-4 ${pending ? "text-state-pending" : "text-muted-foreground"}`}
-                />
-                <p className="text-label text-muted-foreground">
-                    Takedown
-                </p>
-                {takedown && (
-                    <span className="text-meta text-muted-foreground">
-                        {OUTCOME[takedown.state] || takedown.state}
-                    </span>
-                )}
-                {/* Derived server-side, like every other deadline here — a
-                    stored flag would need a sweep, and a rule that depends on
-                    cron is true on Tuesdays. */}
-                {takedown?.overdue && (
-                    <span className="inline-flex items-center gap-1 rounded bg-destructive/20 px-2 py-0.5 text-meta text-destructive-foreground">
-                        <Clock aria-hidden="true" className="h-3 w-3" />
-                        Past the window
-                    </span>
-                )}
-            </div>
+            {(takedown || asking) && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="app-name">Take the post down</h2>
+                    {/* Late is worked out on the server, like every deadline. */}
+                    {takedown && (
+                        <span className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-foreground px-4 text-meta font-semibold text-background">
+                            {takedown.overdue && <Clock aria-hidden="true" className="h-4 w-4" />}
+                            {takedown.overdue
+                                ? "Answer is late"
+                                : OUTCOME[takedown.state] || takedown.state}
+                        </span>
+                    )}
+                </div>
+            )}
 
             {takedown && (
-                <div className="mt-3 space-y-2 text-meta">
+                <div className="mt-3 space-y-2 text-body">
                     <p className="text-muted-foreground">
                         {takedown.requested_by_name || "Somebody"} asked
                         {takedown.requested_at
@@ -147,7 +135,7 @@ export default function TakedownPanel({
                         </p>
                     )}
                     {takedown.response_note && (
-                        <p className="rounded border border-border bg-background/40 p-3 whitespace-pre-wrap">
+                        <p className="whitespace-pre-wrap rounded-lg bg-muted px-5 py-4">
                             {takedown.response_note}
                         </p>
                     )}
@@ -157,10 +145,9 @@ export default function TakedownPanel({
             {canRequest && !asking && (
                 <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => setAsking(true)}
                     data-testid={IDS.open}
-                    className="mt-4 min-h-[2.75rem] border-state-pending/30 bg-transparent text-state-pending hover:bg-state-pending-wash sm:min-h-0"
+                    className="h-12 px-5"
                 >
                     Ask for it to come down
                 </Button>
@@ -175,10 +162,10 @@ export default function TakedownPanel({
                                 type="button"
                                 onClick={() => setCode(r.code)}
                                 data-testid={IDS.reason(r.code)}
-                                className={`rounded border px-3 py-2 text-meta transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                className={`h-11 rounded-pill border px-4 text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                                     code === r.code
-                                        ? "border-primary bg-primary/10 text-foreground"
-                                        : "border-border text-muted-foreground hover:border-tint/30"
+                                        ? "border-foreground bg-foreground text-background"
+                                        : "border-border bg-card hover:bg-muted"
                                 }`}
                             >
                                 {r.label}
@@ -192,22 +179,20 @@ export default function TakedownPanel({
                         onChange={(e) => setDetail(e.target.value)}
                         placeholder="What exactly is wrong with it. The creator reads this."
                         data-testid={IDS.detail}
-                        className="rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                        className="rounded-md text-body-lg"
                     />
                     <div className="flex flex-wrap gap-2">
                         <Button
-                            size="sm"
                             onClick={request}
                             disabled={busy || detail.trim().length < 10}
                             data-testid={IDS.submit}
-                            className="min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover sm:min-h-0"
+                            className="h-12 px-6"
                         >
                             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                             Ask for it to come down
                         </Button>
                         <Button
                             variant="ghost"
-                            size="sm"
                             onClick={() => setAsking(false)}
                             data-testid={IDS.cancel}
                         >
@@ -230,26 +215,24 @@ export default function TakedownPanel({
                         onChange={(e) => setNote(e.target.value)}
                         placeholder="Anything you want to say about it — required if it's staying up."
                         data-testid={IDS.note}
-                        className="rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                        className="rounded-md text-body-lg"
                     />
                     <div className="flex flex-wrap gap-2">
                         <Button
-                            size="sm"
                             onClick={() => respond(true)}
                             disabled={busy}
                             data-testid={IDS.actioned}
-                            className="min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover sm:min-h-0"
+                            className="h-12 px-6"
                         >
                             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                             I've taken it down
                         </Button>
                         <Button
                             variant="outline"
-                            size="sm"
                             onClick={() => respond(false)}
                             disabled={busy || !note.trim()}
                             data-testid={IDS.declined}
-                            className="min-h-[2.75rem] border-input bg-transparent sm:min-h-0"
+                            className="h-12 px-5"
                         >
                             It's staying up
                         </Button>

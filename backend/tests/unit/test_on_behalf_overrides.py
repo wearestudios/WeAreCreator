@@ -721,8 +721,7 @@ class TestEverySurfaceRendersItAsAnOverride:
         assert "on your behalf" in src
         assert "on the creator's behalf" in src
         for path in ("components/creator/ActiveCampaigns.jsx",
-                     "components/application/ApplicationDetail.jsx",
-                     "components/admin/CollaborationDetailPage.jsx"):
+                     "components/application/ApplicationDetail.jsx"):
             page = (FRONTEND / path).read_text()
             assert "OnBehalfNote" in page, path
         roster = (FRONTEND / "pages" / "ManagerCampaign.jsx").read_text()

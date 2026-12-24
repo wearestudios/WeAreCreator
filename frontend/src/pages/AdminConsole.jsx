@@ -1,48 +1,39 @@
 // The admin console shell.
 //
-// A layout, not a page: it owns the chrome every admin screen shares — the
-// sidebar, the badge counts, ⌘K, the shortcuts overlay — and renders whichever
-// route matched into the <Outlet>. The URL is still the state; `key` is still
-// the path segment, so the section list is also the route table.
+// A layout, not a page: it owns the chrome every admin screen shares (the top
+// menu, the badge counts, ⌘K, the shortcuts overlay) and renders whichever
+// route matched into the <Outlet>. The URL is the state; a section's `to` is
+// its path segment, so the section list is also the route table.
 //
-// **The tab strip became a sidebar.** Nine tabs across the top scrolled
-// sideways on anything under a laptop, which put half the sections and all of
-// their badge counts off-screen — you could not see that six brands were
-// waiting without scrolling the navigation. It also spent the widest dimension
-// of the screen on chrome, when the thing that needs width is a table.
+// **A top menu rather than a rail.** Seven words across the top for the daily
+// work, everything else one tap away on More, and the full width of the
+// screen for the work itself. See `console/sections.js`.
 //
-// **The console is calm now.** No grain, no entrance animations, 150ms
-// transitions on colour only. The marketing site's motion is right there and
-// wrong here: a list that animates in is a list you cannot read until it has
-// finished, and an admin loads it forty times a day. See `console/tokens.js`
-// for the density and colour system every screen under here uses.
+// **The console is calm.** No grain, no marketing entrance motion, 150ms
+// transitions on colour only: an admin loads a list forty times a day, and a
+// list that animates in is one you cannot read until it has finished.
 //
 // Every rejection anywhere in here still opens a dialog and requires a reason,
-// because the person on the other end is told what it said — including when it
+// because the person on the other end is told what it said, including when it
 // is reached with the R key. Approvals are still optimistic.
-import React, { useCallback, useEffect, useState } from "react";
-import { Outlet, useLocation, useOutletContext } from "react-router-dom";
+import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { Link, Outlet, useLocation, useNavigationType, useOutletContext } from "react-router-dom";
 
 import Settle from "@/components/motion/Settle";
-import { Keyboard, Menu } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
-import { Navbar } from "@/components/Navbar";
 import { useAuth } from "@/context/AuthContext";
-import { consoleLabel, isAllAccess } from "@/lib/consoleScope";
+import { isAllAccess } from "@/lib/consoleScope";
 import { rememberTheme } from "@/lib/surfaceTheme";
-import BrandFilter from "@/components/admin/console/BrandFilter";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { api } from "@/lib/api";
-import { ADMIN_SHELL as SHELL_IDS, ADMIN_SHORTCUTS } from "@/constants/testIds";
-import { CommandPalette } from "@/components/admin/CommandPalette";
-import AdminSidebar, {
-    ADMIN_SECTIONS,
-    AdminNavSheet,
-} from "@/components/admin/console/Sidebar";
+import { ADMIN_MENU, ADMIN_SHELL as SHELL_IDS } from "@/constants/testIds";
+import TopNav, { GUTTER } from "@/components/admin/console/TopNav";
+import { ADMIN_SECTIONS, sectionAt } from "@/components/admin/console/sections";
 import ShortcutsOverlay from "@/components/admin/console/ShortcutsOverlay";
 import { isTyping } from "@/components/admin/console/useTableKeys";
 import { CALM, FOCUS } from "@/components/admin/console/tokens";
-import { DensityProvider, DensityToggle } from "@/components/admin/console/density";
+import { DensityProvider } from "@/components/admin/console/density";
 
 // Kept exported under its old name: `components/admin/routes.jsx` and the
 // router build their table from it, and renaming it would be a refactor of
@@ -78,9 +69,16 @@ export default function AdminConsole() {
     const [counts, setCounts] = useState(null);
     const [feePercent, setFeePercent] = useState(null);
     const [showKeys, setShowKeys] = useState(false);
-    // The sections, on a screen too narrow for a rail.
-    const [showNav, setShowNav] = useState(false);
     const { pathname } = useLocation();
+
+    // The page scrolls, so a record opened from half way down a list would
+    // open half way down itself. Going back is the list's own to restore.
+    const travel = useNavigationType();
+    useLayoutEffect(() => {
+        if (travel !== "POP") window.scrollTo(0, 0);
+        // The path is the trigger; how it was reached only decides.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pathname]);
 
     // **The theme is applied here and cleared on the way out, and that is the
     // whole of the scoping.** `data-theme` has to sit on `<html>` rather than
@@ -178,6 +176,14 @@ export default function AdminConsole() {
         return () => window.removeEventListener("keydown", onKey);
     }, []);
 
+    // A screen that hangs off another gets the way back to it. Detail pages
+    // draw their own crumbs.
+    const section = sectionAt(pathname);
+    const parent =
+        section.parent && pathname.replace(/\/$/, "") === `/admin/${section.to}`
+            ? ADMIN_SECTIONS.find((s) => s.key === section.parent)
+            : null;
+
     return (
         // The provider holds the admin's density; it writes nothing on its
         // own. Only `DensityScope`, inside the routes allowed to be compact,
@@ -185,115 +191,49 @@ export default function AdminConsole() {
         <DensityProvider user={user}>
         {/* No `grain-page`: the console is a working surface, not a printed one. */}
         <div data-testid={SHELL_IDS.page} className="min-h-screen bg-background">
-            <Navbar />
+            <TopNav counts={counts} role={role} onShowKeys={() => setShowKeys(true)} />
 
-            <div className="flex">
-                <AdminSidebar counts={counts} role={role} />
-
-                {/* The canvas. `min-w-0` so a wide table scrolls inside it
-                    rather than pushing the sidebar off the screen. */}
-                <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                            {/* Below `md` this is the only way to the other
-                                sections — the rail is hidden there, because
-                                nine unlabelled icons in 56px is navigation you
-                                have to already know. */}
-                            <button
-                                type="button"
-                                onClick={() => setShowNav(true)}
-                                data-testid={SHELL_IDS.mobileNavOpen}
-                                aria-label="Sections"
-                                className={`grid h-8 w-8 place-items-center rounded ${CALM} text-muted-foreground hover:bg-muted hover:text-foreground md:hidden ${FOCUS}`}
-                            >
-                                <Menu className="h-4 w-4" />
-                            </button>
-                            {/* The bar says which console this is. A team
-                                member's is the admin console with a scope
-                                around it, and a header reading "Admin" over a
-                                list quietly missing half the platform is a
-                                header that has lied about why. */}
-                            <p className={`text-label truncate text-muted-foreground`}>
-                                {consoleLabel(role)}
-                            </p>
-                            {/* All your brands at once, with a filter — which
-                                is the one piece of chrome a scope needs that
-                                all-access does not. */}
-                            {!allAccess && <BrandFilter />}
-                        </div>
-                        <div className="flex items-center gap-2">
-                            {/* Comfortable | Compact. Renders only for an
-                                admin, and only on a section that can be
-                                compact. */}
-                            <DensityToggle />
-                            <button
-                                type="button"
-                                onClick={() => setShowKeys(true)}
-                                data-testid={ADMIN_SHORTCUTS.open}
-                                aria-label="Keyboard shortcuts"
-                                title="Keyboard shortcuts (?)"
-                                className={`hidden h-8 w-8 place-items-center rounded md:grid ${CALM} text-muted-foreground hover:bg-muted hover:text-foreground ${FOCUS}`}
-                            >
-                                <Keyboard className="h-4 w-4" />
-                            </button>
-                            {/* Mounted in the shell so ⌘K works on every screen
-                                under /admin, detail pages included — and boxed
-                                off, because a search result with an unexpected
-                                shape must not take the console down with it. */}
-                            <ErrorBoundary
-                                variant="section"
-                                name="command-palette"
-                                label="Search is unavailable"
-                            >
-                                <CommandPalette />
-                            </ErrorBoundary>
-                        </div>
-                    </div>
-
-                    {/* The console's own screen, boxed off from its chrome.
-                        Forty endpoints sit behind these routes and any of them
-                        can return a shape nobody expected; when one does, the
-                        sidebar and the badge counts stay up and the admin can
-                        click somewhere else. `resetOn` is the path, so doing
-                        that clears the fallback rather than carrying it to the
-                        next screen. */}
-                    <main className="p-4">
-                        <ErrorBoundary
-                            variant="section"
-                            name="admin-screen"
-                            label="This screen couldn't load"
-                            resetOn={pathname}
+            {/* The console's own screen, boxed off from its chrome.
+                Forty endpoints sit behind these routes and any of them
+                can return a shape nobody expected; when one does, the
+                menu and the badge counts stay up and the admin can
+                click somewhere else. `resetOn` is the path, so doing
+                that clears the fallback rather than carrying it to the
+                next screen. */}
+            <main className={`min-w-0 pb-10 ${GUTTER}`}>
+                <ErrorBoundary
+                    variant="section"
+                    name="admin-screen"
+                    label="This screen couldn't load"
+                    resetOn={pathname}
+                >
+                {/* The console's half of the route settle: it fades
+                    what changed and never the menu under the
+                    cursor. */}
+                <Settle settleKey={pathname}>
+                    {parent && (
+                        <Link
+                            to={`/admin${parent.to ? `/${parent.to}` : ""}`}
+                            data-testid={ADMIN_MENU.backToMore}
+                            className={`mb-3 inline-flex min-h-[2.75rem] items-center gap-2 text-body font-medium text-muted-foreground ${CALM} hover:text-foreground md:min-h-0 ${FOCUS}`}
                         >
-                        {/* **The console's half of the route settle.** The
-                            app-level one is keyed on the surface, so moving
-                            between sections does not fade the sidebar, the
-                            header or the badge counts — the navigation an
-                            admin is using is the last thing that should
-                            animate under their cursor. This fades only what
-                            changed. `settleKey` is the path, so it replays on
-                            every section and detail page; the chrome around
-                            it never moves. */}
-                        <Settle settleKey={pathname}>
-                            <Outlet
-                                context={{
-                                    reloadCounts: loadCounts,
-                                    feePercent,
-                                    role,
-                                    allAccess,
-                                }}
-                            />
-                        </Settle>
-                        </ErrorBoundary>
-                    </main>
-                </div>
-            </div>
+                            <ArrowLeft className="h-4 w-4" aria-hidden />
+                            {parent.label}
+                        </Link>
+                    )}
+                    <Outlet
+                        context={{
+                            reloadCounts: loadCounts,
+                            counts,
+                            feePercent,
+                            role,
+                            allAccess,
+                        }}
+                    />
+                </Settle>
+                </ErrorBoundary>
+            </main>
 
-            <AdminNavSheet
-                open={showNav}
-                onOpenChange={setShowNav}
-                counts={counts}
-                role={role}
-            />
             <ShortcutsOverlay open={showKeys} onOpenChange={setShowKeys} />
         </div>
         </DensityProvider>

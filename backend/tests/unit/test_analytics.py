@@ -1060,7 +1060,7 @@ class TestTheSurfacesExist:
         return (FRONTEND.joinpath(*parts)).read_text()
 
     def test_the_admin_console_routes_to_the_analytics_section(self):
-        sidebar = self._read("components", "admin", "console", "Sidebar.jsx")
+        sidebar = self._read("components", "admin", "console", "sections.js")
         assert '"analytics"' in sidebar
         assert "AnalyticsRoute" in self._read("App.js")
 
