@@ -248,7 +248,7 @@ export const PageHead = ({ title, children, testid }) => (
         <h1 data-testid={testid} className="app-title">
             {title}
         </h1>
-        {children && <div className="grid w-full grid-cols-2 gap-2 empty:hidden sm:flex sm:w-auto sm:flex-wrap sm:items-center">{children}</div>}
+        {children && <div className="grid w-full grid-cols-2 gap-2 empty:hidden [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">{children}</div>}
     </div>
 );
 
@@ -383,7 +383,7 @@ export const DateFilter = ({ value, onChange, label, testid, dense = false }) =>
                     className={
                         (dense
                             ? "inline-flex h-8 items-center gap-2 rounded border border-border bg-transparent px-2 text-meta transition-colors duration-150 hover:border-tint/25 "
-                            : "inline-flex h-11 md:h-10 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-meta transition-colors duration-150 hover:border-tint/25 ") +
+                            : "inline-flex h-11 items-center gap-2 rounded-pill border border-border bg-card px-4 text-body font-medium transition-colors duration-150 hover:bg-muted ") +
                         (value ? "text-foreground" : "text-muted-foreground")
                     }
                 >

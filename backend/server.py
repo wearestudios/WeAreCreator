@@ -16930,17 +16930,28 @@ async def _brief_writer_status(brand_id) -> dict:
 async def draft_brief(payload: BriefWriterPayload, user: dict = Depends(require_roles(*BRAND_ROLES))):
     """Draft the form's fields from a description. Ten a day per brand,
     counting failed attempts; twenty seconds, then the brand fills it in."""
+    brand_id = _brand_scope(user)
+    profile = await db.brand_profiles.find_one({"user_id": brand_id}) or {}
+    return await _draft_brief_fields(payload.text, user, brand_id, profile)
+
+
+async def _draft_brief_fields(text: str, user: dict, account_id, profile: dict) -> dict:
+    """The one implementation behind the brand's form and the console's.
+
+    `account_id` is whose ten a day this is: the brand's own, or the admin
+    doing the typing. `profile` is the brand the brief is for, which is where
+    a venue comes from; empty for a client who has only a name.
+    """
     if not ai.ai_configured():
         raise HTTPException(
             status_code=503,
             detail={"code": "ai_off", "message": "Drafting isn't available right now — fill the brief in below."},
         )
-    brand_id = _brand_scope(user)
     day = brief_writer.day_key()
     # Claimed before the call, so a slow failure still counts and two tabs
     # cannot both take the tenth draft.
     row = await db.brief_writer_uses.find_one_and_update(
-        {"brand_id": brand_id, "day": day},
+        {"brand_id": account_id, "day": day},
         {"$inc": {"count": 1}, "$setOnInsert": {"created_at": datetime.now(timezone.utc)}},
         upsert=True,
         return_document=True,
@@ -16955,8 +16966,7 @@ async def draft_brief(payload: BriefWriterPayload, user: dict = Depends(require_
                 "message": f"That's today's {brief_writer.DRAFTS_PER_DAY} drafts. Fill the brief in below, or draft again tomorrow.",
             },
         )
-    profile = await db.brand_profiles.find_one({"user_id": brand_id}) or {}
-    text = payload.text.strip()
+    text = text.strip()
     today = brief_writer.today_ist()
     try:
         draft = await asyncio.wait_for(
@@ -16968,7 +16978,7 @@ async def draft_brief(payload: BriefWriterPayload, user: dict = Depends(require_
                 prompt_version=brief_writer.PROMPT.version,
                 max_output_tokens=1200,
                 timeout_s=brief_writer.TIMEOUT_S,
-                account=str(brand_id),
+                account=str(account_id),
                 check=lambda d: brief_writer.text_problems(d, text),
             ),
             timeout=brief_writer.TIMEOUT_S,
@@ -16981,7 +16991,7 @@ async def draft_brief(payload: BriefWriterPayload, user: dict = Depends(require_
         )
     out = brief_writer.finalise(draft, text, today=today, venue=_brief_writer_venue(profile))
     await audit(
-        user, "campaign.brief_drafted", "brand_profile", brand_id,
+        user, "campaign.brief_drafted", "brand_profile", profile.get("user_id") or account_id,
         after={"fields": sorted(out["fields"]), "dropped": out["dropped"]},
     )
     return {
@@ -25721,6 +25731,135 @@ ANALYTICS_DEFAULT_DAYS = 180
 ANALYTICS_WINDOWS = (30, 90, 180, 365)
 
 
+# The results page: how many months of finished work, and how long the list is.
+RESULTS_MONTHS = 6
+RESULTS_BEST_CAMPAIGNS = 5
+
+
+@admin_router.get("/results")
+async def admin_campaign_results(
+    days: int = 90,
+    brand_id: Optional[str] = None,
+    user: dict = Depends(require_roles("admin")),
+):
+    """What the work did: views, shares, what the views cost, and the best briefs.
+
+    A delivery is in the window when it went live in it, so a reading taken
+    again months later does not move old work into this quarter. Nothing
+    measured is `None` rather than `0`, and the cost is the paid work's spend
+    over the paid work's views, on both sides, for the reason
+    `_rollup_performance` gives: barter views would report a cost we never got.
+    """
+    if days not in ANALYTICS_WINDOWS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"days must be one of: {', '.join(str(d) for d in ANALYTICS_WINDOWS)}",
+        )
+    if brand_id and not ObjectId.is_valid(brand_id):
+        raise HTTPException(status_code=422, detail="That isn't a brand.")
+    scope = {"brand_id": ObjectId(brand_id)} if brand_id else {}
+    campaigns = {
+        c["_id"]: c
+        for c in await db.campaigns.find(
+            scope,
+            {
+                "title": 1, "brand_id": 1, "brand_name": 1, "status": 1,
+                "state_since": 1, "updated_at": 1, "created_at": 1,
+            },
+        ).to_list(length=5000)
+    }
+
+    since = _days_ago(days)
+    readings = await db.content_performance.find(
+        {"campaign_id": {"$in": list(campaigns)}}
+    ).to_list(length=20000)
+    went_live = {
+        c["_id"]: c.get("content_submitted_at")
+        for c in await db.collaborations.find(
+            {"_id": {"$in": [r["collaboration_id"] for r in readings]}},
+            {"content_submitted_at": 1},
+        ).to_list(length=20000)
+    }
+
+    def _in_window(reading: dict) -> bool:
+        when = went_live.get(reading["collaboration_id"]) or reading.get("captured_at")
+        return isinstance(when, datetime) and _aware(when) >= since
+
+    readings = [r for r in readings if _in_window(r)]
+    paid = {
+        p["collaboration_id"]: float(p.get("creator_payout") or 0)
+        for p in await db.payments.find(
+            {
+                "collaboration_id": {"$in": [r["collaboration_id"] for r in readings]},
+                "state": "paid",
+            },
+            {"collaboration_id": 1, "creator_payout": 1},
+        ).to_list(length=20000)
+    }
+
+    def _total(rows: list, metric: str) -> Optional[int]:
+        known = [r[metric] for r in rows if r.get(metric) is not None]
+        return sum(known) if known else None
+
+    paid_rows = [r for r in readings if r["collaboration_id"] in paid and r.get("views")]
+    paid_views = _total(paid_rows, "views")
+    spend = sum(paid[r["collaboration_id"]] for r in paid_rows)
+
+    by_campaign: dict = {}
+    for r in readings:
+        by_campaign.setdefault(r["campaign_id"], []).append(r)
+    best = sorted(
+        ((cid, _total(rows, "views")) for cid, rows in by_campaign.items()),
+        key=lambda pair: pair[1] or 0,
+        reverse=True,
+    )
+    best = [(cid, views) for cid, views in best if views][:RESULTS_BEST_CAMPAIGNS]
+    names = {
+        b["user_id"]: b.get("business_name")
+        for b in await db.brand_profiles.find(
+            {"user_id": {"$in": [campaigns[cid].get("brand_id") for cid, _ in best]}},
+            {"user_id": 1, "business_name": 1},
+        ).to_list(length=RESULTS_BEST_CAMPAIGNS)
+    }
+
+    # Whole months in IST, oldest first, the quiet ones included.
+    today = _ist(datetime.now(timezone.utc))
+    months = []
+    for back in range(RESULTS_MONTHS - 1, -1, -1):
+        year, month = divmod(today.year * 12 + today.month - 1 - back, 12)
+        months.append(f"{year}-{month + 1:02d}")
+    finished = dict.fromkeys(months, 0)
+    for c in campaigns.values():
+        if c.get("status") not in _CLOSED_CAMPAIGN_STATUSES:
+            continue
+        when = _ist(_state_since(c))
+        key = when.strftime("%Y-%m") if when else None
+        if key in finished:
+            finished[key] += 1
+
+    return {
+        "days": days,
+        # Only the briefs whose views were read, since that is what it sits under.
+        "campaigns": len({r["campaign_id"] for r in readings if r.get("views") is not None}),
+        "views": _total(readings, "views"),
+        "shares": _total(readings, "shares"),
+        "cost_per_thousand_views": (
+            round(spend / paid_views * 1000, 2) if paid_views and spend else None
+        ),
+        "finished_by_month": [{"month": m, "campaigns": n} for m, n in finished.items()],
+        "best": [
+            {
+                "campaign_id": str(cid),
+                "title": campaigns[cid].get("title"),
+                "brand_name": names.get(campaigns[cid].get("brand_id"))
+                or campaigns[cid].get("brand_name"),
+                "views": views,
+            }
+            for cid, views in best
+        ],
+    }
+
+
 async def _compute_admin_analytics(days: int = ANALYTICS_DEFAULT_DAYS) -> dict:
     """The four metrics, and where supply is against demand.
 
@@ -26673,6 +26812,32 @@ async def list_all_campaigns(
         "total": total,
         "pages": (total + page_size - 1) // page_size if page_size else 0,
     }
+
+
+# Declared before `/campaigns/{campaign_id}`, or "brief-writer" is read as an id.
+class AdminBriefWriterPayload(BriefWriterPayload):
+    # The brand the brief is for, when it is one with a record here.
+    brand_id: Optional[str] = None
+
+
+@admin_router.get("/campaigns/brief-writer")
+async def admin_brief_writer_status(user: dict = Depends(require_roles("admin"))):
+    """Whether the console's form offers to fill itself in, and how many are
+    left today. The same shape a brand reads off its own profile."""
+    return await _brief_writer_status(user["_id"])
+
+
+@admin_router.post("/campaigns/brief-writer")
+async def admin_draft_brief(
+    payload: AdminBriefWriterPayload, user: dict = Depends(require_roles("admin"))
+):
+    """Fill in the console's campaign form from one line. Creates nothing."""
+    profile = {}
+    if payload.brand_id:
+        profile = await db.brand_profiles.find_one(
+            {"user_id": _as_oid(payload.brand_id)}
+        ) or {}
+    return await _draft_brief_fields(payload.text, user, user["_id"], profile)
 
 
 @admin_router.get("/campaigns/pending")

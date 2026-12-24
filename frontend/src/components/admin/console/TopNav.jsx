@@ -172,7 +172,7 @@ export default function TopNav({ counts, role, onShowKeys }) {
                 </AdminAccountMenu>
                 {isAllAccess(role) && (
                     <Link
-                        to="/admin/campaigns?action=new"
+                        to="/admin/campaigns/new"
                         data-testid={IDS.newCampaign}
                         className={`hidden h-[3.25rem] flex-none items-center gap-2 whitespace-nowrap rounded-pill bg-primary px-[1.375rem] text-body font-semibold text-primary-foreground md:inline-flex ${CALM} hover:bg-primary-hover ${FOCUS}`}
                     >
@@ -303,7 +303,7 @@ export function AdminNavSheet({ open, onOpenChange, counts, role, onLogout }) {
                     <div className="flex flex-col gap-2 border-t border-border p-4">
                         {isAllAccess(role) && (
                             <Link
-                                to="/admin/campaigns?action=new"
+                                to="/admin/campaigns/new"
                                 onClick={close}
                                 className={`flex h-12 items-center justify-center gap-2 rounded-pill bg-primary text-body font-semibold text-primary-foreground ${FOCUS}`}
                             >

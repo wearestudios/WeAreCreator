@@ -7,7 +7,7 @@
 // the peek panel carries the rest plus who is on the brief. The chevron still
 // opens that panel, because that is what it always meant.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
     ArrowUpRight,
     BadgeCheck,
@@ -47,7 +47,6 @@ import { FilterChips, ListEmptyState } from "@/components/data/DenseView";
 
 import InviteCreatorsDialog from "./InviteCreatorsDialog";
 import { CampaignEditDialog, ConfirmDialog } from "./dialogs";
-import { CreateCampaignDialog } from "./CreateDialogs";
 import { downloadPostsReport } from "./Performance";
 import DataTable, { sortRows } from "./console/DataTable";
 import BrandFilter from "./console/BrandFilter";
@@ -240,8 +239,6 @@ export default function AdminCampaigns({
     onChanged,
     allAccess = true,
 }) {
-    const [params, setParams] = useSearchParams();
-    const [creating, setCreating] = useState(false);
     const pair = usePair();
     const [data, setData] = useState(null);
     const [busyId, setBusyId] = useState(null);
@@ -273,15 +270,6 @@ export default function AdminCampaigns({
     // existed and the screen read nothing.
     useArrivingFilter(["status"], (next) => patch({ ...next, page: 1 }));
 
-    // The header's red button lands here from any screen. The parameter goes
-    // once it has been read, or a reload would open the form again.
-    useEffect(() => {
-        if (params.get("action") !== "new") return;
-        if (allAccess) setCreating(true);
-        const next = new URLSearchParams(params);
-        next.delete("action");
-        setParams(next, { replace: true });
-    }, [params, setParams, allAccess]);
     const dropArriving = useClearArrivingFilter(["status"]);
 
     useEffect(() => {
@@ -643,16 +631,6 @@ export default function AdminCampaigns({
                     Filters
                 </Button>
             </PageHead>
-
-            {/* Opened by the red button in the header, which is drawn only for
-                somebody who may use it. */}
-            {allAccess && (
-                <CreateCampaignDialog
-                    open={creating}
-                    onOpenChange={setCreating}
-                    onCreated={() => load()}
-                />
-            )}
 
             {more && (
             <div

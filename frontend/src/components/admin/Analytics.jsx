@@ -6,44 +6,21 @@
 // count, a fill rate broken down far enough to act on, a margin rather than a
 // revenue, and the share of creators who ever get paid at all.
 //
-// **The charts read the theme tokens**, so they render in both themes — the
-// light-theme work established that no console component may name a colour,
-// and a chart is where a raw hex hides best because it carries no class for a
-// sweep to find. `hsl(var(--state-approved))` here is the same green a status
-// pill wears, which also means a series and the state it describes agree.
-//
 // **The heavy aggregation is not computed here and not on the request.** The
-// endpoint serves `analytics_cache` and recomputes when it is stale; the page
-// says how old the answer is, because a dashboard that looks live and is an
-// hour old is worse than one that admits it.
+// endpoint serves `analytics_cache` and recomputes when it is stale.
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Download, RefreshCw } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
-import { Button } from "@/components/ui/button";
-import { Section, Stat } from "@/components/admin/DetailPage";
-import { TEXT } from "@/components/admin/console/tokens";
-import { ListEmptyState } from "@/components/data/DenseView";
+import { categoryLabel } from "@/lib/categories";
+import { Skeleton } from "@/components/ui/skeleton";
+import { FilterSelect, PageHead } from "@/components/admin/shared";
+import { CALM, FOCUS } from "@/components/admin/console/tokens";
 import { downloadCsv } from "@/lib/download";
 
 import { formatInr } from "@/lib/compensation";
-/**
- * The series palette, from the theme.
- *
- * Named for what each series *means* rather than for a colour, so a bar and
- * the status pill describing the same thing are the same green. `--primary` is
- * first because the headline series is the one the eye should land on.
- */
-const SERIES = [
-    "hsl(var(--primary))",
-    "hsl(var(--state-approved))",
-    "hsl(var(--state-progress))",
-    "hsl(var(--state-done))",
-    "hsl(var(--state-pending))",
-];
-
 /**
  * The windows the route accepts, mirrored — **a fifth option here would be a
  * 422, not a longer view.** `ANALYTICS_WINDOWS` in `server.py` is the closed
@@ -57,123 +34,70 @@ export const WINDOWS = [
 ];
 const DEFAULT_WINDOW = 180;
 
-/**
- * The range picker.
- *
- * Segmented rather than a dropdown: four options, all of them worth seeing at
- * once, and the one that is selected is the heading everything below it is
- * reported under — which is not a fact to hide behind a click.
- */
-function RangePicker({ value, onChange, testId }) {
-    return (
-        <div
-            role="radiogroup"
-            aria-label="Date range"
-            data-testid={testId}
-            className="inline-flex rounded-lg border border-border bg-tint/[0.03] p-0.5"
-        >
-            {WINDOWS.map((w) => (
-                <button
-                    key={w.days}
-                    type="button"
-                    role="radio"
-                    aria-checked={value === w.days}
-                    data-testid={`${testId}-${w.days}`}
-                    onClick={() => onChange(w.days)}
-                    className={
-                        "rounded-md px-3 py-1.5 text-meta transition-colors duration-150 " +
-                        (value === w.days
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground")
-                    }
-                >
-                    {w.label}
-                </button>
-            ))}
-        </div>
-    );
-}
-
 const pct = (v) => (v === null || v === undefined ? "—" : `${v}%`);
-const num = (v) =>
-    v === null || v === undefined ? "—" : Number(v).toLocaleString("en-IN");
+const num = (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("en-IN"));
 const money = (v) => formatInr(v);
 
-/**
- * A line, hand-drawn in SVG.
- *
- * Four small shapes do not justify a charting dependency — the same call
- * `Health.jsx` makes. **A missing month breaks the line rather than being
- * drawn as zero**: a line running straight through a gap asserts something we
- * do not know, and on a repeat rate that gap is usually "this cohort's window
- * has not closed yet", which is the opposite of a bad month.
- */
-function Sparkline({ points, height = 44, label }) {
-    const known = points.filter((p) => p !== null && p !== undefined);
-    if (known.length < 2) return null;
-    const max = Math.max(...known, 1);
-    const step = 100 / Math.max(points.length - 1, 1);
+const TYPE_LABELS = {
+    launch: "Launch",
+    group_event: "Group event",
+    personal_table: "Personal table",
+};
 
-    const segments = [];
-    let run = [];
-    points.forEach((p, i) => {
-        if (p === null || p === undefined) {
-            if (run.length > 1) segments.push(run);
-            run = [];
-            return;
-        }
-        run.push(`${i * step},${height - (p / max) * (height - 4) - 2}`);
-    });
-    if (run.length > 1) segments.push(run);
-
+/** Horizontal bars, the highest in red. An unknown figure draws no bar. */
+function Bars({ title, rows, valueKey, format = pct, max, name = (k) => k }) {
+    const known = rows.filter((r) => r[valueKey] !== null && r[valueKey] !== undefined);
+    if (!known.length) return null;
+    const top = Math.max(...known.map((r) => Number(r[valueKey])));
+    const ceiling = max ?? Math.max(top, 1);
+    const lead = rows.findIndex((r) => Number(r[valueKey]) === top);
     return (
-        <svg
-            viewBox={`0 0 100 ${height}`}
-            preserveAspectRatio="none"
-            className="mt-3 h-11 w-full"
-            role="img"
-            aria-label={label}
-        >
-            {segments.map((seg, i) => (
-                <polyline
-                    key={i}
-                    points={seg.join(" ")}
-                    fill="none"
-                    stroke="hsl(var(--primary))"
-                    strokeWidth="1.5"
-                    vectorEffect="non-scaling-stroke"
-                />
-            ))}
-        </svg>
+        <div className="mt-6">
+            <h3 className="text-label text-muted-foreground">{title}</h3>
+            <ul className="mt-3 space-y-3">
+                {rows.map((r, i) => (
+                    <li key={r.key ?? i}>
+                        <div className="flex justify-between gap-3 text-meta">
+                            <span className="min-w-0 truncate font-medium">{name(r.key)}</span>
+                            <span className="tabular-nums">{format(r[valueKey])}</span>
+                        </div>
+                        <div aria-hidden="true" className="mt-1.5 h-3">
+                            <div
+                                className={`h-full rounded-pill ${i === lead ? "bg-primary" : "bg-chart-quiet"}`}
+                                style={{
+                                    width: `${Math.min(100, ((Number(r[valueKey]) || 0) / ceiling) * 100)}%`,
+                                }}
+                            />
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }
 
-/** Horizontal bars, for a breakdown small enough to read at a glance. */
-function Bars({ rows, valueKey, format = pct, max }) {
-    if (!rows.length) return null;
-    const ceiling = max ?? Math.max(...rows.map((r) => Number(r[valueKey]) || 0), 1);
+/** One question, its answer, and the numbers the answer is made of. */
+function Ratio({ title, value, facts, note, onExport, children }) {
     return (
-        <div className="mt-3 space-y-2">
-            {rows.map((r, i) => (
-                <div key={r.key ?? i} className="flex items-center gap-3">
-                    <span className="w-28 shrink-0 truncate text-meta text-muted-foreground">
-                        {r.key}
-                    </span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                        <div
-                            className="h-full rounded-full"
-                            style={{
-                                width: `${Math.min(100, ((Number(r[valueKey]) || 0) / ceiling) * 100)}%`,
-                                background: SERIES[i % SERIES.length],
-                            }}
-                        />
-                    </div>
-                    <span className="w-16 shrink-0 text-right text-meta tabular-nums">
-                        {format(r[valueKey])}
-                    </span>
-                </div>
-            ))}
-        </div>
+        <section className="app-card min-w-0">
+            <div className="flex items-start justify-between gap-3">
+                <h2 className="text-body font-semibold">{title}</h2>
+                {onExport && (
+                    <button
+                        type="button"
+                        onClick={onExport}
+                        aria-label={`Download ${title.toLowerCase()}`}
+                        className={`-mr-2 -mt-2 grid h-11 w-11 flex-none place-items-center rounded-pill hover:bg-muted ${CALM} ${FOCUS}`}
+                    >
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                )}
+            </div>
+            <p className="app-figure mt-3 text-[3rem] leading-none">{value}</p>
+            <p className="mt-3 text-body text-muted-foreground">{facts}</p>
+            {note && <p className="mt-2 text-meta text-muted-foreground">{note}</p>}
+            {children}
+        </section>
     );
 }
 
@@ -198,12 +122,12 @@ function SupplyRow({ row, right, onOpen, opens, testId }) {
                 data-testid={testId}
                 onClick={onOpen}
                 title={`Open the ${opens} this counted`}
-                className="flex w-full items-center justify-between gap-3 rounded-md border border-border bg-tint/[0.03] px-3 py-2 text-left text-meta transition-colors duration-150 hover:border-primary/40 hover:bg-tint/[0.06]"
+                className={`flex min-h-[3rem] w-full items-center justify-between gap-3 rounded-md text-left text-body ${FOCUS}`}
             >
-                <span>
-                    {row.category} · {row.city}
+                <span className="min-w-0 truncate font-medium">
+                    {row.category && row.category !== "—" ? categoryLabel(row.category) : "No category"}, {row.city}
                 </span>
-                <span className="flex shrink-0 items-center gap-2 tabular-nums text-muted-foreground">
+                <span className="flex shrink-0 items-center gap-2 text-meta tabular-nums text-muted-foreground">
                     {right}
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
@@ -256,7 +180,7 @@ export default function Analytics() {
         setBusy(true);
         try {
             await load(true);
-            notifySuccess("Recomputed");
+            notifySuccess("Numbers updated");
         } finally {
             setBusy(false);
         }
@@ -276,245 +200,194 @@ export default function Analytics() {
         }
     };
 
+    const header = (
+        <PageHead title="Business numbers">
+            <FilterSelect
+                label="Last 6 months"
+                value={days === DEFAULT_WINDOW ? "" : String(days)}
+                onChange={(v) => setDays(v ? Number(v) : DEFAULT_WINDOW)}
+                options={WINDOWS.filter((w) => w.days !== DEFAULT_WINDOW).map((w) => ({
+                    value: String(w.days),
+                    label: `Last ${w.label}`,
+                }))}
+                testid="analytics-range"
+            />
+            <button
+                type="button"
+                disabled={busy}
+                data-testid="analytics-refresh"
+                onClick={recompute}
+                className={`inline-flex h-11 items-center justify-center gap-2 rounded-pill border border-border bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
+            >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Update now
+            </button>
+        </PageHead>
+    );
+
     if (error && !data) {
         return (
-            <ListEmptyState
-                title="Analytics couldn't load"
-                body="The numbers are computed on a schedule. Try again in a moment."
-            />
+            <div>
+                {header}
+                <p role="alert" className="app-card text-body text-muted-foreground">
+                    The numbers couldn't load. Try again in a moment.
+                </p>
+            </div>
         );
     }
     if (!data) {
         return (
-            <div className="space-y-4" aria-hidden="true">
-                {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-28 animate-pulse rounded-lg bg-muted" />
-                ))}
+            <div>
+                {header}
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-hidden="true">
+                    {[0, 1, 2, 3].map((i) => (
+                        <Skeleton key={i} className="h-64 rounded-xl" />
+                    ))}
+                </div>
             </div>
         );
     }
 
     const { repeat_rate: repeat, fill_rate: fill, margin, first_payment: first } = data;
     const supply = data.supply_and_demand;
+    const uncosted = margin.campaigns - margin.with_recorded_cost;
+    const trend = (data.repeat_rate_trend || []).filter((r) => r.rate !== null);
 
     return (
-        <div className="space-y-6" data-testid="admin-analytics">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <p className={TEXT.eyebrow}>Analytics</p>
-                    <h2 className="mt-1 font-bold text-h3 leading-tight tracking-tight">
-                        Is the business healthy?
-                    </h2>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    <RangePicker
-                        value={days}
-                        onChange={setDays}
-                        testId="analytics-range"
-                    />
-                    {/* **Said, not implied.** A dashboard that looks live and is
-                        an hour old is worse than one that admits it. Only the
-                        default window is cached, so the other three are always
-                        worked out for this request and say "Just now" honestly. */}
-                    <span className="text-meta text-muted-foreground">
-                        {data.cached
-                            ? `Worked out ${Math.round((data.age_seconds || 0) / 60)} min ago`
-                            : "Just now"}
-                    </span>
-                    <Button
-                        variant="outline"
-                        disabled={busy}
-                        data-testid="analytics-refresh"
-                        onClick={recompute}
-                        className="min-h-[2.75rem] sm:min-h-0"
-                    >
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                        Recompute
-                    </Button>
-                </div>
-            </div>
+        <div data-testid="admin-analytics">
+            {header}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {/* The denominator sits beside every rate: 50% of four brands
+                    is not the same fact as 50% of four hundred. */}
+                <Ratio
+                    title="Brands that came back"
+                    value={pct(repeat.rate)}
+                    facts={`${num(repeat.repeated)} of ${num(repeat.eligible)} brands posted again within ${repeat.window_days} days`}
+                    onExport={() => exportKind("repeat")}
+                >
+                    {trend.length > 1 && (
+                        <Bars
+                            title="By the month they first posted"
+                            rows={trend.map((r) => ({ ...r, key: r.month }))}
+                            valueKey="rate"
+                            max={100}
+                        />
+                    )}
+                </Ratio>
 
-            {/* --- The one that matters most ------------------------------- */}
-            <Section
-                title="Brands coming back"
-                action={
-                    <Button variant="ghost" onClick={() => exportKind("repeat")}>
-                        <Download className="mr-2 h-4 w-4" />
-                        CSV
-                    </Button>
-                }
-            >
-                <div className="grid gap-4 sm:grid-cols-3">
-                    <Stat label={`Repeat rate (${repeat.window_days} days)`} value={pct(repeat.rate)} />
-                    {/* The denominator, beside the rate rather than behind a
-                        tooltip: 50% over four brands is not the same fact as
-                        50% over four hundred. */}
-                    <Stat label="Brands judged" value={num(repeat.eligible)} />
-                    <Stat label="Came back" value={num(repeat.repeated)} />
-                </div>
-                <p className="mt-3 text-body leading-relaxed text-muted-foreground">
-                    A brand is judged once its own {repeat.window_days} days have passed,
-                    so a good month of new signups does not drag this down.
-                </p>
-                <Sparkline
-                    points={(data.repeat_rate_trend || []).map((r) => r.rate)}
-                    label="Repeat rate by the month the brand first posted"
-                />
-            </Section>
-
-            {/* --- Fill rate ----------------------------------------------- */}
-            <Section
-                title="Briefs filled on time"
-                action={
-                    <Button variant="ghost" onClick={() => exportKind("fill")}>
-                        <Download className="mr-2 h-4 w-4" />
-                        CSV
-                    </Button>
-                }
-            >
-                <div className="grid gap-4 sm:grid-cols-4">
-                    <Stat label="Fill rate" value={pct(fill.rate)} />
-                    <Stat label="Filled" value={num(fill.filled)} />
-                    {/* Late is its own number: a brief that found its people a
-                        fortnight after the shoot is a different operational
-                        story from one that only ever found four. */}
-                    <Stat label="Late" value={num(fill.late)} />
-                    <Stat label="Underfilled" value={num(fill.underfilled)} />
-                </div>
-                <div className="mt-5 grid gap-6 md:grid-cols-2">
-                    <div>
-                        <p className={TEXT.eyebrow}>By category</p>
-                        <Bars rows={fill.by_category} valueKey="rate" />
-                    </div>
-                    <div>
-                        <p className={TEXT.eyebrow}>By city</p>
-                        <Bars rows={fill.by_city} valueKey="rate" />
-                    </div>
-                </div>
-            </Section>
-
-            {/* --- Margin --------------------------------------------------- */}
-            <Section
-                title="What we made"
-                action={
-                    <Button variant="ghost" onClick={() => exportKind("margin")}>
-                        <Download className="mr-2 h-4 w-4" />
-                        CSV
-                    </Button>
-                }
-            >
-                <div className="grid gap-4 sm:grid-cols-3">
-                    <Stat label="Revenue" value={money(margin.revenue)} />
-                    <Stat label="Margin" value={money(margin.margin)} />
-                    <Stat
-                        label="Briefs with a recorded cost"
-                        value={`${num(margin.with_recorded_cost)} of ${num(margin.campaigns)}`}
-                    />
-                </div>
-                {/* **Said plainly rather than shown as a confident figure.** A
-                    margin computed with no recorded cost is a gross number
-                    wearing a net number's name. */}
-                {margin.with_recorded_cost < margin.campaigns && (
-                    <p className="mt-3 text-body leading-relaxed text-muted-foreground">
-                        {margin.campaigns - margin.with_recorded_cost} brief
-                        {margin.campaigns - margin.with_recorded_cost === 1 ? " has" : "s have"}{" "}
-                        no delivery cost recorded, so their revenue is counted and their
-                        margin is not. Record it under Commercial terms on each campaign page.
-                    </p>
-                )}
-                <div className="mt-5">
-                    <p className={TEXT.eyebrow}>By campaign type</p>
+                {/* Late is its own number: a brief that found its people after
+                    the shoot is a different story from one that never did. */}
+                <Ratio
+                    title="Campaigns filled in time"
+                    value={pct(fill.rate)}
+                    facts={`${num(fill.filled)} filled, ${num(fill.late)} late, ${num(fill.underfilled)} never full`}
+                    onExport={() => exportKind("fill")}
+                >
                     <Bars
+                        title="By category"
+                        rows={fill.by_category}
+                        valueKey="rate"
+                        max={100}
+                        name={categoryLabel}
+                    />
+                    {fill.by_city.length > 1 && (
+                        <Bars title="By city" rows={fill.by_city} valueKey="rate" max={100} />
+                    )}
+                </Ratio>
+
+                {/* A profit with no recorded cost behind it would be a gross
+                    number wearing a net number's name, so it says so. */}
+                <Ratio
+                    title="What we made"
+                    value={money(margin.revenue)}
+                    facts={
+                        margin.margin === null
+                            ? "Profit not known yet"
+                            : `${money(margin.margin)} after our costs`
+                    }
+                    note={
+                        uncosted > 0
+                            ? `${uncosted} ${uncosted === 1 ? "campaign has" : "campaigns have"} no cost recorded. Add it under Commercial terms on the campaign's page.`
+                            : null
+                    }
+                    onExport={() => exportKind("margin")}
+                >
+                    <Bars
+                        title="Average profit by campaign type"
                         rows={margin.by_campaign_type}
                         valueKey="average_margin"
                         format={money}
+                        name={(k) => TYPE_LABELS[k] || k}
                     />
-                </div>
-            </Section>
+                </Ratio>
 
-            {/* --- Creator first payment ------------------------------------ */}
-            <Section title="Creators reaching their first payout">
-                <div className="grid gap-4 sm:grid-cols-4">
-                    <Stat label="First-payment rate" value={pct(first.rate)} />
-                    <Stat label="Paid" value={`${num(first.paid)} of ${num(first.verified)}`} />
-                    {/* The median, because one creator who took eleven months
-                        should not move the headline. */}
-                    <Stat label="Median days" value={num(first.median_days_to_first_payment)} />
-                    <Stat
-                        label="Range"
-                        value={
-                            first.fastest_days === null
-                                ? "—"
-                                : `${first.fastest_days}–${first.slowest_days} days`
-                        }
-                    />
-                </div>
-            </Section>
+                {/* The median, because one creator who took eleven months
+                    should not move the headline. */}
+                <Ratio
+                    title="Creators who have been paid"
+                    value={pct(first.rate)}
+                    facts={`${num(first.paid)} of ${num(first.verified)} verified creators`}
+                    note={
+                        first.median_days_to_first_payment === null
+                            ? null
+                            : `Usually ${num(first.median_days_to_first_payment)} days after we verify them`
+                    }
+                />
 
-            {/* --- Supply against demand ------------------------------------ */}
-            <Section
-                title="Where the creators are against where the briefs are"
-                action={
-                    <Button variant="ghost" onClick={() => exportKind("supply")}>
-                        <Download className="mr-2 h-4 w-4" />
-                        CSV
-                    </Button>
-                }
-            >
-                {/* **The two lists are the point.** A table of counts is
-                    something somebody reads and nods at; these are lists a
-                    salesperson and a supply person can each work. */}
-                <div className="grid gap-6 md:grid-cols-2">
-                    <div>
-                        <p className={TEXT.eyebrow}>Sell into these</p>
-                        <p className="mt-1 text-meta text-muted-foreground">
-                            Creators waiting, and nobody has briefed for them.
-                        </p>
-                        {supply.sell_into.length ? (
-                            <ul className="mt-3 space-y-2">
-                                {supply.sell_into.slice(0, 8).map((r) => (
-                                    <SupplyRow
-                                        key={`${r.category}-${r.city}`}
-                                        row={r}
-                                        testId={`analytics-sell-into-${r.category}-${r.city}`}
-                                        right={`${num(r.creators)} creators`}
-                                        onOpen={() => openCreators(r)}
-                                        opens="creators"
-                                    />
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="mt-3 text-meta text-muted-foreground">
-                                Every category with creators in it has had a brief.
-                            </p>
-                        )}
+                <section className="app-card min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                        <h2 className="app-name text-[1.75rem]">Find brands for</h2>
+                        <button
+                            type="button"
+                            onClick={() => exportKind("supply")}
+                            aria-label="Download creators and campaigns by category"
+                            className={`-mr-2 -mt-1 grid h-11 w-11 flex-none place-items-center rounded-pill hover:bg-muted ${CALM} ${FOCUS}`}
+                        >
+                            <Download className="h-4 w-4" aria-hidden="true" />
+                        </button>
                     </div>
-                    <div>
-                        <p className={TEXT.eyebrow}>Recruit for these</p>
-                        <p className="mt-1 text-meta text-muted-foreground">
-                            Briefs we could not fill.
+                    {supply.sell_into.length ? (
+                        <ul className="mt-3 divide-y divide-divider border-t border-divider">
+                            {supply.sell_into.slice(0, 8).map((r) => (
+                                <SupplyRow
+                                    key={`${r.category}-${r.city}`}
+                                    row={r}
+                                    testId={`analytics-sell-into-${r.category}-${r.city}`}
+                                    right={`${num(r.creators)} ${r.creators === 1 ? "creator" : "creators"}, no campaign`}
+                                    onOpen={() => openCreators(r)}
+                                    opens="creators"
+                                />
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="mt-3 text-body text-muted-foreground">
+                            Every category with creators in it has had a campaign.
                         </p>
-                        {supply.recruit_for.length ? (
-                            <ul className="mt-3 space-y-2">
-                                {supply.recruit_for.slice(0, 8).map((r) => (
-                                    <SupplyRow
-                                        key={`${r.category}-${r.city}`}
-                                        row={r}
-                                        testId={`analytics-recruit-for-${r.category}-${r.city}`}
-                                        right={`${num(r.unfilled_campaigns)} unfilled · ${num(r.creators)} creators`}
-                                        onOpen={() => openCampaigns(r)}
-                                        opens="campaigns"
-                                    />
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="mt-3 text-meta text-muted-foreground">
-                                Nothing went unfilled.
-                            </p>
-                        )}
-                    </div>
-                </div>
-            </Section>
+                    )}
+                </section>
+
+                <section className="app-card min-w-0">
+                    <h2 className="app-name text-[1.75rem]">Find creators for</h2>
+                    {supply.recruit_for.length ? (
+                        <ul className="mt-3 divide-y divide-divider border-t border-divider">
+                            {supply.recruit_for.slice(0, 8).map((r) => (
+                                <SupplyRow
+                                    key={`${r.category}-${r.city}`}
+                                    row={r}
+                                    testId={`analytics-recruit-for-${r.category}-${r.city}`}
+                                    right={`${num(r.unfilled_campaigns)} not filled`}
+                                    onOpen={() => openCampaigns(r)}
+                                    opens="campaigns"
+                                />
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="mt-3 text-body text-muted-foreground">
+                            Nothing went unfilled.
+                        </p>
+                    )}
+                </section>
+            </div>
         </div>
     );
 }

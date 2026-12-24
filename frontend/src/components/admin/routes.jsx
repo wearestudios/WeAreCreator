@@ -8,7 +8,7 @@
 // Nothing here holds state. If a wrapper starts wanting some, it belongs in the
 // section component or in the URL.
 import React from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAdminConsole } from "@/pages/AdminConsole";
 import { SafeSection } from "@/components/ErrorBoundary";
@@ -17,6 +17,7 @@ import PaymentsPage from "@/components/admin/PaymentsPage";
 import MorePage from "@/components/admin/MorePage";
 import BrandFilter from "@/components/admin/console/BrandFilter";
 import ShootCalendar from "@/pages/ShootCalendar";
+import Results from "./Results";
 import Analytics from "@/components/admin/Analytics";
 import {
     ExportsPanel,
@@ -26,6 +27,7 @@ import {
 import { BrandReviews, CampaignReviews, CreatorReviews } from "@/components/admin/Reviews";
 import ActionQueue from "@/components/admin/ActionQueue";
 import AdminCreators from "@/components/admin/AdminCreators";
+import NewCampaign from "@/components/admin/NewCampaign";
 import AdminCampaigns from "@/components/admin/AdminCampaigns";
 import AdminBrands from "@/components/admin/AdminBrands";
 import AdminAudit from "@/components/admin/AdminAudit";
@@ -86,11 +88,16 @@ export const HealthRoute = () => (
     </SafeSection>
 );
 
-/** What the business is doing — the counted shapes, not the to-do list. */
+/** What the work did, then what the business is doing week by week. */
 export const PerformanceRoute = () => (
-    <SafeSection name="intelligence" label="Activity charts couldn't load">
-        <IntelligencePanel />
-    </SafeSection>
+    <div className="space-y-10">
+        <SafeSection name="results" label="Campaign results couldn't load">
+            <Results />
+        </SafeSection>
+        <SafeSection name="intelligence" label="Activity charts couldn't load">
+            <IntelligencePanel />
+        </SafeSection>
+    </div>
 );
 
 /** The four ratios the business is judged on. */
@@ -262,6 +269,14 @@ export const CampaignsRoute = () => {
             />
         </DensityScope>
     );
+};
+
+export const NewCampaignRoute = () => {
+    const { reloadCounts, allAccess } = useAdminConsole();
+    // The route that posts one is admin-only, so a scoped console that types
+    // the address goes back to its own list rather than to a form that 403s.
+    if (!allAccess) return <Navigate to="/admin/campaigns" replace />;
+    return <NewCampaign onCreated={reloadCounts} />;
 };
 
 export const BrandsRoute = () => {

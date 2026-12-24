@@ -10,13 +10,14 @@
 // operator answering "how long do you keep my PAN" needs to know which kind of
 // answer they are giving.
 import React, { useCallback, useEffect, useState } from "react";
-import { Archive, Loader2, Scale, Trash2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
-import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { RETENTION as IDS } from "@/constants/testIds";
-import { PANEL, TEXT } from "./console/tokens";
+import { PageHead } from "./shared";
+import { CALM, FOCUS } from "./console/tokens";
 
 /**
  * The keys the server sends, in words. The server sends machine names and a
@@ -25,38 +26,35 @@ import { PANEL, TEXT } from "./console/tokens";
  * harder to compare with the code that enforces it.
  */
 const LABELS = {
-    brand_documents_after_decision: {
-        label: "Business documents",
-        blurb:
-            "GST certificates, registration papers, licences — after we have decided on the verification they were uploaded for.",
-    },
-    drafts_after_close: {
-        label: "Unpublished drafts",
-        blurb: "A creator's cut, from the moment the campaign closes.",
-    },
-    personal_data_after_erasure: {
-        label: "Personal data after an erasure",
-        blurb:
-            "Nothing is held. Name, number, address, pin, PAN and bank details go on the request being carried out.",
-    },
-    payment_records: {
-        label: "Payment records",
-        blurb:
-            "Amounts, dates, references and withholding — the arithmetic, with nobody in it once the person is erased.",
-    },
-    audit_records: {
-        label: "Audit log",
-        blurb: "Who did what and when, against the record it happened to.",
-    },
-    survey_responses: {
-        label: "Anonymous survey answers",
-        // **The one row here whose period is not a compliance question.**
-        // These responses identify nobody, so no erasure duty attaches and
-        // nothing is being held against somebody's wishes — two years is
-        // chosen so a wave can be compared against the next one.
-        blurb:
-            "Creator research answers and the date they were sent, with nothing identifying attached. Kept long enough to compare one wave against the next.",
-    },
+    brand_documents_after_decision: { label: "Brand papers", after: "after checking" },
+    drafts_after_close: { label: "Unposted drafts", after: "after the campaign" },
+    personal_data_after_erasure: { label: "Personal details of a deleted account" },
+    payment_records: { label: "Payment records" },
+    audit_records: { label: "Activity log" },
+    contact_enquiries: { label: "Website enquiries" },
+    // Nobody can be identified from these, so the period is housekeeping:
+    // long enough to compare one wave against the next.
+    survey_responses: { label: "Survey answers" },
+};
+
+/**
+ * The two lists an erasure works from, in words. The server's own names are
+ * field names; anything it adds that is not here prints as it was sent, so a
+ * new field shows up rather than going missing.
+ */
+const ERASURE_WORDS = {
+    full_address: "address",
+    location_lat: "map pin",
+    location_lng: "map pin",
+    profile_image_url: "photo",
+    "Instagram token": "Instagram connection",
+    "collaboration records and their states": "the work they did",
+    "audit lines, with the actor id kept and the name gone": "activity log lines",
+    "campaign and performance figures": "campaign results",
+};
+const sentence = (list = []) => {
+    const words = [...new Set(list.map((w) => ERASURE_WORDS[w] || w))].join(", ");
+    return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
 /** Days, said the way somebody thinks about them. */
@@ -66,7 +64,10 @@ const inWords = (days) => {
         const years = days / 365;
         return `${years} ${years === 1 ? "year" : "years"}`;
     }
-    if (days % 30 === 0) return `${days / 30} months`;
+    if (days > 90 && days % 30 === 0) {
+        const months = days / 30;
+        return months % 12 === 0 ? `${months / 12} years` : `${months} months`;
+    }
     return `${days} days`;
 };
 
@@ -94,7 +95,7 @@ export default function RetentionPanel() {
             notifySuccess(
                 report?.purged
                     ? `${report.purged} document${report.purged === 1 ? "" : "s"} removed`
-                    : "Nothing was past its date"
+                    : "Nothing was past its date",
             );
         } catch (err) {
             notifyError(err, { fallback: "The purge couldn't run." });
@@ -104,107 +105,84 @@ export default function RetentionPanel() {
     };
 
     return (
-        <div data-testid={IDS.page} className="space-y-4">
-            {/* **The heading renders before the data, always.** It used to sit
-                inside the loaded branch behind a fixed-height skeleton, so the
-                page's own title moved when the policy arrived — measured at
-                0.043 CLS, and every pixel of it was this. A page's name is not
-                something it has to fetch. */}
-            <div className="flex flex-wrap items-center gap-3">
-                <Archive className="h-4 w-4 text-muted-foreground" />
-                <h1 className={`${TEXT.body} font-medium`}>What we keep</h1>
-                <p className={`${TEXT.meta} text-muted-foreground`}>
-                    The same numbers the privacy page quotes, from the same place. If
-                    the two ever disagree, this is what actually happens.
-                </p>
-            </div>
+        <div data-testid={IDS.page}>
+            <PageHead title="How long we keep data">
+                <button
+                    type="button"
+                    onClick={purge}
+                    disabled={busy}
+                    data-testid={IDS.purge}
+                    className={`inline-flex h-11 items-center justify-center gap-2 rounded-pill border border-border bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
+                >
+                    {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+                    Clear out what is past its date
+                </button>
+            </PageHead>
 
             {!data ? (
-                <div className={`${PANEL} h-64 animate-pulse`} />
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]" aria-hidden="true">
+                    <Skeleton className="h-[26rem] rounded-xl" />
+                    <Skeleton className="h-64 rounded-xl" />
+                </div>
             ) : (
-                <>
-                    <ul className="space-y-2">
+                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
+                    <ul className="app-card min-w-0 divide-y divide-divider">
                         {Object.entries(data.periods || {}).map(([key, days]) => {
-                            const meta = LABELS[key] || { label: key, blurb: "" };
+                            const meta = LABELS[key] || { label: key };
                             return (
                                 <li
                                     key={key}
                                     data-testid={IDS.row(key)}
-                                    className={`${PANEL} flex flex-wrap items-center gap-x-4 gap-y-2 p-4`}
+                                    className="flex items-baseline justify-between gap-4 py-3.5 text-body first:pt-0 last:pb-0"
                                 >
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-meta">{meta.label}</p>
-                                        <p className={`mt-0.5 ${TEXT.meta} text-muted-foreground`}>
-                                            {meta.blurb}
-                                        </p>
-                                    </div>
-                                    <span className="text-meta tabular-nums">
+                                    <span className="min-w-0 font-medium">{meta.label}</span>
+                                    <span className="flex-none text-right">
                                         {inWords(days)}
+                                        {days > 0 && meta.after ? ` ${meta.after}` : ""}
                                     </span>
                                 </li>
                             );
                         })}
                     </ul>
 
-                    <div className={`${PANEL} space-y-2 p-4`}>
-                        <p
-                            className={`${TEXT.meta} text-label text-muted-foreground`}
-                        >
-                            On an erasure
-                        </p>
-                        <p className="text-meta text-muted-foreground">
-                            Gone: {(data.purged_on_erasure || []).join(", ")}.
-                        </p>
-                        <p className="text-meta text-muted-foreground">
-                            {/* Both halves, because "deleted" does not mean
-                                everything vanishes, and somebody who finds
-                                that out afterwards has met exactly the
-                                surprise the right exists to prevent. */}
-                            Kept with nobody in it:{" "}
-                            {(data.kept_anonymised || []).join(", ")}.
-                        </p>
-                    </div>
+                    <div className="min-w-0 space-y-4">
+                        {/* Both halves, because "deleted" does not mean
+                            everything vanishes, and finding that out later is
+                            the surprise the right exists to prevent. */}
+                        <div className="app-card">
+                            <h2 className="app-name">When somebody deletes their account</h2>
+                            <h3 className="mt-4 text-meta font-semibold">Removed</h3>
+                            <p className="mt-1 text-meta text-muted-foreground">
+                                {sentence(data.purged_on_erasure)}
+                            </p>
+                            <h3 className="mt-4 text-meta font-semibold">
+                                Kept, with no name on it
+                            </h3>
+                            <p className="mt-1 text-meta text-muted-foreground">
+                                {sentence(data.kept_anonymised)}
+                            </p>
+                        </div>
 
-                    {data.needs_legal_review && (
-                        <p
-                            data-testid={IDS.legal}
-                            className="flex items-start gap-2 rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-meta text-state-pending"
-                        >
-                            <Scale
-                                aria-hidden="true"
-                                className="mt-0.5 h-4 w-4 flex-none text-state-pending"
-                            />
-                            {/* **Flagged, never invented.** These are a
-                                considered reading of the statutory minimums
-                                and not advice. The two genuinely open
-                                questions are how long a rejected business's
-                                documents may be held, and whether an audit
-                                line naming a person is a record we must keep
-                                or personal data we must erase. Where they
-                                conflict the code keeps the line and erases
-                                the name. */}
-                            These periods have not been through a lawyer. Two are open
-                            questions: how long a rejected business's documents may be
-                            held, and whether an audit line naming somebody is a record
-                            we must keep or personal data we must erase.
-                        </p>
-                    )}
-
-                    <Button
-                        variant="outline"
-                        onClick={purge}
-                        disabled={busy}
-                        data-testid={IDS.purge}
-                        className="min-h-[2.75rem] border-input bg-transparent"
-                    >
-                        {busy ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                            <Trash2 className="mr-2 h-4 w-4" />
+                        {/* **Flagged, never invented.** Where the two duties
+                            conflict the code keeps the log line and erases
+                            the name. */}
+                        {data.needs_legal_review && (
+                            <div
+                                data-testid={IDS.legal}
+                                className="rounded-xl bg-state-pending-wash p-5 text-meta text-state-pending"
+                            >
+                                <p className="font-semibold">
+                                    A lawyer has not checked these periods
+                                </p>
+                                <p className="mt-1">
+                                    Two questions are open: how long we may hold a rejected brand's
+                                    papers, and whether a log line that names somebody must be kept
+                                    or erased.
+                                </p>
+                            </div>
                         )}
-                        Run the purge now
-                    </Button>
-                </>
+                    </div>
+                </div>
             )}
         </div>
     );

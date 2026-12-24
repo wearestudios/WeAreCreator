@@ -21,8 +21,8 @@
 //   is rendered as a list — the rule the brand's verification checklist
 //   learned: a greyed-out button with no explanation is how a form becomes a
 //   support ticket.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Trash2, Wand2 } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Camera, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -38,11 +38,10 @@ import { api, formatApiError, mediaUrl } from "@/lib/api";
 import ImageUploadField from "@/components/ImageUploadField";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { useOptimisticAction } from "@/lib/useOptimistic";
-import { DataTable } from "@/components/admin/console/DataTable";
-import { StatusTag } from "@/components/admin/console/StatusTag";
 import { PeekPanel } from "@/components/admin/console/PeekPanel";
-import { DENSITY, TEXT } from "@/components/admin/console/tokens";
-import { relative } from "@/components/admin/console/format";
+import { TEXT } from "@/components/admin/console/tokens";
+import { PageHead } from "@/components/admin/shared";
+import { ListEmptyState } from "@/components/data/DenseView";
 import {
     Dialog,
     DialogContent,
@@ -58,24 +57,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { CASE_STUDIES as IDS } from "@/constants/testIds";
 
-const TYPE_LABELS = {
-    launch: "Launch",
-    group_event: "Group event",
-    personal_table: "Personal table",
-};
-
 const field =
-    "w-full rounded-md border border-border bg-tint/[0.03] px-3 py-2 text-meta " +
-    "text-foreground outline-none transition-colors duration-150 focus:border-primary/60";
+    "w-full rounded-2xl border border-border bg-background px-4 py-3 text-body " +
+    "text-foreground outline-none transition-colors duration-150 focus:border-foreground";
+const input = `${field} h-12`;
 
 function Row({ label, hint, children }) {
     return (
         <div className="grid gap-1.5">
-            <Label className={`${TEXT.meta} text-label text-muted-foreground`}>
-                {label}
-            </Label>
+            <Label className="text-body font-medium">{label}</Label>
             {children}
-            {hint && <p className={`${TEXT.meta} text-muted-foreground/70`}>{hint}</p>}
+            {hint && <p className={`${TEXT.meta} text-muted-foreground`}>{hint}</p>}
         </div>
     );
 }
@@ -115,11 +107,11 @@ function GalleryEditor({ gallery, onChange }) {
                     <div
                         key={g.url}
                         data-testid={IDS.galleryItem(i)}
-                        className="flex items-start gap-3 rounded-md border border-tint/10 p-2"
+                        className="flex items-start gap-3 rounded-2xl border border-border p-3"
                     >
                         {/* The ratio is on the container, so a slot that has
                             not painted yet still holds its place. */}
-                        <div className="media-frame relative aspect-[4/5] w-16 flex-none overflow-hidden rounded">
+                        <div className="media-frame relative aspect-[4/5] w-20 flex-none overflow-hidden rounded-xl">
                             <img
                                 src={mediaUrl(g.url)}
                                 alt=""
@@ -128,6 +120,7 @@ function GalleryEditor({ gallery, onChange }) {
                         </div>
                         <div className="min-w-0 flex-1 space-y-2">
                             <Input
+                                className={input}
                                 placeholder="Caption (optional)"
                                 data-testid={IDS.galleryCaption(i)}
                                 value={g.caption || ""}
@@ -189,8 +182,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
         setForm({ ...study });
     }, [study]);
 
-    const set = (key) => (e) =>
-        setForm((f) => ({ ...f, [key]: e?.target ? e.target.value : e }));
+    const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e?.target ? e.target.value : e }));
 
     const setResult = (key) => (e) =>
         setForm((f) => ({
@@ -231,10 +223,9 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
 
     const [confirmDelete, setConfirmDelete] = useState(false);
     const remove = async () => {
-        const ok = await run(
-            () => api.delete(`/admin/case-studies/${study.id}`).then(() => true),
-            { onError: (e) => notifyError(formatApiError(e)) },
-        );
+        const ok = await run(() => api.delete(`/admin/case-studies/${study.id}`).then(() => true), {
+            onError: (e) => notifyError(formatApiError(e)),
+        });
         setConfirmDelete(false);
         if (ok) {
             notifySuccess("Draft deleted.");
@@ -260,10 +251,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
 
     const publish = async () => {
         const ok = await run(
-            () =>
-                api
-                    .post(`/admin/case-studies/${study.id}/publish`)
-                    .then(({ data }) => data),
+            () => api.post(`/admin/case-studies/${study.id}/publish`).then(({ data }) => data),
             {
                 onError: (e) => {
                     const detail = e?.response?.data?.detail;
@@ -280,10 +268,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
 
     const unpublish = async () => {
         const ok = await run(
-            () =>
-                api
-                    .post(`/admin/case-studies/${study.id}/unpublish`)
-                    .then(({ data }) => data),
+            () => api.post(`/admin/case-studies/${study.id}/unpublish`).then(({ data }) => data),
             { onError: (e) => notifyError(formatApiError(e)) },
         );
         if (ok) {
@@ -298,7 +283,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
         <div className="grid gap-5" data-testid={IDS.editor}>
             <Row label="Title">
                 <Input
-                    className={field}
+                    className={input}
                     data-testid={IDS.title}
                     value={form.title || ""}
                     onChange={set("title")}
@@ -306,7 +291,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
             </Row>
             <Row label="Brand" hint="Pre-filled from the campaign where there was one.">
                 <Input
-                    className={field}
+                    className={input}
                     data-testid={IDS.brand}
                     value={form.brand_name || ""}
                     onChange={set("brand_name")}
@@ -315,7 +300,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
             <div className="grid gap-5 sm:grid-cols-2">
                 <Row label="Category">
                     <select
-                        className={field}
+                        className={input}
                         data-testid={IDS.category}
                         value={form.category || ""}
                         onChange={set("category")}
@@ -330,7 +315,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                 </Row>
                 <Row label="City">
                     <select
-                        className={field}
+                        className={input}
                         data-testid={IDS.city}
                         value={form.city || ""}
                         onChange={set("city")}
@@ -374,7 +359,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                 hint="Leads the card and the share preview. Beats any number we can compute — 'sold out in four days'."
             >
                 <Input
-                    className={field}
+                    className={input}
                     data-testid={IDS.headline}
                     value={form.headline_result || ""}
                     onChange={set("headline_result")}
@@ -385,7 +370,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                 <Row label="Reach">
                     <Input
                         type="number"
-                        className={field}
+                        className={input}
                         data-testid={IDS.reach}
                         value={form.results?.reach ?? ""}
                         onChange={setResult("reach")}
@@ -395,7 +380,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                     <Input
                         type="number"
                         step="0.01"
-                        className={field}
+                        className={input}
                         data-testid={IDS.engagement}
                         value={form.results?.engagement_rate ?? ""}
                         onChange={setResult("engagement_rate")}
@@ -404,7 +389,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                 <Row label="Pieces">
                     <Input
                         type="number"
-                        className={field}
+                        className={input}
                         data-testid={IDS.pieces}
                         value={form.results?.content_pieces ?? ""}
                         onChange={setResult("content_pieces")}
@@ -460,20 +445,15 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
             >
                 <p data-testid={IDS.roster} className="text-meta text-muted-foreground">
                     {preview?.creators?.length
-                        ? preview.creators
-                              .map((c) => c.name || c.instagram_handle)
-                              .join(", ")
+                        ? preview.creators.map((c) => c.name || c.instagram_handle).join(", ")
                         : "Nobody on this campaign has opted in."}
                 </p>
             </Row>
 
             {missing.length > 0 && (
-                <div
-                    data-testid={IDS.missing}
-                    className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4"
-                >
-                    <p className="text-meta text-state-pending">Before this can go live:</p>
-                    <ul className="mt-2 list-disc pl-5 text-meta text-state-pending">
+                <div data-testid={IDS.missing} className="rounded-2xl bg-muted p-4">
+                    <p className="font-medium">Before it can go on the website, add</p>
+                    <ul className="mt-2 list-disc pl-5 text-body">
                         {missing.map((m) => (
                             <li key={m}>{m}</li>
                         ))}
@@ -513,7 +493,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid={IDS.viewLive}
-                        className="inline-flex items-center gap-1.5 text-meta text-primary-ink"
+                        className="inline-flex items-center gap-1.5 text-body font-medium"
                     >
                         <ExternalLink className="h-3.5 w-3.5" /> View live
                     </a>
@@ -548,8 +528,8 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                         <AlertDialogTitle>Delete this draft?</AlertDialogTitle>
                         <AlertDialogDescription>
                             {study.title || "This untitled draft"} and everything typed into it
-                            goes. It was never published, so no link points at it. This
-                            can&apos;t be undone.
+                            goes. It was never published, so no link points at it. This can&apos;t
+                            be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -568,9 +548,94 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
     );
 }
 
+/** The one thing worth saying about a card: who was on it, or what it lacks. */
+const cardNote = (s) => {
+    if (s.status !== "published") {
+        if (!s.hero_image_url) return "Needs a photo";
+        if (!s.challenge || !s.approach) return "Needs the story";
+    }
+    const n = (s.creator_ids || []).length;
+    return n ? `${n} ${n === 1 ? "creator" : "creators"}` : s.brand_name || "";
+};
+
+/**
+ * One case study: the photo, its name, and where it stands.
+ *
+ * The arrows set the running order, which is the order the website shows
+ * them in. Arrows rather than drag, because a phone has no drag. The title
+ * carries the stretched button and the arrows sit above it, so neither is
+ * nested inside the other.
+ */
+function StudyCard({ study, first, last, busy, onOpen, onMove }) {
+    const name = study.title || "Untitled";
+    const arrow =
+        "relative z-10 grid h-11 w-11 place-items-center rounded-pill bg-card text-foreground transition-colors duration-150 hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    return (
+        <article
+            data-testid={IDS.row(study.id)}
+            className="app-card relative min-w-0 overflow-hidden p-0 focus-within:ring-2 focus-within:ring-ring"
+        >
+            <div className="relative grid aspect-[16/9] place-items-center bg-muted">
+                {study.hero_image_url ? (
+                    <img
+                        src={mediaUrl(study.hero_image_url)}
+                        alt=""
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover"
+                    />
+                ) : (
+                    <Camera className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                )}
+                {!(first && last) && (
+                    <div className="absolute right-3 top-3 flex gap-2">
+                        <button
+                            type="button"
+                            aria-label={`Move ${name} earlier`}
+                            disabled={busy || first}
+                            onClick={() => onMove(-1)}
+                            data-testid={IDS.moveUp(study.id)}
+                            className={arrow}
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                            type="button"
+                            aria-label={`Move ${name} later`}
+                            disabled={busy || last}
+                            onClick={() => onMove(1)}
+                            data-testid={IDS.moveDown(study.id)}
+                            className={arrow}
+                        >
+                            <ArrowRight className="h-4 w-4" />
+                        </button>
+                    </div>
+                )}
+            </div>
+            <div className="px-[1.375rem] pb-[1.375rem] pt-4">
+                <h2 className="app-name text-[1.625rem] leading-tight">
+                    <button
+                        type="button"
+                        onClick={onOpen}
+                        className="block w-full truncate text-left after:absolute after:inset-0 focus:outline-none"
+                    >
+                        {name}
+                    </button>
+                </h2>
+                <div className="mt-3 flex items-center justify-between gap-3">
+                    <span className="flex-none rounded-pill bg-muted px-3 py-1 text-meta font-medium">
+                        {study.status === "published" ? "On the website" : "Draft"}
+                    </span>
+                    <span className="truncate text-body text-muted-foreground">
+                        {cardNote(study)}
+                    </span>
+                </div>
+            </div>
+        </article>
+    );
+}
+
 export default function CaseStudies() {
     const [rows, setRows] = useState(null);
-    const [focused, setFocused] = useState(-1);
     const [editing, setEditing] = useState(null);
     const [picking, setPicking] = useState(false);
     const [closed, setClosed] = useState([]);
@@ -649,145 +714,50 @@ export default function CaseStudies() {
         }
     };
 
-    const columns = useMemo(
-        () => [
-            // The running order, which is the order the shelf and `/work`
-            // read in. Arrows rather than drag: a phone has no drag, and a
-            // list of a dozen moves one place at a time comfortably.
-            {
-                key: "order",
-                header: "Order",
-                width: "w-20",
-                mobile: "action",
-                cell: (r, i) => (
-                    <span className="inline-flex gap-1">
-                        <button
-                            type="button"
-                            aria-label={`Move ${r.title || "this"} up`}
-                            disabled={ordering || i === 0}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                move(i, -1);
-                            }}
-                            data-testid={IDS.moveUp(r.id)}
-                            className="rounded border border-border p-1 text-muted-foreground hover:text-primary-ink disabled:opacity-30"
-                        >
-                            <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                            type="button"
-                            aria-label={`Move ${r.title || "this"} down`}
-                            disabled={ordering || i === (rows || []).length - 1}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                move(i, 1);
-                            }}
-                            data-testid={IDS.moveDown(r.id)}
-                            className="rounded border border-border p-1 text-muted-foreground hover:text-primary-ink disabled:opacity-30"
-                        >
-                            <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
-                    </span>
-                ),
-            },
-            {
-                key: "title",
-                header: "Case study",
-                mobile: "primary",
-                value: (r) => r.title || "",
-                cell: (r) => (
-                    <span className="truncate">{r.title || "Untitled"}</span>
-                ),
-            },
-            // **`cell` is not optional, and these three had none.**
-            // `DataTable` calls `col.cell(row, index)` at every one of its
-            // render paths, so a column carrying only a `value` threw
-            // `col.cell is not a function` on first paint — which the section
-            // boundary caught, so the whole Case studies screen has only ever
-            // rendered as "Case studies couldn't load". `value` is what sorts;
-            // `cell` is what draws. A column needs both.
-            {
-                key: "brand",
-                header: "Brand",
-                mobile: "meta",
-                value: (r) => r.brand_name || "",
-                cell: (r) => (
-                    <span className="truncate text-muted-foreground">
-                        {r.brand_name || "—"}
-                    </span>
-                ),
-            },
-            {
-                key: "category",
-                header: "Category",
-                value: (r) => categoryLabel(r.category),
-                cell: (r) => (
-                    <span className="text-muted-foreground">
-                        {categoryLabel(r.category) || "—"}
-                    </span>
-                ),
-            },
-            {
-                key: "type",
-                header: "Type",
-                value: (r) => TYPE_LABELS[r.campaign_type] || "",
-                cell: (r) => (
-                    <span className="text-muted-foreground">
-                        {TYPE_LABELS[r.campaign_type] || "—"}
-                    </span>
-                ),
-            },
-            {
-                key: "status",
-                header: "Status",
-                mobile: "trailing",
-                value: (r) => r.status,
-                cell: (r) => <StatusTag state={r.status} />,
-            },
-            {
-                key: "updated",
-                header: "Updated",
-                value: (r) => r.updated_at || "",
-                cell: (r) => relative(r.updated_at),
-            },
-        ],
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [rows, ordering],
-    );
+    const list = rows || [];
 
     return (
-        <div className="grid gap-4" data-testid={IDS.section}>
-            <div className="flex flex-wrap items-center gap-3">
-                <h1 className="font-bold text-h3 leading-tight">Case studies</h1>
-                <div className="ml-auto flex gap-2">
-                    {/* The primary action, and the whole argument for the
-                        feature: a closed campaign already knows nine tenths
-                        of this. */}
-                    <Button onClick={openPicker} data-testid={IDS.fromCampaign}>
-                        <Wand2 className="mr-2 h-4 w-4" /> From a campaign
-                    </Button>
-                    <Button
-                        variant="outline"
-                        onClick={() => createFrom(null)}
-                        data-testid={IDS.blank}
-                    >
-                        <Plus className="mr-2 h-4 w-4" /> Blank
-                    </Button>
-                </div>
-            </div>
+        <div data-testid={IDS.section}>
+            <PageHead title="Case studies">
+                <Button variant="outline" onClick={() => createFrom(null)} data-testid={IDS.blank}>
+                    Blank draft
+                </Button>
+                <Button variant="secondary" onClick={openPicker} data-testid={IDS.fromCampaign}>
+                    <Plus className="mr-2 h-4 w-4" /> From a campaign
+                </Button>
+            </PageHead>
 
-            <DataTable
-                columns={columns}
-                rows={rows || []}
-                rowKey={(r) => r.id}
-                rowTestId={(r) => IDS.row(r.id)}
-                focused={focused}
-                onFocus={setFocused}
-                onOpen={(i) => setEditing((rows || [])[i])}
-                loading={!rows}
-                settleKey="case-studies"
-                testid={IDS.table}
-            />
+            {rows && list.length === 0 && (
+                <ListEmptyState
+                    Icon={Camera}
+                    emptyTitle="No case studies yet"
+                    emptyBody="Pick a finished campaign and most of it is written for you."
+                />
+            )}
+
+            <div
+                data-testid={IDS.table}
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
+                {!rows &&
+                    [0, 1, 2].map((i) => (
+                        <div key={i} className="app-card overflow-hidden p-0" aria-hidden="true">
+                            <div className="aspect-[16/9] bg-muted" />
+                            <div className="h-[7.25rem]" />
+                        </div>
+                    ))}
+                {list.map((r, i) => (
+                    <StudyCard
+                        key={r.id}
+                        study={r}
+                        first={i === 0}
+                        last={i === list.length - 1}
+                        busy={ordering}
+                        onOpen={() => setEditing(r)}
+                        onMove={(delta) => move(i, delta)}
+                    />
+                ))}
+            </div>
 
             {editing && (
                 <PeekPanel
@@ -821,11 +791,12 @@ export default function CaseStudies() {
             <Dialog open={picking} onOpenChange={(v) => !v && setPicking(false)}>
                 <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Which campaign?</DialogTitle>
+                        <DialogTitle className="app-name text-[1.75rem]">
+                            Which campaign?
+                        </DialogTitle>
                         <DialogDescription>
-                            Only campaigns that have closed. The brand, the creators
-                            who consented, the deliverables and any performance we
-                            captured are filled in; the narrative is yours.
+                            Finished campaigns only. The brand, creators and results are filled in;
+                            you write the story.
                         </DialogDescription>
                     </DialogHeader>
                     <ul className="grid gap-2" data-testid={IDS.campaignList}>
@@ -837,19 +808,19 @@ export default function CaseStudies() {
                         {closed.map((c) => (
                             <li key={c.id}>
                                 <button
-                                type="button"
-                                onClick={() => createFrom(c.id)}
-                                data-testid={IDS.campaignOption(c.id)}
-                                className={`w-full rounded-md border border-border bg-tint/[0.02] ${DENSITY.row} text-left text-meta transition-colors duration-150 hover:border-primary/40`}
-                            >
-                                <span className="block truncate">{c.title}</span>
-                                <span className={`${TEXT.meta} text-muted-foreground`}>
-                                    {[c.brand_name, categoryLabel(c.category), c.city]
-                                        .filter(Boolean)
-                                        .join(" · ")}
-                                </span>
-                            </button>
-                        </li>
+                                    type="button"
+                                    onClick={() => createFrom(c.id)}
+                                    data-testid={IDS.campaignOption(c.id)}
+                                    className="w-full rounded-2xl border border-border px-4 py-3 text-left text-body transition-colors duration-150 hover:bg-muted"
+                                >
+                                    <span className="block truncate font-medium">{c.title}</span>
+                                    <span className={`${TEXT.meta} text-muted-foreground`}>
+                                        {[c.brand_name, categoryLabel(c.category), c.city]
+                                            .filter(Boolean)
+                                            .join(" · ")}
+                                    </span>
+                                </button>
+                            </li>
                         ))}
                     </ul>
                 </DialogContent>

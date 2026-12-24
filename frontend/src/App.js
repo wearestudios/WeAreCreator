@@ -152,6 +152,7 @@ const CampaignReviewsRoute = adminRoute("CampaignReviewsRoute");
 const BrandReviewsRoute = adminRoute("BrandReviewsRoute");
 const QueueRoute = adminRoute("QueueRoute");
 const CampaignsRoute = adminRoute("CampaignsRoute");
+const NewCampaignRoute = adminRoute("NewCampaignRoute");
 const CreatorsRoute = adminRoute("CreatorsRoute");
 const BrandsRoute = adminRoute("BrandsRoute");
 const PerformanceRoute = adminRoute("PerformanceRoute");
@@ -534,6 +535,7 @@ function App() {
                                 paths so the tab strip stays put and only the
                                 panel under it changes. */}
                             <Route path="campaigns" element={<CampaignsRoute />} />
+                            <Route path="campaigns/new" element={<NewCampaignRoute />} />
                             <Route path="campaigns/:id" element={<AdminCampaignDetail />} />
                             <Route path="campaigns/:id/results" element={<AdminCampaignResults />} />
                             <Route path="creators" element={<CreatorsRoute />} />

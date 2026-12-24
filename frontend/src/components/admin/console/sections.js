@@ -117,7 +117,7 @@ export const ADMIN_SECTIONS = [
         adminOnly: true,
     },
 
-    { key: "performance", parent: "more", group: "doing", to: "performance", label: "Campaign activity", Icon: Activity, adminOnly: true },
+    { key: "performance", parent: "more", group: "doing", to: "performance", label: "Campaign results", Icon: Activity, adminOnly: true },
     { key: "analytics", parent: "more", group: "doing", to: "analytics", label: "Business numbers", Icon: TrendingUp, adminOnly: true },
     { key: "health", parent: "more", group: "doing", to: "health", label: "Health check", Icon: Stethoscope, badge: "health_issues", adminOnly: true },
     { key: "dormant", parent: "more", group: "doing", to: "dormant", label: "Brands and creators gone quiet", Icon: MoonStar },

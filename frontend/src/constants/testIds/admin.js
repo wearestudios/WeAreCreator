@@ -69,6 +69,19 @@ export const PERFORMANCE = {
 	showcaseBadge: (id) => `admin-campaign-showcase-${id}`,
 };
 
+export const ADMIN_RESULTS = {
+	page: 'admin-results',
+	brand: 'admin-results-brand',
+	window: 'admin-results-window',
+	download: 'admin-results-download',
+	error: 'admin-results-error',
+	views: 'admin-results-views',
+	shares: 'admin-results-shares',
+	cost: 'admin-results-cost',
+	months: 'admin-results-months',
+	best: (id) => `admin-results-best-${id}`,
+};
+
 export const ADMIN_HEALTH = {
 	section: 'admin-health-section',
 	skeleton: 'admin-health-skeleton',
@@ -619,7 +632,19 @@ export const ADMIN_CREATE = {
 	creatorCity: 'admin-create-creator-city',
 
 	campaignOpen: 'admin-create-campaign-open',
-	campaignDialog: 'admin-create-campaign-dialog',
+	campaignPage: 'admin-create-campaign-page',
+	campaignFrom: 'admin-create-campaign-from',
+	campaignLine: 'admin-create-campaign-line',
+	campaignFill: 'admin-create-campaign-fill',
+	campaignReplace: 'admin-create-campaign-replace',
+	campaignPhoto: 'admin-create-campaign-photo',
+	campaignVenue: 'admin-create-campaign-venue',
+	campaignTime: 'admin-create-campaign-time',
+	campaignAddSitting: 'admin-create-campaign-add-sitting',
+	campaignSitting: (i) => `admin-create-campaign-sitting-${i}`,
+	campaignMore: 'admin-create-campaign-more',
+	campaignDraft: 'admin-create-campaign-draft',
+	campaignTotal: 'admin-create-campaign-total',
 	campaignBrand: 'admin-create-campaign-brand',
 	campaignBrandName: 'admin-create-campaign-brand-name',
 	campaignTitle: 'admin-create-campaign-title',
@@ -632,7 +657,6 @@ export const ADMIN_CREATE = {
 	campaignCategory: 'admin-create-campaign-category',
 	campaignArea: 'admin-create-campaign-area',
 	campaignType: 'admin-create-campaign-type',
-	campaignStatus: 'admin-create-campaign-status',
 	campaignEventDate: 'admin-create-campaign-event-date',
 	campaignStart: 'admin-create-campaign-start',
 	campaignEnd: 'admin-create-campaign-end',

@@ -14,17 +14,17 @@
 // screen; cross-tabulating within one response — the reason the rows are kept
 // whole — is what the CSV is for, and the download is one tap from here.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ClipboardList, Download, Loader2 } from "lucide-react";
+import { ClipboardList, Loader2 } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { downloadCsv } from "@/lib/download";
 import { notifyError } from "@/lib/feedback";
 import { dayKey } from "@/lib/time";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListEmptyState } from "@/components/data/DenseView";
 import { ADMIN_SURVEY as IDS } from "@/constants/testIds";
-import { PANEL, TEXT } from "./console/tokens";
+import { PageHead } from "./shared";
+import { CALM, FOCUS } from "./console/tokens";
 
 // How many open answers to show per question before folding. They are the
 // slowest thing on the page to read and the export carries every one.
@@ -34,27 +34,31 @@ const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0);
 
 function ClosedQuestion({ field, block, question }) {
     const entries = Object.entries(block.counts || {});
+    const top = Math.max(...entries.map(([, n]) => n), 1);
     const label = (value) => question?.options?.[value] ?? value;
     return (
-        <div data-testid={IDS.question(field)} className={`${PANEL} p-4`}>
-            <p className="text-meta font-medium">{question?.text || field}</p>
-            <p className={`mt-0.5 ${TEXT.meta} text-muted-foreground`}>
+        <div data-testid={IDS.question(field)} className="app-card min-w-0">
+            <h2 className="text-body font-semibold">{question?.text || field}</h2>
+            <p className="mt-0.5 text-meta text-muted-foreground">
                 {block.answered} answered
                 {block.multi_select ? " · choose all that apply, so these add up to more" : ""}
             </p>
             {entries.length === 0 ? (
-                <p className={`mt-3 ${TEXT.meta} text-muted-foreground`}>Nobody answered this yet.</p>
+                <p className="mt-3 text-meta text-muted-foreground">Nobody answered this yet.</p>
             ) : (
                 <ul className="mt-3 space-y-2">
                     {entries.map(([value, n]) => (
-                        <li key={value} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+                        <li
+                            key={value}
+                            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3"
+                        >
                             <span className="min-w-0 truncate text-meta">{label(value)}</span>
                             <span className="text-meta tabular-nums text-muted-foreground">
                                 {n} · {pct(n, block.answered)}%
                             </span>
-                            <span className="col-span-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                            <span className="col-span-2 h-2.5">
                                 <span
-                                    className="block h-full rounded-full bg-primary"
+                                    className={`block h-full rounded-pill ${n === top ? "bg-primary" : "bg-chart-quiet"}`}
                                     style={{ width: `${pct(n, block.answered)}%` }}
                                 />
                             </span>
@@ -70,15 +74,18 @@ function OpenQuestion({ field, question, answers }) {
     const [all, setAll] = useState(false);
     const shown = all ? answers : answers.slice(0, OPEN_VISIBLE);
     return (
-        <div data-testid={IDS.open(field)} className={`${PANEL} p-4`}>
-            <p className="text-meta font-medium">{question?.text || field}</p>
-            <p className={`mt-0.5 ${TEXT.meta} text-muted-foreground`}>{answers.length} answered</p>
+        <div data-testid={IDS.open(field)} className="app-card min-w-0">
+            <h2 className="text-body font-semibold">{question?.text || field}</h2>
+            <p className="mt-0.5 text-meta text-muted-foreground">{answers.length} answered</p>
             {answers.length > 0 && (
                 <ul className="mt-3 divide-y divide-divider">
                     {shown.map((a) => (
-                        <li key={a.id} className="whitespace-pre-line py-2.5 text-body leading-relaxed">
+                        <li
+                            key={a.id}
+                            className="whitespace-pre-line py-2.5 text-body leading-relaxed"
+                        >
                             {a.text}
-                            <span className={`ml-2 ${TEXT.meta} text-muted-foreground`}>{a.on}</span>
+                            <span className="ml-2 text-meta text-muted-foreground">{a.on}</span>
                         </li>
                     ))}
                 </ul>
@@ -142,29 +149,24 @@ export default function SurveyResults() {
     };
 
     return (
-        <div data-testid={IDS.page} className="space-y-section">
-            <div className="flex flex-wrap items-center gap-3">
-                <ClipboardList className="h-4 w-4 text-muted-foreground" />
-                <h1 className={`${TEXT.body} font-medium`}>Creator survey</h1>
-                <p className={`${TEXT.meta} text-muted-foreground`} data-testid={IDS.total}>
-                    {data ? `${data.total} responses` : "Anonymous responses"}
-                </p>
-                <Button
-                    size="sm"
-                    variant="outline"
+        <div data-testid={IDS.page}>
+            <PageHead title="Creator survey">
+                <button
+                    type="button"
                     onClick={download}
                     disabled={busy}
                     data-testid={IDS.export}
-                    className="ml-auto"
+                    className={`inline-flex h-12 items-center gap-2 rounded-pill bg-foreground px-6 text-meta font-semibold text-background disabled:opacity-60 ${CALM} ${FOCUS}`}
                 >
-                    {busy ? (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                        <Download className="mr-1.5 h-3.5 w-3.5" />
-                    )}
-                    Download every response
-                </Button>
-            </div>
+                    {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+                    Download answers
+                </button>
+            </PageHead>
+            <p className="-mt-2 mb-5 text-body text-muted-foreground" data-testid={IDS.total}>
+                {data?.total
+                    ? `${data.total} ${data.total === 1 ? "person" : "people"} answered. No names are stored.`
+                    : "Anonymous answers. No names are stored."}
+            </p>
 
             {error && !data && (
                 <ListEmptyState
@@ -176,9 +178,12 @@ export default function SurveyResults() {
             )}
 
             {!data && !error && (
-                <div aria-hidden="true" className="grid gap-4 md:grid-cols-2">
+                <div
+                    aria-hidden="true"
+                    className="grid grid-cols-1 items-start gap-4 md:grid-cols-2"
+                >
                     {Array.from({ length: 4 }).map((_, i) => (
-                        <Skeleton key={i} className="h-48 rounded-md" />
+                        <Skeleton key={i} className="h-56 rounded-xl" />
                     ))}
                 </div>
             )}
@@ -194,7 +199,7 @@ export default function SurveyResults() {
 
             {data && data.total > 0 && (
                 <>
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
                         {Object.entries(data.aggregates || {}).map(([field, block]) => (
                             <ClosedQuestion
                                 key={field}
@@ -205,14 +210,11 @@ export default function SurveyResults() {
                         ))}
                     </div>
 
-                    <div className="space-y-4">
-                        <h2 className={`${TEXT.body} font-medium`}>In their words</h2>
+                    <div className="mt-10 space-y-4">
+                        <h2 className="app-name text-[1.75rem]">In their words</h2>
                         {/* Said where the text is read: these are the one part
                             of a response that may carry a name somebody typed. */}
-                        <p
-                            data-testid={IDS.warning}
-                            className={`${TEXT.meta} text-muted-foreground`}
-                        >
+                        <p data-testid={IDS.warning} className="text-meta text-muted-foreground">
                             {data.open_text_warning}
                         </p>
                         {(data.open_text_fields || []).map((field) => (
