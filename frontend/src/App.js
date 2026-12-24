@@ -554,17 +554,7 @@ function App() {
                                 differently. */}
                             <Route
                                 path="applications/:id"
-                                element={
-                                    <ApplicationDetail
-                                        backTo="/admin/campaigns"
-                                        backLabel="Campaigns"
-                                        crumbs={[
-                                            { label: "Console", to: "/admin" },
-                                            { label: "Applications" },
-                                        ]}
-                                        entityLinks
-                                    />
-                                }
+                                element={<AdminCollaborationDetail />}
                             />
                             <Route path="payments" element={<PaymentsRoute />} />
                             <Route path="calendar" element={<CalendarRoute />} />

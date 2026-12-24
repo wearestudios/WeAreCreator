@@ -1,65 +1,37 @@
-// Our own staff, and what each of them runs.
+// Everybody at WeAre who can sign in, and what each of them can see.
 //
-// **Two staff roles, two blocks, and they must not read as one.** Both are
-// accounts an admin creates and both sign in with email and password — which
-// is the whole case for one screen — but what they can *see* is different, and
-// that is the only fact a person choosing between them needs:
-//
-//   - `weare_team` is the console with a scope around it: the same sidebar,
-//     queue, entity pages and actions, filtered on the server to the brands
-//     that person is assigned to.
-//   - `campaign_manager` is scoped per assigned *campaign* and reads the
-//     roster and the daysheet — **creators' phone numbers** — because that is
-//     the job of the person standing at the door.
-//
-// So each block says what the role sees rather than what it is called. A
-// screen that offered "add staff" and a role dropdown would make the phone
-// numbers a detail inside a picker.
-//
-// **Creating an account is here; assigning it is elsewhere.** A team member
-// goes on a brand from the brand's own page; a manager goes on a campaign from
-// the campaign's. That is the way round the work actually goes — somebody is
-// put on a brand when the brand is being talked about — and it is why both
-// tables' assignment columns are *readouts* rather than editors.
-//
-// Both halves are admin-only on the server. The team half is safe to draw
-// anyway because the whole section is out of a team member's sidebar; the
-// manager half is additionally gated on `allAccess`, because `POST
-// /admin/managers` is `require_roles("admin")` where much of this console is
-// `CONSOLE_ROLES` — and a form that 403s is worse than one that is absent.
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Copy, KeyRound, UserCog, Users } from "lucide-react";
+// Two kinds of account, and the difference that matters when choosing one is
+// what it can read: a campaign manager reads creators' phone numbers on the
+// campaigns they run, and a brand-team member reads only the brands they are
+// given. So both cards say that, and so do both choices in the add window.
+import React, { useCallback, useEffect, useState } from "react";
+import { Check, Copy, Plus } from "lucide-react";
 
-import { api } from "@/lib/api";
+import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
-    ADMIN_MANAGERS as MANAGER_IDS,
-    ADMIN_TEAM as IDS,
-    ADMIN_TABLE as TABLE_IDS,
-} from "@/constants/testIds";
-import { ListEmptyState } from "@/components/data/DenseView";
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ADMIN_MANAGERS as MANAGER_IDS, ADMIN_TEAM as IDS } from "@/constants/testIds";
 
-import DataTable, { sortRows } from "./console/DataTable";
-import { BrandLink } from "./links";
-import { TimeAgo } from "./console/format";
-import { DENSITY, PANEL, TEXT } from "./console/tokens";
-import useListState from "./console/useListState";
-
-const DEFAULTS = { sort: { key: "created_at", dir: "desc" } };
+import BoxField, { ChoiceCard } from "./console/BoxField";
+import { CreatorAvatar, PageHead } from "./shared";
 
 const BLANK = { name: "", email: "", password: "", phone: "" };
 
-/**
- * A password somebody can read out over a phone and type once.
- *
- * Generated in the browser from `crypto.getRandomValues`, never from
- * `Math.random`, and never sent anywhere but the create call. The alphabet
- * leaves out the characters that get misread when this is dictated — no
- * `O`/`0`, no `l`/`1`/`I` — because the first thing that happens to it is
- * somebody reading it to the person it belongs to.
- */
+const SEES = {
+    manager: "They see creators' phone numbers for their campaigns.",
+    team: "They see only the brands you give them.",
+};
+
+// Leaves out the characters that get misread when a password is dictated over
+// a phone: no O or 0, no l, 1 or I.
 const SAFE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
 function generatePassword(length = 16) {
@@ -69,42 +41,31 @@ function generatePassword(length = 16) {
 }
 
 /**
- * The one place a created password is on screen, and it is on screen once.
- *
- * **The server never returns it and nothing here logs it.** `POST
- * /admin/managers` answers with the account and no credential, so this is the
- * value the browser generated a moment ago, held in state until the admin
- * dismisses it. Reloading the screen loses it, which is the honest behaviour:
- * there is no second copy to go and read.
+ * A generated password, on screen once. The server never sends one back, so
+ * this is the browser's own copy and closing the window is the end of it.
  */
 function IssuedPassword({ account, password, onDismiss }) {
     const [copied, setCopied] = useState(false);
-
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(password);
             setCopied(true);
         } catch {
-            // No clipboard permission. The value is on screen to be typed,
-            // which is why it is rendered as text rather than only copied.
             setCopied(false);
         }
     };
-
     return (
-        <div
-            data-testid={MANAGER_IDS.issued}
-            className={`${PANEL} space-y-3 border-primary/30 bg-primary/5 p-3`}
-        >
-            <p className={`${TEXT.body} font-medium`}>
-                {account.name}&apos;s account is ready — copy this password now
-            </p>
-            <p className={`${TEXT.meta} text-muted-foreground`}>
-                It is not stored anywhere you can read it again. Send it to them,
-                then dismiss this. If it is lost, make a new account.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-                <code className="select-all rounded-md border border-tint/15 bg-background/70 px-3 py-2 font-mono text-sm tracking-wider">
+        <div data-testid={MANAGER_IDS.issued} className="space-y-4">
+            <DialogHeader className="text-left">
+                <DialogTitle className="app-name text-[1.75rem]">
+                    {account.name} can sign in
+                </DialogTitle>
+                <DialogDescription className="text-body text-muted-foreground">
+                    Send them this password now. It won't be shown again.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center gap-3 rounded-lg bg-muted p-3 pl-5">
+                <code className="min-w-0 flex-1 select-all break-all font-mono text-body-lg">
                     {password}
                 </code>
                 <Button
@@ -114,430 +75,392 @@ function IssuedPassword({ account, password, onDismiss }) {
                     data-testid={MANAGER_IDS.copy}
                 >
                     {copied ? (
-                        <>
-                            <Check className="mr-2 h-4 w-4" />
-                            Copied
-                        </>
+                        <Check className="mr-2 h-4 w-4" />
                     ) : (
-                        <>
-                            <Copy className="mr-2 h-4 w-4" />
-                            Copy
-                        </>
+                        <Copy className="mr-2 h-4 w-4" />
                     )}
+                    {copied ? "Copied" : "Copy"}
                 </Button>
-                <button
-                    type="button"
-                    onClick={onDismiss}
-                    data-testid={MANAGER_IDS.dismiss}
-                    className={`${TEXT.meta} text-label min-h-[2.75rem] px-2 text-muted-foreground transition-colors duration-150 hover:text-foreground`}
-                >
-                    Done
-                </button>
             </div>
+            <Button
+                onClick={onDismiss}
+                data-testid={MANAGER_IDS.dismiss}
+                className="w-full bg-foreground text-background hover:bg-foreground/90"
+            >
+                Done
+            </Button>
         </div>
     );
 }
 
-/**
- * Campaign managers: the people who run a shoot.
- *
- * This had no screen at all, which was not a cosmetic gap. Every
- * brand-posted brief is weare-run, so with no manager account in existence no
- * weare-run campaign could be staffed — no roster, no daysheet, no check-in
- * on any of them — and the campaign page's own assign dialog said "create one
- * first" while pointing at nothing.
- */
-function Managers() {
-    const [rows, setRows] = useState(null);
+function AddSomeone({ open, onClose, onAdded }) {
+    const [role, setRole] = useState("manager");
     const [form, setForm] = useState(BLANK);
-    const [saving, setSaving] = useState(false);
+    const [made, setMade] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
     const [issued, setIssued] = useState(null);
-    // Whether the value in the box is one this screen made. Only a generated
-    // password is shown back afterwards — one the admin typed is one they
-    // already have.
-    const [generated, setGenerated] = useState(false);
-    // Held so a generated value can be shown after the account exists without
-    // reading it back out of the form, which is cleared on success.
-    const pendingPassword = useRef("");
 
-    const load = useCallback(async () => {
-        setRows(null);
-        try {
-            const { data } = await api.get("/admin/managers");
-            setRows(data);
-        } catch (err) {
-            notifyError(err, { fallback: "The manager list couldn't load." });
-            setRows([]);
-        }
-    }, []);
+    // The password goes with the window, not into the next one.
+    const close = () => {
+        setForm(BLANK);
+        setMade(false);
+        setError("");
+        setIssued(null);
+        onClose();
+    };
 
-    useEffect(() => {
-        load();
-    }, [load]);
-
-    const create = async (e) => {
+    const submit = async (e) => {
         e.preventDefault();
-        setSaving(true);
-        pendingPassword.current = form.password;
+        setBusy(true);
+        setError("");
+        const body = { ...form, phone: form.phone || null };
         try {
-            const { data } = await api.post("/admin/managers", {
-                name: form.name,
-                email: form.email,
-                password: form.password,
-                phone: form.phone || null,
-            });
-            notifySuccess("Manager account created");
-            setForm(BLANK);
-            if (generated) setIssued({ account: data, password: pendingPassword.current });
-            setGenerated(false);
-            load();
+            const { data: account } =
+                role === "manager"
+                    ? await api.post("/admin/managers", body)
+                    : await api.post("/admin/team", { ...body, brand_ids: [] });
+            onAdded();
+            if (made) {
+                setIssued({ account, password: form.password });
+                setForm(BLANK);
+            } else {
+                notifySuccess(`${account.name} can sign in now`);
+                close();
+            }
         } catch (err) {
-            notifyError(err, { fallback: "That account couldn't be created." });
+            setError(formatApiError(err));
         } finally {
-            pendingPassword.current = "";
-            setSaving(false);
+            setBusy(false);
         }
     };
 
-    const columns = [
-        {
-            key: "name",
-            label: "Name",
-            mobile: "primary",
-            value: (r) => r.name || "",
-            cell: (r) => <span className="truncate">{r.name || "Unnamed"}</span>,
-        },
-        {
-            key: "email",
-            label: "Email",
-            mobile: "meta",
-            value: (r) => r.email || "",
-            cell: (r) => (
-                <span className="truncate text-muted-foreground">{r.email}</span>
-            ),
-        },
-        {
-            key: "active_campaigns",
-            label: "Running",
-            mobile: "trailing",
-            numeric: true,
-            // The number you look at before handing somebody a twelfth shoot.
-            value: (r) => r.active_campaigns || 0,
-            cell: (r) =>
-                r.active_campaigns ? (
-                    <span className="tabular-nums">{r.active_campaigns}</span>
-                ) : (
-                    <span className="text-muted-foreground">
-                        Nothing yet — assign from a campaign&apos;s page
-                    </span>
-                ),
-        },
-    ];
-
-    const sorted = rows ? sortRows(rows, columns, { key: "name", dir: "asc" }) : [];
+    const ids = role === "manager" ? MANAGER_IDS : IDS;
+    const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
     return (
-        <section data-testid={MANAGER_IDS.section} className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-                <UserCog className="h-4 w-4 text-muted-foreground" />
-                <h2 className={`${TEXT.body} font-medium`}>Campaign managers</h2>
-                <span className={`${TEXT.meta} text-muted-foreground`}>
-                    Assigned per campaign. On the ones they run they see the roster
-                    and the daysheet, which carry creators&apos; phone numbers.
-                </span>
-            </div>
-
-            {issued && (
-                <IssuedPassword
-                    account={issued.account}
-                    password={issued.password}
-                    onDismiss={() => setIssued(null)}
-                />
-            )}
-
-            <form
-                onSubmit={create}
-                data-testid={MANAGER_IDS.create}
-                className={`${PANEL} ${DENSITY.row} flex flex-col gap-2 p-3 md:flex-row md:items-end`}
-            >
-                <label className="min-w-0 flex-1">
-                    <span className={`${TEXT.meta} block text-muted-foreground`}>Name</span>
-                    <Input
-                        required
-                        data-testid={MANAGER_IDS.name}
-                        value={form.name}
-                        onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    />
-                </label>
-                <label className="min-w-0 flex-1">
-                    <span className={`${TEXT.meta} block text-muted-foreground`}>Work email</span>
-                    <Input
-                        required
-                        type="email"
-                        data-testid={MANAGER_IDS.email}
-                        value={form.email}
-                        onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    />
-                </label>
-                <label className="min-w-0 flex-[1.2]">
-                    {/* Typed or generated, and either way it is never read back
-                        from the server — the create route answers with the
-                        account and no credential. */}
-                    <span className={`${TEXT.meta} block text-muted-foreground`}>
-                        Password <span className="opacity-60">(8 or more)</span>
-                    </span>
-                    <div className="flex gap-1">
-                        <Input
-                            required
-                            // `text` once generated, so the admin can read the
-                            // thing they are about to send to somebody. A
-                            // generated value behind dots is a value nobody can
-                            // check they copied.
-                            type={generated ? "text" : "password"}
-                            minLength={8}
-                            maxLength={128}
-                            data-testid={MANAGER_IDS.password}
-                            value={form.password}
-                            onChange={(e) => {
-                                setGenerated(false);
-                                setForm({ ...form, password: e.target.value });
-                            }}
-                            className={generated ? "font-mono tracking-wider" : undefined}
-                        />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            title="Generate a password"
-                            data-testid={MANAGER_IDS.generate}
-                            onClick={() => {
-                                setForm((f) => ({ ...f, password: generatePassword() }));
-                                setGenerated(true);
-                            }}
-                            className="flex-none"
+        <Dialog open={open} onOpenChange={(o) => !o && close()}>
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+                {issued ? (
+                    <IssuedPassword {...issued} onDismiss={close} />
+                ) : (
+                    <form onSubmit={submit} data-testid={ids.create} className="space-y-3">
+                        <DialogHeader className="text-left">
+                            <DialogTitle className="app-name text-[1.75rem]">
+                                Add someone
+                            </DialogTitle>
+                            <DialogDescription className="sr-only">
+                                Make a sign-in for somebody at WeAre.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div
+                            role="radiogroup"
+                            aria-label="What they do"
+                            className="grid gap-3 sm:grid-cols-2"
                         >
-                            <KeyRound className="h-4 w-4" />
+                            <ChoiceCard
+                                name="Campaign manager"
+                                sub={SEES.manager}
+                                on={role === "manager"}
+                                onPick={() => setRole("manager")}
+                            />
+                            <ChoiceCard
+                                name="Brand team"
+                                sub={SEES.team}
+                                on={role === "team"}
+                                onPick={() => setRole("team")}
+                            />
+                        </div>
+                        <BoxField
+                            label="Name"
+                            required
+                            value={form.name}
+                            onChange={set("name")}
+                            data-testid={ids.name}
+                        />
+                        <BoxField
+                            label="Work email"
+                            required
+                            type="email"
+                            value={form.email}
+                            onChange={set("email")}
+                            data-testid={ids.email}
+                        />
+                        <div className="flex items-stretch gap-3">
+                            <BoxField
+                                className="flex-1"
+                                label="Password"
+                                hint="8 letters or more"
+                                required
+                                type={made ? "text" : "password"}
+                                autoComplete="new-password"
+                                minLength={8}
+                                maxLength={128}
+                                value={form.password}
+                                onChange={(e) => {
+                                    setMade(false);
+                                    set("password")(e);
+                                }}
+                                data-testid={ids.password}
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-auto rounded-lg px-5"
+                                data-testid={MANAGER_IDS.generate}
+                                onClick={() => {
+                                    setForm((f) => ({ ...f, password: generatePassword() }));
+                                    setMade(true);
+                                }}
+                            >
+                                Make one
+                            </Button>
+                        </div>
+                        <BoxField
+                            label="WhatsApp"
+                            hint="if you have it"
+                            value={form.phone}
+                            onChange={set("phone")}
+                            data-testid={ids.phone}
+                        />
+                        {error && (
+                            <p role="alert" className="text-body text-destructive">
+                                {error}
+                            </p>
+                        )}
+                        <Button
+                            type="submit"
+                            disabled={busy}
+                            data-testid={ids.submit}
+                            className="w-full"
+                        >
+                            {busy ? "Adding" : "Add"}
                         </Button>
-                    </div>
-                </label>
-                <label className="min-w-0 flex-1">
-                    <span className={`${TEXT.meta} block text-muted-foreground`}>
-                        WhatsApp <span className="opacity-60">(optional)</span>
-                    </span>
-                    <Input
-                        data-testid={MANAGER_IDS.phone}
-                        value={form.phone}
-                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    />
-                </label>
-                <Button type="submit" disabled={saving} data-testid={MANAGER_IDS.submit}>
-                    {saving ? "Adding…" : "Add"}
-                </Button>
-            </form>
+                    </form>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
 
-            <DataTable
-                columns={columns}
-                rows={sorted}
-                rowKey={(r) => r.id}
-                rowTestId={(r) => MANAGER_IDS.row(r.id)}
-                loading={!rows}
-                testid={MANAGER_IDS.table}
-                minWidth="min-w-[36rem]"
-                empty={
-                    <ListEmptyState
-                        Icon={UserCog}
-                        testid={MANAGER_IDS.empty}
-                        emptyTitle="No campaign managers yet"
-                        emptyBody="Every brand-posted brief is run by us, and a brief with no manager has no roster, no daysheet and no check-in. Add one above."
-                    />
-                }
-            />
+/** Which brands one person sees. A tap gives or takes a brand straight away. */
+function ChangeBrands({ member, onClose, onChanged }) {
+    const [brands, setBrands] = useState(null);
+    const [mine, setMine] = useState([]);
+    const [busy, setBusy] = useState(null);
+
+    useEffect(() => {
+        if (!member) return;
+        setMine((member.brands || []).map((b) => b.user_id));
+        setBrands(null);
+        api.get("/admin/brands")
+            .then(({ data }) => setBrands(data))
+            .catch((err) => {
+                notifyError(err, { fallback: "The brands couldn't load." });
+                setBrands([]);
+            });
+    }, [member]);
+
+    const flip = async (brand) => {
+        const id = brand.user_id;
+        const on = mine.includes(id);
+        setBusy(id);
+        try {
+            if (on) await api.delete(`/admin/brands/${id}/team/${member.id}`);
+            else await api.post(`/admin/brands/${id}/team`, { user_id: member.id });
+            setMine((m) => (on ? m.filter((x) => x !== id) : [...m, id]));
+            onChanged();
+        } catch (err) {
+            notifyError(err, { fallback: "That couldn't be changed." });
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    return (
+        <Dialog open={Boolean(member)} onOpenChange={(o) => !o && onClose()}>
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+                <DialogHeader className="text-left">
+                    <DialogTitle className="app-name text-[1.75rem]">
+                        {member?.name}'s brands
+                    </DialogTitle>
+                    <DialogDescription className="text-body text-muted-foreground">
+                        Tap a brand to give it or take it away.
+                    </DialogDescription>
+                </DialogHeader>
+                {!brands ? (
+                    <Skeleton className="h-48 rounded-lg" />
+                ) : (
+                    <ul>
+                        {brands.map((b) => {
+                            const on = mine.includes(b.user_id);
+                            return (
+                                <li key={b.user_id} className="border-t border-border">
+                                    <button
+                                        type="button"
+                                        role="checkbox"
+                                        aria-checked={on}
+                                        disabled={busy === b.user_id}
+                                        onClick={() => flip(b)}
+                                        className="flex min-h-[3.25rem] w-full items-center justify-between gap-3 text-left text-body-lg font-medium disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                        <span className="truncate">{b.business_name}</span>
+                                        <span
+                                            className={`flex h-7 w-7 flex-none items-center justify-center rounded-full ${
+                                                on
+                                                    ? "bg-foreground text-background"
+                                                    : "border border-border"
+                                            }`}
+                                        >
+                                            {on && <Check className="h-4 w-4" />}
+                                        </span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function People({ title, sees, rows, empty, testid, children }) {
+    return (
+        <section data-testid={testid} className="app-card flex min-w-0 flex-col lg:min-h-[20rem]">
+            <h2 className="app-name pb-3 text-[1.75rem]">{title}</h2>
+            {!rows ? (
+                <div className="space-y-3 border-t border-border pt-3">
+                    <Skeleton className="h-12" />
+                    <Skeleton className="h-12" />
+                </div>
+            ) : rows.length ? (
+                <ul>{rows.map(children)}</ul>
+            ) : (
+                <div className="border-t border-border pt-4 text-body">{empty}</div>
+            )}
+            <p className="mt-auto pt-6 text-meta text-muted-foreground">{sees}</p>
         </section>
     );
 }
 
+function Person({ row, sub, testid, children }) {
+    return (
+        <li
+            data-testid={testid}
+            className="flex min-h-[4.5rem] items-center gap-3.5 border-t border-border py-3"
+        >
+            <CreatorAvatar creator={{ name: row.name }} size="h-11 w-11" />
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-body-lg font-semibold">{row.name || "No name"}</p>
+                <p className="truncate text-meta text-muted-foreground">{sub}</p>
+            </div>
+            {children}
+        </li>
+    );
+}
+
+/** The people who run a shoot. Picked on each campaign's own page. */
+function Managers({ rows }) {
+    return (
+        <People
+            testid={MANAGER_IDS.section}
+            title="Campaign managers"
+            sees={SEES.manager}
+            rows={rows}
+            empty={
+                <p data-testid={MANAGER_IDS.empty}>
+                    Nobody yet. A campaign needs a manager before anybody can be checked in.
+                </p>
+            }
+        >
+            {(r) => (
+                <Person key={r.id} row={r} sub={r.email} testid={MANAGER_IDS.row(r.id)}>
+                    <span
+                        title={`Running ${r.active_campaigns || 0}`}
+                        className="app-figure text-[1.625rem]"
+                    >
+                        {r.active_campaigns || 0}
+                        <span className="sr-only"> campaigns running</span>
+                    </span>
+                </Person>
+            )}
+        </People>
+    );
+}
+
+const byName = (rows) => [...rows].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+
 export default function AdminTeam({ allAccess = true }) {
-    const [rows, setRows] = useState(null);
-    const [form, setForm] = useState(BLANK);
-    const [saving, setSaving] = useState(false);
-    const { state, patch, scrollRef } = useListState("team", DEFAULTS);
-    const { sort } = state;
+    const [team, setTeam] = useState(null);
+    const [managers, setManagers] = useState(null);
+    const [adding, setAdding] = useState(false);
+    const [changing, setChanging] = useState(null);
 
     const load = useCallback(async () => {
-        setRows(null);
-        try {
-            const { data } = await api.get("/admin/team");
-            setRows(data);
-        } catch (err) {
-            notifyError(err, { fallback: "The team list couldn't load." });
-            setRows([]);
-        }
+        const read = async (path, put) => {
+            try {
+                const { data } = await api.get(path);
+                put(byName(data));
+            } catch (err) {
+                notifyError(err, { fallback: "The team couldn't load." });
+                put([]);
+            }
+        };
+        await Promise.all([read("/admin/team", setTeam), read("/admin/managers", setManagers)]);
     }, []);
 
     useEffect(() => {
         load();
     }, [load]);
 
-    const create = async (e) => {
-        e.preventDefault();
-        setSaving(true);
-        try {
-            await api.post("/admin/team", { ...form, brand_ids: [] });
-            notifySuccess("Account created");
-            setForm(BLANK);
-            load();
-        } catch (err) {
-            notifyError(err, { fallback: "That account couldn't be created." });
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const columns = [
-        {
-            key: "name",
-            label: "Name",
-            mobile: "primary",
-            value: (r) => r.name || "",
-            cell: (r) => <span className="truncate">{r.name || "Unnamed"}</span>,
-        },
-        {
-            key: "email",
-            label: "Email",
-            mobile: "meta",
-            value: (r) => r.email || "",
-            cell: (r) => (
-                <span className="truncate text-muted-foreground">{r.email}</span>
-            ),
-        },
-        {
-            key: "brands",
-            label: "Runs",
-            mobile: "trailing",
-            // Sorted on the count, printed as the names: "who has the most on"
-            // is the question a column of brand names cannot answer.
-            value: (r) => (r.brands || []).length,
-            cell: (r) =>
-                (r.brands || []).length ? (
-                    <span className="flex min-w-0 flex-wrap gap-x-2">
-                        {r.brands.map((b) => (
-                            <BrandLink
-                                key={b.user_id}
-                                id={b.user_id}
-                                name={b.business_name}
-                            />
-                        ))}
-                    </span>
-                ) : (
-                    // Not a dash: nobody assigned yet is a state somebody has
-                    // to do something about, and their console is empty until
-                    // they do.
-                    <span className="text-muted-foreground">
-                        No brands yet — assign from a brand&apos;s page
-                    </span>
-                ),
-        },
-        {
-            key: "created_at",
-            label: "Added",
-            mobile: "meta",
-            numeric: true,
-            value: (r) => r.created_at || "",
-            cell: (r) => <TimeAgo iso={r.created_at} />,
-        },
-    ];
-
-    const sorted = rows ? sortRows(rows, columns, sort) : [];
-
     return (
-        <div data-testid={IDS.page} className="space-y-10">
-            <section className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    <h1 className={`${TEXT.body} font-medium`}>Team</h1>
-                    <span className={`${TEXT.meta} text-muted-foreground`}>
-                        Assigned per brand. They see this console scoped to the
-                        brands they are on, and no creator contact details.
-                    </span>
-                </div>
-
-                <form
-                    onSubmit={create}
-                    data-testid={IDS.create}
-                    className={`${PANEL} ${DENSITY.row} flex flex-col gap-2 p-3 md:flex-row md:items-end`}
-                >
-                    <label className="min-w-0 flex-1">
-                        <span className={`${TEXT.meta} block text-muted-foreground`}>Name</span>
-                        <Input
-                            required
-                            data-testid={IDS.name}
-                            value={form.name}
-                            onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        />
-                    </label>
-                    <label className="min-w-0 flex-1">
-                        <span className={`${TEXT.meta} block text-muted-foreground`}>Work email</span>
-                        <Input
-                            required
-                            type="email"
-                            data-testid={IDS.email}
-                            value={form.email}
-                            onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        />
-                    </label>
-                    <label className="min-w-0 flex-1">
-                        {/* Staff sign in with a password. Creators and brands are
-                            WhatsApp-OTP only, which is why there is no self-signup
-                            into either staff role. */}
-                        <span className={`${TEXT.meta} block text-muted-foreground`}>Password</span>
-                        <Input
-                            required
-                            type="password"
-                            minLength={8}
-                            data-testid={IDS.password}
-                            value={form.password}
-                            onChange={(e) => setForm({ ...form, password: e.target.value })}
-                        />
-                    </label>
-                    <label className="min-w-0 flex-1">
-                        <span className={`${TEXT.meta} block text-muted-foreground`}>
-                            WhatsApp <span className="opacity-60">(optional)</span>
-                        </span>
-                        <Input
-                            data-testid={IDS.phone}
-                            value={form.phone}
-                            onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        />
-                    </label>
-                    <Button type="submit" disabled={saving} data-testid={IDS.submit}>
-                        {saving ? "Adding…" : "Add"}
+        <div data-testid={IDS.page}>
+            <PageHead title="Team">
+                {allAccess && (
+                    <Button
+                        variant="outline"
+                        onClick={() => setAdding(true)}
+                        className="col-span-full h-12 px-6"
+                    >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Add someone
                     </Button>
-                </form>
+                )}
+            </PageHead>
 
-                <DataTable
-                    columns={columns}
-                    rows={sorted}
-                    rowKey={(r) => r.id}
-                    rowTestId={(r) => IDS.row(r.id)}
-                    sort={sort}
-                    onSortChange={(next) => patch({ sort: next })}
-                    loading={!rows}
-                    scrollRef={scrollRef}
-                    testid={TABLE_IDS.root}
-                    minWidth="min-w-[40rem]"
-                    empty={
-                        <ListEmptyState
-                            Icon={Users}
-                            testid={IDS.empty}
-                            emptyTitle="Nobody on the team yet"
-                            emptyBody="Add an account above, then put them on a brand from that brand's page."
-                        />
-                    }
-                />
-            </section>
+            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+                {/* Admin-only, because making a manager is. */}
+                {allAccess && <Managers rows={managers} />}
 
-            {/* Admin-only, because the route is. A `weare_team` member reaching
-                this section at all would be reaching a form the server refuses. */}
-            {allAccess && <Managers />}
+                <People
+                    title="Brand team"
+                    sees={SEES.team}
+                    rows={team}
+                    empty={<p data-testid={IDS.empty}>Nobody yet.</p>}
+                >
+                    {(r) => (
+                        <Person
+                            key={r.id}
+                            row={r}
+                            testid={IDS.row(r.id)}
+                            sub={
+                                (r.brands || []).map((b) => b.business_name).join(", ") ||
+                                "No brands yet"
+                            }
+                        >
+                            {allAccess && (
+                                <Button variant="outline" onClick={() => setChanging(r)}>
+                                    Change
+                                </Button>
+                            )}
+                        </Person>
+                    )}
+                </People>
+            </div>
+
+            <AddSomeone open={adding} onClose={() => setAdding(false)} onAdded={load} />
+            <ChangeBrands member={changing} onClose={() => setChanging(null)} onChanged={load} />
         </div>
     );
 }

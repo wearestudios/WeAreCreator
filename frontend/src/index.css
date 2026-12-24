@@ -1630,3 +1630,15 @@
         stroke-dashoffset: 0;
     }
 }
+
+/* The stepper has its own minus and plus; the browser's arrows would be a
+ * second, smaller pair of the same thing. */
+.stepper-input {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+.stepper-input::-webkit-inner-spin-button,
+.stepper-input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}

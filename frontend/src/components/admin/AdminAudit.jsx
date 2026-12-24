@@ -1,397 +1,333 @@
-// Who did what, when, and — for anything destructive — why. The reason column
-// is the point: every reject, cancel, revert and refund records one, and this
-// is where it surfaces.
+// Who did what, when, and why.
 //
-// This screen was already a table; what it gains from the console's shared one
-// is a sticky header that works, sortable columns, and the same row height and
-// focus treatment as every other list. The reason stays clamped to one line
-// with the full text on hover and in the peek panel — a long reason took a row
-// from 64px to 201px, which turns a log you scan into one you scroll.
+// One line is one plain sentence naming the person or campaign it was about,
+// with the reason under it, because a reject or a refund always records one
+// and this is where it is read. The server resolves the names on every read,
+// so an erased person is not kept alive here.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { useArrivingFilter, useClearArrivingFilter } from "@/lib/arrivingFilter";
+import { Link, useLocation } from "react-router-dom";
 import { ScrollText } from "lucide-react";
 
-import { notifyError } from "@/lib/feedback";
 import { api } from "@/lib/api";
-import { Input } from "@/components/ui/input";
-import { ADMIN_AUDIT as IDS, ADMIN_TABLE as TABLE_IDS } from "@/constants/testIds";
-import { FilterChips, ListEmptyState } from "@/components/data/DenseView";
+import { useArrivingFilter, useClearArrivingFilter } from "@/lib/arrivingFilter";
+import { downloadCsv } from "@/lib/download";
+import { notifyError } from "@/lib/feedback";
+import { dayKey, formatDate, formatDateTime, formatTime, isToday } from "@/lib/time";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ADMIN_AUDIT as IDS } from "@/constants/testIds";
+import { ListEmptyState } from "@/components/data/DenseView";
 
-import DataTable, { sortRows } from "./console/DataTable";
-import PeekPanel, { PeekField } from "./console/PeekPanel";
-import SaveFilter from "./console/SaveFilter";
-import { TimeAgo, absolute } from "./console/format";
-import { DENSITY, PANEL, TEXT } from "./console/tokens";
+import { CALM, FOCUS } from "./console/tokens";
 import useListState from "./console/useListState";
-import useTableKeys from "./console/useTableKeys";
-import { DateFilter, FilterSelect, endOfDay, formatDate } from "./shared";
+import { DateFilter, FilterSelect, PageHead, endOfDay } from "./shared";
 
-const ACTION_LABEL = {
-    "creator.verified": "approved creator",
-    "creator.rejected": "rejected creator",
-    "brand.verify": "verified brand",
-    "brand.reject": "rejected brand",
-    "brand.unverify": "un-verified brand",
-    "campaign.create": "created campaign",
-    "campaign.update": "edited campaign",
-    "campaign.submit_for_review": "submitted for review",
-    "campaign.approve": "approved campaign",
-    "campaign.reject": "sent campaign back",
-    "campaign.pause": "paused campaign",
-    "campaign.resume": "resumed campaign",
-    "campaign.publish": "published campaign",
-    "campaign.close": "closed campaign",
-    "campaign.delete": "deleted draft",
-    "campaign.invite": "invited creators",
-    "collaboration.accept": "accepted creator",
-    "collaboration.decline": "declined applicant",
-    "collaboration.advance": "advanced collaboration",
-    "collaboration.revert": "reverted collaboration",
-    "collaboration.cancel": "cancelled collaboration",
-    "collaboration.approve_content": "approved content",
-    "collaboration.request_changes": "requested changes",
-    "collaboration.submit_content": "submitted content",
-    "payment.mark_paid": "recorded payout",
-    "payment.refund": "refunded payout",
-    "payment.invoice_state": "updated invoice",
+// Written to be followed by a name. A line with no entry here is still shown,
+// spelled out from the key itself, so a new action is never a blank row.
+const SAID = {
+    "creator.verified": "Verified",
+    "creator.rejected": "Turned down",
+    "creator.create": "Added creator",
+    "creator.suspend": "Suspended",
+    "creator.reinstate": "Let back in",
+    "creator.submit_for_review": "Profile sent in by",
+    "creator.circumvention_confirmed": "Confirmed off-platform work by",
+    "creator.circumvention_dismissed": "Cleared the report about",
+    "brand.create": "Added brand",
+    "brand.verify": "Verified",
+    "brand.reject": "Turned down",
+    "brand.unverify": "Took back the check on",
+    "brand.trust_revoked": "Went back to checking campaigns from",
+    "brand.trust_restored": "Stopped checking campaigns from",
+    "brand.invoice_override": "Let an unpaid invoice through for",
+    "campaign.create": "Created",
+    "campaign.update": "Changed",
+    "campaign.submit_for_review": "Sent for checking:",
+    "campaign.approve": "Approved",
+    "campaign.reject": "Sent back",
+    "campaign.pause": "Paused",
+    "campaign.resume": "Resumed",
+    "campaign.publish": "Published",
+    "campaign.auto_publish": "Went live by itself:",
+    "campaign.spot_check": "Checked",
+    "campaign.close": "Closed",
+    "campaign.delete": "Deleted a draft",
+    "campaign.invite": "Invited creators to",
+    "campaign.assign_manager": "Set the manager for",
+    "campaign.budget_override": "Went over budget on",
+    "campaign.refund": "Decided the refund for",
+    "campaign.fee": "Set our fee for",
+    "collaboration.accept": "Took on",
+    "collaboration.decline": "Said no to",
+    "collaboration.advance": "Next step for",
+    "collaboration.revert": "One step back for",
+    "collaboration.cancel": "Cancelled the booking of",
+    "collaboration.withdraw": "Pulled out:",
+    "collaboration.agreed_amount": "Agreed the fee with",
+    "collaboration.book_slot": "Time picked by",
+    "collaboration.book_slot_on_behalf": "Picked a time for",
+    "collaboration.confirm_slot": "Confirmed the time for",
+    "collaboration.decline_slot": "Said no to the time from",
+    "collaboration.reschedule": "Moved the time for",
+    "collaboration.check_in": "Checked in",
+    "collaboration.no_show": "Marked as not turning up:",
+    "collaboration.submit_draft": "Draft sent by",
+    "collaboration.approve_draft": "Approved the draft from",
+    "collaboration.draft_auto_approved": "Review time ran out, draft approved for",
+    "collaboration.request_draft_changes": "Asked for draft changes from",
+    "collaboration.submit_content": "Post sent by",
+    "collaboration.approve_content": "Approved the post from",
+    "collaboration.request_changes": "Asked for changes from",
+    "collaboration.accept_partial": "Accepted part of the work from",
+    "collaboration.dispute_raised": "Dispute opened about",
+    "collaboration.dispute_resolved": "Settled the dispute with",
+    "collaboration.circumvention_report": "Reported off-platform work by",
+    "collaboration.takedown_requested": "Asked for a post to come down from",
+    "collaboration.takedown_response": "Answer about taking a post down from",
+    "collaboration.note": "Wrote a note about",
+    "collaboration.rate": "Rated the work with",
+    "payment.mark_paid": "Paid",
+    "payment.refund": "Refunded the payment for",
+    "payment.invoice_state": "Updated the invoice for",
+    "team.create": "Added to the team:",
+    "manager.create": "Added manager",
 };
 
-// Filter on the family — "everything that happened to money" is the question
-// people actually arrive with. The server treats a bare word as a prefix.
+const spelled = (action) => {
+    const [family, verb = ""] = (action || "").split(".");
+    const words = verb.replace(/_/g, " ");
+    return `${family.charAt(0).toUpperCase()}${family.slice(1).replace(/_/g, " ")}: ${words}`;
+};
+
+// Lines about nobody in particular.
+const ALONE = {
+    "contact.enquiry": "New website enquiry",
+    "contact.handled": "Answered a website enquiry",
+};
+
+const sentence = (r) => {
+    if (ALONE[r.action]) return ALONE[r.action];
+    const said = SAID[r.action];
+    if (!said) return [spelled(r.action), r.subject_name].filter(Boolean).join(", ");
+    return `${said} ${r.subject_name || "a record since removed"}`;
+};
+
 const FAMILY_OPTIONS = [
     { value: "payment", label: "Payments" },
-    { value: "collaboration", label: "Collaborations" },
+    { value: "collaboration", label: "Creators on campaigns" },
     { value: "campaign", label: "Campaigns" },
     { value: "brand", label: "Brands" },
     { value: "creator", label: "Creators" },
+    { value: "settings", label: "Settings" },
 ];
 
-const summarizeChange = (entry) => {
-    const b = entry.before?.state ?? entry.before?.status ?? entry.before?.verification_status;
-    const a = entry.after?.state ?? entry.after?.status ?? entry.after?.verification_status;
-    if (b != null && a != null && b !== a) return `${b} → ${a}`;
-    if (a != null && b == null) return String(a);
-    return null;
-};
-
-const DEFAULTS = {
-    family: "",
-    actor: "",
-    from: null,
-    to: null,
-    // Newest first is what a log is for. The column is sortable, but nobody
-    // arrives at an audit trail wanting the oldest entry.
-    sort: { key: "created_at", dir: "desc" },
-};
-
-/** The stored dates are ISO strings; the pickers want Date objects. */
+const DEFAULTS = { family: "", actor: "", from: null, to: null };
 const asDate = (v) => (v ? new Date(v) : null);
+
+const when = (iso) => {
+    if (!iso) return "";
+    if (isToday(iso)) return formatTime(iso);
+    if (dayKey(iso) === dayKey(Date.now() - 864e5)) return "Yesterday";
+    return formatDate(iso);
+};
+
+const GRID =
+    "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 md:grid-cols-[8rem_12rem_minmax(0,1fr)_4rem]";
 
 export default function AdminAudit() {
     const [data, setData] = useState(null);
-    const [focused, setFocused] = useState(-1);
-    const [peek, setPeek] = useState(null);
-    const { state, patch, reset, scrollRef, saved, save, apply } = useListState(
-        "audit",
-        DEFAULTS,
-    );
-    const { family, actor, from, to, sort } = state;
-    const [typedActor, setTypedActor] = useState(actor);
+    const [saving, setSaving] = useState(false);
+    const { state, patch, reset, apply } = useListState("audit", DEFAULTS);
+    const { family, actor, from, to } = state;
     const location = useLocation();
 
     useEffect(() => {
         if (location.state?.savedFilter) apply(location.state.savedFilter);
     }, [location.state, apply]);
 
-    // Arrived from the Overview's "Paid out" figure, which is money that has
-    // already gone — and the only list of that in the console is this log,
-    // narrowed to the payment family.
     useArrivingFilter(["family"], (next) => patch(next));
     const dropArriving = useClearArrivingFilter(["family"]);
 
-    useEffect(() => {
-        const t = setTimeout(() => {
-            if (typedActor.trim() !== actor) patch({ actor: typedActor.trim() });
-        }, 300);
-        return () => clearTimeout(t);
-    }, [typedActor, actor, patch]);
+    const params = useMemo(
+        () => ({
+            ...(family ? { action: family } : {}),
+            ...(from ? { date_from: new Date(from).toISOString() } : {}),
+            ...(to ? { date_to: endOfDay(new Date(to)).toISOString() } : {}),
+        }),
+        [family, from, to],
+    );
 
     const load = useCallback(async () => {
         setData(null);
         try {
             const { data: d } = await api.get("/admin/audit", {
-                params: {
-                    limit: 200,
-                    ...(family ? { action: family } : {}),
-                    ...(from ? { date_from: new Date(from).toISOString() } : {}),
-                    ...(to ? { date_to: endOfDay(new Date(to)).toISOString() } : {}),
-                },
+                params: { limit: 200, ...params },
             });
             setData(d);
         } catch (e) {
             notifyError(e);
             setData([]);
         }
-    }, [family, from, to]);
+    }, [params]);
 
     useEffect(() => {
         load();
     }, [load]);
 
-    const columns = useMemo(
-        () => [
-            {
-                key: "created_at",
-                mobile: "trailing",
-                header: "When",
-                sortable: true,
-                width: "w-32",
-                value: (r) => (r.created_at ? new Date(r.created_at).getTime() : null),
-                cell: (r) => <TimeAgo iso={r.created_at} />,
-            },
-            {
-                key: "actor_name",
-                mobile: "meta",
-                header: "Who",
-                sortable: true,
-                width: "w-44",
-                value: (r) => r.actor_name || "",
-                cell: (r) => (
-                    <span data-testid={IDS.rowActor(r.id)} className="truncate">
-                        {r.actor_name || "—"}
-                        <span className={`ml-2 ${TEXT.meta} text-muted-foreground`}>
-                            {r.actor_role}
-                        </span>
-                    </span>
-                ),
-            },
-            {
-                key: "action",
-                mobile: "primary",
-                header: "Did what",
-                sortable: true,
-                value: (r) => ACTION_LABEL[r.action] || r.action || "",
-                cell: (r) => (
-                    <span data-testid={IDS.rowAction(r.id)} className="whitespace-nowrap">
-                        {ACTION_LABEL[r.action] || r.action}
-                    </span>
-                ),
-            },
-            {
-                key: "change",
-                mobile: "meta",
-                header: "Change",
-                hideBelow: true,
-                width: "w-44",
-                cell: (r) => (
-                    <span
-                        data-testid={IDS.rowChange(r.id)}
-                        className="whitespace-nowrap text-muted-foreground"
-                    >
-                        {summarizeChange(r) || "—"}
-                    </span>
-                ),
-            },
-            {
-                key: "note",
-                header: "Reason",
-                width: "w-[20rem]",
-                cell: (r) => (
-                    <span
-                        data-testid={IDS.rowReason(r.id)}
-                        // Clamped rather than wrapped, so the row height holds.
-                        // The whole reason is on the title, and in the panel.
-                        title={r.note || undefined}
-                        className="line-clamp-1 text-muted-foreground"
-                    >
-                        {r.note || "—"}
-                    </span>
-                ),
-            },
-        ],
-        [],
-    );
-
-    // Actor filtering is by name, client-side: admins know each other by name,
-    // not by ObjectId, and the list is already capped at 200 rows.
-    const matched = useMemo(
+    const people = useMemo(
         () =>
-            (data || []).filter(
-                (r) =>
-                    !actor ||
-                    (r.actor_name || "").toLowerCase().includes(actor.toLowerCase()),
-            ),
-        [data, actor],
+            [...new Set((data || []).map((r) => r.actor_name).filter(Boolean))]
+                .sort()
+                .map((name) => ({ value: name, label: name })),
+        [data],
     );
-
-    const rows = useMemo(() => sortRows(matched, columns, sort), [matched, columns, sort]);
-
-    const openPeek = useCallback(
-        (i) => {
-            setFocused(i);
-            setPeek(rows[i] || null);
-        },
-        [rows],
-    );
-
-    useTableKeys({
-        count: rows.length,
-        focused,
-        setFocused,
-        onOpen: openPeek,
-        onEscape: () => (peek ? setPeek(null) : setFocused(-1)),
-    });
-
+    const rows = (data || []).filter((r) => !actor || r.actor_name === actor);
     const filtered = Boolean(family || actor || from || to);
 
-    // One implementation behind the chips, the empty state's clear and the
-    // saved-set reset, so all three undo exactly the same thing.
     const clearAll = () => {
-        setTypedActor("");
         reset();
         dropArriving();
     };
 
-    const chips = [
-        {
-            key: "action",
-            label: "Action",
-            value: family
-                ? (FAMILY_OPTIONS.find((o) => o.value === family) || {}).label || family
-                : "",
-            onRemove: () => patch({ family: "" }),
-        },
-        {
-            key: "actor",
-            label: "Admin",
-            value: actor,
-            onRemove: () => {
-                setTypedActor("");
-                patch({ actor: "" });
-            },
-        },
-        {
-            key: "from",
-            label: "From",
-            value: from ? formatDate(from) : "",
-            onRemove: () => patch({ from: null }),
-        },
-        {
-            key: "to",
-            label: "To",
-            value: to ? formatDate(to) : "",
-            onRemove: () => patch({ to: null }),
-        },
-    ];
+    const download = async () => {
+        setSaving(true);
+        try {
+            const query = new URLSearchParams(params).toString();
+            await downloadCsv(
+                `/admin/exports/audit${query ? `?${query}` : ""}`,
+                `activity-${dayKey(new Date())}.csv`,
+            );
+        } catch (e) {
+            notifyError(e, { fallback: "That couldn't be downloaded." });
+        } finally {
+            setSaving(false);
+        }
+    };
 
     return (
         <section data-testid={IDS.section}>
-            <header className="mb-section flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className={TEXT.heading}>Audit</h1>
-                    <p data-testid={IDS.count} className={`${TEXT.meta} text-muted-foreground`}>
-                        {data
-                            ? `${rows.length} of ${data.length} · newest first, capped at 200`
-                            : "Loading…"}
-                    </p>
-                </div>
-                <SaveFilter onSave={save} disabled={!filtered} savedNames={saved.map((s) => s.name)} />
-            </header>
-
-            <div
-                data-testid={TABLE_IDS.toolbar}
-                className={`mb-section flex flex-wrap items-center gap-2 ${PANEL} ${DENSITY.row}`}
-            >
+            <PageHead title="Activity log">
                 <FilterSelect
-                    dense
-                    label="Everything"
+                    label="Everyone"
+                    value={actor}
+                    onChange={(v) => patch({ actor: v })}
+                    options={people}
+                    testid={IDS.filterActor}
+                />
+                <FilterSelect
+                    label="Any action"
                     value={family}
                     onChange={(v) => patch({ family: v })}
                     options={FAMILY_OPTIONS}
                     testid={IDS.filterAction}
                 />
-                <Input
-                    value={typedActor}
-                    onChange={(e) => setTypedActor(e.target.value)}
-                    data-testid={IDS.filterActor}
-                    placeholder="Filter by admin name"
-                    aria-label="Filter by admin"
-                    className={`h-8 w-48 border-border bg-transparent ${TEXT.body}`}
-                />
                 <DateFilter
-                    dense
                     label="From"
                     value={asDate(from)}
                     onChange={(d) => patch({ from: d ? d.toISOString() : null })}
                     testid={IDS.filterDateFrom}
                 />
                 <DateFilter
-                    dense
                     label="To"
                     value={asDate(to)}
                     onChange={(d) => patch({ to: d ? d.toISOString() : null })}
                     testid={IDS.filterDateTo}
                 />
-            </div>
+                {filtered && (
+                    <Button
+                        variant="ghost"
+                        onClick={clearAll}
+                        data-testid={IDS.filterClear}
+                        className="h-11"
+                    >
+                        Clear
+                    </Button>
+                )}
+                <Button variant="outline" onClick={download} disabled={saving} className="h-11 px-6">
+                    Download
+                </Button>
+            </PageHead>
 
-            {filtered && (
-                <div className="mb-3">
-                    <FilterChips chips={chips} onClearAll={clearAll} />
+            {data && rows.length === 0 ? (
+                <ListEmptyState
+                    Icon={ScrollText}
+                    testid={IDS.empty}
+                    filtered={filtered}
+                    onClearFilters={clearAll}
+                    emptyTitle="Nothing here yet."
+                    emptyBody="Every decision your team makes is listed here with who made it."
+                    filteredTitle="Nothing matches."
+                    filteredBody="Pick other dates, or clear the filters."
+                />
+            ) : (
+                <div className="app-card" data-testid={IDS.table}>
+                    <div className={`${GRID} hidden pb-3 text-meta text-muted-foreground md:grid`}>
+                        <span>When</span>
+                        <span>Who</span>
+                        <span>What</span>
+                    </div>
+                    {!data ? (
+                        <div data-testid={IDS.skeleton} className="space-y-3">
+                            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                                <Skeleton key={i} className="h-10" />
+                            ))}
+                        </div>
+                    ) : (
+                        <ul>
+                            {rows.map((r) => (
+                                <li
+                                    key={r.id}
+                                    data-testid={IDS.row(r.id)}
+                                    className={`${GRID} items-baseline border-t border-border py-3.5 text-body max-md:first:border-t-0`}
+                                >
+                                    <span
+                                        title={formatDateTime(r.created_at)}
+                                        className="order-2 text-right max-md:text-meta max-md:text-muted-foreground md:order-none md:text-left"
+                                    >
+                                        {when(r.created_at)}
+                                    </span>
+                                    <span
+                                        data-testid={IDS.rowActor(r.id)}
+                                        className="order-3 truncate max-md:text-meta max-md:text-muted-foreground md:order-none"
+                                    >
+                                        {(r.actor_role || "").startsWith("system")
+                                            ? "Automatic"
+                                            : r.actor_name || "Automatic"}
+                                    </span>
+                                    <span className="order-1 min-w-0 md:order-none">
+                                        <span
+                                            data-testid={IDS.rowAction(r.id)}
+                                            className="block font-semibold"
+                                        >
+                                            {sentence(r)}
+                                        </span>
+                                        {r.note && (
+                                            <span
+                                                data-testid={IDS.rowReason(r.id)}
+                                                title={r.note}
+                                                className="line-clamp-2 text-meta text-muted-foreground"
+                                            >
+                                                {r.note}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span className="order-4 text-right">
+                                        {r.href && (
+                                            <Link
+                                                to={r.href}
+                                                className={`rounded-sm underline underline-offset-4 ${CALM} hover:text-muted-foreground ${FOCUS}`}
+                                            >
+                                                Open
+                                                <span className="sr-only"> {r.subject_name}</span>
+                                            </Link>
+                                        )}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
             )}
-
-            <DataTable
-                columns={columns}
-                rows={rows}
-                rowKey={(r) => r.id}
-                rowTestId={(r) => IDS.row(r.id)}
-                sort={sort}
-                onSortChange={(s) => patch({ sort: s })}
-                focused={focused}
-                onFocus={setFocused}
-                onOpen={openPeek}
-                loading={!data}
-                scrollRef={scrollRef}
-                testid={IDS.table}
-                empty={
-                    <ListEmptyState
-                        Icon={ScrollText}
-                        testid={IDS.empty}
-                        filtered={filtered}
-                        onClearFilters={clearAll}
-                        emptyTitle="Nothing recorded yet."
-                        emptyBody="Every decision that moves a creator, a campaign or money lands here the moment it is made — with who made it and the reason they gave."
-                        filteredTitle="No entries match those filters."
-                        filteredBody="Widen the date range, or clear the action and admin filters."
-                    />
-                }
-            />
-
-            {/* The panel is where a long reason is actually readable, and where
-                the exact instant lives — a log is read for both. */}
-            <PeekPanel
-                open={Boolean(peek)}
-                onOpenChange={(o) => !o && setPeek(null)}
-                title={peek ? ACTION_LABEL[peek.action] || peek.action : "Entry"}
-                subtitle={peek?.actor_name}
-            >
-                {peek && (
-                    <div>
-                        <PeekField label="When">{absolute(peek.created_at)}</PeekField>
-                        <PeekField label="Who">
-                            {peek.actor_name} · {peek.actor_role}
-                        </PeekField>
-                        <PeekField label="Action">{peek.action}</PeekField>
-                        <PeekField label="Change">{summarizeChange(peek)}</PeekField>
-                        {peek.note ? (
-                            <p className={`mt-3 whitespace-pre-wrap rounded border border-border p-3 ${TEXT.body} text-muted-foreground`}>
-                                {peek.note}
-                            </p>
-                        ) : null}
-                    </div>
-                )}
-            </PeekPanel>
         </section>
     );
 }

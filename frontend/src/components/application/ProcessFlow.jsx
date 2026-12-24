@@ -24,13 +24,7 @@ import { AlertTriangle, Check, ChevronDown, CircleSlash } from "lucide-react";
 import { APPLICATION } from "@/constants/testIds";
 import useWide from "@/lib/useWide";
 
-// Who is being waited on. The creator gets the accent because those are the
-// steps where nobody at WeAre can do anything except chase.
-const OWNER = {
-    admin: { label: "WeAre", tone: "text-state-progress border-state-progress/30 bg-state-progress-wash" },
-    brand: { label: "The brand", tone: "text-state-done border-state-done/30 bg-state-done-wash" },
-    creator: { label: "The creator", tone: "text-primary border-primary/40 bg-primary/15" },
-};
+const OWNER = { admin: "WeAre", brand: "The brand", creator: "The creator" };
 
 const BANNER_TONE = {
     // An exit. Deliberately quiet: a brand picking somebody else is not a
@@ -49,29 +43,30 @@ const BANNER_TONE = {
     },
 };
 
-/** One box on the line. */
-const Stage = ({ stage, index }) => (
+/** One step. Black is where it stands; a tick is behind it. */
+const Stage = ({ stage, index, wide }) => (
     <li
         data-testid={APPLICATION.processStage(stage.key)}
         data-state={stage.current ? "current" : stage.done ? "done" : "todo"}
         aria-current={stage.current ? "step" : undefined}
         className={
-            "flex flex-1 flex-none items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-label transition-colors duration-150 " +
+            "flex min-w-0 rounded-lg border transition-colors duration-150 " +
+            (wide
+                ? "min-h-[7rem] flex-col justify-between p-4 "
+                : "items-center gap-3 px-4 py-3 ") +
             (stage.current
-                ? "border-primary/40 bg-primary/15 text-primary"
-                : stage.done
-                  ? "border-border bg-muted text-muted-foreground"
-                  : "border-border bg-transparent text-muted-foreground/50")
+                ? "border-foreground bg-foreground text-background"
+                : "border-border bg-card " +
+                  (stage.done ? "text-foreground" : "text-muted-foreground"))
         }
     >
-        {stage.done ? (
-            <Check className="h-3 w-3 flex-none" aria-hidden="true" />
-        ) : (
-            <span aria-hidden="true" className="tabular-nums opacity-60">
-                {index + 1}
-            </span>
-        )}
-        <span className="truncate">{stage.label}</span>
+        <span
+            aria-hidden="true"
+            className={"app-figure leading-none " + (wide ? "text-h2" : "w-5 text-h3")}
+        >
+            {stage.done ? <Check className={wide ? "h-6 w-6" : "h-5 w-5"} /> : index + 1}
+        </span>
+        <span className="text-meta font-semibold leading-tight">{stage.label}</span>
     </li>
 );
 
@@ -84,9 +79,14 @@ export default function ProcessFlow({ process, className = "" }) {
 
     if (!process) return null;
 
-    const { stages = [], next_action: next, banner, stage_number: number, stage_count: count } =
-        process;
-    const owner = next?.owner ? OWNER[next.owner] : null;
+    const {
+        stages = [],
+        next_action: next,
+        banner,
+        stage_number: number,
+        stage_count: count,
+    } = process;
+    const owner = OWNER[next?.owner];
     const current = stages.find((s) => s.current);
     const tone = banner ? BANNER_TONE[banner.tone] || BANNER_TONE.attention : null;
     const BannerIcon = tone?.icon;
@@ -99,11 +99,11 @@ export default function ProcessFlow({ process, className = "" }) {
                 boxes on a 390px screen are eight illegible boxes. */}
             {wide ? (
                 <ol
-                    className="flex items-stretch gap-1"
+                    className="grid auto-cols-fr grid-flow-col gap-3"
                     aria-label="Application process"
                 >
                     {stages.map((stage, i) => (
-                        <Stage key={stage.key} stage={stage} index={i} />
+                        <Stage key={stage.key} stage={stage} index={i} wide />
                     ))}
                 </ol>
             ) : (
@@ -113,29 +113,26 @@ export default function ProcessFlow({ process, className = "" }) {
                         aria-expanded={open}
                         onClick={() => setOpen((v) => !v)}
                         data-testid={APPLICATION.processToggle}
-                        className="flex min-h-[2.75rem] w-full items-center gap-3 rounded-md border border-primary/40 bg-primary/15 px-4 py-2 text-left transition-colors duration-150"
+                        className="flex min-h-[2.75rem] w-full items-center gap-3 rounded-lg bg-foreground px-5 py-3 text-left text-background transition-colors duration-150"
                     >
                         <span className="min-w-0 flex-1">
-                            <span className="block text-label text-primary/80">
-                                {number ? `Stage ${number} of ${count}` : "Not on the line"}
+                            <span className="block text-label">
+                                {number ? `Step ${number} of ${count}` : "Ended"}
                             </span>
-                            <span className="mt-0.5 block truncate text-meta text-primary">
+                            <span className="mt-0.5 block truncate text-body-lg font-semibold">
                                 {current?.label || "—"}
                             </span>
                         </span>
                         <ChevronDown
                             aria-hidden="true"
                             className={
-                                "h-4 w-4 flex-none text-primary transition-transform duration-150 " +
+                                "h-4 w-4 flex-none transition-transform duration-150 " +
                                 (open ? "rotate-180" : "")
                             }
                         />
                     </button>
                     {open && (
-                        <ol
-                            className="mt-2 flex flex-col gap-1"
-                            aria-label="Application process"
-                        >
+                        <ol className="mt-2 flex flex-col gap-2" aria-label="Application process">
                             {stages.map((stage, i) => (
                                 <Stage key={stage.key} stage={stage} index={i} />
                             ))}
@@ -151,8 +148,7 @@ export default function ProcessFlow({ process, className = "" }) {
                 <div
                     data-testid={APPLICATION.processBanner}
                     className={
-                        "mt-3 flex items-start gap-3 rounded-md border px-4 py-3 " +
-                        tone.className
+                        "mt-4 flex items-start gap-3 rounded-lg border px-5 py-4 " + tone.className
                     }
                 >
                     <BannerIcon
@@ -169,26 +165,14 @@ export default function ProcessFlow({ process, className = "" }) {
                     </span>
                 </div>
             ) : next ? (
-                <div
-                    data-testid={APPLICATION.processNext}
-                    className="mt-3 flex flex-col gap-2 rounded-md border border-border bg-card px-4 py-3 grain-surface sm:flex-row sm:items-center sm:gap-3"
-                >
-                    <span className="text-label text-muted-foreground">
-                        Next
-                    </span>
+                <p data-testid={APPLICATION.processNext} className="mt-4 text-body-lg">
                     {owner && (
-                        <span
-                            data-testid={APPLICATION.processOwner}
-                            className={
-                                "inline-flex w-fit flex-none items-center rounded-full border px-2.5 py-1 text-label " +
-                                owner.tone
-                            }
-                        >
-                            {owner.label}
+                        <span data-testid={APPLICATION.processOwner} className="font-semibold">
+                            {owner} next:{" "}
                         </span>
                     )}
-                    <span className="min-w-0 text-meta">{next.label}</span>
-                </div>
+                    {next.label}
+                </p>
             ) : null}
         </div>
     );

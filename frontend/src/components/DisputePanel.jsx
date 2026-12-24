@@ -11,7 +11,7 @@
 // holds. What every party sees is identical: a mediation where the two sides
 // read different accounts of what is being mediated is not one.
 import React, { useState } from "react";
-import { AlertOctagon, Loader2, Scale, Snowflake } from "lucide-react";
+import { AlertOctagon, Loader2, Snowflake } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
@@ -155,12 +155,7 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
  * @param {function} props.onChanged   Refetch; the freeze changes what else the
  *   screen may offer, so the parent reloads rather than patching one field.
  */
-export default function DisputePanel({
-    collaborationId,
-    dispute,
-    actions = {},
-    onChanged,
-}) {
+export default function DisputePanel({ collaborationId, dispute, actions = {}, onChanged }) {
     const [raising, setRaising] = useState(false);
     const [reason, setReason] = useState("");
     const [resolving, setResolving] = useState(false);
@@ -190,64 +185,59 @@ export default function DisputePanel({
     const raise = () =>
         call(
             () => api.post(`/disputes/${collaborationId}`, { reason: reason.trim() }),
-            "Raised — WeAre will look at it."
+            "Raised — WeAre will look at it.",
         );
 
     const withdraw = () =>
         call(
             () => api.post(`/disputes/${collaborationId}/withdraw`),
-            "Taken back — this carries on."
+            "Taken back — this carries on.",
         );
 
     return (
         <section
             data-testid={IDS.panel}
-            className={`rounded-md border p-4 ${
-                open
-                    ? "border-destructive/40 bg-destructive/10"
-                    : "border-border bg-card"
-            }`}
+            // With nothing raised it is one quiet button, not a card about it.
+            className={dispute || raising ? "app-card" : ""}
         >
-            <div className="flex flex-wrap items-center gap-2">
-                <Scale
-                    aria-hidden="true"
-                    className={`h-4 w-4 ${open ? "text-destructive" : "text-muted-foreground"}`}
-                />
-                <p className="text-label text-muted-foreground">
-                    {open ? "Under dispute" : "Dispute"}
-                </p>
-                {/* **The freeze is said, not implied.** Somebody wondering why
-                    their payment has not moved is owed the reason on the same
-                    screen, not in a support thread. */}
-                {open && dispute?.frozen && (
-                    <span className="inline-flex items-center gap-1 rounded bg-destructive/20 px-2 py-0.5 text-meta text-destructive-foreground">
-                        <Snowflake aria-hidden="true" className="h-3 w-3" />
-                        Payment held
-                    </span>
-                )}
-            </div>
+            {(dispute || raising) && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="app-name">
+                        {open ? "They disagree" : dispute ? "They disagreed" : "Raise a dispute"}
+                    </h2>
+                    {/* **The freeze is said, not implied.** Somebody wondering
+                        why their payment has not moved is owed the reason on
+                        the same screen, not in a support thread. */}
+                    {open && dispute?.frozen && (
+                        <span className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-foreground px-4 text-meta font-semibold text-background">
+                            <Snowflake aria-hidden="true" className="h-4 w-4" />
+                            Payment held
+                        </span>
+                    )}
+                </div>
+            )}
 
             {dispute && (
-                <div className="mt-3 space-y-2 text-meta">
-                    <p className="text-muted-foreground">
+                <div className="mt-3 space-y-2">
+                    <p className="text-body text-muted-foreground">
                         Raised by {WHO[dispute.raised_by_role] || "somebody"}
                         {dispute.raised_at ? ` on ${formatDateTime(dispute.raised_at)}` : ""}.
                     </p>
-                    <p className="whitespace-pre-wrap">{dispute.reason}</p>
+                    <p className="whitespace-pre-wrap text-body-lg">{dispute.reason}</p>
 
                     {dispute.state === "resolved" && (
-                        <div className="rounded border border-border bg-background/40 p-3">
-                            <p className="text-meta">
+                        <div className="rounded-lg bg-muted px-5 py-4">
+                            <p className="text-body-lg font-semibold">
                                 {dispute.resolution_label || dispute.resolution}
                                 {typeof dispute.resolution_amount === "number"
-                                    ? ` — ${formatInr(dispute.resolution_amount)}`
+                                    ? `: ${formatInr(dispute.resolution_amount)}`
                                     : ""}
                             </p>
                             {/* The reasoning, always. "Released" with nothing
                                 beside it is a decision nobody can defend six
                                 months later, and the party it went against is
                                 the one who will ask. */}
-                            <p className="mt-1 whitespace-pre-wrap text-meta text-muted-foreground">
+                            <p className="mt-1 whitespace-pre-wrap text-body">
                                 {dispute.resolution_note}
                             </p>
                             <p className="mt-1 text-meta text-muted-foreground">
@@ -267,20 +257,21 @@ export default function DisputePanel({
             )}
 
             {open && !dispute?.resolution && (
-                <p className="mt-3 text-meta text-muted-foreground">
-                    WeAre is mediating. Nothing moves on either side until it is
-                    decided, and you will both be told the outcome and the reasoning.
+                <p className="mt-3 text-body text-muted-foreground">
+                    WeAre is mediating. Nothing moves until it's decided, and both sides hear the
+                    outcome and why.
                 </p>
             )}
 
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div
+                className={`flex flex-wrap gap-2 ${dispute || raising ? "mt-4 empty:hidden" : ""}`}
+            >
                 {actions.can_raise_dispute && !raising && (
                     <Button
                         variant="outline"
-                        size="sm"
                         onClick={() => setRaising(true)}
                         data-testid={IDS.open}
-                        className="min-h-[2.75rem] border-destructive/30 bg-transparent text-destructive hover:bg-destructive/10 sm:min-h-0"
+                        className="h-12 px-5"
                     >
                         <AlertOctagon className="mr-1.5 h-3.5 w-3.5" />
                         Raise a dispute
@@ -289,11 +280,10 @@ export default function DisputePanel({
                 {actions.can_withdraw_dispute && (
                     <Button
                         variant="outline"
-                        size="sm"
                         onClick={withdraw}
                         disabled={busy}
                         data-testid={IDS.withdraw}
-                        className="min-h-[2.75rem] border-input bg-transparent sm:min-h-0"
+                        className="h-12 px-5"
                     >
                         {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                         Take it back
@@ -301,10 +291,9 @@ export default function DisputePanel({
                 )}
                 {actions.can_resolve_dispute && !resolving && (
                     <Button
-                        size="sm"
                         onClick={() => setResolving(true)}
                         data-testid={IDS.resolve}
-                        className="min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover sm:min-h-0"
+                        className="h-12 px-6"
                     >
                         Decide it
                     </Button>
@@ -320,26 +309,24 @@ export default function DisputePanel({
                         onChange={(e) => setReason(e.target.value)}
                         placeholder="What happened, and what you think should happen about it."
                         data-testid={IDS.reason}
-                        className="rounded-md border-border bg-background/60 text-body focus-visible:ring-ring"
+                        className="rounded-md text-body-lg"
                     />
                     <p className="text-meta text-muted-foreground">
-                        This freezes the collaboration and any payment on it until
-                        WeAre decides. The other side is told straight away.
+                        This freezes the collaboration and any payment on it until WeAre decides.
+                        The other side is told straight away.
                     </p>
                     <div className="flex flex-wrap gap-2">
                         <Button
-                            size="sm"
                             onClick={raise}
                             disabled={busy || reason.trim().length < 10}
                             data-testid={IDS.submit}
-                            className="min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover sm:min-h-0"
+                            className="h-12 px-6"
                         >
                             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                             Raise it
                         </Button>
                         <Button
                             variant="ghost"
-                            size="sm"
                             onClick={() => setRaising(false)}
                             data-testid={IDS.cancel}
                         >

@@ -45,7 +45,6 @@ export default function Inbox({
 
     const pane = open && {
         // A half-typed answer belongs to the row it was typed against.
-        key: keyOf(open),
         testid: detailTestId?.(keyOf(open)),
         detail: detail(open),
         children: foot?.(open),
@@ -73,7 +72,7 @@ export default function Inbox({
                 testid={ADMIN_PEEK.beside}
                 detail={
                     pair && open ? (
-                        <DecisionDetail {...pane} href={href?.(open)} actions={actions?.(open)} />
+                        <DecisionDetail key={keyOf(open)} {...pane} href={href?.(open)} actions={actions?.(open)} />
                     ) : null
                 }
             >
@@ -111,7 +110,7 @@ export default function Inbox({
                 actions={open ? actions?.(open) : null}
                 flush
             >
-                {open && <DecisionDetail {...pane} over />}
+                {open && <DecisionDetail key={keyOf(open)} {...pane} over />}
             </PeekPanel>
         </section>
     );

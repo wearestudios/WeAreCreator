@@ -86,7 +86,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
                     <Button
                         variant="outline"
                         data-testid={IDS.reportOpen}
-                        className="min-h-[2.75rem] w-full sm:w-auto"
+                        className="h-12 px-5"
                     >
                         <ShieldAlert className="mr-2 h-4 w-4" />
                         Flag as off-platform

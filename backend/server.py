@@ -32869,6 +32869,107 @@ async def admin_campaign_applicants(
     }
 
 
+async def _audit_subjects(docs: list) -> dict:
+    """Who or what each line is about, by log entry id: `{name, href}`.
+
+    Resolved on read, never stored on the line. A name written into the log
+    would outlive an erasure, and the log is the one place that has to keep the
+    line and lose the person.
+    """
+    wanted: dict = {}
+    for d in docs:
+        oid = _as_oid(d.get("subject_id"))
+        if oid is not None:
+            wanted.setdefault(d.get("subject_type"), set()).add(oid)
+
+    async def rows(collection, key, ids, fields):
+        ids = [i for i in ids if i is not None]
+        if not ids:
+            return {}
+        found = await collection.find(
+            {key: {"$in": ids}}, {f: 1 for f in fields}
+        ).to_list(length=len(ids))
+        return {r["_id"]: r for r in found}
+
+    payments = await rows(
+        db.payments, "_id", wanted.get("payment", set()), ("collaboration_id",)
+    )
+    collabs = await rows(
+        db.collaborations,
+        "_id",
+        wanted.get("collaboration", set())
+        | {p.get("collaboration_id") for p in payments.values()},
+        ("creator_id", "campaign_id"),
+    )
+    campaigns = await rows(
+        db.campaigns, "_id", wanted.get("campaign", set()), ("title",)
+    )
+    creator_profiles = await rows(
+        db.creator_profiles, "_id", wanted.get("creator_profile", set()), ("user_id",)
+    )
+    brand_profiles = await rows(
+        db.brand_profiles, "_id", wanted.get("brand_profile", set()), ("user_id",)
+    )
+    people = await rows(
+        db.users,
+        "_id",
+        wanted.get("user", set())
+        | wanted.get("brand", set())
+        # A few lines were written with the account's id under a profile type.
+        | wanted.get("creator_profile", set())
+        | wanted.get("brand_profile", set())
+        | {c.get("creator_id") for c in collabs.values()}
+        | {p.get("user_id") for p in creator_profiles.values()}
+        | {p.get("user_id") for p in brand_profiles.values()},
+        ("name", "role"),
+    )
+    brand_ids = [i for i, p in people.items() if p.get("role") in BRAND_ROLES]
+    brand_names = {
+        p.get("user_id"): p.get("business_name")
+        for p in await db.brand_profiles.find(
+            {"user_id": {"$in": brand_ids}}, {"user_id": 1, "business_name": 1}
+        ).to_list(length=len(brand_ids) or 1)
+    }
+
+    def person(user_id) -> dict:
+        row = people.get(user_id)
+        if not row:
+            return {}
+        if row.get("role") in BRAND_ROLES:
+            return {
+                "name": brand_names.get(user_id) or row.get("name"),
+                "href": f"/admin/brands/{user_id}",
+            }
+        if row.get("role") == "creator":
+            return {"name": row.get("name"), "href": f"/admin/creators/{user_id}"}
+        return {"name": row.get("name"), "href": "/admin/team"}
+
+    def about(kind, oid) -> dict:
+        if kind == "payment":
+            kind, oid = "collaboration", (payments.get(oid) or {}).get("collaboration_id")
+        if kind == "collaboration":
+            row = collabs.get(oid)
+            return row and {
+                "name": person(row.get("creator_id")).get("name"),
+                "href": f"/admin/collaborations/{oid}",
+            } or {}
+        if kind == "campaign":
+            row = campaigns.get(oid)
+            return row and {
+                "name": row.get("title"),
+                "href": f"/admin/campaigns/{oid}",
+            } or {}
+        profile = {
+            "creator_profile": creator_profiles,
+            "brand_profile": brand_profiles,
+        }.get(kind, {}).get(oid)
+        return person(profile.get("user_id") if profile else oid)
+
+    return {
+        d["_id"]: about(d.get("subject_type"), _as_oid(d.get("subject_id"))) for d in docs
+    }
+
+
 @admin_router.get("/audit")
 async def list_audit_log(
     limit: int = 100,
@@ -32935,9 +33036,12 @@ async def list_audit_log(
         .sort("created_at", -1)
         .to_list(length=limit)
     )
+    subjects = await _audit_subjects(docs)
     return [
         {
             "id": str(d["_id"]),
+            "subject_name": subjects[d["_id"]].get("name"),
+            "href": subjects[d["_id"]].get("href"),
             # The id, not just the name: names change, and "which admin" is the
             # question an audit log exists to answer.
             "actor_id": str(d["actor_id"]) if d.get("actor_id") else None,

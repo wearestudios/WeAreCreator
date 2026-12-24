@@ -14,15 +14,17 @@
 // is being measured is the wrong person to move the line, and somebody whose
 // brand owes us money is the wrong person to set the payment terms.
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ADMIN_SETTINGS as IDS } from "@/constants/testIds";
 import SlaSettings from "./SlaSettings";
-import { CALM, PANEL, TEXT } from "./console/tokens";
+import Stepper from "./console/Stepper";
+import { PageHead } from "./shared";
+import { useAdminConsole } from "@/pages/AdminConsole";
 
 /**
  * One stored number, with a way back to what it started as.
@@ -32,7 +34,7 @@ import { CALM, PANEL, TEXT } from "./console/tokens";
  *   than guessed — a settings form that silently posts the wrong key saves
  *   nothing and says it saved.
  */
-function NumberSetting({ settingKey, endpoint, field, label, blurb, unit }) {
+function NumberSetting({ settingKey, endpoint, field, label, blurb, bare }) {
     const [data, setData] = useState(null);
     const [value, setValue] = useState("");
     const [busy, setBusy] = useState(false);
@@ -89,206 +91,159 @@ function NumberSetting({ settingKey, endpoint, field, label, blurb, unit }) {
     return (
         <div
             data-testid={IDS.group(settingKey)}
-            className={`${PANEL} flex flex-wrap items-center gap-x-4 gap-y-2 p-4`}
+            className={
+                bare
+                    ? "border-t border-border py-4 first:border-t-0"
+                    : "app-card flex-1"
+            }
         >
-            {/* **The label renders before the number.** The row used to be
-                replaced wholesale by a fixed-height skeleton, and a guessed
-                height against real content is a shift every time the guess is
-                wrong — measured at 0.11 CLS across three of these. Only the
-                control waits, and it occupies its own box while it does. */}
-            <div className="min-w-0 flex-1">
-                <p className="text-meta">{label}</p>
-                <p className={`mt-0.5 ${TEXT.meta} text-muted-foreground`}>{blurb}</p>
-            </div>
-
-            <div className="flex items-center gap-2">
-                <Input
-                    type="number"
-                    inputMode="numeric"
+            {/* The words are here from the first paint; only the number waits,
+                in a box that is already its size. */}
+            <div className="flex items-center gap-4">
+                <div className="min-w-0 flex-1">
+                    <p className="text-body font-medium">{label}</p>
+                    <p className="text-meta text-muted-foreground">{blurb}</p>
+                </div>
+                <Stepper
+                    label={label}
+                    value={value}
+                    onChange={setValue}
                     min={min}
                     max={max}
                     disabled={!data}
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    data-testid={IDS.input(settingKey)}
-                    className="h-9 w-24 border-border bg-background/60 text-right tabular-nums"
+                    testid={IDS.input(settingKey)}
                 />
-                <span className={`${TEXT.meta} w-16 text-muted-foreground`}>{unit}</span>
-                <button
-                    type="button"
-                    disabled={!data || isDefault}
-                    onClick={() => setValue(String(fallback))}
-                    title={data ? `Back to the default, ${fallback} ${unit}` : "Back to the default"}
-                    className={`rounded border border-border p-1.5 ${CALM} ${
-                        isDefault
-                            ? "opacity-30"
-                            : "text-muted-foreground hover:border-primary/40 hover:text-primary-ink"
-                    }`}
-                >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span className="sr-only">Back to default</span>
-                </button>
-                <Button
-                    size="sm"
-                    onClick={save}
-                    disabled={busy || !data || !changed}
-                    data-testid={IDS.save(settingKey)}
-                    className="min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover sm:min-h-0"
-                >
-                    {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                    Save
-                </Button>
             </div>
+            {(changed || busy) && (
+                <div className="mt-3 flex justify-end gap-2">
+                    {!isDefault && (
+                        <Button variant="ghost" onClick={() => setValue(String(fallback))}>
+                            Back to {fallback}
+                        </Button>
+                    )}
+                    <Button
+                        onClick={save}
+                        disabled={busy}
+                        data-testid={IDS.save(settingKey)}
+                        className="bg-foreground text-background hover:bg-foreground/90"
+                    >
+                        {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                        Save
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }
 
 export default function PlatformSettings() {
+    const { feePercent } = useAdminConsole();
     return (
-        <div data-testid={IDS.page} className="space-y-8">
-            {/* **The fixed-height section goes first and the variable-height
-                one last.** The response targets are one row per target and
-                nothing here knows how many that is until they load, so
-                anything below them moves when they arrive — measured at 0.19
-                CLS, and no skeleton height can be right for a list whose
-                length is a server setting. Three single-line rows are a shape
-                this page does know, so they go on top and stay put. */}
-            <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-3">
-                    <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
-                    <h2 className={`${TEXT.body} font-medium`}>The operating numbers</h2>
+        <div data-testid={IDS.page}>
+            <PageHead title="Rates, limits and deadlines" />
+
+            <div className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
+                <div className="flex flex-col gap-3">
+                    {/* Two money windows, side by side on purpose. This one is
+                        how long *we* take to pay a creator; the next is how
+                        long a brand has to pay *us*. Editing the wrong one is
+                        the mistake, and seeing both is what stops it. */}
+                    <NumberSetting
+                        settingKey="creator-payout"
+                        endpoint="/admin/settings/creator-payout"
+                        field="days"
+                        label="Pay creators within"
+                        blurb="Days after approval. Work already agreed keeps its own date."
+                    />
+                    <NumberSetting
+                        settingKey="payment-terms"
+                        endpoint="/admin/settings/payment-terms"
+                        field="days"
+                        label="Brands pay us within"
+                        blurb="Days after the invoice. Sent invoices keep their date."
+                    />
+                    <NumberSetting
+                        settingKey="reschedule-limit"
+                        endpoint="/admin/settings/reschedule-limit"
+                        field="limit"
+                        label="Times a creator can move a booking"
+                        blurb="After that they must ask us"
+                    />
+                    <NumberSetting
+                        settingKey="verification-validity"
+                        endpoint="/admin/settings/verification-validity"
+                        field="days"
+                        label="Ask people to confirm their details every"
+                        blurb="Days. Running work is not affected."
+                    />
+                    <NumberSetting
+                        settingKey="trusted-brands"
+                        endpoint="/admin/settings/trusted-brands"
+                        field="approvals"
+                        label="Approved campaigns before a brand goes live by itself"
+                        blurb="And none sent back"
+                    />
+                    <NumberSetting
+                        settingKey="large-campaign"
+                        endpoint="/admin/settings/large-campaign"
+                        field="creators"
+                        label="We always run campaigns with more than"
+                        blurb="Creators"
+                    />
                 </div>
 
-                <NumberSetting
-                    settingKey="verification-validity"
-                    endpoint="/admin/settings/verification-validity"
-                    field="days"
-                    label="How long a verification lasts"
-                    // The honest framing: what runs out is our confidence that
-                    // a check is still current, not the check itself.
-                    blurb="After this, a creator or brand is asked to confirm their details are still right. It is a confirmation, not a re-verification — nothing already running is affected."
-                    unit="days"
-                />
+                <div className="flex flex-col gap-4">
+                    <div className="app-card flex min-h-[15rem] flex-col justify-between">
+                        <p className="text-body font-medium">Our usual fee</p>
+                        <div>
+                            <p className="app-figure text-[5rem] leading-none">{feePercent}%</p>
+                            <p className="mt-2 text-body">on top of creator fees</p>
+                        </div>
+                    </div>
 
-                <NumberSetting
-                    settingKey="payment-terms"
-                    endpoint="/admin/settings/payment-terms"
-                    field="days"
-                    label="How long a brand has to settle an invoice"
-                    // **Only new invoices.** Every issued one carries the date
-                    // it was already given, so shortening the terms cannot
-                    // make a brand late this afternoon for an invoice it was
-                    // told it had a fortnight to pay.
-                    blurb="From the day it is issued. Changing this applies to invoices issued from now on; the ones already out keep the date they were given."
-                    unit="days"
-                />
-
-                {/* **The other direction, and the one this page has to keep
-                    apart from the row above it.** That one is how long a
-                    *brand* has to pay *us*; this is how long *we* take to pay
-                    a *creator*. Two windows, two settings, two stored ids —
-                    reusing one for the other would tie a promise made to
-                    creators to a commercial term negotiated with brands, so
-                    that giving one client a longer rope silently lengthened
-                    the wait for everybody who did the work.
-
-                    Deliberately adjacent rather than hidden apart: somebody
-                    editing the wrong one is the failure, and the two blurbs
-                    side by side is what stops it. */}
-                <NumberSetting
-                    settingKey="creator-payout"
-                    endpoint="/admin/settings/creator-payout"
-                    field="days"
-                    label="How long we take to pay a creator"
-                    // Only new briefs and the ones that never set their own.
-                    // A campaign carries its own window where staff set one,
-                    // and a collaboration freezes whatever applied at
-                    // acceptance — so moving this cannot reach backwards
-                    // into a promise somebody already accepted.
-                    blurb="Counted from the day their delivery is approved, and printed on every brief as a promise. A campaign can carry its own window instead; an accepted collaboration keeps whatever applied when it was accepted."
-                    unit="days"
-                />
-
-                {/* **The three that had an endpoint and no form.** Each was a
-                    number the server stores and an admin can only change by
-                    calling the API by hand — a setting that needs a deploy,
-                    with extra steps. */}
-                <NumberSetting
-                    settingKey="trusted-brands"
-                    endpoint="/admin/settings/trusted-brands"
-                    field="approvals"
-                    label="Clean approvals before a brand publishes on its own"
-                    // The check runs on every submission, so raising this
-                    // sends the next brief back through review and pulls
-                    // nothing already live.
-                    blurb="A verified brand with this many briefs approved and none ever rejected publishes on submission, and its brief is spot-checked afterwards. Applies from the next submission."
-                    unit="briefs"
-                />
-
-                <NumberSetting
-                    settingKey="large-campaign"
-                    endpoint="/admin/settings/large-campaign"
-                    field="creators"
-                    label="Headcount above which a brief is ours to run"
-                    blurb="A brief asking for more creators than this is WeAre-run whatever the brand picked: that many bookings and briefings on one campaign is coordination work."
-                    unit="creators"
-                />
-
-                <NumberSetting
-                    settingKey="reschedule-limit"
-                    endpoint="/admin/settings/reschedule-limit"
-                    field="limit"
-                    label="Reschedules before somebody has to approve"
-                    blurb="A creator can move a booking this many times on their own. Past it, whoever runs the campaign has to agree — and every one is counted against reliability either way."
-                    unit="times"
-                />
-
-                {/* **The two halves of the brand wall's honesty rule.** The
-                    floor is the one that matters: below it the section is
-                    absent rather than short, so one brand withdrawing takes
-                    the whole row down — which is correct, because the floor is
-                    about whether the claim is worth making at all. The size is
-                    only a cap on how many of the eligible get drawn.
-
-                    Both rows are single-line, so they belong above
-                    `SlaSettings` with the rest of the shape this page knows. */}
-                <NumberSetting
-                    settingKey="brand-wall-minimum"
-                    endpoint="/admin/settings/brand-wall"
-                    field="minimum"
-                    label="Fewest logos worth showing"
-                    blurb="Below this the brand wall is absent from the home page rather than short. A row of three advertises an operation with three customers."
-                    unit="brands"
-                />
-
-                {/* The leaderboard's pair, the same honesty rule as the brand
-                    wall's: below the floor the section is absent, not short. */}
-                <NumberSetting
-                    settingKey="leaderboard-minimum"
-                    endpoint="/admin/settings/leaderboard"
-                    field="minimum"
-                    label="Fewest creators worth featuring"
-                    blurb="Below this the featured-creators row is absent from the home page rather than short. Only creators who opted in and are in good standing count."
-                    unit="creators"
-                />
-
-                <NumberSetting
-                    settingKey="leaderboard-size"
-                    endpoint="/admin/settings/leaderboard"
-                    field="size"
-                    label="Most creators featured on the home page"
-                    blurb="A cap on how many eligible creators get drawn. The order is recomputed daily."
-                    unit="creators"
-                />
-
-                <NumberSetting
-                    settingKey="brand-wall-size"
-                    endpoint="/admin/settings/brand-wall"
-                    field="size"
-                    label="Most logos on the brand wall"
-                    blurb="A cap on how many eligible brands get drawn. Only brands that have given permission and finished a campaign are ever eligible."
-                    unit="brands"
-                />
+                    {/* Under the first number the row is missing from the home
+                        page, never short. */}
+                    <div className="app-card">
+                        <h2 className="app-name text-[1.375rem]">On the website</h2>
+                        <div className="mt-2">
+                            <NumberSetting
+                                bare
+                                settingKey="brand-wall-minimum"
+                                endpoint="/admin/settings/brand-wall"
+                                field="minimum"
+                                label="Show brand logos from"
+                                blurb="Brands that said yes"
+                            />
+                            <NumberSetting
+                                bare
+                                settingKey="brand-wall-size"
+                                endpoint="/admin/settings/brand-wall"
+                                field="size"
+                                label="Most logos"
+                                blurb="At one time"
+                            />
+                            <NumberSetting
+                                bare
+                                settingKey="leaderboard-minimum"
+                                endpoint="/admin/settings/leaderboard"
+                                field="minimum"
+                                label="Show creators from"
+                                blurb="Creators who said yes"
+                            />
+                            <NumberSetting
+                                bare
+                                settingKey="leaderboard-size"
+                                endpoint="/admin/settings/leaderboard"
+                                field="size"
+                                label="Most creators"
+                                blurb="At one time"
+                            />
+                        </div>
+                        <Button asChild variant="outline" className="mt-2 w-full">
+                            <Link to="/admin/brands">Choose which brands show</Link>
+                        </Button>
+                    </div>
+                </div>
             </div>
 
             <SlaSettings />
