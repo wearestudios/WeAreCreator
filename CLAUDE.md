@@ -6172,6 +6172,15 @@ ships with no line documenting its template. It checks both directions — an
 undocumented event, and a documented template for an event that no longer
 exists.
 
+## Clearing real data
+
+`backend/clear_except_brand.py --keep "<brand name>"` lists what would go and
+prints a code; only `--apply <code>` deletes, and there is no undo. The code is
+a fingerprint of the exact rows, so anything that changes in between stops it.
+It keeps staff, the named brands and their campaigns, and never touches the
+audit log, enquiries or survey answers. A new collection has to be put in one
+of its lists, and `test_clear_except_brand.py` fails until it is.
+
 ## Tests
 
 Dependencies are split in two. `requirements.txt` is the **runtime** set —
