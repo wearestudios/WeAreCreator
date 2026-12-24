@@ -1,70 +1,98 @@
-// Which of your brands you are looking at.
+// Which brand, and which campaign, a screen is about.
 //
-// A team member's console shows **all their assigned brands at once** — that
-// is the default and the point, because the work arrives mixed and a console
-// that made you pick a brand first would be a console you had to visit three
-// times a morning. This is the narrowing on top of it.
+// **They write to the URL, not to state.** `?brand=<id>` is the filter the
+// campaigns list already reads, so a narrowed screen is a link somebody can
+// send, a reload keeps it, and moving between screens with it is a link too.
 //
-// **It writes to the URL, not to state.** `?brand=<id>` is the filter the
-// campaigns list already reads, so a narrowed console is a link somebody can
-// send — and a reload keeps it, which a `useState` in the shell would not.
-// That was the exact bug the old tab-switching shell had.
-//
-// It renders nothing for somebody on one brand: a picker with a single option
-// is a control that cannot change anything, sitting in a header that is short
-// of room already.
-import React, { useEffect, useState } from "react";
+// The lists are already scoped on the server: a team member's pickers hold
+// their own brands and those brands' campaigns, and nothing here filters by
+// who is asking.
+import React, { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { api } from "@/lib/api";
-import { useSearchParams } from "react-router-dom";
+import { FilterSelect } from "@/components/admin/shared";
 import { ADMIN_BRAND_FILTER as IDS } from "@/constants/testIds";
-import { CALM, FOCUS, TEXT } from "@/components/admin/console/tokens";
 
-export default function BrandFilter() {
-    const [brands, setBrands] = useState([]);
+/** The picked pair, and the way to change it. */
+export function usePicked() {
     const [params, setParams] = useSearchParams();
-    const selected = params.get("brand") || "";
+    const pick = useCallback(
+        (changes) => {
+            setParams(
+                (current) => {
+                    const next = new URLSearchParams(current);
+                    for (const [key, value] of Object.entries(changes)) {
+                        if (value) next.set(key, value);
+                        else next.delete(key);
+                    }
+                    return next;
+                },
+                // Narrowing and widening a filter is a correction, not a
+                // series of places to go back through.
+                { replace: true },
+            );
+        },
+        [setParams],
+    );
+    return {
+        brand: params.get("brand") || "",
+        campaign: params.get("campaign") || "",
+        pick,
+    };
+}
+
+export default function BrandFilter({ testid = IDS.root }) {
+    const [brands, setBrands] = useState([]);
+    const { brand, pick } = usePicked();
 
     useEffect(() => {
-        // The brand list is already scoped on the server, so this is the
-        // caller's own brands and nothing else — there is no client-side
-        // filtering here to get wrong.
         api.get("/admin/brands")
             .then(({ data }) => setBrands(Array.isArray(data) ? data : []))
             .catch(() => setBrands([]));
     }, []);
 
-    if (brands.length < 2) return null;
-
-    const choose = (value) => {
-        const next = new URLSearchParams(params);
-        if (value) next.set("brand", value);
-        else next.delete("brand");
-        // `replace`: narrowing and widening a filter is a correction, not a
-        // series of places to go back through.
-        setParams(next, { replace: true });
-    };
+    // A picker with one option is a control that cannot change anything.
+    if (brands.length === 1) return null;
 
     return (
-        <label className="flex min-w-0 items-center gap-2">
-            <span className="sr-only">Brand</span>
-            <select
-                value={selected}
-                onChange={(e) => choose(e.target.value)}
-                data-testid={IDS.root}
-                className={`h-7 min-w-0 max-w-[10rem] rounded border border-border bg-background px-1.5 ${TEXT.meta} text-muted-foreground ${CALM} ${FOCUS}`}
-            >
-                <option value="">All your brands</option>
-                {brands.map((b) => (
-                    <option
-                        key={b.user_id}
-                        value={b.user_id}
-                        data-testid={IDS.option(b.user_id)}
-                    >
-                        {b.business_name || b.name || "Unnamed brand"}
-                    </option>
-                ))}
-            </select>
-        </label>
+        <FilterSelect
+            label="All brands"
+            value={brand}
+            // A campaign belongs to one brand, so changing the brand drops it.
+            onChange={(value) => pick({ brand: value, campaign: "" })}
+            options={brands.map((b) => ({
+                value: b.user_id,
+                label: b.business_name || b.name || "Unnamed brand",
+            }))}
+            testid={testid}
+        />
+    );
+}
+
+export function CampaignFilter({ testid = IDS.campaign }) {
+    const [campaigns, setCampaigns] = useState([]);
+    const { brand, campaign, pick } = usePicked();
+
+    useEffect(() => {
+        let live = true;
+        api.get("/admin/campaigns", {
+            params: { page_size: 100, ...(brand ? { brand_id: brand } : {}) },
+        })
+            .then(({ data }) => live && setCampaigns(Array.isArray(data) ? data : data.items || []))
+            .catch(() => live && setCampaigns([]));
+        return () => {
+            live = false;
+        };
+    }, [brand]);
+
+    return (
+        <FilterSelect
+            label="All campaigns"
+            value={campaign}
+            onChange={(value) => pick({ campaign: value })}
+            options={campaigns.map((c) => ({ value: c.id, label: c.title }))}
+            testid={testid}
+        />
     );
 }

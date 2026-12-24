@@ -23,7 +23,7 @@ const GROUP_ICON = { creators: Users, brands: Building2, campaigns: Sparkles };
 /** The server's floor, repeated so the UI can explain itself before a round trip. */
 const MIN_CHARS = 2;
 
-export function CommandPalette() {
+export function CommandPalette({ triggerClassName }) {
     const [open, setOpen] = useState(false);
     const [q, setQ] = useState("");
     const [data, setData] = useState(null);
@@ -126,21 +126,16 @@ export function CommandPalette() {
 
     return (
         <>
-            {/* The visible way in, for people who do not know the shortcut.
-                The shortcut is printed on it, which is how they learn it. */}
+            {/* The visible way in, for people who do not know the shortcut. */}
             <button
                 type="button"
                 onClick={() => setOpen(true)}
                 data-testid={IDS.trigger}
-                className="inline-flex min-h-[2.75rem] w-full items-center gap-2.5 rounded-md border border-border bg-card px-3.5 text-meta text-muted-foreground transition-colors duration-150 hover:border-tint/25 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-0 md:h-10 md:w-72"
+                aria-label="Search everything"
+                title="Search everything (⌘K)"
+                className={triggerClassName}
             >
-                <Search className="h-4 w-4 flex-none" />
-                <span className="min-w-0 flex-1 truncate text-left">
-                    Search everything
-                </span>
-                <kbd className="hidden flex-none rounded border border-border px-1.5 py-0.5 font-sans text-label text-muted-foreground md:inline">
-                    ⌘K
-                </kbd>
+                <Search className="h-5 w-5" aria-hidden />
             </button>
 
             <Dialog open={open} onOpenChange={setOpen}>

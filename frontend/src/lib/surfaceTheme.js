@@ -63,7 +63,7 @@ export const PRODUCT_PREFIXES = [
     // them signed out, which is true and was the wrong thing to decide on:
     // the creator who matters is the one who is signed in, and finding a
     // brief and pitching for it is the core of what they came to do. Sending
-    // them from a Manrope dashboard to an Inter Tight navy feed, mid-task,
+    // them from a Geist dashboard to an Inter Tight navy feed, mid-task,
     // made one product read as two — which is the complaint this whole
     // makeover started from.
     //
@@ -163,7 +163,7 @@ export function rememberTheme(theme) {
  * **The signed-in app, as opposed to the light surface.** Every product path
  * is light, but the console's own sign-in screen is an auth screen and keeps
  * the public site's type, so it is the one product path outside the app.
- * Inside it Manrope is the one sans and Fraunces is reachable only through
+ * Inside it Geist is the one sans and Bricolage Grotesque is reachable only through
  * `.app-title` — see "The app's type" in index.css.
  *
  * **This must agree with the pre-paint script in `public/index.html`**, the

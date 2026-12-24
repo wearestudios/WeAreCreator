@@ -1,25 +1,33 @@
-// The three bands the console's landing page is built from.
+// The six tiles of the console's first screen.
 //
-// The page used to open on six counts and a fifty-row table. Six counts is a
-// description of how big the marketplace is, which is a question nobody opens
-// a console to ask; what an admin opens it for is what is late, what is
-// waiting and what is owed. So the figures lead with money and its direction,
-// the queue sits under them as rows you can act on, and the table keeps its
-// place below both.
+// Every tile is a link to the list behind it, and every tile answers one
+// question: how many campaigns are running, what went out, when the shoots
+// are, what is waiting on somebody, who is owed, and what is next. The page
+// used to carry four figures, twelve bars, four more figures, eleven rows, a
+// strip and a fifty-row table; each of those has a screen of its own now.
 //
-// **These are layout, not policy.** Every number arrives decided — the window
-// and its comparison, the ageing, the bar at which money is called stuck —
-// because the browser holding a second definition of "too long" is the fault
-// `isStale` cost this console once already.
+// **These are layout, not policy.** Every number arrives decided (the window,
+// the bar at which a payment is late) because a browser holding a second
+// definition of "too long" is how two screens come to disagree.
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
-import AnimatedNumber from "@/components/motion/AnimatedNumber";
-import { GROUPED, INT } from "@/lib/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ADMIN_OVERVIEW as IDS } from "@/constants/testIds";
-import { CALM, FOCUS, PANEL } from "./tokens";
+import { mediaUrl } from "@/lib/api";
+import { formatRupees } from "@/lib/compensation";
+import { coverGradient } from "@/lib/cover";
+import {
+    cellKey,
+    dayKey,
+    daysFromToday,
+    formatDate,
+    formatTime,
+    istCalendarDate,
+    todayKey,
+} from "@/lib/time";
+import { CALM, FOCUS } from "./tokens";
 import { formatCompact } from "../shared";
 
 /**
@@ -31,50 +39,43 @@ import { formatCompact } from "../shared";
  * be live on the feed already. Creator and brand reviews are people waiting
  * on us, which matters and is not measured in days of anybody's income.
  *
- * Four of these keys have no section of their own — they roll into the action
- * queue — so they are named here rather than derived. The rest take the
- * sidebar's own label, because two words for one queue is how a console comes
- * to disagree with itself. `test_overview_bands.py` fails a key the server
+ * Each label says what to do, in the words somebody would use out loud. `test_overview_bands.py` fails a key the server
  * sends that this table does not carry.
  */
 export const NEEDS_DOING = [
-    { key: "disputes_open", label: "Disputes open", to: "/admin/disputes" },
+    { key: "disputes_open", label: "Disputes to settle", to: "/admin/disputes" },
     {
         key: "payouts_to_record",
-        label: "Payouts to record",
-        // **A row goes to its own kind, not to the whole queue.** Each of
-        // these three names exactly one of the queue's six row kinds, so
-        // landing on all of them is a narrowing the reader has to repeat by
-        // hand against a count that was already specific.
-        to: "/admin/queue?kind=payment",
+        label: "Payments to send",
+        to: "/admin/payments",
     },
-    { key: "campaigns_to_review", label: "Campaign reviews", to: "/admin/campaign-reviews" },
+    { key: "campaigns_to_review", label: "Campaigns to approve", to: "/admin/campaign-reviews" },
     {
         key: "campaigns_to_spot_check",
-        label: "Live briefs to spot-check",
+        label: "Live campaigns to check",
         to: "/admin/campaign-reviews",
     },
     {
         key: "collaborations_to_move",
-        label: "Collaborations to move",
+        label: "Creators to move forward",
         to: "/admin/queue?kind=collaboration",
     },
-    { key: "brands_to_verify", label: "Brand reviews", to: "/admin/brand-reviews" },
+    { key: "brands_to_verify", label: "Brands to verify", to: "/admin/brand-reviews" },
     {
         key: "creators_to_review",
-        label: "Creator reviews",
+        label: "Creators to verify",
         to: "/admin/creator-reviews",
         adminOnly: true,
     },
     {
         key: "creator_edits_to_review",
-        label: "Profiles edited since approval",
+        label: "Changed profiles to check",
         to: "/admin/creator-reviews",
         adminOnly: true,
     },
     {
         key: "questions_unanswered",
-        label: "Questions unanswered",
+        label: "Questions to answer",
         to: "/admin/queue?kind=question",
     },
     {
@@ -83,492 +84,370 @@ export const NEEDS_DOING = [
         to: "/admin/circumvention",
         adminOnly: true,
     },
-    { key: "enquiries_unhandled", label: "Enquiries", to: "/admin/enquiries", adminOnly: true },
+    { key: "enquiries_unhandled", label: "Website enquiries", to: "/admin/enquiries", adminOnly: true },
 ];
 
-const RUPEES = (n) => `₹${formatCompact(Math.round(n))}`;
+/** The most rows a tile lists before it points at the full screen. */
+const ROWS = 4;
 
-/**
- * The change between the window and the one before it.
- *
- * **A quieter month is not a failure, and is not drawn as one.** Up is the
- * approved tone; down is muted with an arrow, never the danger colour, which
- * on this page means something is wrong rather than something is smaller. A
- * previous window of nothing has no percentage to give — dividing by it would
- * print "+∞%" or, worse, a confident number — so it says so in words.
- */
-function Delta({ now, before, testid }) {
-    const known = typeof now === "number" && typeof before === "number";
-    if (!known) return null;
-    if (!before) {
-        return (
-            <span data-testid={testid} className="text-meta text-muted-foreground">
-                {now ? "nothing in the window before" : "nothing either window"}
-            </span>
-        );
-    }
-    const pct = Math.round(((now - before) / before) * 100);
-    const Icon = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
+const TILE = `app-card group flex min-w-0 flex-col ${CALM} ${FOCUS}`;
+
+const TileHead = ({ title, children }) => (
+    <div className="flex items-center justify-between gap-3">
+        <h2 className="truncate text-body-lg font-semibold">{title}</h2>
+        {children || <ArrowUpRight className="h-5 w-5 flex-none" aria-hidden />}
+    </div>
+);
+
+/** How many campaigns are running, at the size of the question. */
+export function LiveTile({ campaigns, operations }) {
+    const live = campaigns?.live ?? 0;
+    const needed = operations?.seats_needed ?? 0;
     return (
-        <span
-            data-testid={testid}
-            className={
-                "inline-flex items-center gap-1 text-meta " +
-                (pct > 0 ? "text-state-approved" : "text-muted-foreground")
-            }
-        >
-            <Icon className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
-            {pct > 0 ? "+" : ""}
-            {pct}% <span className="text-muted-foreground">vs {RUPEES(before)} before</span>
-        </span>
-    );
-}
-
-/**
- * Twelve weeks of payouts.
- *
- * Hand-written, like the four shapes on the health page: one series of twelve
- * bars does not justify a charting dependency. The last bar is the week in
- * progress and is drawn lighter, or a partial week reads as a fall.
- */
-function WeeklyBars({ series }) {
-    const values = series.map((b) => b.paid || 0);
-    const max = Math.max(...values, 1);
-    const gap = 2;
-    const width = 100 / series.length;
-    return (
-        <svg
-            viewBox="0 0 100 40"
-            preserveAspectRatio="none"
-            className="mt-5 h-16 w-full"
-            data-testid={IDS.heroChart}
-            aria-hidden="true"
-        >
-            {/* A floor, so twelve weeks of nothing still read as a chart
-                rather than as a row of specks somebody left behind. */}
-            <rect x="0" y="39.6" width="100" height="0.4" fill="hsl(var(--border))" />
-            {values.map((v, i) => {
-                const h = Math.max((v / max) * 36, v > 0 ? 1 : 0.5);
-                return (
-                    <rect
-                        key={i}
-                        x={i * width + gap / 2}
-                        y={40 - h}
-                        width={Math.max(width - gap, 0.5)}
-                        height={h}
-                        rx="0.6"
-                        fill={v > 0 ? "hsl(var(--primary))" : "hsl(var(--border))"}
-                        opacity={i === values.length - 1 ? 0.45 : 1}
-                    />
-                );
-            })}
-        </svg>
-    );
-}
-
-/**
- * The chart's own caption.
- *
- * `aria-hidden` on the bars is right — a screen reader gets nothing from
- * twelve `<rect>`s — but it leaves the shape unexplained for everybody, and a
- * pair of bars floating under four figures reads as part of the last one.
- */
-function BarsCaption({ series }) {
-    return (
-        <p className="mt-2 text-label text-muted-foreground">
-            Paid out week by week, over {series.length} weeks. The last is still running.
-        </p>
-    );
-}
-
-/**
- * Band one: the money, and which way it is going.
- *
- * Four figures in one card divided by hairlines rather than four boxes, and
- * deliberately four different kinds — what went out lately, what is owed,
- * what has stopped moving, and how old the worst of it is. Four counts of the
- * same kind is a table; four kinds is a situation.
- */
-export function MoneyHero({ period, series, payouts, allAccess }) {
-    const stuck = payouts?.stuck || 0;
-    const bar = payouts?.stuck_after_days;
-    // **The stuck figure's link has to differ, because `/admin/health` is
-    // admin-only.** Pointing a scoped console at it would be a figure whose
-    // one next step is a screen the reader cannot open — worse than no link,
-    // because they find out by pressing it. The action queue is where they
-    // would record the payout anyway, so it is the right door rather than a
-    // consolation one.
-    // **And nothing stuck is no link at all.** "₹0 · nothing past the window"
-    // is not a problem, so a tile offering the list behind it would offer a
-    // list with nothing in it — the approximate-destination fault in its
-    // mildest form, and the reader still believes the list.
-    const stuckTo = !stuck
-        ? undefined
-        : allAccess
-          ? "/admin/health"
-          : "/admin/queue?kind=payment";
-    // Where each figure leads, named together so the four can be read against
-    // each other.
-    //
-    // **Two of them land on the same list, and that is the honest answer.**
-    // Stuck is money past `PAYOUT_STUCK_DAYS` and the queue's own overdue
-    // marker is each brief's own payout window — three payout numbers that
-    // deliberately differ (see `PAYOUT_ALERT_DAYS` beside them) — so a link
-    // labelled "stuck" landing on a list built from the other bar would be two
-    // definitions of late wearing one word. The queue is where the payout gets
-    // recorded either way, so it is the right door rather than a consolation.
-    //
-    // **"Paid out" goes to the audit log**, which is the only list of money
-    // that has already gone, and it is admin-only — so for a scoped console
-    // the tile is a readout rather than a link to a screen the reader cannot
-    // open, the same split `stuckTo` makes.
-    const paidTo = allAccess ? "/admin/audit?family=payment" : undefined;
-    const owedTo = "/admin/queue?kind=payment";
-    return (
-        <section data-testid={IDS.hero} className={`${PANEL} p-inner`}>
-            {/* **Whose money, said once.** Every figure here is already
-                scoped to the caller's brands on the server; what was missing
-                was the sentence saying so, and a payout total that silently
-                means something different for two readers is the kind of
-                number somebody quotes in a meeting. An admin needs no line:
-                theirs is the platform, which is the assumption anyway. */}
-            {allAccess ? null : (
-                <p
-                    data-testid={IDS.heroScope}
-                    className="mb-5 text-label text-muted-foreground"
+        <Link to="/admin/campaigns?status=open" data-testid={IDS.live} className={TILE}>
+            <TileHead title="Live campaigns" />
+            <div className="mt-auto flex items-end justify-between gap-4 pt-8">
+                <span
+                    data-testid={IDS.liveCount}
+                    className={`app-figure leading-[0.78] text-primary-ink ${
+                        live > 99 ? "text-[6rem]" : live > 9 ? "text-[8.5rem]" : "text-[11rem]"
+                    }`}
                 >
-                    Across the brands you are on.
-                </p>
-            )}
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-divider">
-                <Figure
-                    label={`Paid out · last ${period?.days ?? 30} days`}
-                    testid={IDS.heroFigure("paid")}
-                    to={paidTo}
-                    title={paidTo ? "Open the payment log" : undefined}
-                    big
-                >
-                    <span className="inline-flex items-baseline">
-                        <span aria-hidden="true">₹</span>
-                        <AnimatedNumber value={period?.paid ?? 0} format={GROUPED} />
+                    {live}
+                </span>
+                {needed > 0 && (
+                    <span data-testid={IDS.liveSeats} className="pb-1">
+                        <span className="app-figure block text-h2">
+                            {operations.seats_filled ?? 0} of {needed}
+                        </span>
+                        <span className="text-body">seats filled</span>
                     </span>
-                    <Delta
-                        now={period?.paid}
-                        before={period?.previous?.paid}
-                        testid={IDS.heroDelta}
-                    />
-                </Figure>
-
-                <Figure
-                    label="Owed to creators"
-                    testid={IDS.heroFigure("pending")}
-                    to={owedTo}
-                    title="Open the payouts to record"
-                >
-                    <span className="inline-flex items-baseline">
-                        <span aria-hidden="true">₹</span>
-                        <AnimatedNumber value={payouts?.pending ?? 0} format={GROUPED} />
-                    </span>
-                    <span className="text-meta text-muted-foreground">
-                        across{" "}
-                        <AnimatedNumber value={payouts?.pending_count ?? 0} format={INT} />{" "}
-                        {payouts?.pending_count === 1 ? "approval" : "approvals"}
-                    </span>
-                </Figure>
-
-                {/* **The figure WeAre asked this page to lead with.** Pending
-                    money past the bar carries the danger tone and the word
-                    beside it, because colour alone says nothing to a reader
-                    who cannot separate it — and nothing at all in a
-                    screenshot. At zero it is muted: a quiet number in the
-                    danger colour is how a warning stops being read. */}
-                <Figure
-                    label={`Stuck · over ${bar ?? 15} days`}
-                    testid={IDS.heroFigure("stuck")}
-                    to={stuckTo}
-                    title={allAccess ? "Open the health checks" : "Open the payouts to record"}
-                >
-                    <span
-                        className={
-                            "inline-flex items-baseline " + (stuck ? "text-state-rejected" : "")
-                        }
-                    >
-                        <span aria-hidden="true">₹</span>
-                        <AnimatedNumber value={stuck} format={GROUPED} />
-                    </span>
-                    {/* **Plain text now that the tile itself is the link.**
-                        An anchor inside an anchor is invalid markup browsers
-                        resolve by dropping one of them — the rule the campaign
-                        card already holds — so the count keeps the danger tone
-                        and loses the second link, which went to the same
-                        place. */}
-                    <span
-                        className={
-                            "text-meta " +
-                            (stuck ? "text-state-rejected" : "text-muted-foreground")
-                        }
-                    >
-                        {stuck
-                            ? `${payouts.stuck_count} past the window`
-                            : "nothing past the window"}
-                    </span>
-                </Figure>
-
-                {/* An age rather than an amount, which is the one thing the
-                    three figures beside it cannot say: ₹40,000 owed is a
-                    different problem at three days and at three months. */}
-                <Figure
-                    label="Oldest approval unpaid"
-                    testid={IDS.heroFigure("oldest")}
-                    to={owedTo}
-                    title="Open the payouts to record"
-                >
-                    <span>
-                        {payouts?.oldest_days == null ? (
-                            "—"
-                        ) : (
-                            <>
-                                <AnimatedNumber value={payouts.oldest_days} format={INT} />
-                                <span className="text-meta font-normal"> days</span>
-                            </>
-                        )}
-                    </span>
-                    <span className="text-meta text-muted-foreground">
-                        {payouts?.oldest_days == null
-                            ? "nothing waiting"
-                            : "since the content was approved"}
-                    </span>
-                </Figure>
+                )}
             </div>
-            {series?.length ? (
-                <>
-                    <WeeklyBars series={series} />
-                    <BarsCaption series={series} />
-                </>
-            ) : null}
-        </section>
-    );
-}
-
-/**
- * One figure, and where it leads.
- *
- * **WeAre: "overview should be clickable tiles".** A count is a description
- * of a set, and the whole reason somebody reads it is to go and look at that
- * set — so where a list of exactly those records exists in this console, the
- * tile is a link to it and says so on hover. The ones with `to` left off are
- * left off deliberately rather than pointed somewhere approximate: a tile
- * that lands on a list which is not what it counted is worse than a tile that
- * does nothing, because the reader believes the list.
- *
- * `title` carries the destination's own words, so the promise is readable
- * before the press and legible to a screen reader, which gets the link text
- * and not the hover.
- */
-function Figure({ label, children, big, testid, to, title }) {
-    const [value, note] = React.Children.toArray(children);
-    const body = (
-        <>
-            <p className="text-label text-muted-foreground">{label}</p>
-            <p className={"mt-2 app-figure leading-none " + (big ? "text-h2" : "text-h3")}>
-                {value}
-            </p>
-            <p className="mt-2">{note}</p>
-        </>
-    );
-    // **The hover tint is on the tile and the divider is not.** These sit in a
-    // `divide-x` row, so a background on the padded box would paint over the
-    // hairline beside it; `rounded-sm` and the negative inset keep the tint
-    // inside the figure's own column.
-    const frame = "lg:px-5 lg:first:pl-0 lg:last:pr-0";
-    if (!to) {
-        return (
-            <div data-testid={testid} className={frame}>
-                {body}
-            </div>
-        );
-    }
-    return (
-        <Link
-            to={to}
-            data-testid={testid}
-            title={title}
-            className={`group block rounded-sm ${frame} ${CALM} ${FOCUS} hover:bg-muted`}
-        >
-            {body}
-            <span className="sr-only">{title ? ` — ${title}` : ""}</span>
         </Link>
     );
 }
 
 /**
- * Band two: what is actually running.
+ * Twelve weeks of payments to creators, the best week in red.
  *
- * **WeAre, looking at the reworked page: "overview need better metrics like
- * live campaigns".** The money hero answers what the operation earned, which
- * is a question about the past; this answers what it is carrying, which is the
- * one somebody acts on today. Three of these figures were already in the
- * payload and thrown away by the screen.
- *
- * Four figures of four kinds again — a count, a fraction, a count, a count —
- * because four of a kind is a table and the hero's rule is the reason this is
- * a second band rather than four more columns on the first.
+ * Plain elements rather than an SVG: the bars want rounded corners at any
+ * width, and a stretched viewBox squashes them.
  */
-export function Operating({ campaigns, operations }) {
-    const c = campaigns || {};
-    const o = operations || {};
-    const needed = Number(o.seats_needed || 0);
-    const filled = Number(o.seats_filled || 0);
-    const short = Number(o.briefs_short || 0);
-    const horizon = o.shoot_horizon_days || 7;
+export function PaidTile({ period, series }) {
+    const bars = series || [];
+    const values = bars.map((b) => b.paid || 0);
+    const max = Math.max(...values, 0);
+    const best = max > 0 ? values.lastIndexOf(max) : -1;
     return (
-        <section data-testid={IDS.operating} className="mt-6">
-            <h3 className="text-label text-muted-foreground">Running now</h3>
+        <Link to="/admin/payments?tab=paid" data-testid={IDS.paid} className={TILE}>
+            <TileHead title={`Paid to creators, last ${period?.days ?? 30} days`}>
+                <span data-testid={IDS.paidTotal} className="app-figure text-[2rem] leading-none">
+                    ₹{formatRupees(Math.round(period?.paid || 0))}
+                </span>
+            </TileHead>
             <div
-                className={`${PANEL} mt-2 grid gap-6 p-inner sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-divider`}
+                data-testid={IDS.paidChart}
+                role="img"
+                aria-label={
+                    max > 0
+                        ? `Payments week by week. The most was ₹${formatRupees(Math.round(max))}, in the week of ${formatDate(bars[best].from, { year: undefined })}.`
+                        : "No payments in the last twelve weeks."
+                }
+                className="mt-auto pt-8"
             >
-                {/* **Both brief figures land on the live list, and the
-                    second is not given a narrower one.** "4 briefs short" is a
-                    fill shortfall computed on the server from
-                    `_filled_counts_for`, and the campaigns list has no fill
-                    filter to receive it — inventing one in the browser would
-                    be the second definition of "nearly full" that the
-                    shortfall is counted server-side to prevent. */}
-                <Figure
-                    label="Live briefs"
-                    testid={IDS.operatingFigure("live")}
-                    to="/admin/campaigns?status=open"
-                    title="Open the live briefs"
-                >
-                    <AnimatedNumber value={Number(c.live || 0)} format={INT} />
-                    <span className="text-label text-muted-foreground">
-                        {Number(c.upcoming || 0)} upcoming
+                <div className="flex h-44 items-end gap-1.5 sm:gap-2.5">
+                    {values.map((v, i) => (
+                        <div
+                            key={bars[i].from}
+                            className={`relative min-w-0 flex-1 rounded-[0.625rem] ${
+                                i === best ? "bg-primary" : "bg-chart-quiet"
+                            }`}
+                            style={{ height: `${max ? Math.max((v / max) * 100, 5) : 5}%` }}
+                        >
+                            {i === best && (
+                                <span className="absolute inset-x-0 top-2 text-center text-label font-semibold text-primary-foreground max-sm:hidden">
+                                    ₹{formatCompact(Math.round(v))}
+                                </span>
+                            )}
+                        </div>
+                    ))}
+                </div>
+                <div className="mt-2 flex gap-1.5 text-label text-muted-foreground sm:gap-2.5">
+                    {bars.map((b, i) => (
+                        <span key={b.from} className="flex min-w-0 flex-1 justify-center">
+                            {/* A date under every third bar: twelve of them
+                                run into each other. */}
+                            <span className="whitespace-nowrap">
+                                {i % 4 === 0 || i === bars.length - 1
+                                    ? formatDate(b.from, { day: "numeric", year: undefined })
+                                    : ""}
+                            </span>
+                        </span>
+                    ))}
+                </div>
+            </div>
+        </Link>
+    );
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** This month, with its shoots marked. */
+export function MonthTile({ shoots }) {
+    const today = istCalendarDate();
+    const first = new Date(today.getFullYear(), today.getMonth(), 1);
+    const count = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    const blanks = (first.getDay() + 6) % 7;
+    const now = todayKey();
+    const booked = new Map();
+    for (const s of shoots) {
+        const key = dayKey(s.starts_at);
+        booked.set(key, (booked.get(key) || 0) + 1);
+    }
+    const next = [...booked.keys()].filter((k) => k >= now).sort()[0];
+    const last = cellKey(new Date(today.getFullYear(), today.getMonth(), count));
+    const left = shoots.filter((s) => {
+        const key = dayKey(s.starts_at);
+        return key >= now && key <= last;
+    }).length;
+    return (
+        <Link to="/admin/calendar" data-testid={IDS.month} className={TILE}>
+            <TileHead
+                title={formatDate(new Date(), {
+                    day: undefined,
+                    month: "long",
+                    year: undefined,
+                })}
+            >
+                <span className="text-body text-muted-foreground">
+                    {plural(left, "shoot left", "shoots left")}
+                </span>
+            </TileHead>
+            <div className="mt-auto grid grid-cols-7 gap-y-1 pt-6 text-center">
+                {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+                    <span key={i} aria-hidden className="pb-1 text-label text-muted-foreground">
+                        {d}
                     </span>
-                </Figure>
-                <Figure
-                    label="Seats filled"
-                    testid={IDS.operatingFigure("seats")}
-                    to="/admin/campaigns?status=open"
-                    title="Open the live briefs"
-                >
-                    {/* A fraction, not a percentage. At a glance "11 of 18"
-                        says how many people are still to be found; "61%" has
-                        to be converted back before it means anything, and the
-                        thing being asked is how much work is left. */}
-                    {needed ? `${INT(filled)} of ${INT(needed)}` : "—"}
-                    <span className="text-label text-muted-foreground">
-                        {needed === 0
-                            ? "no live briefs"
-                            : short === 0
-                              ? "every brief is full"
-                              : `${INT(short)} ${short === 1 ? "brief" : "briefs"} short`}
-                    </span>
-                </Figure>
-                {/* **No link, deliberately.** This counts creators part-way
-                    through a collaboration, and no list in this console holds
-                    that set: the creator directory is everybody, and the
-                    queue's collaboration rows are the ones needing a move,
-                    which is a different question. A tile landing on a list
-                    that is not what it counted is worse than a tile that does
-                    nothing, because the reader believes the list. */}
-                <Figure label="Creators working" testid={IDS.operatingFigure("working")}>
-                    <AnimatedNumber value={Number(o.creators_working || 0)} format={INT} />
-                    <span className="text-label text-muted-foreground">
-                        mid-campaign right now
-                    </span>
-                </Figure>
-                <Figure
-                    label="Shoots booked"
-                    testid={IDS.operatingFigure("shoots")}
-                    to="/calendar"
-                    title="Open the calendar"
-                >
-                    <AnimatedNumber value={Number(o.shoots_ahead || 0)} format={INT} />
-                    {/* The link moved up to the tile, so the note is plain —
-                        an anchor inside an anchor is invalid markup. */}
-                    <span className="text-label text-muted-foreground">
-                        next {horizon} days
-                    </span>
-                </Figure>
+                ))}
+                {Array.from({ length: blanks }, (_, i) => (
+                    <span key={`b${i}`} />
+                ))}
+                {Array.from({ length: count }, (_, i) => {
+                    const key = cellKey(new Date(today.getFullYear(), today.getMonth(), i + 1));
+                    const tone =
+                        key === now
+                            ? "bg-foreground text-background"
+                            : key === next
+                              ? "bg-primary text-primary-foreground"
+                              : booked.has(key)
+                                ? "bg-muted"
+                                : "";
+                    return (
+                        <span
+                            key={key}
+                            title={
+                                booked.has(key)
+                                    ? plural(booked.get(key), "shoot", "shoots")
+                                    : undefined
+                            }
+                            className={`mx-0.5 grid h-9 place-items-center rounded-sm text-body font-medium tabular-nums ${tone}`}
+                        >
+                            {i + 1}
+                        </span>
+                    );
+                })}
+            </div>
+        </Link>
+    );
+}
+
+/** What is waiting on somebody here, the costliest first. */
+export function NeedsTile({ awaiting, due, allAccess = true }) {
+    const rows = NEEDS_DOING.filter((row) => allAccess || !row.adminOnly)
+        .map((row) => ({
+            ...row,
+            // Payments counts what the payments screen lists, which includes
+            // approved work whose payment nobody has raised yet.
+            count:
+                row.key === "payouts_to_record" && due != null
+                    ? due
+                    : (awaiting || {})[row.key] || 0,
+        }))
+        .filter((row) => row.count > 0);
+    const shown = rows.slice(0, rows.length > ROWS + 1 ? ROWS : ROWS + 1);
+    const rest = rows.slice(shown.length).reduce((n, r) => n + r.count, 0);
+    const line = `flex min-h-[3rem] items-center gap-4 border-t border-border text-body-lg ${CALM} hover:text-muted-foreground ${FOCUS}`;
+    return (
+        <section data-testid={IDS.needs} className="app-card flex min-w-0 flex-col">
+            <Link to="/admin/queue" className={`rounded-sm ${FOCUS}`}>
+                <TileHead title="Needs you today" />
+            </Link>
+            <div className="mt-auto pt-6">
+                {rows.length === 0 && (
+                    <p data-testid={IDS.needsEmpty} className="app-figure text-h2">
+                        Nothing waiting.
+                    </p>
+                )}
+                {shown.map((row) => (
+                    <Link
+                        key={row.key}
+                        to={row.to}
+                        data-testid={IDS.needsRow(row.key)}
+                        className={line}
+                    >
+                        <span className="app-figure min-w-[1.5rem] text-[1.75rem] leading-none">
+                            {row.count}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium">{row.label}</span>
+                        <ArrowRight className="h-[1.125rem] w-[1.125rem] flex-none" aria-hidden />
+                    </Link>
+                ))}
+                {rest > 0 && (
+                    <Link to="/admin/queue" data-testid={IDS.needsMore} className={line}>
+                        <span className="app-figure min-w-[1.5rem] text-[1.75rem] leading-none">
+                            {rest}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium">Everything else</span>
+                        <ArrowRight className="h-[1.125rem] w-[1.125rem] flex-none" aria-hidden />
+                    </Link>
+                )}
             </div>
         </section>
     );
 }
 
-/**
- * Band three: what is waiting on somebody.
- *
- * **Only the queues with something in them.** A list of eleven rows that are
- * mostly zero is a list nobody reads, and a zero is not a job. With nothing
- * waiting the band says so in one line rather than disappearing, because an
- * empty queue is worth knowing and a missing section reads as a page that
- * failed to load.
- */
-export function NeedsDoing({ awaiting, allAccess = true }) {
-    const rows = NEEDS_DOING.filter(
-        (r) => (allAccess || !r.adminOnly) && (awaiting?.[r.key] || 0) > 0,
-    );
+/** When a payment has to go, in one short line. */
+export function DueLine({ row, overAfter }) {
+    if (row.frozen) return <span>On hold, in dispute</span>;
+    if (row.over) {
+        return (
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <span aria-hidden className="h-2 w-2 flex-none rounded-full bg-primary" />
+                Unpaid over {overAfter} days
+            </span>
+        );
+    }
+    if (row.days_left == null) return <span>Waiting</span>;
+    if (row.days_left < 0) {
+        return <span>{plural(-row.days_left, "day late", "days late")}</span>;
+    }
+    if (row.days_left === 0) return <span>Due today</span>;
+    return <span>{plural(row.days_left, "day left", "days left")}</span>;
+}
+
+export function DueTile({ payments }) {
+    const rows = (payments?.due || []).slice(0, ROWS);
     return (
-        <section data-testid={IDS.needs} className="mt-6">
-            <h3 className="text-label text-muted-foreground">Needs doing</h3>
+        <Link to="/admin/payments" data-testid={IDS.due} className={TILE}>
+            <TileHead title="Payments due">
+                <span data-testid={IDS.dueTotal} className="app-figure text-[1.75rem] leading-none">
+                    ₹{formatRupees(payments?.totals?.due || 0)}
+                </span>
+            </TileHead>
             {rows.length === 0 ? (
-                <p data-testid={IDS.needsEmpty} className={`${PANEL} mt-2 p-inner text-body`}>
-                    Nothing is waiting on us.
-                </p>
+                <p className="app-figure mt-auto pt-6 text-h2">Everyone is paid.</p>
             ) : (
-                <ul className={`${PANEL} mt-2 divide-y divide-divider`}>
-                    {rows.map((r) => (
-                        <li key={r.key}>
-                            <Link
-                                to={r.to}
-                                data-testid={IDS.needsRow(r.key)}
-                                className={`flex items-center justify-between gap-4 px-inner py-row hover:bg-muted ${CALM} ${FOCUS}`}
-                            >
-                                <span className="text-body">{r.label}</span>
-                                <span className="app-figure text-body">
-                                    <AnimatedNumber value={awaiting[r.key]} format={INT} />
+                <ul className="mt-auto pt-4">
+                    {rows.map((row) => (
+                        <li
+                            key={row.id}
+                            data-testid={IDS.dueRow(row.id)}
+                            className="flex min-h-[3.625rem] items-center justify-between gap-4 border-t border-border"
+                        >
+                            <span className="min-w-0">
+                                <span className="block truncate text-body-lg font-medium leading-snug">
+                                    {row.creator_name}
                                 </span>
-                            </Link>
+                                <span className="block text-meta text-muted-foreground">
+                                    <DueLine
+                                        row={row}
+                                        overAfter={payments.totals.over_after_days}
+                                    />
+                                </span>
+                            </span>
+                            <span className="flex-none text-body-lg font-semibold tabular-nums">
+                                ₹{formatRupees(row.amount)}
+                            </span>
                         </li>
                     ))}
                 </ul>
             )}
-        </section>
+        </Link>
     );
 }
 
-/** The shape both bands occupy, so nothing moves when the data lands. */
-export function BandsSkeleton() {
+const whenWord = (iso) => {
+    const days = daysFromToday(iso);
+    if (days === 0) return "Today";
+    if (days === 1) return "Tomorrow";
+    if (days < 7) {
+        return formatDate(iso, {
+            weekday: "long",
+            day: undefined,
+            month: undefined,
+            year: undefined,
+        });
+    }
+    return formatDate(iso, { day: "numeric", month: "long", year: undefined });
+};
+
+/** The next shoot, on its own campaign's picture. */
+export function NextShootTile({ shoot }) {
+    if (!shoot) {
+        return (
+            <Link to="/admin/calendar" data-testid={IDS.nextShoot} className={TILE}>
+                <TileHead title="Next shoot" />
+                <p className="app-figure mt-auto pt-6 text-h2">Nothing booked yet.</p>
+            </Link>
+        );
+    }
+    const src = shoot.cover_image_url ? mediaUrl(shoot.cover_image_url) : null;
     return (
-        <div data-testid={IDS.statsSkeleton}>
-            <div className={`${PANEL} p-inner`}>
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                    {[0, 1, 2, 3].map((i) => (
-                        <div key={i}>
-                            <Skeleton className="h-3 w-24" />
-                            <Skeleton className="mt-2 h-8 w-28" />
-                            <Skeleton className="mt-2 h-3 w-32" />
-                        </div>
+        <Link
+            to={`/admin/campaigns/${shoot.campaign_id}`}
+            data-testid={IDS.nextShoot}
+            className={`app-card relative isolate flex min-h-[20.5rem] min-w-0 flex-col overflow-hidden text-brand-white ${FOCUS}`}
+            style={src ? undefined : coverGradient(shoot.campaign_id)}
+        >
+            {src && (
+                <img src={src} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+            )}
+            {/* The words sit on the picture, so the picture gets a floor
+                dark enough for them whatever it is of. */}
+            <span aria-hidden className="shoot-shade absolute inset-0 -z-10" />
+            <TileHead title="Next shoot" />
+            <span className="mt-auto pt-10">
+                <span className="app-figure block text-[2.75rem] leading-tight">
+                    {whenWord(shoot.starts_at)}
+                </span>
+                <span className="mt-1 block text-body-lg font-medium">
+                    {shoot.campaign_title}, {formatTime(shoot.starts_at)}
+                </span>
+            </span>
+        </Link>
+    );
+}
+
+/** The two rows the tiles stand in, shared with their own skeleton. */
+export const ROW_ONE = "grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1.79fr_1.08fr]";
+export const ROW_TWO = "mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3";
+/** The chart takes the whole second line where there are only two columns. */
+export const WIDE = "md:max-xl:order-last md:max-xl:col-span-2";
+
+export function OverviewSkeleton() {
+    return (
+        <div data-testid={IDS.skeleton} aria-hidden="true">
+            {[ROW_ONE, ROW_TWO].map((row) => (
+                <div key={row} className={row}>
+                    {[0, 1, 2].map((i) => (
+                        <Skeleton
+                            key={i}
+                            className={`h-[20.5rem] rounded-xl ${i === (row === ROW_ONE ? 1 : 2) ? WIDE : ""}`}
+                        />
                     ))}
                 </div>
-                <Skeleton className="mt-5 h-16 w-full" />
-            </div>
-            <div className="mt-6">
-                <Skeleton className="h-3 w-24" />
-                <div className={`${PANEL} mt-2 grid gap-6 p-inner sm:grid-cols-2 lg:grid-cols-4`}>
-                    {[0, 1, 2, 3].map((i) => (
-                        <div key={i}>
-                            <Skeleton className="h-3 w-24" />
-                            <Skeleton className="mt-2 h-7 w-24" />
-                            <Skeleton className="mt-2 h-3 w-28" />
-                        </div>
-                    ))}
-                </div>
-            </div>
-            <div className="mt-6">
-                <Skeleton className="h-3 w-20" />
-                <Skeleton className="mt-2 h-[8.5rem] w-full rounded-md" />
-            </div>
+            ))}
         </div>
     );
 }

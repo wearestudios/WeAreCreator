@@ -31919,6 +31919,223 @@ async def _window_money(match: dict, start: datetime, end: datetime) -> dict:
     }
 
 
+async def _picked_scope(
+    user: dict, brand_id: Optional[str], campaign_id: Optional[str]
+) -> tuple:
+    """`(campaign_match, collab_match, campaign_oid)` for the console's two
+    pickers, laid over whatever the caller may see.
+
+    The narrower wins where both arrive. A brand outside a scoped console's
+    reach answers the empty set rather than a refusal, which is the rule the
+    campaigns list holds: whether that brand exists is not the caller's to
+    learn. A malformed id is a 422, because that is a broken link.
+    """
+    if campaign_id:
+        oid = _as_oid(campaign_id)
+        if oid is None:
+            raise HTTPException(status_code=422, detail="campaign_id is not a valid id.")
+        await _admin_campaign_or_404(str(oid), user)
+        return {"_id": oid}, {"campaign_id": oid}, oid
+    if brand_id:
+        brand_oid = _as_oid(brand_id)
+        if brand_oid is None:
+            raise HTTPException(status_code=422, detail="brand_id is not a valid id.")
+        allowed = [brand_oid] if _console_may_see_brand(user, brand_oid) else []
+        match = {"brand_id": {"$in": allowed}}
+        ids = await db.campaigns.distinct("_id", match) if allowed else []
+        return match, {"campaign_id": {"$in": ids}}, None
+    return _console_brand_query(user), await _console_campaign_query(user), None
+
+
+# What the payments screen draws of each list. The totals are counted over
+# everything; only the rows are capped.
+PAYMENTS_LIST_LIMIT = 200
+
+
+def _payment_due_row(collab: dict, campaign: dict, payment: Optional[dict]) -> Optional[dict]:
+    """One amount we owe a creator and have not sent, or `None`.
+
+    Three shapes of owed, because leaving any of them out would make the total
+    a smaller number than the truth: a payment raised and waiting, a kill fee
+    on a cancelled collaboration, and approved work nobody has raised a payment
+    for yet. Days are counted from the approval through `_payout_unpaid_days`,
+    the one clock the rest of the console reads.
+    """
+    kill_fee = bool((payment or {}).get("is_kill_fee"))
+    pending = (payment or {}).get("state") == "pending"
+    days = _payout_unpaid_days(collab, campaign)
+    since = collab.get("content_approved_at") or _state_since(collab)
+    if pending:
+        amount = float(payment.get("creator_payout") or 0.0)
+        if days is None:
+            # A kill fee: nothing was approved, so it is owed from the day
+            # the cancellation raised it.
+            since = payment.get("created_at")
+            at = _aware(since)
+            days = (datetime.now(timezone.utc) - at).days if at else None
+    elif payment is None and days is not None and collab.get("agreed_amount"):
+        amount = float(collab["agreed_amount"])
+    else:
+        return None
+    return {
+        "amount": round(amount, 2),
+        "since": _iso(since),
+        "days": days,
+        "over": days is not None and days >= PAYOUT_STUCK_DAYS,
+        "kill_fee": kill_fee,
+        "to_raise": not pending,
+        "frozen": (collab.get("dispute") or {}).get("state") == "open",
+    }
+
+
+@admin_router.get("/payments")
+async def list_admin_payments(
+    brand_id: Optional[str] = None,
+    campaign_id: Optional[str] = None,
+    user: dict = Depends(require_roles(*CONSOLE_ROLES)),
+):
+    """What we owe creators, what we have paid them, and what brands owe us.
+
+    Payments were only reachable one at a time, through the action queue or a
+    collaboration's own page, so "what is outstanding" was a number on the
+    overview with no list behind it. This is the list, scoped and filtered by
+    the same resolver as the overview, so the two cannot disagree.
+
+    Payout details are masked, the way every admin surface receives them.
+    """
+    _campaigns, collab_match, _oid = await _picked_scope(user, brand_id, campaign_id)
+
+    collab_ids = None
+    if collab_match:
+        collab_ids = await db.collaborations.distinct("_id", collab_match)
+    payment_match = (
+        {"collaboration_id": {"$in": collab_ids}} if collab_ids is not None else {}
+    )
+    payments = await db.payments.find(payment_match).to_list(length=20000)
+    by_collab = {p["collaboration_id"]: p for p in payments}
+
+    # Approved work with no payment raised has no row in `payments` to find.
+    awaiting = await db.collaborations.find(
+        {**collab_match, "state": {"$in": list(_AWAITING_PAYOUT_STATES)}}
+    ).to_list(length=5000)
+    collabs = {c["_id"]: c for c in awaiting}
+    rest = [i for i in by_collab if i not in collabs]
+    if rest:
+        for c in await db.collaborations.find({"_id": {"$in": rest}}).to_list(
+            length=len(rest)
+        ):
+            collabs[c["_id"]] = c
+    campaign_ids = list({c["campaign_id"] for c in collabs.values()})
+    campaigns = {
+        c["_id"]: c
+        for c in await db.campaigns.find({"_id": {"$in": campaign_ids}}).to_list(
+            length=len(campaign_ids) or 1
+        )
+    }
+    brands = await _load_brand_map([c["brand_id"] for c in campaigns.values()])
+    creator_ids = list({c["creator_id"] for c in collabs.values()})
+    names = await _creator_names_for(creator_ids)
+    profiles = {
+        p["user_id"]: p
+        for p in await db.creator_profiles.find(
+            {"user_id": {"$in": creator_ids}}
+        ).to_list(length=len(creator_ids) or 1)
+    }
+    default_days = await creator_payout_days()
+    terms = await payment_terms_days()
+
+    def _base(collab: dict, payment: Optional[dict]) -> dict:
+        campaign = campaigns.get(collab["campaign_id"]) or {}
+        brand = brands.get(campaign.get("brand_id")) or {}
+        profile = profiles.get(collab["creator_id"]) or {}
+        return {
+            "id": str((payment or collab)["_id"]),
+            "payment_id": str(payment["_id"]) if payment else None,
+            "collaboration_id": str(collab["_id"]),
+            "state": collab.get("state"),
+            "creator_id": str(collab["creator_id"]),
+            "creator_name": names.get(collab["creator_id"]) or "Creator",
+            "profile_image_url": profile.get("profile_image_url"),
+            "campaign_id": str(collab["campaign_id"]),
+            "campaign_title": campaign.get("title"),
+            "brand_id": str(campaign["brand_id"]) if campaign.get("brand_id") else None,
+            "brand_name": brand.get("business_name") or brand.get("name"),
+        }
+
+    due, paid, from_brands = [], [], []
+    paid_since = datetime.now(timezone.utc) - timedelta(days=DASHBOARD_WINDOW_DAYS)
+    paid_total, paid_count = 0.0, 0
+    for collab in collabs.values():
+        campaign = campaigns.get(collab["campaign_id"]) or {}
+        payment = by_collab.get(collab["_id"])
+        owed = _payment_due_row(collab, campaign, payment)
+        if owed:
+            due_at = _payout_due_at(collab, campaign, default_days)
+            due.append(
+                {
+                    **_base(collab, payment),
+                    **owed,
+                    "due_at": _iso(due_at),
+                    "days_left": (_aware(due_at) - datetime.now(timezone.utc)).days
+                    if due_at
+                    else None,
+                    "payout": _masked_payout(profiles.get(collab["creator_id"])),
+                }
+            )
+        if not payment:
+            continue
+        if payment.get("state") == "paid":
+            at = _aware(payment.get("paid_at"))
+            amount = float(payment.get("creator_payout") or 0.0)
+            if at and at >= paid_since:
+                paid_total += amount
+                paid_count += 1
+            paid.append(
+                {
+                    **_base(collab, payment),
+                    "amount": round(amount, 2),
+                    "paid_at": _iso(at),
+                    "reference": payment.get("payment_reference"),
+                    "tds_amount": payment.get("tds_amount"),
+                }
+            )
+        # A refund voids the invoice, and a settled one is money we have.
+        if payment.get("brand_invoice_state") in ("pending", INVOICE_ISSUED):
+            from_brands.append(
+                {
+                    **_base(collab, payment),
+                    "amount": round(float(payment.get("brand_invoice_amount") or 0.0), 2),
+                    "invoice_state": payment.get("brand_invoice_state"),
+                    "due_at": _iso(_invoice_due_at(payment, terms)),
+                    "overdue": _invoice_overdue(payment, terms),
+                }
+            )
+
+    # The longest wait first: working this list from the top is the point.
+    due.sort(key=lambda r: -(r["days"] if r["days"] is not None else -1))
+    paid.sort(key=lambda r: r["paid_at"] or "", reverse=True)
+    from_brands.sort(key=lambda r: (not r["overdue"], r["due_at"] or "9999"))
+    over = [r for r in due if r["over"]]
+    return {
+        "totals": {
+            "over": round(sum(r["amount"] for r in over), 2),
+            "over_count": len(over),
+            "over_after_days": PAYOUT_STUCK_DAYS,
+            "due": round(sum(r["amount"] for r in due), 2),
+            "due_count": len(due),
+            "paid": round(paid_total, 2),
+            "paid_count": paid_count,
+            "paid_days": DASHBOARD_WINDOW_DAYS,
+            "paid_all_count": len(paid),
+            "from_brands": round(sum(r["amount"] for r in from_brands), 2),
+            "from_brands_count": len(from_brands),
+        },
+        "due": due[:PAYMENTS_LIST_LIMIT],
+        "paid": paid[:PAYMENTS_LIST_LIMIT],
+        "from_brands": from_brands[:PAYMENTS_LIST_LIMIT],
+    }
+
+
 @admin_router.get("/dashboard")
 async def admin_dashboard(
     brand_id: Optional[str] = None,
@@ -31945,48 +32162,13 @@ async def admin_dashboard(
     await _expire_stale_campaigns()
 
     limit = max(1, min(int(limit or 50), 200))
-    scoped_oid = None
-    if campaign_id:
-        try:
-            scoped_oid = ObjectId(campaign_id)
-        except Exception:
-            raise HTTPException(status_code=422, detail="campaign_id is not a valid id.")
-        # Through the console guard, so zooming into a campaign outside the
-        # caller's scope 404s rather than answering with its numbers.
-        await _admin_campaign_or_404(str(scoped_oid), user)
+    # One resolver for both halves of this page and for the payments screen:
+    # two copies of a scope filter is how a picker reads as a dashboard whose
+    # halves contradict each other.
+    campaign_match, collab_match, scoped_oid = await _picked_scope(
+        user, brand_id, campaign_id
+    )
 
-    brand_oid = None
-    if brand_id and not scoped_oid:
-        brand_oid = _as_oid(brand_id)
-        if brand_oid is None:
-            raise HTTPException(status_code=422, detail="brand_id is not a valid id.")
-
-    # **The scope is resolved once and read twice.** The campaign filter and
-    # the collaboration filter used to be built separately a hundred lines
-    # apart, so a new way of narrowing the page had to be added to both — and
-    # the one that got missed would be a money figure describing a different
-    # set of briefs from the counts above it, which is precisely the fault
-    # `_managed_campaign_query` exists to prevent on the manager's side.
-    if scoped_oid:
-        campaign_match = {"_id": scoped_oid}
-        collab_match = {"campaign_id": scoped_oid}
-    elif brand_oid is not None:
-        # **The empty set rather than a refusal**, the rule `list_all_campaigns`
-        # already holds: answering "no such brand for you" differently from "no
-        # campaigns match" is how a scoped console enumerates the brands it is
-        # not assigned to.
-        scope = _console_brand_ids(user)
-        allowed = [brand_oid] if scope is None or brand_oid in scope else []
-        campaign_match = {"brand_id": {"$in": allowed}}
-        ids = (
-            await db.campaigns.distinct("_id", campaign_match) if allowed else []
-        )
-        collab_match = {"campaign_id": {"$in": ids}}
-    else:
-        campaign_match = _console_brand_query(user)
-        collab_match = await _console_campaign_query(user)
-
-    # --- campaigns: statuses, the summary rows, and the active-brand count ---
     campaign_facet = await db.campaigns.aggregate(
         ([{"$match": campaign_match}] if campaign_match else [])
         + [
@@ -43912,6 +44094,9 @@ async def _calendar_campaign_scope(user: dict, campaign_id: Optional[str]) -> Op
         scope["manager_id"] = ObjectId(user["_id"])
     elif is_brand_side(user):
         scope["brand_id"] = _brand_scope(user)
+    elif role == "weare_team":
+        # Their console's calendar ends where the rest of their console does.
+        scope.update(_console_brand_query(user))
     else:
         raise HTTPException(status_code=403, detail="Not allowed")
 
@@ -43931,7 +44116,10 @@ async def shoot_calendar(
     start: Optional[datetime] = None,
     end: Optional[datetime] = None,
     campaign: Optional[str] = None,
-    user: dict = Depends(require_roles(*BRAND_ROLES, "admin", "campaign_manager")),
+    brand: Optional[str] = None,
+    user: dict = Depends(
+        require_roles(*BRAND_ROLES, *CONSOLE_ROLES, "campaign_manager")
+    ),
 ):
     """Booked slots between two dates, for whoever is asking.
 
@@ -43939,6 +44127,10 @@ async def shoot_calendar(
     is a second set of edge cases, and the exports already rely on this one.
     """
     scope = await _calendar_campaign_scope(user, campaign)
+    if brand:
+        # Laid over the scope rather than into it, so naming somebody else's
+        # brand narrows to nothing instead of replacing the caller's own.
+        scope = {"$and": [scope, {"brand_id": _as_oid(brand)}]}
 
     now = datetime.now(timezone.utc)
     from_at = _as_utc(start) or (now - timedelta(days=1))
@@ -43996,6 +44188,7 @@ async def shoot_calendar(
                 "campaign_title": camp.get("title"),
                 "brand_name": brand.get("business_name") or brand.get("name"),
                 "campaign_type": camp.get("campaign_type"),
+                "cover_image_url": camp.get("cover_image_url"),
                 "area": camp.get("area"),
                 "venue_address": camp.get("venue_address"),
                 "starts_at": _iso(c.get("scheduled_at")),

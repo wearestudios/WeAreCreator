@@ -13,6 +13,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAdminConsole } from "@/pages/AdminConsole";
 import { SafeSection } from "@/components/ErrorBoundary";
 import Overview from "@/components/admin/Overview";
+import PaymentsPage from "@/components/admin/PaymentsPage";
+import MorePage from "@/components/admin/MorePage";
+import BrandFilter from "@/components/admin/console/BrandFilter";
+import ShootCalendar from "@/pages/ShootCalendar";
 import Analytics from "@/components/admin/Analytics";
 import {
     ExportsPanel,
@@ -38,33 +42,40 @@ import SurveyResults from "@/components/admin/SurveyResults";
 import UnfinishedProfiles from "@/components/admin/UnfinishedProfiles";
 import { DensityScope } from "@/components/admin/console/density";
 
-/**
- * The overview, with the operational panels above it.
- *
- * Order is the argument: what is going wrong, then what the business is doing,
- * then the numbers, then the exports. Somebody opening the console at 9am wants
- * the first of those, and putting it under a fold of stat cards would mean they
- * find out about an underfilled shoot from the brand instead.
- */
-export const OverviewRoute = () => {
-    const { reloadCounts, allAccess } = useAdminConsole();
-    return (
-        <div className="space-y-8">
-            {/* Health and the activity charts moved to sidebar sections of
-                their own. They were stacked here because a tab strip could not
-                afford two more tabs; a sidebar can, and an admin looking for
-                "what is going wrong" should not have to scroll past the stat
-                tiles to find it.
+/** Six tiles. Everything longer than a tile has a screen of its own. */
+export const OverviewRoute = () => (
+    <SafeSection name="overview" label="The overview couldn't load">
+        <Overview />
+    </SafeSection>
+);
 
-                Independent panels behind independent endpoints get independent
-                boundaries: the exports failing should not also cost the tiles. */}
-            <SafeSection name="overview" label="The overview couldn't load">
-                <Overview onChanged={reloadCounts} />
-            </SafeSection>
-            <SafeSection name="exports" label="Exports couldn't load">
-                <ExportsPanel allAccess={allAccess} />
-            </SafeSection>
-        </div>
+export const PaymentsRoute = () => {
+    const { reloadCounts } = useAdminConsole();
+    return (
+        <SafeSection name="payments" label="Payments couldn't load">
+            <PaymentsPage onChanged={reloadCounts} />
+        </SafeSection>
+    );
+};
+
+/** The same calendar the brand and the manager use, without its own chrome. */
+export const CalendarRoute = () => (
+    <SafeSection name="calendar" label="The calendar couldn't load">
+        <ShootCalendar embedded filters={<BrandFilter />} />
+    </SafeSection>
+);
+
+export const MoreRoute = () => {
+    const { counts, role } = useAdminConsole();
+    return <MorePage counts={counts} role={role} />;
+};
+
+export const DownloadsRoute = () => {
+    const { allAccess } = useAdminConsole();
+    return (
+        <SafeSection name="exports" label="Downloads couldn't load">
+            <ExportsPanel allAccess={allAccess} />
+        </SafeSection>
     );
 };
 

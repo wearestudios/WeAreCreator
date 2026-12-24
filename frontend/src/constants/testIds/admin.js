@@ -218,44 +218,27 @@ export const ADMIN_ON_BEHALF = {
 
 export const ADMIN_OVERVIEW = {
 	section: 'admin-overview-section',
-	refresh: 'admin-overview-refresh',
-	statsSkeleton: 'admin-overview-stats-skeleton',
-	stats: 'admin-overview-stats',
-	stat: (key) => `admin-overview-stat-${key}`,
-	statClear: 'admin-overview-stat-clear',
-	// Band one: the money, its direction and its shape.
-	hero: 'admin-overview-hero',
-	heroFigure: (key) => `admin-overview-hero-${key}`,
-	heroDelta: 'admin-overview-hero-delta',
-	heroChart: 'admin-overview-hero-chart',
-	heroScope: 'admin-overview-hero-scope',
-	operating: 'admin-overview-operating',
-	operatingFigure: (k) => `admin-overview-operating-${k}`,
-	// Band two: the queues with something in them.
+	title: 'admin-overview-title',
+	skeleton: 'admin-overview-skeleton',
+	filterBrand: 'admin-overview-filter-brand',
+	filterCampaign: 'admin-overview-filter-campaign',
+	live: 'admin-overview-live',
+	liveCount: 'admin-overview-live-count',
+	liveSeats: 'admin-overview-live-seats',
+	paid: 'admin-overview-paid',
+	paidTotal: 'admin-overview-paid-total',
+	paidChart: 'admin-overview-paid-chart',
+	month: 'admin-overview-month',
 	needs: 'admin-overview-needs',
 	needsRow: (key) => `admin-overview-needs-${key}`,
+	needsMore: 'admin-overview-more-waiting',
 	// Not 'admin-overview-needs-empty': the row ids are 'admin-overview-needs-<key>',
 	// so a state sharing their prefix is a state that answers a selector for rows.
 	needsEmpty: 'admin-overview-nothing-waiting',
-	// The status strip over the table, which is what the three filter tiles
-	// became — the same filters, at the size of a label rather than a card.
-	statusStrip: 'admin-overview-status-strip',
-	tableSkeleton: 'admin-overview-table-skeleton',
-	table: 'admin-overview-table',
-	empty: 'admin-overview-empty',
-	count: 'admin-overview-count',
-	filterBrand: 'admin-overview-filter-brand',
-	filterCampaign: 'admin-overview-filter-campaign',
-	filterStatus: 'admin-overview-filter-status',
-	filterType: 'admin-overview-filter-type',
-	filterDateFrom: 'admin-overview-filter-date-from',
-	filterDateTo: 'admin-overview-filter-date-to',
-	filterClear: 'admin-overview-filter-clear',
-	sort: (key) => `admin-overview-sort-${key}`,
-	row: (id) => `admin-overview-row-${id}`,
-	rowApplied: (id) => `admin-overview-applied-${id}`,
-	rowApproved: (id) => `admin-overview-approved-${id}`,
-	rowRejected: (id) => `admin-overview-rejected-${id}`,
+	due: 'admin-overview-due',
+	dueTotal: 'admin-overview-due-total',
+	dueRow: (id) => `admin-overview-due-${id}`,
+	nextShoot: 'admin-overview-next-shoot',
 };
 
 export const ADMIN_CAMPAIGN_DETAIL = {
@@ -499,17 +482,32 @@ export const ADMIN_INVITE = {
 // untouched: anything already written against `admin-tab-*`, a row id or a
 // dialog keeps finding the same control.
 
-export const ADMIN_SIDEBAR = {
-	root: 'admin-sidebar',
+export const ADMIN_MENU = {
+	root: 'admin-menu',
 	item: (key) => `admin-nav-${key}`,
-	// The heading of a foldable group, which is a button rather than a label.
-	group: (key) => `admin-nav-group-${key}`,
 	badge: (key) => `admin-nav-badge-${key}`,
-	// The accent edge on the item the reader is on.
-	activeMarker: 'admin-nav-active-marker',
-	collapse: 'admin-sidebar-collapse',
+	newCampaign: 'admin-new-campaign',
+	backToMore: 'admin-back-to-more',
 	savedFilter: (section, name) =>
 		`admin-saved-filter-${section}-${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+};
+
+export const ADMIN_MORE = {
+	page: 'admin-more',
+	group: (key) => `admin-more-group-${key}`,
+	item: (key) => `admin-more-${key}`,
+	badge: (key) => `admin-more-badge-${key}`,
+};
+
+export const ADMIN_PAYMENTS = {
+	page: 'admin-payments',
+	tile: (key) => `admin-payments-tile-${key}`,
+	tab: (key) => `admin-payments-tab-${key}`,
+	row: (id) => `admin-payments-row-${id}`,
+	pay: (id) => `admin-payments-pay-${id}`,
+	download: 'admin-payments-download',
+	brandFilter: 'admin-payments-brand',
+	campaignFilter: 'admin-payments-campaign',
 };
 
 export const ADMIN_TABLE = {
@@ -631,8 +629,7 @@ export const ADMIN_CREATE = {
 // The scoped console's own chrome: which of your brands you are looking at.
 export const ADMIN_BRAND_FILTER = {
 	root: 'admin-brand-filter',
-	option: (id) => `admin-brand-filter-option-${id}`,
-	clear: 'admin-brand-filter-clear',
+	campaign: 'admin-campaign-filter',
 };
 
 // Work that fell over, on the creator's page and the brand's.

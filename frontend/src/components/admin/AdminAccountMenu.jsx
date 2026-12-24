@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { KeyRound, LogOut, Monitor, Moon, Sun } from "lucide-react";
 
 import { EMAIL_AUTH } from "@/constants/testIds";
+import { consoleLabel } from "@/lib/consoleScope";
 import { api } from "@/lib/api";
 import {
     applyTheme,
@@ -44,7 +45,14 @@ const OPTIONS = [
     { value: "dark", label: "Dark", Icon: Moon },
 ];
 
-export default function AdminAccountMenu({ user, theme, onThemeChange, onLogout }) {
+export default function AdminAccountMenu({
+    user,
+    theme,
+    onThemeChange,
+    onLogout,
+    buttonClassName,
+    children,
+}) {
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const wrapRef = useRef(null);
@@ -109,7 +117,10 @@ export default function AdminAccountMenu({ user, theme, onThemeChange, onLogout 
                 aria-expanded={open}
                 aria-label="Your account"
                 onClick={() => setOpen((v) => !v)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-meta text-muted-foreground transition-colors duration-150 hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className={
+                    buttonClassName ||
+                    "grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-meta text-muted-foreground transition-colors duration-150 hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                }
             >
                 {initials(user?.name)}
             </button>
@@ -118,19 +129,19 @@ export default function AdminAccountMenu({ user, theme, onThemeChange, onLogout 
                 <div
                     role="menu"
                     data-testid="admin-account-menu"
-                    className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-border bg-popover shadow-lg shadow-scrim/30"
+                    className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-lg border border-border bg-popover shadow-lg shadow-scrim/30"
                 >
                     <div className="border-b border-border px-3 py-2.5">
                         <p className="truncate text-meta text-foreground">
                             {user?.name || "Your account"}
                         </p>
-                        <p className="truncate text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
-                            {String(user?.role || "").replace(/_/g, " ")}
+                        <p className="truncate text-label text-muted-foreground">
+                            {consoleLabel(user?.role)}
                         </p>
                     </div>
 
                     <div className="px-3 py-2.5">
-                        <p className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+                        <p className="text-label text-muted-foreground">
                             Appearance
                         </p>
                         <div
@@ -150,9 +161,9 @@ export default function AdminAccountMenu({ user, theme, onThemeChange, onLogout 
                                         data-testid={`admin-theme-${value || "system"}`}
                                         onClick={() => choose(value)}
                                         className={
-                                            "flex flex-col items-center gap-1 rounded-md border px-2 py-2 text-eyebrow transition-colors duration-150 disabled:opacity-60 " +
+                                            "flex flex-col items-center gap-1 rounded-md border px-2 py-2 text-label transition-colors duration-150 disabled:opacity-60 " +
                                             (on
-                                                ? "border-primary/50 bg-primary/10 text-primary-ink"
+                                                ? "border-foreground bg-foreground text-background"
                                                 : "border-border bg-tint/[0.03] text-muted-foreground hover:border-tint/20 hover:text-foreground")
                                         }
                                     >
@@ -169,6 +180,12 @@ export default function AdminAccountMenu({ user, theme, onThemeChange, onLogout 
                             </p>
                         )}
                     </div>
+
+                    {children && (
+                        <div className="space-y-1 border-t border-border px-3 py-2.5">
+                            {children}
+                        </div>
+                    )}
 
                     {user?.has_password && (
                         <Link

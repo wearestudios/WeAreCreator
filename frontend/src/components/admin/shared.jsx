@@ -221,7 +221,7 @@ export const CreatorAvatar = ({ creator, size = "h-12 w-12", testids = {} }) => 
                 loading="lazy"
                 data-testid={testids.photo}
                 onError={() => setBroken(true)}
-                className={`${size} aspect-square flex-none rounded-md border border-border object-cover`}
+                className={`${size} aspect-square flex-none rounded-full object-cover`}
             />
         );
     }
@@ -229,38 +229,50 @@ export const CreatorAvatar = ({ creator, size = "h-12 w-12", testids = {} }) => 
         <span
             aria-hidden="true"
             data-testid={testids.monogram}
-            className={`${size} grid flex-none place-items-center rounded-md border border-border bg-primary/10 font-semibold text-body-lg text-primary-ink`}
+            className={`${size} grid flex-none place-items-center rounded-full bg-muted font-semibold text-body-lg text-foreground`}
         >
             {monogram}
         </span>
     );
 };
 
-export const SectionHeader = ({ kicker, title, blurb, onRefresh, refreshTestId, children }) => (
-    <div className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-6">
-            <div>
-                <p className="text-label text-primary-ink">{kicker}</p>
-                <h2 className="app-title mt-3">
-                    {title}
-                </h2>
-            </div>
-            {onRefresh && (
-                <button
-                    type="button"
-                    onClick={onRefresh}
-                    data-testid={refreshTestId}
-                    className="-my-2 min-h-[2.75rem] py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:my-0 md:min-h-0 md:py-0 inline-flex flex-none items-center gap-1.5 text-label text-muted-foreground transition-colors duration-150 hover:text-primary-ink"
-                >
-                    <RotateCw className="h-3.5 w-3.5" />
-                    Refresh
-                </button>
-            )}
-        </div>
-        {blurb && (
-            <p className="max-w-xl text-body leading-relaxed text-muted-foreground">{blurb}</p>
-        )}
-        {children}
+/**
+ * The top of a screen: its name on the left, what narrows it on the right.
+ *
+ * One line. The kicker and the paragraph every screen used to open with said
+ * what the title and the content already say, so neither is a prop here.
+ */
+export const PageHead = ({ title, children, testid }) => (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
+        <h1 data-testid={testid} className="app-title">
+            {title}
+        </h1>
+        {children && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{children}</div>}
+    </div>
+);
+
+/** A row of tabs drawn as pills; the one that is on is black. */
+export const PillTabs = ({ tabs, value, onChange, testid, label }) => (
+    <div role="tablist" aria-label={label} className="flex max-w-full gap-2 overflow-x-auto">
+        {tabs.map((t) => (
+            <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={value === t.key}
+                data-testid={testid?.(t.key)}
+                onClick={() => onChange(t.key)}
+                className={
+                    "h-11 flex-none rounded-pill border px-[1.125rem] text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
+                    (value === t.key
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border bg-card text-foreground hover:bg-muted")
+                }
+            >
+                {t.label}
+                {t.count != null && <span className="ml-1.5 tabular-nums">{t.count}</span>}
+            </button>
+        ))}
     </div>
 );
 
@@ -278,9 +290,8 @@ export const FilterSelect = ({ label, value, onChange, options, testid, dense = 
             data-testid={testid}
             aria-label={label}
             className={
-                (dense
-                    ? "h-8 w-full rounded border-border bg-transparent text-meta capitalize focus:ring-ring sm:w-40 "
-                    : "h-11 md:h-10 w-full rounded-md border-border bg-background/60 text-meta capitalize focus:ring-ring sm:w-44 ") +
+                "w-full gap-2 rounded-pill border-border bg-card font-medium focus:ring-ring sm:w-auto sm:max-w-[15rem] " +
+                (dense ? "h-11 px-4 text-meta md:h-10 " : "h-11 px-[1.125rem] text-body ") +
                 className
             }
         >

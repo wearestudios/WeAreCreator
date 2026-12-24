@@ -186,24 +186,27 @@ export function ConfirmDialog({
                         </div>
                     ))}
 
-                    <div>
-                        <Label
-                            htmlFor="admin-confirm-reason"
-                            className="text-label text-muted-foreground"
-                        >
-                            {reasonLabel}
-                        </Label>
-                        <Textarea
-                            id="admin-confirm-reason"
-                            data-testid={ADMIN_CONFIRM.reason}
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                            maxLength={500}
-                            rows={3}
-                            placeholder={placeholder}
-                            className="mt-2 rounded-md border-border bg-background/60 focus-visible:ring-ring"
-                        />
-                    </div>
+                    {/* `reasonLabel={null}`: a form with nothing to explain. */}
+                    {reasonLabel && (
+                        <div>
+                            <Label
+                                htmlFor="admin-confirm-reason"
+                                className="text-label text-muted-foreground"
+                            >
+                                {reasonLabel}
+                            </Label>
+                            <Textarea
+                                id="admin-confirm-reason"
+                                data-testid={ADMIN_CONFIRM.reason}
+                                value={reason}
+                                onChange={(e) => setReason(e.target.value)}
+                                maxLength={500}
+                                rows={3}
+                                placeholder={placeholder}
+                                className="mt-2 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                            />
+                        </div>
+                    )}
 
                     {err && (
                         <p data-testid={ADMIN_CONFIRM.error} className="text-meta text-destructive">

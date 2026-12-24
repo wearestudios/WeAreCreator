@@ -129,7 +129,7 @@
             try { stored = localStorage.getItem("weare:console-theme"); } catch (e) {}
             if (stored === "dark") theme = "dark";
           }
-          /* The signed-in app: Manrope, and its file asked for now rather
+          /* The signed-in app: Geist, and its file asked for now rather
              than when the first word needs it. Every product path except
              the console's own sign-in screen, which is an auth screen —
              the same line `isAppPath` draws. A marketing route never sees
@@ -142,7 +142,7 @@
             font.as = "font";
             font.type = "font/woff2";
             font.crossOrigin = "anonymous";
-            font.href = "/fonts/manrope-latin.woff2";
+            font.href = "/fonts/geist-latin.woff2";
             document.head.appendChild(font);
           }
           if (theme === "dark") {
