@@ -119,6 +119,39 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    // Google, in three steps: the address to go to, what came back, and the
+    // rest of the sign-up form for somebody new.
+    const startGoogle = async ({ role, next } = {}) => {
+        try {
+            const { data } = await api.get("/auth/google/start", {
+                params: { role: role || undefined, next: next || undefined },
+            });
+            return { ok: true, url: data.url };
+        } catch (e) {
+            return refused(e);
+        }
+    };
+
+    const finishGoogle = async (returned) => {
+        try {
+            const { data } = await api.post("/auth/google", returned);
+            if (data.user) setUser(data.user);
+            return { ok: true, ...data };
+        } catch (e) {
+            return refused(e);
+        }
+    };
+
+    const registerWithGoogle = async (fields) => {
+        try {
+            const { data } = await api.post("/auth/google/register", fields);
+            setUser(data);
+            return { ok: true, user: data };
+        } catch (e) {
+            return refused(e);
+        }
+    };
+
     const verifyEmail = async (token) => {
         try {
             const { data } = await api.post("/auth/email/verify", { token });
@@ -260,6 +293,9 @@ export const AuthProvider = ({ children }) => {
                 user,
                 login,
                 register,
+                startGoogle,
+                finishGoogle,
+                registerWithGoogle,
                 verifyEmail,
                 resendVerification,
                 requestPasswordReset,

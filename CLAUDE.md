@@ -84,6 +84,28 @@ not offer one. `backend/emailer.py` is the only code that talks to Resend, and
   it in this browser for an hour.
 - Refusals carry a `code` (`_auth_error`), like the OTP ones below.
 
+### Continue with Google
+
+A third door on the same two pages, drawn only while `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` are set. `backend/google_signin.py` is the only code that
+talks to Google (server-side code flow with PKCE; no Google script on the
+site), and `test_google_signin.py` drives the rest over HTTP.
+
+- **Matched on Google's `sub`, stored as `google_sub`.** A matching email links
+  an existing account once, and only where Google runs the mailbox (gmail.com or
+  a Workspace `hd`). Any other address has to use its password.
+- **Linking an account whose address nobody had confirmed removes its
+  password** and ends its sessions, or somebody could sign up with another
+  person's email and keep a way in after the owner arrives.
+- **Creators and brands only.** Staff keep email and password.
+- **Somebody new still fills in the sign-up form** (role, name, number, terms).
+  The address comes off a signed 30 minute cookie, never off the request body,
+  and `_register_account` is shared with the password door. The number stays
+  `phone_verified: False`.
+- Not drawn inside Instagram's or Facebook's own browser (`lib/inAppBrowser.js`),
+  where Google refuses to sign anybody in.
+- The redirect address is `_share_base()` plus `/auth/google`.
+
 ## The OTP front door
 
 The WhatsApp half of login and signup is two steps, a number then a code, in

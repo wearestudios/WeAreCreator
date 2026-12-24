@@ -216,11 +216,11 @@ class TestSigningIn:
         monkeypatch.setenv("APP_ENV", "production")
         for key in ("ALLOW_OTP_SIMULATION", "AISENSY_API_KEY", "AISENSY_CAMPAIGN_NAME"):
             monkeypatch.delenv(key, raising=False)
-        assert run(go()) == {"whatsapp": False}
+        assert run(go()) ["whatsapp"] is False
         monkeypatch.setenv("AISENSY_API_KEY", "k")
-        assert run(go()) == {"whatsapp": False}
+        assert run(go()) ["whatsapp"] is False
         monkeypatch.setenv("AISENSY_CAMPAIGN_NAME", "otp")
-        assert run(go()) == {"whatsapp": True}
+        assert run(go()) ["whatsapp"] is True
 
 
 class TestConfirming:
@@ -432,5 +432,6 @@ def test_every_auth_route_has_a_caller():
     """The same rule `test_router_callers.py` holds for the other routers."""
     src = "\n".join(p.read_text() for p in (FRONTEND / "src").rglob("*.js*"))
     for path in ("register", "login", "methods", "email/verify", "email/verify/resend",
-                 "password/forgot", "password/reset", "password/change"):
+                 "password/forgot", "password/reset", "password/change",
+                 "google", "google/start", "google/register"):
         assert re.search(rf'api\s*\.(?:post|get)\("/auth/{path}"', src), path

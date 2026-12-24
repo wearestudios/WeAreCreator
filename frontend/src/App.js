@@ -52,6 +52,7 @@ const Home = load(() => import(/* webpackChunkName: "landing" */ "@/pages/Home")
 const Login = load(() => import(/* webpackChunkName: "auth" */ "@/pages/Login"));
 const Signup = load(() => import(/* webpackChunkName: "auth" */ "@/pages/Signup"));
 const AdminLogin = load(() => import(/* webpackChunkName: "auth" */ "@/pages/AdminLogin"));
+const GoogleReturn = load(() => import(/* webpackChunkName: "auth" */ "@/pages/GoogleReturn"));
 const VerifyEmail = load(() => import(/* webpackChunkName: "auth" */ "@/pages/VerifyEmail"));
 const ForgotPassword = load(() => import(/* webpackChunkName: "auth" */ "@/pages/ForgotPassword"));
 const ResetPassword = load(() => import(/* webpackChunkName: "auth" */ "@/pages/ResetPassword"));
@@ -305,6 +306,7 @@ function App() {
                         <Route path="/admin/login" element={<AdminLogin />} />
                         {/* The paths the emails link to; `VERIFY_EMAIL_PATH`
                             and its two siblings in server.py. */}
+                        <Route path="/auth/google" element={<GoogleReturn />} />
                         <Route path="/verify-email" element={<VerifyEmail />} />
                         <Route path="/forgot-password" element={<ForgotPassword />} />
                         <Route path="/reset-password" element={<ResetPassword />} />

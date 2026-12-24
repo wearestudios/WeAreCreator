@@ -24,6 +24,11 @@ export const LOGIN = {
 export const EMAIL_AUTH = {
 	error: 'auth-error',
 	methodSwitch: 'auth-method-switch',
+	google: 'auth-google-btn',
+	googlePage: 'google-return-page',
+	googleLogin: 'google-return-login-link',
+	googleIdentity: 'signup-google-identity',
+	googleClear: 'signup-google-clear-btn',
 
 	forgotPage: 'forgot-password-page',
 	forgotEmail: 'forgot-password-email-input',

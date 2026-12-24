@@ -4601,9 +4601,13 @@ class TestBrandManagerRole:
         src = inspect.getsource(server._create_signup_account)
         assert '"brand_manager" if role == "brand" else role' in src
         # Neither door inserts an account of its own.
-        for door in (server.verify_otp, server.register):
+        for door in (server.verify_otp, server._register_account):
+            assert "_create_signup_account(" in inspect.getsource(door)
+        for door in (server.register, server.google_register):
+            assert "_register_account(" in inspect.getsource(door)
+        for door in (server.verify_otp, server._register_account,
+                     server.register, server.google_register):
             body = inspect.getsource(door)
-            assert "_create_signup_account(" in body
             assert "db.users.insert_one" not in body
 
     def test_the_signup_records_who_the_login_belongs_to(self):
