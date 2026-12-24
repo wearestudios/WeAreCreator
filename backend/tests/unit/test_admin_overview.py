@@ -162,43 +162,45 @@ class TestThePageReadsNothingTheEndpointDoesNotSend:
         )
 
 
-class TestATileThatLooksPressableDoesSomething:
+class TestAControlThatLooksPressableDoesSomething:
     """Six identical tiles in one row, under "Every number here is a filter.
     Tap one to see the campaigns behind it." — and three of them had no filter
     to apply. They took `aria-pressed`, lit up, and left the table exactly as
     it was, which reads as a broken filter rather than as no filter at all.
 
-    The split is what fixes it, so the split is what is pinned: the filters
-    carry a filter, the totals carry none and no handler, and the sentence
-    above them describes only the half it is about.
+    **The split that fixed it has since been superseded and the rule has
+    not.** The three totals are gone from the page altogether — they were
+    lifetime readouts with no direction in them, and the money hero says more
+    with four figures of four different kinds — and the three filters are a
+    status strip over the table rather than a row of cards. So what is pinned
+    is the rule itself, pointed at whatever the page now draws: anything
+    announced as pressed has to change the list under it.
     """
 
     def _page(self) -> str:
         return no_comments(FRONTEND / "components" / "admin" / "Overview.jsx")
 
-    def _block(self, page: str, name: str) -> str:
-        return page.split(f"const {name} = [", 1)[1].split("\n];", 1)[0]
-
-    def test_every_filter_tile_carries_a_filter(self):
-        rows = self._block(self._page(), "STAT_FILTERS")
+    def test_every_pressable_status_carries_a_status_to_apply(self):
+        rows = self._page().split("const STATUS_FILTERS = [", 1)[1].split("\n];", 1)[0]
         keys = re.findall(r"key: \"(\w+)\"", rows)
-        assert keys, "STAT_FILTERS is empty"
-        assert len(re.findall(r"filter: \{", rows)) == len(keys), (
-            "a tile in STAT_FILTERS has nothing to apply, which is the state "
-            "that made the page claim something it did not do"
+        assert keys, "STATUS_FILTERS is empty"
+        assert len(re.findall(r"status: \"\w+\"", rows)) == len(keys), (
+            "a control in STATUS_FILTERS has nothing to apply, which is the "
+            "state that made the page claim something it did not do"
         )
 
-    def test_no_total_carries_a_filter_or_a_press(self):
+    def test_nothing_else_on_the_page_announces_itself_as_pressed(self):
+        """The fault was `aria-pressed` on a control with no handler. One
+        `aria-pressed` on the page, and it is the status strip's."""
         page = self._page()
-        totals = self._block(page, "STAT_TOTALS")
-        assert "filter:" not in totals
-        # A readout is a `div`. The press is not disabled, it is absent —
-        # there is no handler to reach and no `aria-pressed` to be wrong.
-        row = page.split("STAT_TOTALS.map(", 1)[1].split("</TileRow>", 1)[0]
-        assert "aria-pressed" not in row
-        assert "onClick" not in row
+        assert page.count("aria-pressed") == 1
+        strip = page.split("STATUS_FILTERS.map(", 1)[1].split("</div>", 1)[0]
+        assert "aria-pressed" in strip and "onClick" in strip
 
-    def test_the_blurb_promises_only_the_filters(self):
+    def test_the_blurb_promises_only_what_the_page_does(self):
         blurb = re.search(r'blurb="([^"]+)"', self._page()).group(1)
         assert "Every number here is a filter" not in blurb
-        assert "filter" in blurb.lower()
+        assert "Tap a status" not in blurb, (
+            "the strip is no longer the first thing on the page, so a blurb "
+            "about it describes the wrong band"
+        )

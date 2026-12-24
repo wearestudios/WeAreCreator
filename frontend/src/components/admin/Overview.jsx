@@ -1,20 +1,25 @@
-// The landing tab: the numbers, the campaigns behind them, and one campaign's
-// applicants when you click through.
+// The landing tab, in three bands: the money and which way it is going, the
+// queues with something in them, and the briefs themselves.
 //
-// Everything on this screen comes from a single /admin/dashboard call. The
-// stat cards are not decoration — each one is the filter that produced it, so
-// clicking "pending review" shows you exactly the campaigns that number counts.
+// Everything on this screen still comes from a single /admin/dashboard call.
+// What changed is what it leads with. Six counts — live briefs, upcoming
+// briefs, pending reviews, active creators, GMV, lifetime payout — describe
+// how big the marketplace is, which is not a question anybody opens a console
+// to ask; and three of the six were lifetime totals with no sense of
+// direction, so ₹4.2L paid out could not say whether this was a good month.
+// The bands lead with what is owed, what has stopped moving, and what is
+// waiting on somebody, each linked to the screen where it gets done.
+//
+// The three filter tiles survive as the status strip over the table: the same
+// filters, at the size of a label rather than a card, because the one thing
+// those tiles genuinely did was narrow the list under them.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import {
     ArrowLeft,
-    CalendarClock,
-    CheckCircle2,
     IndianRupee,
     Sparkles,
-    Users,
-    Wallet,
     X,
     XCircle,
 } from "lucide-react";
@@ -30,7 +35,9 @@ import { FilterChips, ListEmptyState, StickyBar } from "@/components/data/DenseV
 import { ConfirmDialog } from "./dialogs";
 import DataTable, { sortRows } from "./console/DataTable";
 import StatusTag from "./console/StatusTag";
+import { BandsSkeleton, MoneyHero, NeedsDoing } from "./console/OverviewBands";
 import { CALM, FOCUS } from "./console/tokens";
+import { useAdminConsole } from "@/pages/AdminConsole";
 import {
     CAMPAIGN_STATUS_META,
     CreatorAvatar,
@@ -45,40 +52,19 @@ import {
     formatRupees,
 } from "./shared";
 
-// Each card names the filter it stands for, so clicking it can just apply that
-// filter rather than needing a lookup table somewhere else.
+// The three status filters, which is all that survives of the six tiles.
 //
-// **Two kinds of number, told apart.** All six were one row of identical
-// pressable tiles under a line reading "Every number here is a filter. Tap one
-// to see the campaigns behind it." Three of them are not filters and never
-// were: a totals card has no campaign filter to apply, so it took
-// `aria-pressed`, lit up, and left the table exactly as it was. The page said
-// it would do something, the tile looked like it had, and nothing happened —
-// which is harder to recover from than a control that is plainly inert,
-// because the reader concludes the filter is broken rather than absent.
-// So the filters are buttons and the totals are readouts, each under a label
-// saying which it is, and the blurb now describes only the half it is about.
-const STAT_FILTERS = [
-    { key: "live", label: "Live", Icon: Sparkles, filter: { status: "open" } },
-    { key: "upcoming", label: "Upcoming", Icon: CalendarClock, filter: { status: "upcoming" } },
-    {
-        key: "pending_review",
-        label: "Pending review",
-        Icon: CheckCircle2,
-        filter: { status: "pending_review" },
-    },
-];
-
-const STAT_TOTALS = [
-    { key: "active_creators", label: "Active creators", Icon: Users, source: "totals" },
-    { key: "gmv", label: "GMV", Icon: IndianRupee, source: "totals", money: true },
-    {
-        key: "total_paid_out",
-        label: "Paid to creators",
-        Icon: Wallet,
-        source: "totals",
-        money: true,
-    },
+// **They stayed because they did something.** Each one is the filter that
+// produced it, so pressing "Pending review" shows exactly the briefs that
+// number counts — and that is a real affordance over a table. What went is
+// the *size*: a card the width of a sixth of the page, printing a two-digit
+// count, for a control whose whole job is to narrow the list two inches
+// below it. The three totals beside them went altogether; they were readouts
+// of lifetime figures and the hero says more with four.
+const STATUS_FILTERS = [
+    { key: "live", label: "Live", status: "open" },
+    { key: "upcoming", label: "Upcoming", status: "upcoming" },
+    { key: "pending_review", label: "Pending review", status: "pending_review" },
 ];
 
 
@@ -102,6 +88,10 @@ const campaignWhen = (c) => {
 };
 
 export default function Overview({ onChanged }) {
+    // A scoped console never sees the two creator queues, so its "needs
+    // doing" band must not list them either — the same rule the action queue
+    // already follows for its own fetch.
+    const { allAccess } = useAdminConsole();
     const [data, setData] = useState(null);
     const [openCampaign, setOpenCampaign] = useState(null);
 
@@ -125,7 +115,15 @@ export default function Overview({ onChanged }) {
             setData(d);
         } catch (e) {
             notifyError(e);
-            setData({ campaigns: {}, awaiting: {}, totals: {}, campaign_summary: [] });
+            setData({
+                campaigns: {},
+                awaiting: {},
+                totals: {},
+                period: {},
+                paid_series: [],
+                payouts: {},
+                campaign_summary: [],
+            });
         }
     }, []);
 
@@ -270,8 +268,16 @@ export default function Overview({ onChanged }) {
                 width: "w-24",
                 testid: IDS.sort("approved"),
                 value: (c) => c.approved ?? 0,
+                // **A zero wears no colour, in either of these two columns.**
+                // Green on "0 approved" and red on "0 rejected" is a tone
+                // applied to an absence — and down a table that is mostly
+                // zeroes it is the colour, not the number, that stops being
+                // read. The same rule the money hero's stuck figure holds.
                 cell: (c) => (
-                    <span data-testid={IDS.rowApproved(c.id)} className="text-state-approved">
+                    <span
+                        data-testid={IDS.rowApproved(c.id)}
+                        className={c.approved ? "text-state-approved" : ""}
+                    >
                         {c.approved ?? 0}
                     </span>
                 ),
@@ -284,7 +290,10 @@ export default function Overview({ onChanged }) {
                 width: "w-24",
                 value: (c) => c.rejected ?? 0,
                 cell: (c) => (
-                    <span data-testid={IDS.rowRejected(c.id)} className="text-state-rejected">
+                    <span
+                        data-testid={IDS.rowRejected(c.id)}
+                        className={c.rejected ? "text-state-rejected" : ""}
+                    >
                         {c.rejected ?? 0}
                     </span>
                 ),
@@ -294,7 +303,10 @@ export default function Overview({ onChanged }) {
                 header: "Created",
                 sortable: true,
                 numeric: true,
-                width: "w-24",
+                // Wider than its heading, alone among these: the heading is
+                // the shorter string here ("Created" against "21 Dec 2026"),
+                // and at 1366 the date was losing its year to the scroller.
+                width: "w-28",
                 hideBelow: true,
                 testid: IDS.sort("created"),
                 value: (c) => new Date(c.created_at || 0).getTime() || null,
@@ -337,7 +349,7 @@ export default function Overview({ onChanged }) {
             return;
         }
         setStatCard(card.key);
-        setStatus(card.filter.status || "");
+        setStatus(card.status || "");
         setBrand("");
         setType("");
         setFrom(null);
@@ -359,81 +371,57 @@ export default function Overview({ onChanged }) {
             <SectionHeader
                 kicker="Overview"
                 title="The marketplace, from the inside"
-                blurb="Tap a status to filter the briefs below."
+                blurb="What is owed, what is waiting, and the briefs behind both."
                 onRefresh={load}
                 refreshTestId={IDS.refresh}
             />
 
-            {/* Stat cards */}
+            {/* Band one and band two. The shape is reserved while they
+                load, so nothing below moves when the figures land. */}
             {!data ? (
-                // Two labelled rows of three, which is what lands — the
-                // label's own line included, or the tiles arrive 26px lower
-                // than the shape that stood in for them.
-                <div data-testid={IDS.statsSkeleton} className="mt-8 grid gap-5 lg:grid-cols-2">
-                    {[STAT_FILTERS, STAT_TOTALS].map((row, i) => (
-                        <div key={i}>
-                            <Skeleton className="mb-2 h-4 w-24" />
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                {row.map((c) => (
-                                    <div
-                                        key={c.key}
-                                        className="rounded-md border border-border bg-card p-5"
-                                    >
-                                        <Skeleton className="h-3 w-16" />
-                                        <Skeleton className="mt-4 h-7 w-20" />
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    ))}
+                <div className="mt-8">
+                    <BandsSkeleton />
                 </div>
             ) : (
-                <div data-testid={IDS.stats} className="mt-8 grid gap-5 lg:grid-cols-2">
-                    <TileRow label="Briefs">
-                        {STAT_FILTERS.map((card) => {
-                            const on = statCard === card.key;
-                            return (
-                                <button
-                                    key={card.key}
-                                    type="button"
-                                    aria-pressed={on}
-                                    onClick={() => applyCard(card)}
-                                    data-testid={IDS.stat(card.key)}
-                                    className={
-                                        "rounded-md border p-5 text-left transition-colors duration-150 " +
-                                        (on
-                                            ? "border-primary bg-primary/10"
-                                            : "border-border bg-card hover:border-primary/40")
-                                    }
-                                >
-                                    <Tile
-                                        card={card}
-                                        value={data.campaigns?.[card.key]}
-                                        on={on}
-                                    />
-                                </button>
-                            );
-                        })}
-                    </TileRow>
-                    <TileRow label="The business, to date">
-                        {STAT_TOTALS.map((card) => (
-                            // **A readout, not a disabled button.** Nothing
-                            // here is pressable, so there is nothing to
-                            // disable and nothing announced as pressed; the
-                            // hover lift goes with it, because a tile that
-                            // responds to the pointer is a tile somebody
-                            // clicks.
-                            <div
-                                key={card.key}
-                                data-testid={IDS.stat(card.key)}
-                                className="rounded-md border border-border bg-card p-5"
-                            >
-                                <Tile card={card} value={data.totals?.[card.key]} />
-                            </div>
-                        ))}
-                    </TileRow>
+                <div data-testid={IDS.stats} className="mt-8">
+                    <MoneyHero
+                        period={data.period}
+                        series={data.paid_series}
+                        payouts={data.payouts}
+                    />
+                    <NeedsDoing awaiting={data.awaiting} allAccess={allAccess} />
                 </div>
             )}
+
+            {/* Band three opens on the status strip, which is the three
+                filter tiles at the size a filter wants to be. */}
+            <div
+                data-testid={IDS.statusStrip}
+                className="mt-8 flex flex-wrap items-center gap-2"
+            >
+                <span className="text-label text-muted-foreground">Briefs</span>
+                {STATUS_FILTERS.map((f) => {
+                    const on = statCard === f.key;
+                    return (
+                        <button
+                            key={f.key}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => applyCard(f)}
+                            data-testid={IDS.stat(f.key)}
+                            className={
+                                `inline-flex items-center gap-2 rounded-pill border px-3 py-1 text-meta ${CALM} ${FOCUS} ` +
+                                (on
+                                    ? "border-primary bg-primary/10 text-primary-ink"
+                                    : "border-border bg-card hover:border-primary/40")
+                            }
+                        >
+                            {f.label}
+                            <span className="app-figure">{data?.campaigns?.[f.key] ?? "—"}</span>
+                        </button>
+                    );
+                })}
+            </div>
 
             {/* Filters, and the sort row that doubles as the table header:
                 both stay on screen, because the column you sorted by is the
@@ -544,53 +532,6 @@ const COLUMNS = [
     { key: "approved", label: "Approved", empty: "Nobody taken on yet." },
     { key: "rejected", label: "Rejected", empty: "Nobody turned away." },
 ];
-
-/**
- * A labelled row of three tiles.
- *
- * The label is what separates the filters from the totals — three tiles each
- * rather than six across, because six identical boxes in one line is what made
- * two unrelated kinds of number read as one kind.
- *
- * **Side by side from `lg`, so the split costs no height.** Stacking the two
- * rows pushed the table's first row 165px down the page, and what an admin
- * opens this screen for is the table. Below `lg` they stack, where there is
- * no width to put them beside each other.
- */
-function TileRow({ label, children }) {
-    return (
-        <div>
-            <p className="mb-2 text-label text-muted-foreground">{label}</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{children}</div>
-        </div>
-    );
-}
-
-/** The inside of a tile, so a filter and a readout cannot drift apart. */
-function Tile({ card, value, on }) {
-    return (
-        <>
-            <div className="flex items-center justify-between gap-2">
-                <p className="text-label text-muted-foreground">{card.label}</p>
-                <card.Icon
-                    className={
-                        "h-3.5 w-3.5 flex-none " +
-                        (on ? "text-primary-ink" : "text-muted-foreground")
-                    }
-                />
-            </div>
-            <p
-                className={
-                    "mt-3 flex items-baseline app-figure text-h3 leading-none " +
-                    (on ? "text-primary-ink" : "")
-                }
-            >
-                {card.money && <IndianRupee className="h-4 w-4" />}
-                {card.money ? formatCompact(Math.round(value ?? 0)) : (value ?? 0)}
-            </p>
-        </>
-    );
-}
 
 function CampaignDetail({ campaignId, onBack, onChanged }) {
     const [data, setData] = useState(null);
