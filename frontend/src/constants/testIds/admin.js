@@ -114,11 +114,15 @@ export const ADMIN_DETAIL = {
 	timelineEvent: (id) => `admin-detail-timeline-${id}`,
 	timelineEmpty: 'admin-detail-timeline-empty',
 	auditRow: (id) => `admin-detail-audit-${id}`,
+	tab: (key) => `admin-detail-tab-${key}`,
+	moreActions: 'admin-detail-more',
 };
 
 export const ADMIN_CAMPAIGN_PAGE = {
 	page: 'admin-campaign-page',
 	status: 'admin-campaign-page-status',
+	column: (key) => `admin-campaign-page-column-${key}`,
+	columnRow: (id) => `admin-campaign-page-column-row-${id}`,
 	brandLink: 'admin-campaign-page-brand',
 	brandManaged: 'admin-campaign-page-brand-managed',
 	managerName: 'admin-campaign-page-manager',
@@ -304,6 +308,11 @@ export const ADMIN_CREATORS = {
 	search: 'admin-creators-search',
 	filterStatus: 'admin-creators-filter-status',
 	filterNiche: 'admin-creators-filter-niche',
+	filterLanguage: 'admin-creators-filter-language',
+	filterLocality: 'admin-creators-filter-locality',
+	more: 'admin-creators-more',
+	sort: 'admin-creators-sort',
+	toVerify: 'admin-creators-to-verify',
 	filterArea: 'admin-creators-filter-area',
 	filterClear: 'admin-creators-filter-clear',
 	// The grid became a table. `tile(id)` is deliberately kept as the row's id
@@ -403,6 +412,10 @@ export const ADMIN_BRANDS = {
 	section: 'admin-brands-section',
 	refresh: 'admin-brands-refresh',
 	search: 'admin-brands-search',
+	tab: (key) => `admin-brands-tab-${key}`,
+	more: 'admin-brands-more',
+	sort: 'admin-brands-sort',
+	collect: (id) => `admin-brand-to-collect-${id}`,
 	filterStatus: 'admin-brands-filter-status',
 	list: 'admin-brands-list',
 	empty: 'admin-brands-empty',

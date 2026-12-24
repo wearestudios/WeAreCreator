@@ -304,13 +304,35 @@ export const FilterSelect = ({ label, value, onChange, options, testid, dense = 
                 {label}
             </SelectItem>
             {options.map((o) => (
-                <SelectItem key={o.value} value={o.value} className="text-meta capitalize">
+                <SelectItem key={o.value} value={o.value} className="text-meta first-letter:uppercase">
                     {o.label}
                 </SelectItem>
             ))}
         </SelectContent>
     </Select>
 );
+
+/** What order a list of cards is in. The first entry of `sorts` is the default. */
+export const SortSelect = ({ sorts, value, onChange, testid }) => {
+    const [first, ...rest] = sorts;
+    const pick = (key) => {
+        const s = sorts.find((x) => x.key === key) || first;
+        onChange({ key: s.key, dir: s.dir || "asc" });
+    };
+    return (
+        <FilterSelect
+            dense
+            label={`By ${first.header.toLowerCase()}`}
+            value={!value?.key || value.key === first.key ? "" : value.key}
+            onChange={pick}
+            options={rest.map((o) => ({
+                value: o.key,
+                label: `By ${o.header === "ID" ? "ID" : o.header.toLowerCase()}`,
+            }))}
+            testid={testid}
+        />
+    );
+};
 
 /** Skeletons. One shape per section, so a loading console reads like the loaded one. */
 export const TileSkeleton = () => (

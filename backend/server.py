@@ -21135,6 +21135,9 @@ async def list_all_creators(
     category: Optional[str] = None,
     city: Optional[str] = None,
     area: Optional[str] = None,  # alias for city; creators carry a city, not an area
+    language: Optional[str] = None,
+    locality: Optional[str] = None,  # a neighbourhood they shoot in, off their tags
+    awaiting_review: bool = False,
     onboarded_only: bool = False,
     sort: Optional[str] = None,  # "newest" | "earned_desc" | "name"
     page: int = 1,
@@ -21158,6 +21161,12 @@ async def list_all_creators(
                 detail="verification_status must be pending, verified or rejected.",
             )
         match["verification_status"] = verification_status
+    if awaiting_review:
+        match.update(_AWAITING_REVIEW_QUERY)
+    if language:
+        match["tag_languages"] = language.strip()
+    if locality:
+        match["tag_areas"] = locality.strip()
     if niche:
         match["niches"] = {"$regex": f"^{re.escape(niche.strip())}$", "$options": "i"}
     if category:
@@ -21278,6 +21287,7 @@ async def list_all_creators(
         row.update(
             {
                 "status": (d.get("user") or {}).get("status"),
+                "tag_areas": d.get("tag_areas") or [],
                 "pending_review": bool(d.get("pending_review", False)),
                 "payout_ready": payout_ready(d),
                 "campaigns_completed": s["completed"],
@@ -21294,6 +21304,8 @@ async def list_all_creators(
         "page": page,
         "page_size": page_size,
         "total": total,
+        # Whatever else is filtered, how many people are waiting on us.
+        "to_verify": await db.creator_profiles.count_documents(_AWAITING_REVIEW_QUERY),
         "pages": (total + page_size - 1) // page_size if page_size else 0,
     }
 
@@ -21460,6 +21472,8 @@ async def get_creator_detail(
                     "campaign_title": "$campaign.title",
                     "campaign_status": "$campaign.status",
                     "campaign_area": "$campaign.area",
+                    "cover_image_url": "$campaign.cover_image_url",
+                    "compensation_type": "$campaign.compensation_type",
                     "brand_name": "$brand.business_name",
                     "payment_state": "$payment.state",
                     "creator_payout": "$payment.creator_payout",
@@ -21479,6 +21493,8 @@ async def get_creator_detail(
             "id": str(r["_id"]),
             "campaign_id": str(r["campaign_id"]),
             "campaign_title": r.get("campaign_title"),
+            "cover_image_url": r.get("cover_image_url"),
+            "compensation_type": _compensation_type(r),
             "campaign_status": r.get("campaign_status"),
             "area": r.get("campaign_area"),
             "brand_name": r.get("brand_name"),
@@ -28290,8 +28306,17 @@ async def invite_creators_to_campaign(
     return await _invite_creators(campaign, payload, user)
 
 
-async def _brand_spend_map(brand_ids: list) -> dict:
+# What a brand still owes us: billed or about to be, on work that stands.
+_BRAND_OWES_QUERY = {
+    "state": {"$nin": ["cancelled", "refunded"]},
+    "brand_invoice_state": {"$in": ["pending", INVOICE_ISSUED]},
+}
+
+
+async def _brand_spend_map(brand_ids: list, match: Optional[dict] = None) -> dict:
     """What each brand has actually paid, in one round trip.
+
+    `match` picks other payments to add up the same way (`_BRAND_OWES_QUERY`).
 
     Walks payments → collaborations → campaigns inside the pipeline. Older
     payment rows predate `brand_invoice_amount`, so it falls back to the payout
@@ -28301,7 +28326,7 @@ async def _brand_spend_map(brand_ids: list) -> dict:
         return {}
     rows = await db.payments.aggregate(
         [
-            {"$match": {"state": "paid"}},
+            {"$match": match or {"state": "paid"}},
             {
                 "$lookup": {
                     "from": "collaborations",
@@ -28377,15 +28402,19 @@ async def list_brands_for_review(
     users = await db.users.find({"_id": {"$in": user_ids}}).to_list(length=len(user_ids))
     users_by_id = {u["_id"]: u for u in users}
 
-    # Total and active campaign counts in a single grouped pass.
+    # Total and active campaign counts in a single grouped pass, with the
+    # newest picture each brand has put on a brief.
     counts: dict = {}
     async for row in db.campaigns.aggregate(
         [
             {"$match": {"brand_id": {"$in": user_ids}}},
+            {"$sort": {"created_at": -1}},
             {
                 "$group": {
                     "_id": "$brand_id",
                     "total": {"$sum": 1},
+                    "last": {"$max": "$created_at"},
+                    "covers": {"$push": "$cover_image_url"},
                     "active": {
                         "$sum": {
                             "$cond": [
@@ -28401,21 +28430,38 @@ async def list_brands_for_review(
     ):
         counts[row["_id"]] = row
 
-    spend = await _brand_spend_map(user_ids)
+    spend, owed = await asyncio.gather(
+        _brand_spend_map(user_ids),
+        _brand_spend_map(user_ids, _BRAND_OWES_QUERY),
+    )
+    quiet_since = _days_ago(DORMANT_AFTER_DAYS)
 
     out = []
     for p in profiles:
         u = users_by_id.get(p["user_id"], {})
         c = counts.get(p["user_id"]) or {}
         s = spend.get(p["user_id"]) or {}
+        last = _as_utc(c.get("last"))
         out.append(
             {
                 "user_id": str(p["user_id"]),
+                "reference": _reference_of(p),
                 "business_name": p.get("business_name"),
+                "logo_url": p.get("logo_url"),
+                "cover_image_url": next((x for x in c.get("covers") or [] if x), None),
                 "category": p.get("category"),
                 "areas": p.get("areas") or [],
                 "managed_by_weare": bool(p.get("managed_by_weare")),
                 "verified": bool(p.get("verified", False)),
+                "verification_state": _brand_verification_state(p),
+                "verification_reason": p.get("verification_reason"),
+                # The rule `/admin/dormant` lists by, so the two agree.
+                "quiet": bool(p.get("verified"))
+                and not p.get("managed_by_weare")
+                and not (last and last > quiet_since),
+                "to_collect": round(
+                    float((owed.get(p["user_id"]) or {}).get("spend", 0) or 0), 2
+                ),
                 "email": u.get("email"),
                 "phone": u.get("phone"),
                 "status": u.get("status"),
@@ -28655,6 +28701,7 @@ async def get_admin_brand_detail(
             {
                 "id": str(c["_id"]),
                 "title": c.get("title"),
+                "cover_image_url": c.get("cover_image_url"),
                 "status": c.get("status"),
                 "category": c.get("category"),
                 "area": c.get("area"),

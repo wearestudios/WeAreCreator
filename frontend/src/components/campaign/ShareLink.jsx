@@ -30,9 +30,9 @@ export default function ShareLink({ campaign, className = "" }) {
                     type="button"
                     variant="outline"
                     data-testid={IDS.open}
-                    className={`rounded-full border-border bg-transparent hover:bg-tint/5 ${className}`}
+                    className={className}
                 >
-                    <Link2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                    <Link2 className="h-4 w-4" aria-hidden="true" />
                     Share link
                 </Button>
             </PopoverTrigger>

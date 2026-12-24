@@ -11,18 +11,7 @@
 // does not re-download the audit log.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import {
-    CalendarDays,
-    Copy,
-    Download,
-    IndianRupee,
-    MapPin,
-    Pause,
-    Play,
-    Send,
-    UserCog,
-    XCircle,
-} from "lucide-react";
+import { BarChart3, Copy, Download, Pause, Play, Send, UserCog, XCircle } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
@@ -57,15 +46,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import {
-    ADMIN_CAMPAIGN_PAGE as IDS,
-    ADMIN_DETAIL as DIDS,
-    COVER,
-} from "@/constants/testIds";
+import { ADMIN_CAMPAIGN_PAGE as IDS, ADMIN_DETAIL as DIDS, COVER } from "@/constants/testIds";
 import {
     AuditTrail,
     DetailShell,
+    DetailTabs,
     Field,
+    MoreMenu,
     Panel,
     Section,
     Stat,
@@ -87,6 +74,10 @@ import {
     ReportActions,
     downloadPostsReport,
 } from "@/components/admin/Performance";
+import { PeopleColumn } from "@/components/admin/console/ListDetail";
+import { compact } from "@/components/admin/console/format";
+import { labelFor } from "@/components/admin/console/tokens";
+import { formatDate as shortDate, formatTime } from "@/lib/time";
 import { useAdminConsole } from "@/pages/AdminConsole";
 
 // The applicant board's columns, in pipeline order. The server groups them;
@@ -106,6 +97,68 @@ const GROUPS = [
     { key: "approved", label: "Approved" },
     { key: "rejected", label: "Declined & cancelled" },
 ];
+
+// Where somebody stands, in the three words a campaign is run by. Everything
+// after a booking is on the third: the work, the post and the payment.
+const DAY = { day: "numeric", year: undefined };
+const AGREED = ["accepted", "commercial_agreed"];
+const NEXT = { accepted: "Fee to agree", commercial_agreed: "To pick a time" };
+
+function peopleColumns(applicants) {
+    const row = (a, sub, done) => ({
+        key: a.collaboration_id,
+        testid: IDS.columnRow(a.collaboration_id),
+        to: `/admin/applications/${a.collaboration_id}`,
+        name: a.name || "Unnamed",
+        sub,
+        done,
+    });
+    const on = applicants?.approved || [];
+    return [
+        {
+            key: "new",
+            title: "New",
+            empty: "Nobody waiting.",
+            people: [
+                ...(applicants?.applied || []),
+                // Checked, and nobody has said yes to them yet.
+                ...on.filter((a) => a.state === "verified"),
+            ].map((a) =>
+                row(
+                    a,
+                    [
+                        a.follower_count != null && compact(a.follower_count),
+                        a.quoted_rate != null && `asks ₹${formatRupees(a.quoted_rate)}`,
+                    ]
+                        .filter(Boolean)
+                        .join(", ") || "Applied",
+                ),
+            ),
+        },
+        {
+            key: "agreed",
+            title: "Fee agreed",
+            empty: "Nobody yet.",
+            people: on.filter((a) => AGREED.includes(a.state)).map((a) => row(a, NEXT[a.state])),
+        },
+        {
+            key: "booked",
+            title: "Booked",
+            empty: "Nobody yet.",
+            people: on
+                .filter((a) => a.state !== "verified" && !AGREED.includes(a.state))
+                .map((a) =>
+                    row(
+                        a,
+                        a.state === "slot_booked" && a.scheduled_at
+                            ? `${shortDate(a.scheduled_at, DAY)}, ${formatTime(a.scheduled_at)}`
+                            : labelFor(a.state),
+                        true,
+                    ),
+                ),
+        },
+    ];
+}
 
 export default function CampaignDetailPage() {
     const { id } = useParams();
@@ -272,6 +325,10 @@ export default function CampaignDetailPage() {
     }, [applicants]);
 
     const money = campaign ? formatCompensation(campaign) : null;
+    const isTable = campaign?.campaign_type === "personal_table";
+    const day = campaign && (campaign.event_date || campaign.start_date);
+    const everyone = groups?.reduce((n, g) => (g.key === "invited" ? n : n + g.rows.length), 0);
+    const columns = useMemo(() => peopleColumns(applicants), [applicants]);
 
     return (
         <DetailShell
@@ -291,17 +348,61 @@ export default function CampaignDetailPage() {
                 },
                 { key: "campaign", label: campaign?.title || "Campaign" },
             ]}
-            kicker={
-                [campaign?.reference, campaign?.brand_name || "Campaign"]
-                    .filter(Boolean)
-                    .join(" · ")
-            }
             title={campaign?.title || "Campaign"}
             loading={!detail && !error && !notFound}
             error={error}
             notFound={notFound}
             notFoundMessage="This campaign doesn't exist, or it was removed."
+            hero={{ src: campaign?.cover_image_url, over: detail?.brand?.business_name }}
+            tiles={
+                campaign && (
+                    <>
+                        <div className="col-span-2 grid">
+                            <Stat
+                                testid={DIDS.stat("filled")}
+                                label="Creators"
+                                value={`${detail.totals.filled_slots} of ${detail.totals.creators_needed}`}
+                                sub={
+                                    detail.totals.spots_left > 0
+                                        ? `${detail.totals.spots_left} ${detail.totals.spots_left === 1 ? "seat" : "seats"} open`
+                                        : "Full"
+                                }
+                            />
+                        </div>
+                        <Stat
+                            label="Shoot"
+                            value={day ? shortDate(day, DAY) : "Not set"}
+                            sub={
+                                isTable && campaign.end_date
+                                    ? `to ${shortDate(campaign.end_date, DAY)}`
+                                    : campaign.event_date
+                                      ? formatTime(campaign.event_date)
+                                      : null
+                            }
+                        />
+                        <Stat
+                            testid={IDS.compensation}
+                            label="Each"
+                            value={isBarter(campaign) ? "Barter" : `₹${money.amount ?? "—"}`}
+                            sub={
+                                isBarter(campaign)
+                                    ? "no fee"
+                                    : compensationLabel(campaign).toLowerCase()
+                            }
+                        />
+                    </>
+                )
+            }
             subtitle={
+                campaign && (
+                    <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted-foreground">
+                        <Pill meta={CAMPAIGN_STATUS_META} value={status} testid={IDS.status} />
+                        {campaign.area && <span>{campaign.area}</span>}
+                        {campaign.reference && <span>{campaign.reference}</span>}
+                    </span>
+                )
+            }
+            aside={
                 campaign && (
                     <>
                         {campaign.staff_can_publish && (
@@ -309,58 +410,8 @@ export default function CampaignDetailPage() {
                                 data-testid={DIDS.action("publish")}
                                 disabled={busy === "publish"}
                                 onClick={publish}
-                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 Publish
-                            </Button>
-                        )}
-                        <ShareLink campaign={campaign} />
-                        <Pill
-                            meta={CAMPAIGN_STATUS_META}
-                            value={status}
-                            testid={IDS.status}
-                        />
-                        {campaign.area && (
-                            <span className="inline-flex items-center gap-1.5">
-                                <MapPin className="h-3.5 w-3.5" />
-                                {campaign.area}
-                            </span>
-                        )}
-                        <span
-                            data-testid={IDS.compensation}
-                            className="inline-flex items-center gap-1.5"
-                        >
-                            {isBarter(campaign) ? (
-                                "Barter"
-                            ) : (
-                                <>
-                                    <IndianRupee className="h-3.5 w-3.5" />
-                                    {money.amount ?? "—"} · {compensationLabel(campaign)}
-                                </>
-                            )}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                            <CalendarDays className="h-3.5 w-3.5" />
-                            {campaign.campaign_type === "personal_table"
-                                ? `${formatDate(campaign.start_date)} – ${formatDate(campaign.end_date)}`
-                                : formatDate(campaign.event_date)}
-                        </span>
-                    </>
-                )
-            }
-            aside={
-                campaign && (
-                    <>
-                        {canReport && (
-                            <Button
-                                data-testid={DIDS.action("report")}
-                                disabled={busy === "report" || postsIn === 0}
-                                title={postsIn === 0 ? "No creator has sent a post yet" : undefined}
-                                onClick={downloadReport}
-                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
-                            >
-                                <Download className="mr-2 h-4 w-4" />
-                                Download report
                             </Button>
                         )}
                         {canReview && (
@@ -375,7 +426,6 @@ export default function CampaignDetailPage() {
                                             "Campaign is live",
                                         )
                                     }
-                                    className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
                                 >
                                     Approve
                                 </Button>
@@ -383,22 +433,10 @@ export default function CampaignDetailPage() {
                                     variant="outline"
                                     data-testid={DIDS.action("reject")}
                                     onClick={() => setDialog({ kind: "reject" })}
-                                    className="rounded-full border-border bg-transparent hover:bg-tint/5"
                                 >
                                     Send back
                                 </Button>
                             </>
-                        )}
-                        {canPause && (
-                            <Button
-                                variant="outline"
-                                data-testid={DIDS.action("pause")}
-                                onClick={() => setDialog({ kind: "pause" })}
-                                className="rounded-full border-border bg-transparent hover:bg-tint/5"
-                            >
-                                <Pause className="mr-2 h-4 w-4" />
-                                Pause
-                            </Button>
                         )}
                         {canResume && (
                             <Button
@@ -411,10 +449,21 @@ export default function CampaignDetailPage() {
                                         "Back on the feed",
                                     )
                                 }
-                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
-                                <Play className="mr-2 h-4 w-4" />
+                                <Play className="h-4 w-4" />
                                 Resume
+                            </Button>
+                        )}
+                        {canReport && (
+                            <Button
+                                variant="outline"
+                                data-testid={DIDS.action("report")}
+                                disabled={busy === "report" || postsIn === 0}
+                                title={postsIn === 0 ? "No creator has sent a post yet" : undefined}
+                                onClick={downloadReport}
+                            >
+                                <Download className="h-4 w-4" />
+                                Download report
                             </Button>
                         )}
                         {canInvite && (
@@ -422,58 +471,44 @@ export default function CampaignDetailPage() {
                                 variant="outline"
                                 data-testid={DIDS.action("invite")}
                                 onClick={() => setDialog({ kind: "invite" })}
-                                className="rounded-full border-border bg-transparent hover:bg-tint/5"
                             >
-                                <Send className="mr-2 h-4 w-4" />
+                                <Send className="h-4 w-4" />
                                 Invite
                             </Button>
                         )}
-                        <Button
-                            variant="outline"
-                            data-testid={DIDS.action("edit")}
-                            onClick={() => setDialog({ kind: "edit" })}
-                            className="rounded-full border-border bg-transparent hover:bg-tint/5"
-                        >
-                            Edit
-                        </Button>
-                        {/* The same results dashboard the brand reads,
-                            for any campaign — an admin answering "how did it
-                            do" should be looking at what the brand sees. */}
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="rounded-full border-border bg-transparent hover:bg-tint/5"
-                        >
-                            <Link to={`/admin/campaigns/${id}/results`} data-testid={DIDS.action("results")}>
-                                Results
-                            </Link>
-                        </Button>
-                        {/* **Again, like that one** — the brief without its
-                            dates, as a draft, on the same route the brand's
-                            own Duplicate uses. The copy has no manager and no
-                            dates on purpose; it lands on its own page so
-                            they can be set. */}
-                        <Button
-                            variant="outline"
-                            data-testid={DIDS.action("duplicate")}
-                            disabled={busy === "duplicate"}
-                            onClick={duplicate}
-                            className="rounded-full border-border bg-transparent hover:bg-tint/5"
-                        >
-                            <Copy className="mr-2 h-4 w-4" />
-                            Duplicate
-                        </Button>
-                        {canClose && (
-                            <Button
-                                variant="outline"
-                                data-testid={DIDS.action("close")}
-                                onClick={() => setDialog({ kind: "close" })}
-                                className="rounded-full border-destructive/30 bg-transparent text-destructive hover:bg-destructive/10"
-                            >
-                                <XCircle className="mr-2 h-4 w-4" />
-                                Close
-                            </Button>
-                        )}
+                        <MoreMenu
+                            items={[
+                                // The results dashboard the brand reads, so an
+                                // admin answering "how did it do" sees the same.
+                                {
+                                    key: "results",
+                                    label: "Results",
+                                    Icon: BarChart3,
+                                    to: `/admin/campaigns/${id}/results`,
+                                },
+                                // The brief without its dates, as a draft.
+                                {
+                                    key: "duplicate",
+                                    label: "Duplicate",
+                                    Icon: Copy,
+                                    disabled: busy === "duplicate",
+                                    onSelect: duplicate,
+                                },
+                                canPause && {
+                                    key: "pause",
+                                    label: "Pause",
+                                    Icon: Pause,
+                                    onSelect: () => setDialog({ kind: "pause" }),
+                                },
+                                canClose && {
+                                    key: "close",
+                                    label: "Close",
+                                    Icon: XCircle,
+                                    danger: true,
+                                    onSelect: () => setDialog({ kind: "close" }),
+                                },
+                            ]}
+                        />
                     </>
                 )
             }
@@ -482,400 +517,166 @@ export default function CampaignDetailPage() {
                 <>
                     <CampaignStatusBar campaign={campaign} />
 
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <Stat
-                            testid={DIDS.stat("filled")}
-                            label="Filled"
-                            value={`${detail.totals.filled_slots}/${detail.totals.creators_needed}`}
-                            highlight={detail.totals.spots_left > 0}
-                        />
-                        <Stat
-                            testid={DIDS.stat("slots")}
-                            label="Slot capacity"
-                            value={`${detail.totals.slot_booked}/${detail.totals.slot_capacity}`}
-                        />
-                        <Stat
-                            testid={DIDS.stat("paid")}
-                            label="Paid out"
-                            value={`₹${formatRupees(detail.totals.paid_out)}`}
-                        />
-                        <Stat
-                            testid={DIDS.stat("committed")}
-                            label="Still owed"
-                            value={`₹${formatRupees(detail.totals.committed)}`}
-                        />
-                    </div>
-
-                    {/* The cap, on the page where an admin agrees a fee and
-                        can override it. Same component the brand and the
-                        manager read, so "how much is left" cannot have three
-                        answers. Absent on a brief with no cap. */}
-                    {budgetApplies(campaign) && (
-                        <BudgetMeter budget={campaign.budget} className="max-w-xl" />
-                    )}
-
-                    <div className="grid gap-8 lg:grid-cols-3">
-                        <Section id="brief" title="The brief" className="lg:col-span-2">
-                            <Panel className="space-y-6">
-                                <p className="whitespace-pre-wrap text-body leading-relaxed text-foreground/90">
-                                    {campaign.brief}
-                                </p>
-                                <div>
-                                    <p className="text-label text-muted-foreground">
-                                        Deliverables
-                                    </p>
-                                    <DeliverableList
-                                        campaign={campaign}
-                                        className="mt-1.5"
-                                    />
-                                </div>
-                                <dl className="grid gap-5 border-t border-border pt-6 sm:grid-cols-3">
-                                    <Field label="Category">{campaign.category}</Field>
-                                    <Field label="Type">
-                                        {(campaign.campaign_type || "—").replace(/_/g, " ")}
-                                    </Field>
-                                    <Field label="Compensation">
-                                        {compensationLabel(campaign)}
-                                    </Field>
-                                    <Field label="Visibility">
-                                        {visibilityLabel(campaign)}
-                                        {isPrivate(campaign) && (
-                                            <span className="mt-1 block text-meta text-muted-foreground">
-                                                Invite-only — reachable through invites,
-                                                never through browse or the share page.
-                                            </span>
-                                        )}
-                                    </Field>
-                                    <Field label="Venue" className="sm:col-span-3">
-                                        {campaign.venue_address}
-                                    </Field>
-                                    <Field label="Arrival" className="sm:col-span-2">
-                                        {campaign.venue_instructions}
-                                    </Field>
-                                    <Field label="On-site contact">
-                                        {campaign.on_site_contact}
-                                    </Field>
-                                </dl>
-                                {campaign.review_reason && (
-                                    <p className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-body leading-relaxed text-state-pending">
-                                        Sent back: {campaign.review_reason}
-                                    </p>
-                                )}
-                                {campaign.pause_reason && (
-                                    <p className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-body leading-relaxed text-state-pending">
-                                        Paused: {campaign.pause_reason}
-                                    </p>
-                                )}
-                            </Panel>
-                        </Section>
-
-                        <div className="space-y-8">
-                            <Section id="cover" title="Cover image">
-                                <Panel>
-                                    {/* The same control the brand's own form
-                                        uses, against the same route — an admin
-                                        fixing a brief should not be editing it
-                                        through a different door. */}
-                                    <ImageUploadField
-                                        hint="Shown on the brief and on shared links. Optional — a brief with none gets a generated cover."
-                                        shape="cover"
-                                        value={campaign.cover_image_url}
-                                        onChange={loadDetail}
-                                        endpoint={`/brand/campaigns/${id}/cover`}
-                                        responseKey="cover_image_url"
-                                        testids={{
-                                            input: COVER.input,
-                                            choose: COVER.choose,
-                                            remove: COVER.remove,
-                                            preview: COVER.preview,
-                                            error: COVER.error,
-                                        }}
-                                    />
-                                </Panel>
-                            </Section>
-
-                            {/* Renders nothing until somebody has actually
-                                asked — an empty questions panel on every
-                                campaign is furniture. */}
-                            <QuestionThreadsPanel campaignId={id} />
-
-                            <Section id="brand" title="Brand">
-                                <Panel>
-                                    <Link
-                                        to={`/admin/brands/${detail.brand.user_id}`}
-                                        data-testid={IDS.brandLink}
-                                        className="flex items-center gap-3 font-bold text-h3 transition-colors duration-150 hover:text-primary-ink"
-                                    >
-                                        <BrandAvatar brand={detail.brand} />
-                                        {detail.brand.business_name || "Unknown brand"}
-                                    </Link>
-                                    {/* A client we posted for by name has no
-                                        account, so there is no contact and no
-                                        verification to read. */}
-                                    {detail.brand.managed_by_weare ? (
-                                        <p
-                                            data-testid={IDS.brandManaged}
-                                            className="mt-4 text-meta text-muted-foreground"
-                                        >
-                                            No brand account. The WeAre team runs this campaign.
-                                        </p>
-                                    ) : (
-                                        <dl className="mt-5 space-y-4">
-                                            <Field label="Verification">
-                                                {detail.brand.verified
-                                                    ? "Verified"
-                                                    : (detail.brand.verification_state || "").replace(
-                                                          /_/g,
-                                                          " ",
-                                                      )}
-                                            </Field>
-                                            <Field label="Contact">
-                                                {detail.brand.contact_person_name}
-                                            </Field>
-                                            <Field label="Phone">
-                                                {detail.brand.contact_phone}
-                                            </Field>
-                                            <Field label="Email">{detail.brand.contact_email}</Field>
-                                        </dl>
-                                    )}
-                                </Panel>
-                            </Section>
-
-                            <Section
-                                id="manager"
-                                title="Campaign manager"
-                                action={
-                                    <button
-                                        type="button"
-                                        data-testid={DIDS.action("reassign")}
-                                        onClick={() => {
-                                            loadManagers();
-                                            setDialog({ kind: "reassign" });
-                                        }}
-                                        className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-label text-muted-foreground transition-colors duration-150 hover:text-primary-ink md:min-h-0"
-                                    >
-                                        <UserCog className="h-3.5 w-3.5" />
-                                        Reassign
-                                    </button>
-                                }
-                            >
-                                <Panel>
-                                    {/* Who runs it sits above who runs it *for*
-                                        us: assigning a WeAre manager is what
-                                        makes a campaign ours, so the two belong
-                                        in one place or they read as unrelated. */}
-                                    <div className="mb-4 flex flex-wrap items-center gap-3">
-                                        <ExecutionBadge campaign={campaign} />
-                                        <ExecutionNote campaign={campaign} className="min-w-0 text-meta" />
-                                    </div>
-                                    <p
-                                        data-testid={IDS.managerName}
-                                        className="font-bold text-h3"
-                                    >
-                                        {campaign.manager_name || "Nobody assigned"}
-                                    </p>
-                                    <dl className="mt-5 space-y-4">
-                                        <Field label="Phone">{campaign.manager_phone}</Field>
-                                        <Field label="Email">{campaign.manager_email}</Field>
-                                    </dl>
-                                </Panel>
-                            </Section>
-                        </div>
-                    </div>
-
-                    {/* Above the slots: this is the answer to "did it work",
-                        which is what anyone opening a finished campaign came
-                        for. */}
-                    <PerformanceRollup
-                        performance={detail.performance}
-                        scope="campaign"
-                        action={
-                            <ReportActions
-                                campaignId={id}
-                                showcase={campaign.showcase}
-                                busy={busy === "showcase"}
-                                onToggleShowcase={() =>
-                                    act(
-                                        "showcase",
-                                        () =>
-                                            api.post(`/admin/campaigns/${id}/showcase`, {
-                                                showcase: !campaign.showcase,
-                                            }),
-                                        campaign.showcase
-                                            ? "Removed from showcase"
-                                            : "Marked as showcase",
-                                    )
-                                }
-                            />
-                        }
-                    />
-
-                    <Section
-                        id="slots"
-                        title="Slots"
-                        count={detail.slots.length}
-                    >
-                        {detail.slots.length === 0 ? (
-                            <p
-                                data-testid={IDS.slotsEmpty}
-                                className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
-                            >
-                                No slots yet. The campaign manager sets these once the brief is
-                                approved — until then nobody can book a time.
+                    <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
+                        {columns.map((c) => (
+                            <PeopleColumn key={c.key} testid={IDS.column(c.key)} {...c} />
+                        ))}
+                        <section className="app-card flex min-w-0 flex-col">
+                            <h2 className="text-body-lg font-semibold">What we asked for</h2>
+                            <DeliverableList campaign={campaign} className="mt-4" />
+                            <p className="mt-4 line-clamp-6 whitespace-pre-wrap text-body text-muted-foreground">
+                                {campaign.brief}
                             </p>
-                        ) : (
-                            <ul className="divide-y divide-divider rounded-md border border-border bg-card">
-                                {detail.slots.map((s) => (
-                                    <li
-                                        key={s.id}
-                                        data-testid={IDS.slot(s.id)}
-                                        className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:gap-6"
-                                    >
-                                        <span className="w-56 flex-none text-meta">
-                                            {formatDateTime(s.starts_at)}
-                                            {s.ends_at ? ` – ${formatDateTime(s.ends_at)}` : ""}
-                                        </span>
-                                        <span className="flex-none text-label text-muted-foreground">
-                                            {s.booked_count}/{s.capacity} booked
-                                        </span>
-                                        <span className="flex min-w-0 flex-1 flex-wrap gap-2">
-                                            {s.bookings.length === 0 ? (
-                                                <span className="text-meta text-muted-foreground">
-                                                    Nobody yet
-                                                </span>
+                            <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                                <Button
+                                    variant="outline"
+                                    className="flex-1"
+                                    data-testid={DIDS.action("edit")}
+                                    onClick={() => setDialog({ kind: "edit" })}
+                                >
+                                    Edit
+                                </Button>
+                                <ShareLink campaign={campaign} className="flex-1" />
+                            </div>
+                        </section>
+                    </div>
+
+                    <DetailTabs
+                        label="More about this campaign"
+                        tabs={[
+                            {
+                                key: "people",
+                                label: "Everyone",
+                                count: everyone,
+                                node: (
+                                    <>
+                                        <Section
+                                            id="applicants"
+                                            title="Applicants"
+                                            // Invited rows are in the section but not in the
+                                            // count: nobody has applied, and "Applicants 2" over
+                                            // two people who have not answered says otherwise.
+                                            count={
+                                                groups
+                                                    ? groups.reduce(
+                                                          (n, g) =>
+                                                              g.key === "invited"
+                                                                  ? n
+                                                                  : n + g.rows.length,
+                                                          0,
+                                                      )
+                                                    : undefined
+                                            }
+                                        >
+                                            {!groups ? null : groups.every(
+                                                  (g) => g.rows.length === 0,
+                                              ) ? (
+                                                <p
+                                                    data-testid={IDS.applicantsEmpty}
+                                                    className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
+                                                >
+                                                    Nobody has applied yet. Invite creators, or wait
+                                                    — a brief usually takes a day or two to gather
+                                                    applications.
+                                                </p>
                                             ) : (
-                                                s.bookings.map((b) => (
-                                                    <Link
-                                                        key={b.collaboration_id}
-                                                        to={`/admin/collaborations/${b.collaboration_id}`}
-                                                        data-testid={IDS.slotBooking(
-                                                            b.collaboration_id,
-                                                        )}
-                                                        className="rounded-full border border-border px-2.5 py-1 text-meta transition-colors duration-150 hover:border-primary hover:text-primary-ink"
-                                                    >
-                                                        {b.creator_name || "Creator"}
-                                                    </Link>
-                                                ))
-                                            )}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Section>
-
-                    <Section
-                        id="applicants"
-                        title="Applicants"
-                        // Invited rows are in the section but not in the
-                        // count: nobody has applied, and "Applicants 2" over
-                        // two people who have not answered says otherwise.
-                        count={
-                            groups
-                                ? groups.reduce(
-                                      (n, g) =>
-                                          g.key === "invited" ? n : n + g.rows.length,
-                                      0,
-                                  )
-                                : undefined
-                        }
-                    >
-                        {!groups ? null : groups.every((g) => g.rows.length === 0) ? (
-                            <p
-                                data-testid={IDS.applicantsEmpty}
-                                className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
-                            >
-                                Nobody has applied yet. Invite creators, or wait — a brief
-                                usually takes a day or two to gather applications.
-                            </p>
-                        ) : (
-                            <div className="space-y-8">
-                                {groups
-                                    .filter((g) => g.rows.length > 0)
-                                    .map((g) => (
-                                        <div
-                                            key={g.key}
-                                            data-testid={IDS.applicantGroup(g.key)}
-                                        >
-                                            <p className="text-label text-muted-foreground">
-                                                {g.label}
-                                                <span className="ml-2 text-primary-ink">
-                                                    {g.rows.length}
-                                                </span>
-                                            </p>
-                                            <ul className="mt-3 divide-y divide-divider rounded-md border border-border bg-card">
-                                                {g.rows.map((a) => (
-                                                    <li
-                                                        key={
-                                                            a.collaboration_id ||
-                                                            `invite-${a.invitation_id}`
-                                                        }
-                                                        data-testid={IDS.applicant(
-                                                            a.collaboration_id ||
-                                                                a.invitation_id,
-                                                        )}
-                                                        className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:gap-6"
-                                                    >
-                                                        {/* Flat on this endpoint — there is no
+                                                <div className="space-y-8">
+                                                    {groups
+                                                        .filter((g) => g.rows.length > 0)
+                                                        .map((g) => (
+                                                            <div
+                                                                key={g.key}
+                                                                data-testid={IDS.applicantGroup(
+                                                                    g.key,
+                                                                )}
+                                                            >
+                                                                <p className="text-label text-muted-foreground">
+                                                                    {g.label}
+                                                                    <span className="ml-2 text-primary-ink">
+                                                                        {g.rows.length}
+                                                                    </span>
+                                                                </p>
+                                                                <ul className="mt-3 divide-y divide-divider rounded-md border border-border bg-card">
+                                                                    {g.rows.map((a) => (
+                                                                        <li
+                                                                            key={
+                                                                                a.collaboration_id ||
+                                                                                `invite-${a.invitation_id}`
+                                                                            }
+                                                                            data-testid={IDS.applicant(
+                                                                                a.collaboration_id ||
+                                                                                    a.invitation_id,
+                                                                            )}
+                                                                            className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:gap-6"
+                                                                        >
+                                                                            {/* Flat on this endpoint — there is no
                                                             nested `creator` block here, unlike the
                                                             brand's board. */}
-                                                        <CreatorLink
-                                                            id={a.creator_id}
-                                                            name={a.name}
-                                                            className="min-w-0 flex-1 text-meta"
-                                                        />
-                                                        {a.creator_reference && (
-                                                            <span className="flex-none text-meta tabular-nums text-muted-foreground">
-                                                                {a.creator_reference}
-                                                            </span>
-                                                        )}
-                                                        {/* An invitation has no collaboration, so
+                                                                            <CreatorLink
+                                                                                id={a.creator_id}
+                                                                                name={a.name}
+                                                                                className="min-w-0 flex-1 text-meta"
+                                                                            />
+                                                                            {a.creator_reference && (
+                                                                                <span className="flex-none text-meta tabular-nums text-muted-foreground">
+                                                                                    {
+                                                                                        a.creator_reference
+                                                                                    }
+                                                                                </span>
+                                                                            )}
+                                                                            {/* An invitation has no collaboration, so
                                                             it has no quote, no agreed fee and
                                                             nothing to open. It says when it was
                                                             sent instead — the only question about
                                                             an unanswered invitation is how long it
                                                             has been unanswered. */}
-                                                        {a.collaboration_id ? (
-                                                            <>
-                                                                <span className="flex-none text-meta text-muted-foreground">
-                                                                    quoted ₹
-                                                                    {formatRupees(
-                                                                        a.quoted_rate,
-                                                                    )}
-                                                                    {a.agreed_amount != null
-                                                                        ? ` · agreed ₹${formatRupees(a.agreed_amount)}`
-                                                                        : ""}
-                                                                </span>
-                                                                <StatePill state={a.state} />
-                                                                <Link
-                                                                    to={`/admin/applications/${a.collaboration_id}`}
-                                                                    className="flex-none text-label text-muted-foreground transition-colors duration-150 hover:text-primary-ink"
-                                                                >
-                                                                    Open
-                                                                </Link>
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <span className="flex-none text-meta text-muted-foreground">
-                                                                    invited{" "}
-                                                                    {formatDate(a.created_at)}
-                                                                    {a.delivered_on_whatsapp
-                                                                        ? ""
-                                                                        : " · WhatsApp didn't go"}
-                                                                </span>
-                                                                <StatePill state="invited" />
-                                                            </>
-                                                        )}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    ))}
-                            </div>
-                        )}
-                    </Section>
-
-                    {/* **People we would ask again, on the screen of the
+                                                                            {a.collaboration_id ? (
+                                                                                <>
+                                                                                    <span className="flex-none text-meta text-muted-foreground">
+                                                                                        quoted ₹
+                                                                                        {formatRupees(
+                                                                                            a.quoted_rate,
+                                                                                        )}
+                                                                                        {a.agreed_amount !=
+                                                                                        null
+                                                                                            ? ` · agreed ₹${formatRupees(a.agreed_amount)}`
+                                                                                            : ""}
+                                                                                    </span>
+                                                                                    <StatePill
+                                                                                        state={
+                                                                                            a.state
+                                                                                        }
+                                                                                    />
+                                                                                    <Link
+                                                                                        to={`/admin/applications/${a.collaboration_id}`}
+                                                                                        className="flex-none text-label text-muted-foreground transition-colors duration-150 hover:text-primary-ink"
+                                                                                    >
+                                                                                        Open
+                                                                                    </Link>
+                                                                                </>
+                                                                            ) : (
+                                                                                <>
+                                                                                    <span className="flex-none text-meta text-muted-foreground">
+                                                                                        invited{" "}
+                                                                                        {formatDate(
+                                                                                            a.created_at,
+                                                                                        )}
+                                                                                        {a.delivered_on_whatsapp
+                                                                                            ? ""
+                                                                                            : " · WhatsApp didn't go"}
+                                                                                    </span>
+                                                                                    <StatePill state="invited" />
+                                                                                </>
+                                                                            )}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        ))}
+                                                </div>
+                                            )}
+                                        </Section>
+                                        {/* **People we would ask again, on the screen of the
                         people who now do the asking.** This panel was on the
                         brand's applicant board, where its only action —
                         inviting everybody on a list at once — is no longer
@@ -883,82 +684,427 @@ export default function CampaignDetailPage() {
                         the lists are operational knowledge ("creators who are
                         good at launch nights") and inviting from one is a real
                         job, it is simply ours. */}
-                    {/* **What we charge, and what comes back.** The rate for
+                                        <Section id="lists" title="Invite from a list">
+                                            <CreatorLists
+                                                campaignId={id}
+                                                onInvited={loadApplicants}
+                                            />
+                                        </Section>
+                                    </>
+                                ),
+                            },
+                            {
+                                key: "questions",
+                                label: "Questions",
+                                node: (
+                                    <QuestionThreadsPanel
+                                        campaignId={id}
+                                        empty="No creator has asked anything yet."
+                                    />
+                                ),
+                            },
+                            {
+                                key: "times",
+                                label: "Times",
+                                count: detail.slots.length,
+                                node: (
+                                    <Section id="slots" title="Slots" count={detail.slots.length}>
+                                        {detail.slots.length === 0 ? (
+                                            <p
+                                                data-testid={IDS.slotsEmpty}
+                                                className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
+                                            >
+                                                No slots yet. The campaign manager sets these once
+                                                the brief is approved — until then nobody can book a
+                                                time.
+                                            </p>
+                                        ) : (
+                                            <ul className="divide-y divide-divider rounded-md border border-border bg-card">
+                                                {detail.slots.map((s) => (
+                                                    <li
+                                                        key={s.id}
+                                                        data-testid={IDS.slot(s.id)}
+                                                        className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:gap-6"
+                                                    >
+                                                        <span className="w-56 flex-none text-meta">
+                                                            {formatDateTime(s.starts_at)}
+                                                            {s.ends_at
+                                                                ? ` – ${formatDateTime(s.ends_at)}`
+                                                                : ""}
+                                                        </span>
+                                                        <span className="flex-none text-label text-muted-foreground">
+                                                            {s.booked_count}/{s.capacity} booked
+                                                        </span>
+                                                        <span className="flex min-w-0 flex-1 flex-wrap gap-2">
+                                                            {s.bookings.length === 0 ? (
+                                                                <span className="text-meta text-muted-foreground">
+                                                                    Nobody yet
+                                                                </span>
+                                                            ) : (
+                                                                s.bookings.map((b) => (
+                                                                    <Link
+                                                                        key={b.collaboration_id}
+                                                                        to={`/admin/collaborations/${b.collaboration_id}`}
+                                                                        data-testid={IDS.slotBooking(
+                                                                            b.collaboration_id,
+                                                                        )}
+                                                                        className="rounded-full border border-border px-2.5 py-1 text-meta transition-colors duration-150 hover:border-primary hover:text-primary-ink"
+                                                                    >
+                                                                        {b.creator_name ||
+                                                                            "Creator"}
+                                                                    </Link>
+                                                                ))
+                                                            )}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </Section>
+                                ),
+                            },
+                            {
+                                key: "brief",
+                                label: "Full brief",
+                                node: (
+                                    <div className="grid gap-5 lg:grid-cols-3">
+                                        <div className="lg:col-span-2">
+                                            <Section id="brief" title="The brief">
+                                                <Panel className="space-y-6">
+                                                    <p className="whitespace-pre-wrap text-body leading-relaxed text-foreground/90">
+                                                        {campaign.brief}
+                                                    </p>
+                                                    <div>
+                                                        <p className="text-label text-muted-foreground">
+                                                            Deliverables
+                                                        </p>
+                                                        <DeliverableList
+                                                            campaign={campaign}
+                                                            className="mt-1.5"
+                                                        />
+                                                    </div>
+                                                    <dl className="grid gap-5 border-t border-border pt-6 sm:grid-cols-3">
+                                                        <Field label="Category">
+                                                            {campaign.category}
+                                                        </Field>
+                                                        <Field label="Type">
+                                                            {(
+                                                                campaign.campaign_type || "—"
+                                                            ).replace(/_/g, " ")}
+                                                        </Field>
+                                                        <Field label="Compensation">
+                                                            {compensationLabel(campaign)}
+                                                        </Field>
+                                                        <Field label="Visibility">
+                                                            {visibilityLabel(campaign)}
+                                                            {isPrivate(campaign) && (
+                                                                <span className="mt-1 block text-meta text-muted-foreground">
+                                                                    Invite-only — reachable through
+                                                                    invites, never through browse or
+                                                                    the share page.
+                                                                </span>
+                                                            )}
+                                                        </Field>
+                                                        <Field
+                                                            label="Venue"
+                                                            className="sm:col-span-3"
+                                                        >
+                                                            {campaign.venue_address}
+                                                        </Field>
+                                                        <Field
+                                                            label="Arrival"
+                                                            className="sm:col-span-2"
+                                                        >
+                                                            {campaign.venue_instructions}
+                                                        </Field>
+                                                        <Field label="On-site contact">
+                                                            {campaign.on_site_contact}
+                                                        </Field>
+                                                    </dl>
+                                                    {campaign.review_reason && (
+                                                        <p className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-body leading-relaxed text-state-pending">
+                                                            Sent back: {campaign.review_reason}
+                                                        </p>
+                                                    )}
+                                                    {campaign.pause_reason && (
+                                                        <p className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-body leading-relaxed text-state-pending">
+                                                            Paused: {campaign.pause_reason}
+                                                        </p>
+                                                    )}
+                                                </Panel>
+                                            </Section>
+                                        </div>
+                                        <div className="space-y-8">
+                                            <Section id="cover" title="Cover image">
+                                                <Panel>
+                                                    {/* The same control the brand's own form
+                                        uses, against the same route — an admin
+                                        fixing a brief should not be editing it
+                                        through a different door. */}
+                                                    <ImageUploadField
+                                                        hint="Shown on the brief and on shared links. Optional — a brief with none gets a generated cover."
+                                                        shape="cover"
+                                                        value={campaign.cover_image_url}
+                                                        onChange={loadDetail}
+                                                        endpoint={`/brand/campaigns/${id}/cover`}
+                                                        responseKey="cover_image_url"
+                                                        testids={{
+                                                            input: COVER.input,
+                                                            choose: COVER.choose,
+                                                            remove: COVER.remove,
+                                                            preview: COVER.preview,
+                                                            error: COVER.error,
+                                                        }}
+                                                    />
+                                                </Panel>
+                                            </Section>
+                                            <Section id="brand" title="Brand">
+                                                <Panel>
+                                                    <Link
+                                                        to={`/admin/brands/${detail.brand.user_id}`}
+                                                        data-testid={IDS.brandLink}
+                                                        className="flex items-center gap-3 font-bold text-h3 transition-colors duration-150 hover:text-primary-ink"
+                                                    >
+                                                        <BrandAvatar brand={detail.brand} />
+                                                        {detail.brand.business_name ||
+                                                            "Unknown brand"}
+                                                    </Link>
+                                                    {/* A client we posted for by name has no
+                                        account, so there is no contact and no
+                                        verification to read. */}
+                                                    {detail.brand.managed_by_weare ? (
+                                                        <p
+                                                            data-testid={IDS.brandManaged}
+                                                            className="mt-4 text-meta text-muted-foreground"
+                                                        >
+                                                            No brand account. The WeAre team runs
+                                                            this campaign.
+                                                        </p>
+                                                    ) : (
+                                                        <dl className="mt-5 space-y-4">
+                                                            <Field label="Verification">
+                                                                {detail.brand.verified
+                                                                    ? "Verified"
+                                                                    : (
+                                                                          detail.brand
+                                                                              .verification_state ||
+                                                                          ""
+                                                                      ).replace(/_/g, " ")}
+                                                            </Field>
+                                                            <Field label="Contact">
+                                                                {detail.brand.contact_person_name}
+                                                            </Field>
+                                                            <Field label="Phone">
+                                                                {detail.brand.contact_phone}
+                                                            </Field>
+                                                            <Field label="Email">
+                                                                {detail.brand.contact_email}
+                                                            </Field>
+                                                        </dl>
+                                                    )}
+                                                </Panel>
+                                            </Section>
+
+                                            <Section
+                                                id="manager"
+                                                title="Campaign manager"
+                                                action={
+                                                    <button
+                                                        type="button"
+                                                        data-testid={DIDS.action("reassign")}
+                                                        onClick={() => {
+                                                            loadManagers();
+                                                            setDialog({ kind: "reassign" });
+                                                        }}
+                                                        className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-label text-muted-foreground transition-colors duration-150 hover:text-primary-ink md:min-h-0"
+                                                    >
+                                                        <UserCog className="h-3.5 w-3.5" />
+                                                        Reassign
+                                                    </button>
+                                                }
+                                            >
+                                                <Panel>
+                                                    {/* Who runs it sits above who runs it *for*
+                                        us: assigning a WeAre manager is what
+                                        makes a campaign ours, so the two belong
+                                        in one place or they read as unrelated. */}
+                                                    <div className="mb-4 flex flex-wrap items-center gap-3">
+                                                        <ExecutionBadge campaign={campaign} />
+                                                        <ExecutionNote
+                                                            campaign={campaign}
+                                                            className="min-w-0 text-meta"
+                                                        />
+                                                    </div>
+                                                    <p
+                                                        data-testid={IDS.managerName}
+                                                        className="font-bold text-h3"
+                                                    >
+                                                        {campaign.manager_name || "Nobody assigned"}
+                                                    </p>
+                                                    <dl className="mt-5 space-y-4">
+                                                        <Field label="Phone">
+                                                            {campaign.manager_phone}
+                                                        </Field>
+                                                        <Field label="Email">
+                                                            {campaign.manager_email}
+                                                        </Field>
+                                                    </dl>
+                                                </Panel>
+                                            </Section>
+                                        </div>
+                                    </div>
+                                ),
+                            },
+                            {
+                                key: "money",
+                                label: "Money",
+                                node: (
+                                    <>
+                                        <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                                            <Stat
+                                                testid={DIDS.stat("slots")}
+                                                label="Slot capacity"
+                                                value={`${detail.totals.slot_booked}/${detail.totals.slot_capacity}`}
+                                            />
+                                            <Stat
+                                                testid={DIDS.stat("paid")}
+                                                label="Paid out"
+                                                value={`₹${formatRupees(detail.totals.paid_out)}`}
+                                            />
+                                            <Stat
+                                                testid={DIDS.stat("committed")}
+                                                label="Still owed"
+                                                value={`₹${formatRupees(detail.totals.committed)}`}
+                                            />
+                                        </div>
+                                        {/* The cap, on the page where an admin agrees a fee and
+                        can override it. Same component the brand and the
+                        manager read, so "how much is left" cannot have three
+                        answers. Absent on a brief with no cap. */}
+                                        {budgetApplies(campaign) && (
+                                            <BudgetMeter
+                                                budget={campaign.budget}
+                                                className="max-w-xl"
+                                            />
+                                        )}
+                                        {/* **What we charge, and what comes back.** The rate for
                         this brief (overriding the brand's), the flat fee for
                         running it, and — once it has closed short — the refund
                         reckoning with the sentence explaining it. All three
                         used to be an environment variable and two things
                         nobody recorded. */}
-                    <Section id="commercial" title="Commercial terms">
-                        <CommercialTerms
-                            campaign={campaign}
-                            refund={detail.refund}
-                            commission={detail.commission_effective}
-                            onSaved={loadDetail}
-                        />
-                    </Section>
-
-                    <Section id="lists" title="Invite from a list">
-                        <CreatorLists campaignId={id} onInvited={loadApplicants} />
-                    </Section>
-
-                    <Section id="payments" title="Payments" count={detail.payments.length}>
-                        {detail.payments.length === 0 ? (
-                            <p
-                                data-testid={IDS.paymentsEmpty}
-                                className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
-                            >
-                                No payments yet. One is raised when a collaboration reaches
-                                payment.
-                            </p>
-                        ) : (
-                            <ul className="divide-y divide-divider rounded-md border border-border bg-card">
-                                {detail.payments.map((p) => (
-                                    <li
-                                        key={p.id}
-                                        data-testid={IDS.payment(p.id)}
-                                        className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:gap-6"
-                                    >
-                                        <span className="min-w-0 flex-1 text-meta">
-                                            <CreatorLink
-                                                id={p.creator_id}
-                                                name={p.creator_name}
+                                        <Section id="commercial" title="Commercial terms">
+                                            <CommercialTerms
+                                                campaign={campaign}
+                                                refund={detail.refund}
+                                                commission={detail.commission_effective}
+                                                onSaved={loadDetail}
                                             />
-                                            <CollaborationLink
-                                                id={p.collaboration_id}
-                                                className="ml-3 text-label text-muted-foreground"
-                                            >
-                                                application
-                                            </CollaborationLink>
-                                        </span>
-                                        <span className="flex-none text-meta">
-                                            ₹{formatRupees(p.creator_payout)}
-                                        </span>
-                                        <span className="flex-none text-label text-muted-foreground">
-                                            {p.state}
-                                        </span>
-                                        <span className="w-40 flex-none text-meta text-muted-foreground">
-                                            {p.paid_at ? formatDateTime(p.paid_at) : "—"}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Section>
-
-                    {allAccess && (
-                        <Section
-                            id="audit"
-                            title="Everything that happened"
-                            count={audit?.length}
-                        >
-                            <AuditTrail
-                                rows={audit}
-                                formatWhen={formatDateTime}
-                                emptyMessage="Nothing has happened on this campaign yet."
-                            />
-                        </Section>
-                    )}
+                                        </Section>
+                                        <Section
+                                            id="payments"
+                                            title="Payments"
+                                            count={detail.payments.length}
+                                        >
+                                            {detail.payments.length === 0 ? (
+                                                <p
+                                                    data-testid={IDS.paymentsEmpty}
+                                                    className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
+                                                >
+                                                    No payments yet. One is raised when a
+                                                    collaboration reaches payment.
+                                                </p>
+                                            ) : (
+                                                <ul className="divide-y divide-divider rounded-md border border-border bg-card">
+                                                    {detail.payments.map((p) => (
+                                                        <li
+                                                            key={p.id}
+                                                            data-testid={IDS.payment(p.id)}
+                                                            className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:gap-6"
+                                                        >
+                                                            <span className="min-w-0 flex-1 text-meta">
+                                                                <CreatorLink
+                                                                    id={p.creator_id}
+                                                                    name={p.creator_name}
+                                                                />
+                                                                <CollaborationLink
+                                                                    id={p.collaboration_id}
+                                                                    className="ml-3 text-label text-muted-foreground"
+                                                                >
+                                                                    application
+                                                                </CollaborationLink>
+                                                            </span>
+                                                            <span className="flex-none text-meta">
+                                                                ₹{formatRupees(p.creator_payout)}
+                                                            </span>
+                                                            <span className="flex-none text-label text-muted-foreground">
+                                                                {p.state}
+                                                            </span>
+                                                            <span className="w-40 flex-none text-meta text-muted-foreground">
+                                                                {p.paid_at
+                                                                    ? formatDateTime(p.paid_at)
+                                                                    : "—"}
+                                                            </span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </Section>
+                                    </>
+                                ),
+                            },
+                            {
+                                key: "results",
+                                label: "Results",
+                                node: (
+                                    <PerformanceRollup
+                                        performance={detail.performance}
+                                        scope="campaign"
+                                        action={
+                                            <ReportActions
+                                                campaignId={id}
+                                                showcase={campaign.showcase}
+                                                busy={busy === "showcase"}
+                                                onToggleShowcase={() =>
+                                                    act(
+                                                        "showcase",
+                                                        () =>
+                                                            api.post(
+                                                                `/admin/campaigns/${id}/showcase`,
+                                                                {
+                                                                    showcase: !campaign.showcase,
+                                                                },
+                                                            ),
+                                                        campaign.showcase
+                                                            ? "Removed from showcase"
+                                                            : "Marked as showcase",
+                                                    )
+                                                }
+                                            />
+                                        }
+                                    />
+                                ),
+                            },
+                            {
+                                key: "history",
+                                label: "History",
+                                count: audit?.length,
+                                node: allAccess && (
+                                    <Section
+                                        id="audit"
+                                        title="Everything that happened"
+                                        count={audit?.length}
+                                    >
+                                        <AuditTrail
+                                            rows={audit}
+                                            formatWhen={formatDateTime}
+                                            emptyMessage="Nothing has happened on this campaign yet."
+                                        />
+                                    </Section>
+                                ),
+                            },
+                        ]}
+                    />
                 </>
             )}
 
@@ -988,11 +1134,7 @@ export default function CampaignDetailPage() {
                 confirmLabel="Pause"
                 submitting={busy === "pause"}
                 onSubmit={(body) =>
-                    act(
-                        "pause",
-                        () => api.post(`/admin/campaigns/${id}/pause`, body),
-                        "Paused",
-                    )
+                    act("pause", () => api.post(`/admin/campaigns/${id}/pause`, body), "Paused")
                 }
             />
             <ConfirmDialog
@@ -1081,15 +1223,13 @@ function ReassignManagerDialog({
                 className="max-w-md rounded-md border border-border bg-card"
             >
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary-ink">
-                        Reassign
-                    </p>
+                    <p className="text-label text-primary-ink">Reassign</p>
                     <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
                         Who runs this campaign
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                        They get the roster, the daysheet and the check-in screen, and the
-                        brand is told who to contact.
+                        They get the roster, the daysheet and the check-in screen, and the brand is
+                        told who to contact.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -1134,9 +1274,8 @@ function ReassignManagerDialog({
                     )}
                     {!loadError && managers.length === 0 && !canCreate && (
                         <p className="text-body leading-relaxed text-muted-foreground">
-                            There are no WeAre managers yet. An admin creates them on the
-                            Team screen — until then a campaign stays with the brand&apos;s
-                            own person.
+                            There are no WeAre managers yet. An admin creates them on the Team
+                            screen — until then a campaign stays with the brand&apos;s own person.
                         </p>
                     )}
                     {!loadError && managers.length === 0 && canCreate && (

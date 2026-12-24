@@ -260,11 +260,10 @@ export const CampaignsRoute = () => {
 
 export const BrandsRoute = () => {
     const navigate = useNavigate();
-    const { reloadCounts, allAccess } = useAdminConsole();
+    const { allAccess } = useAdminConsole();
     return (
         <DensityScope surface="brands">
             <AdminBrands
-                onChanged={reloadCounts}
                 allAccess={allAccess}
                 onViewCampaigns={(brandId) =>
                     navigate(`/admin/campaigns?brand=${encodeURIComponent(brandId)}`)

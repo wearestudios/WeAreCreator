@@ -184,3 +184,6 @@ export const FOCUS =
 
 /** A panel: hairline border, flat surface, no grain, no shadow. */
 export const PANEL = "rounded-xl border border-border bg-card";
+
+/** Cards somebody chooses from by looking: four across on a laptop. */
+export const CARD_GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";

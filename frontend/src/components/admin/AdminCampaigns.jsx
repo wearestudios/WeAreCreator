@@ -69,7 +69,7 @@ import useTableKeys from "./console/useTableKeys";
 import {
     CAMPAIGN_STATUS_META,
     DateFilter,
-    FilterSelect,
+    FilterSelect, SortSelect,
     INVITABLE_STATUSES,
     PageHead,
     PillTabs,
@@ -112,10 +112,10 @@ const DEFAULTS = {
 
 // What the list can be put in order of. The cards carry the rest.
 const SORTS = [
-    { key: "created_at", header: "Newest", sortable: true, value: (c) => new Date(c.created_at || 0).getTime() },
+    { key: "created_at", header: "Newest", sortable: true, dir: "desc", value: (c) => new Date(c.created_at || 0).getTime() },
     { key: "title", header: "Name", sortable: true, value: (c) => c.title || "" },
     { key: "start_date", header: "Shoot day", sortable: true, value: (c) => (shootDay(c) ? new Date(shootDay(c)).getTime() : null) },
-    { key: "open", header: "Most seats open", sortable: true, value: (c) => c.creators_needed - c.filled_slots },
+    { key: "open", header: "Most seats open", sortable: true, dir: "desc", value: (c) => c.creators_needed - c.filled_slots },
     {
         // The internal id. Staff screens only: creators and brands are never
         // sent it.
@@ -125,8 +125,6 @@ const SORTS = [
         value: (c) => c.reference || "",
     },
 ];
-/** Which way round each order starts. */
-const SORT_DIR = { created_at: "desc", open: "desc" };
 
 // The four questions the list is opened with. "Live" and "Finished" are each
 // more than one status, and the server decides which.
@@ -641,7 +639,7 @@ export default function AdminCampaigns({
                     onClick={() => setMore((v) => !v)}
                     data-testid={IDS.more}
                 >
-                    <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    <SlidersHorizontal className="h-4 w-4" />
                     Filters
                 </Button>
             </PageHead>
@@ -720,18 +718,7 @@ export default function AdminCampaigns({
                     onChange={(d) => patch({ to: d ? d.toISOString() : null, page: 1 })}
                     testid={IDS.filterDateTo}
                 />
-                <FilterSelect
-                    dense
-                    label="Newest first"
-                    value={sort?.key === "created_at" ? "" : sort?.key}
-                    onChange={(v) =>
-                        patch({
-                            sort: v ? { key: v, dir: SORT_DIR[v] || "asc" } : DEFAULTS.sort,
-                        })
-                    }
-                    options={SORTS.slice(1).map((o) => ({ value: o.key, label: `By ${o.header === "ID" ? "ID" : o.header.toLowerCase()}` }))}
-                    testid={IDS.sort}
-                />
+                <SortSelect sorts={SORTS} value={sort} onChange={(v) => patch({ sort: v })} testid={IDS.sort} />
                 <SaveFilter onSave={save} disabled={!filtered} savedNames={saved.map((x) => x.name)} />
                 {filtered && (
                     <button

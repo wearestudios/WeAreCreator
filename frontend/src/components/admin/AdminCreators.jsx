@@ -13,8 +13,8 @@
 // This screen is the reference implementation for the other list views: the
 // shape here is the shape they take.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Plus, Search, Users } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Plus, Search, SlidersHorizontal, Users } from "lucide-react";
 
 import { notifyError } from "@/lib/feedback";
 import { api } from "@/lib/api";
@@ -30,14 +30,13 @@ import { CreateCreatorDialog } from "./CreateDialogs";
 import { FilterChips, ListEmptyState } from "@/components/data/DenseView";
 
 import DataTable, { sortRows } from "./console/DataTable";
-import PeekPanel, { PeekField } from "./console/PeekPanel";
+import { labelOf, optionsFor } from "@/lib/niches";
 import SaveFilter from "./console/SaveFilter";
-import StatusTag from "./console/StatusTag";
-import { TimeAgo, compact, rupees } from "./console/format";
-import { CALM, DENSITY, FOCUS, PANEL, TEXT } from "./console/tokens";
+import { compact } from "./console/format";
+import { CARD_GRID, FOCUS } from "./console/tokens";
 import useListState from "./console/useListState";
 import useTableKeys from "./console/useTableKeys";
-import { FilterSelect } from "./shared";
+import { FilterSelect, PageHead, SortSelect } from "./shared";
 
 const PAGE_SIZE = 50;
 
@@ -52,6 +51,61 @@ const STATUS_OPTIONS = [
 // for a fashion or gaming creator at all — the option did not exist.
 const NICHE_OPTIONS = CREATOR_TAXONOMY_TERMS.map((n) => ({ value: n, label: n }));
 
+const LANGUAGE_OPTIONS = optionsFor("languages").map(([value, label]) => ({ value, label }));
+const AREA_OPTIONS = optionsFor("areas").map(([value, label]) => ({ value, label }));
+
+// What the list can be put in order of. A sort reads the figure, never the
+// words on the card: "9k" is not above "24k".
+const SORTS = [
+    { key: "name", header: "Name", sortable: true, value: (c) => c.name || "" },
+    { key: "follower_count", header: "Most followers", sortable: true, dir: "desc", value: (c) => c.follower_count ?? null },
+    { key: "campaigns_completed", header: "Most campaigns", sortable: true, dir: "desc", value: (c) => c.campaigns_completed ?? null },
+    { key: "total_earned", header: "Most earned", sortable: true, dir: "desc", value: (c) => c.total_earned ?? null },
+    { key: "base_rate", header: "Lowest rate", sortable: true, value: (c) => c.base_rate ?? null },
+    { key: "created_at", header: "Newest", sortable: true, dir: "desc", value: (c) => new Date(c.created_at || 0).getTime() },
+    { key: "reference", header: "ID", sortable: true, value: (r) => r.reference || "" },
+];
+
+/** One creator: who, how many campaigns, how many followers, what and where. */
+function CreatorCard({ creator: c }) {
+    const where = (c.tag_areas || []).slice(0, 1).map((a) => labelOf("areas", a))[0] || c.city;
+    return (
+        <div className="flex min-h-[13rem] flex-col p-[1.375rem] md:min-h-[15.25rem]">
+            <div className="flex items-start justify-between gap-3">
+                <Link
+                    to={`/admin/creators/${c.user_id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    data-testid={IDS.open(c.user_id)}
+                    className={`app-figure line-clamp-2 min-w-0 break-words text-[1.625rem] leading-tight ${FOCUS}`}
+                >
+                    {c.name || "Unnamed"}
+                </Link>
+                <span className="flex-none pt-1 text-body">
+                    {c.verification_status === "verified" ? (
+                        `${c.campaigns_completed || 0} done`
+                    ) : (
+                        <span
+                            data-testid={IDS.rowStatus(c.user_id)}
+                            className={c.ageing ? "font-semibold" : "text-muted-foreground"}
+                        >
+                            {c.ageing ? "To verify" : c.verification_status === "rejected" ? "Rejected" : "Not finished"}
+                        </span>
+                    )}
+                </span>
+            </div>
+            <div className="mt-auto pt-6">
+                <p className="app-figure text-[2.75rem] leading-none">
+                    {c.follower_count != null ? compact(c.follower_count) : "—"}
+                </p>
+                <p className="mt-2 truncate text-body-lg first-letter:uppercase">
+                    {(c.niches || []).slice(0, 2).join(", ") || "No niche yet"}
+                </p>
+                <p className="truncate text-body-lg text-muted-foreground">{where || "No area yet"}</p>
+            </div>
+        </div>
+    );
+}
+
 const DEFAULTS = {
     q: "",
     status: "",
@@ -63,6 +117,8 @@ const DEFAULTS = {
     // category is not how an admin thinks about a creator's own words.
     category: "",
     area: "",
+    language: "",
+    locality: "",
     page: 1,
     sort: { key: "name", dir: "asc" },
 };
@@ -71,12 +127,13 @@ export default function AdminCreators() {
     const [creating, setCreating] = useState(false);
     const [data, setData] = useState(null);
     const [focused, setFocused] = useState(-1);
-    const [peek, setPeek] = useState(null);
+    const [more, setMore] = useState(false);
+    const navigate = useNavigate();
     const { state, patch, reset, scrollRef, saved, save, apply } = useListState(
         "creators",
         DEFAULTS,
     );
-    const { q, status, niche, category, area, page, sort } = state;
+    const { q, status, niche, category, area, language, locality, page, sort } = state;
     const [typed, setTyped] = useState(q);
     const location = useLocation();
 
@@ -106,6 +163,8 @@ export default function AdminCreators() {
                     ...(niche ? { niche } : {}),
                     ...(category ? { category } : {}),
                     ...(area ? { area } : {}),
+                    ...(language ? { language } : {}),
+                    ...(locality ? { locality } : {}),
                 },
             });
             setData(d);
@@ -113,7 +172,7 @@ export default function AdminCreators() {
             notifyError(e);
             setData({ creators: [], total: 0, pages: 0 });
         }
-    }, [page, q, status, niche, category, area]);
+    }, [page, q, status, niche, category, area, language, locality]);
 
     useEffect(() => {
         load();
@@ -121,220 +180,40 @@ export default function AdminCreators() {
 
     const raw = useMemo(() => data?.creators || [], [data]);
 
-    /**
-     * The columns.
-     *
-     * `value` is what the column sorts on, which is not always what it shows:
-     * "24k" sorts as 24000 and a relative timestamp sorts as the instant, so
-     * the order is the order of the underlying data rather than of its
-     * rendering. Sorting a formatted string is how "9k" ends up above "24k".
-     */
-    const columns = useMemo(
-        () => [
-            {
-                key: "name",
-                mobile: "primary",
-                header: "Creator",
-                sortable: true,
-                value: (c) => c.name || "",
-                cell: (c) => (
-                    <Link
-                        to={`/admin/creators/${c.user_id}`}
-                        onClick={(e) => e.stopPropagation()}
-                        data-testid={IDS.open(c.user_id)}
-                        className={`truncate ${CALM} hover:text-primary-ink ${FOCUS}`}
-                    >
-                        {c.name || "Unnamed"}
-                    </Link>
-                ),
-            },
-            {
-                // The internal id. Staff screens only: creators and brands
-                // are never sent it. Hidden below `lg`: on a phone the row is
-                // a stacked card and this is not what somebody scans for.
-                key: "reference",
-                header: "ID",
-                width: "w-28",
-                hideBelow: true,
-                sortable: true,
-                value: (r) => r.reference || "",
-                cell: (r) => (
-                    <span className={`${TEXT.meta} text-muted-foreground`}>
-                        {r.reference || "—"}
-                    </span>
-                ),
-            },
-            {
-                key: "verification_status",
-                mobile: "meta",
-                header: "Status",
-                sortable: true,
-                width: "w-36",
-                cell: (c) => (
-                    <StatusTag state={c.verification_status} testid={IDS.rowStatus(c.user_id)} />
-                ),
-            },
-            {
-                key: "city",
-                mobile: "meta",
-                header: "City",
-                sortable: true,
-                hideBelow: true,
-                cell: (c) => c.city || <span className="text-muted-foreground">—</span>,
-            },
-            {
-                key: "niches",
-                header: "Niches",
-                hideBelow: true,
-                cell: (c) => (
-                    <span className="block truncate text-muted-foreground">
-                        {(c.niches || []).slice(0, 2).join(", ") || "—"}
-                    </span>
-                ),
-            },
-            {
-                key: "follower_count",
-                mobile: "trailing",
-                header: "Followers",
-                sortable: true,
-                numeric: true,
-                width: "w-28",
-                value: (c) => c.follower_count ?? null,
-                cell: (c) => compact(c.follower_count),
-            },
-            {
-                key: "base_rate",
-                header: "Base rate",
-                sortable: true,
-                numeric: true,
-                width: "w-32",
-                value: (c) => c.base_rate ?? null,
-                cell: (c) => rupees(c.base_rate),
-            },
-            {
-                key: "total_earned",
-                header: "Earned",
-                sortable: true,
-                numeric: true,
-                width: "w-32",
-                value: (c) => c.total_earned ?? null,
-                cell: (c) => (
-                    <span data-testid={IDS.tileEarned(c.user_id)}>{rupees(c.total_earned)}</span>
-                ),
-            },
-            {
-                key: "created_at",
-                header: "Joined",
-                sortable: true,
-                numeric: true,
-                width: "w-28",
-                hideBelow: true,
-                value: (c) => (c.created_at ? new Date(c.created_at).getTime() : null),
-                cell: (c) => <TimeAgo iso={c.created_at} />,
-            },
-        ],
-        [],
-    );
+    const rows = useMemo(() => sortRows(raw, SORTS, sort), [raw, sort]);
 
-    // Sorted client-side over the page the server returned. Honest about what
-    // it is: the header sorts what is on screen, and the page size is large
-    // enough that this is the whole working set in most sessions.
-    const rows = useMemo(() => sortRows(raw, columns, sort), [raw, columns, sort]);
-
-    const openPeek = useCallback(
-        (i) => {
-            setFocused(i);
-            setPeek(rows[i] || null);
-        },
-        [rows],
+    const open = useCallback(
+        (i) => rows[i] && navigate(`/admin/creators/${rows[i].user_id}`),
+        [rows, navigate],
     );
 
     useTableKeys({
         count: rows.length,
         focused,
         setFocused,
-        onOpen: openPeek,
-        onEscape: () => (peek ? setPeek(null) : setFocused(-1)),
+        onOpen: open,
+        onEscape: () => setFocused(-1),
         enabled: true,
     });
 
-    const filtered = Boolean(q || status || niche || area);
+    const filtered = Boolean(
+        q || status || niche || category || area || language || locality,
+    );
+    // Only what is not already said by a pill in the header.
     const chips = [
         { key: "search", label: "Search", value: q, onRemove: () => { setTyped(""); patch({ q: "", page: 1 }); } },
         { key: "status", label: "Status", value: status, onRemove: () => patch({ status: "", page: 1 }) },
-        { key: "niche", label: "Niche", value: niche, onRemove: () => patch({ niche: "", page: 1 }) },
         { key: "category", label: "Category", value: category, onRemove: () => patch({ category: "", page: 1 }) },
         { key: "area", label: "City", value: area, onRemove: () => patch({ area: "", page: 1 }) },
     ];
+    const hidden = chips.some((c) => c.value);
 
-    const total = data?.total ?? 0;
     const pages = data?.pages ?? 0;
 
     return (
         <section data-testid={IDS.section}>
-            <header className="mb-section flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className={TEXT.heading}>Creators</h1>
-                    <p
-                        data-testid={IDS.count}
-                        className={`${TEXT.meta} text-muted-foreground`}
-                    >
-                        {data ? `${total.toLocaleString("en-IN")} on the platform` : "Loading…"}
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    {/* This section is admin-only in the first place — a
-                        scoped console never reaches the global directory — so
-                        there is no role check here to get wrong. */}
-                    <Button
-                        size="sm"
-                        data-testid={CREATE_IDS.creatorOpen}
-                        onClick={() => setCreating(true)}
-                    >
-                        <Plus className="mr-1.5 h-3.5 w-3.5" />
-                        New creator
-                    </Button>
-                    <SaveFilter
-                        onSave={save}
-                        disabled={!filtered}
-                        savedNames={saved.map((s) => s.name)}
-                    />
-                </div>
-            </header>
-
-            <CreateCreatorDialog
-                open={creating}
-                onOpenChange={setCreating}
-                onCreated={() => load()}
-            />
-
-            {/* The toolbar. One row, one height, no wrapping panel — the table
-                below is the thing, and a filter bar in a card of its own reads
-                as a second piece of content. */}
-            <div
-                data-testid={TABLE_IDS.toolbar}
-                className={`mb-section flex flex-wrap items-center gap-2 ${PANEL} ${DENSITY.row}`}
-            >
-                <div className="relative min-w-[9rem] flex-1">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        value={typed}
-                        onChange={(e) => setTyped(e.target.value)}
-                        placeholder="Name, handle, phone"
-                        data-testid={IDS.search}
-                        className={`h-8 border-border bg-transparent pl-8 ${TEXT.body}`}
-                    />
-                </div>
+            <PageHead title="Creators">
                 <FilterSelect
-                    dense
-                    label="Status"
-                    value={status}
-                    onChange={(v) => patch({ status: v, page: 1 })}
-                    options={STATUS_OPTIONS}
-                    testid={IDS.filterStatus}
-                />
-                <FilterSelect
-                    dense
                     label="Niche"
                     value={niche}
                     onChange={(v) => patch({ niche: v, page: 1 })}
@@ -342,17 +221,96 @@ export default function AdminCreators() {
                     testid={IDS.filterNiche}
                 />
                 <FilterSelect
-                    dense
-                    label="City"
-                    value={area}
-                    onChange={(v) => patch({ area: v, page: 1 })}
-                    options={CITY_OPTIONS}
-                    testid={IDS.filterArea}
+                    label="Language"
+                    value={language}
+                    onChange={(v) => patch({ language: v, page: 1 })}
+                    options={LANGUAGE_OPTIONS}
+                    testid={IDS.filterLanguage}
                 />
-            </div>
+                <FilterSelect
+                    label="Area"
+                    value={locality}
+                    onChange={(v) => patch({ locality: v, page: 1 })}
+                    options={AREA_OPTIONS}
+                    testid={IDS.filterLocality}
+                />
+                <Button
+                    variant="outline"
+                    aria-expanded={more}
+                    onClick={() => setMore((v) => !v)}
+                    data-testid={IDS.more}
+                >
+                    <SlidersHorizontal className="h-4 w-4" />
+                    Filters
+                </Button>
+                {/* This section is admin-only in the first place, so there is
+                    no role check here to get wrong. */}
+                <Button
+                    variant="outline"
+                    data-testid={CREATE_IDS.creatorOpen}
+                    onClick={() => setCreating(true)}
+                >
+                    <Plus className="h-4 w-4" />
+                    Add creator
+                </Button>
+                {data?.to_verify > 0 && (
+                    <Button asChild variant="secondary">
+                        <Link to="/admin/creator-reviews" data-testid={IDS.toVerify}>
+                            {data.to_verify} to verify
+                        </Link>
+                    </Button>
+                )}
+            </PageHead>
 
-            {filtered && (
-                <div className="mb-3">
+            <CreateCreatorDialog
+                open={creating}
+                onOpenChange={setCreating}
+                onCreated={() => load()}
+            />
+
+            {more && (
+                <div
+                    data-testid={TABLE_IDS.toolbar}
+                    className="app-card mb-5 flex flex-wrap items-center gap-2 !p-3"
+                >
+                    <div className="relative min-w-[12rem] flex-1">
+                        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            value={typed}
+                            onChange={(e) => setTyped(e.target.value)}
+                            placeholder="Name, handle, phone"
+                            aria-label="Search creators"
+                            data-testid={IDS.search}
+                            className="pl-10"
+                        />
+                    </div>
+                    <FilterSelect
+                        dense
+                        label="Any status"
+                        value={status}
+                        onChange={(v) => patch({ status: v, page: 1 })}
+                        options={STATUS_OPTIONS}
+                        testid={IDS.filterStatus}
+                    />
+                    <FilterSelect
+                        dense
+                        label="Any city"
+                        value={area}
+                        onChange={(v) => patch({ area: v, page: 1 })}
+                        options={CITY_OPTIONS}
+                        testid={IDS.filterArea}
+                    />
+                    <SortSelect sorts={SORTS} value={sort} onChange={(v) => patch({ sort: v })} testid={IDS.sort} />
+                    <SaveFilter
+                        onSave={save}
+                        disabled={!filtered}
+                        savedNames={saved.map((s) => s.name)}
+                    />
+                </div>
+            )}
+
+            {hidden && (
+                <div className="mb-4">
                     <FilterChips
                         chips={chips}
                         onClearAll={() => {
@@ -364,7 +322,8 @@ export default function AdminCreators() {
             )}
 
             <DataTable
-                columns={columns}
+                card={(c) => <CreatorCard creator={c} />}
+                cardsClassName={CARD_GRID}
                 rows={rows}
                 rowKey={(c) => c.user_id}
                 rowTestId={(c) => IDS.tile(c.user_id)}
@@ -372,7 +331,7 @@ export default function AdminCreators() {
                 onSortChange={(s) => patch({ sort: s })}
                 focused={focused}
                 onFocus={setFocused}
-                onOpen={openPeek}
+                onOpen={open}
                 loading={!data}
                 scrollRef={scrollRef}
                 testid={IDS.table}
@@ -396,58 +355,31 @@ export default function AdminCreators() {
             {pages > 1 && (
                 <div
                     data-testid={IDS.pagination}
-                    className={`mt-3 flex items-center justify-between ${TEXT.meta} text-muted-foreground`}
+                    className={"mt-5 flex items-center justify-between text-body text-muted-foreground"}
                 >
                     <span data-testid={IDS.pageLabel}>
                         Page {page} of {pages}
                     </span>
-                    <div className="flex gap-1">
-                        <button
-                            type="button"
+                    <div className="flex gap-2">
+                        <Button
+                            variant="outline"
                             disabled={page <= 1}
                             onClick={() => patch({ page: page - 1 })}
                             data-testid={IDS.pagePrev}
-                            className={`rounded border border-border px-2 py-1 ${CALM} hover:bg-tint/5 disabled:opacity-40 ${FOCUS}`}
                         >
                             Previous
-                        </button>
-                        <button
-                            type="button"
+                        </Button>
+                        <Button
+                            variant="outline"
                             disabled={page >= pages}
                             onClick={() => patch({ page: page + 1 })}
                             data-testid={IDS.pageNext}
-                            className={`rounded border border-border px-2 py-1 ${CALM} hover:bg-tint/5 disabled:opacity-40 ${FOCUS}`}
                         >
                             Next
-                        </button>
+                        </Button>
                     </div>
                 </div>
             )}
-
-            <PeekPanel
-                open={Boolean(peek)}
-                onOpenChange={(o) => !o && setPeek(null)}
-                title={peek?.name || "Creator"}
-                subtitle={peek?.instagram_handle ? `@${peek.instagram_handle}` : peek?.city}
-                href={peek ? `/admin/creators/${peek.user_id}` : undefined}
-            >
-                {peek && (
-                    <div>
-                        <PeekField label="Status">
-                            <StatusTag state={peek.verification_status} chip />
-                        </PeekField>
-                        <PeekField label="City">{peek.city}</PeekField>
-                        <PeekField label="Followers">{compact(peek.follower_count)}</PeekField>
-                        <PeekField label="Base rate">{rupees(peek.base_rate)}</PeekField>
-                        <PeekField label="Niches">
-                            {(peek.niches || []).join(", ") || "—"}
-                        </PeekField>
-                        <PeekField label="Joined">
-                            <TimeAgo iso={peek.created_at} />
-                        </PeekField>
-                    </div>
-                )}
-            </PeekPanel>
         </section>
     );
 }

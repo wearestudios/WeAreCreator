@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QUESTIONS } from "@/constants/testIds";
 import QuestionThread from "./QuestionThread";
 
-export default function QuestionThreadsPanel({ campaignId, className = "" }) {
+export default function QuestionThreadsPanel({ campaignId, className = "", empty = null }) {
     const [threads, setThreads] = useState(null);
     const [hidden, setHidden] = useState(false);
 
@@ -39,12 +39,16 @@ export default function QuestionThreadsPanel({ campaignId, className = "" }) {
     // Nothing asked yet: say nothing at all. An empty "questions" panel on
     // every campaign page is furniture; the panel earns its place by having
     // something in it.
-    if (Array.isArray(threads) && threads.length === 0) return null;
+    // A tab somebody opened is the exception: it has to answer, so its caller
+    // passes the sentence.
+    if (Array.isArray(threads) && threads.length === 0) {
+        return empty ? <p className="app-card text-body text-muted-foreground">{empty}</p> : null;
+    }
 
     return (
         <section
             data-testid={QUESTIONS.threadsPanel}
-            className={`rounded-md border border-border bg-card p-6 grain-surface ${className}`}
+            className={`rounded-xl border border-border bg-card p-6 grain-surface ${className}`}
         >
             <p className="flex items-center gap-2 text-label text-muted-foreground">
                 <MessageCircleQuestion className="h-4 w-4 text-primary" />

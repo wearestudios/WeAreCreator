@@ -4,12 +4,20 @@
 // solve the same four things — the loading shape, the failure, the 404, and the
 // way back — and would each solve them slightly differently, which is how a
 // console starts feeling like four consoles.
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { DetailHero, PersonHero } from "@/components/admin/console/ListDetail";
+import { PillTabs } from "@/components/admin/shared";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ADMIN_DETAIL as IDS, BREADCRUMBS } from "@/constants/testIds";
 
@@ -71,23 +79,23 @@ export const Breadcrumbs = ({ crumbs }) => (
 export const Section = ({ id, title, count, action, children, className = "" }) => (
     <section data-testid={IDS.section(id)} className={"min-w-0 " + className}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <h2 className="text-label text-muted-foreground">
+            <h2 className="app-name">
                 {title}
                 {typeof count === "number" && (
-                    <span className="ml-2 text-primary-ink">{count}</span>
+                    <span className="ml-2 tabular-nums text-muted-foreground">{count}</span>
                 )}
             </h2>
             {action}
         </div>
         {/* Every panel on every detail page is boxed off here rather than at
-          * the twenty-odd call sites. A detail page is several independent
-          * endpoints stacked up — applicants, notes, performance, the audit
-          * trail — and one of them returning a row nobody expected should cost
-          * that panel, not the page. Doing it in the shared primitive is also
-          * the only version that stays true: a panel added next month is
-          * covered by using Section at all.
-          *
-          * The heading stays outside, so a broken panel still says which one. */}
+         * the twenty-odd call sites. A detail page is several independent
+         * endpoints stacked up — applicants, notes, performance, the audit
+         * trail — and one of them returning a row nobody expected should cost
+         * that panel, not the page. Doing it in the shared primitive is also
+         * the only version that stays true: a panel added next month is
+         * covered by using Section at all.
+         *
+         * The heading stays outside, so a broken panel still says which one. */}
         <ErrorBoundary variant="section" name={`detail-${id}`} label={`${title} couldn't load`}>
             <div className="mt-4">{children}</div>
         </ErrorBoundary>
@@ -97,9 +105,7 @@ export const Section = ({ id, title, count, action, children, className = "" }) 
 /** A label over a value. The unit of a detail page. */
 export const Field = ({ label, children, testid, className = "" }) => (
     <div className={"min-w-0 " + className}>
-        <dt className="text-label text-muted-foreground">
-            {label}
-        </dt>
+        <dt className="text-label text-muted-foreground">{label}</dt>
         <dd data-testid={testid} className="mt-1.5 break-words text-meta">
             {children ?? "—"}
         </dd>
@@ -107,39 +113,100 @@ export const Field = ({ label, children, testid, className = "" }) => (
 );
 
 /** A number worth its own box. */
-export const Stat = ({ label, value, testid, highlight }) => (
+export const Stat = ({ label, value, sub, testid, highlight }) => (
     <div
         data-testid={testid}
         className={
-            "rounded-md border p-5 " +
-            (highlight
-                ? "border-primary/40 bg-primary/10"
-                : "border-border bg-card")
+            "app-card flex min-w-0 flex-col " +
+            (highlight ? "!bg-primary !text-primary-foreground" : "")
         }
     >
-        <p className="text-label text-muted-foreground">
-            {label}
-        </p>
-        <p
-            className={
-                "mt-3 app-figure text-h3 leading-none md:text-h2 " +
-                (highlight ? "text-primary-ink" : "")
-            }
-        >
+        <p className="text-body font-semibold">{label}</p>
+        <p className="app-figure mt-auto break-words pt-4 text-[clamp(1.5rem,2.2vw,1.875rem)] leading-tight">
             {value}
         </p>
+        {sub && <p className="mt-1 text-body">{sub}</p>}
     </div>
 );
 
+/**
+ * The parts of a record somebody goes looking for, one at a time.
+ *
+ * `tabs` is [{ key, label, count?, node }]. A tab with no `node` is left out,
+ * and only the open one is in the page, so a page is as long as what is being
+ * read rather than as long as everything we hold.
+ */
+export function DetailTabs({ tabs, label, value, onChange }) {
+    const shown = tabs.filter((t) => t && t.node);
+    // The page holds which tab is open only where something outside the strip
+    // opens one.
+    const [own, setOwn] = useState(null);
+    const open = value ?? own;
+    const setOpen = onChange || setOwn;
+    const current = shown.find((t) => t.key === open) || shown[0];
+    if (!current) return null;
+    return (
+        <div className="min-w-0">
+            <PillTabs
+                label={label}
+                tabs={shown}
+                value={current.key}
+                onChange={setOpen}
+                testid={IDS.tab}
+            />
+            <div role="tabpanel" aria-label={current.label} className="mt-5 space-y-8">
+                {current.node}
+            </div>
+        </div>
+    );
+}
+
+/** What is done to a record now and then, behind one button. */
+export function MoreMenu({ items }) {
+    const shown = items.filter(Boolean);
+    if (shown.length === 0) return null;
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline" data-testid={IDS.moreActions}>
+                    More
+                    <ChevronDown className="h-4 w-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+                align="end"
+                className="min-w-[12rem] rounded-lg border-border bg-card p-2"
+            >
+                {shown.map(({ key, label, Icon, to, danger, ...rest }) => (
+                    <DropdownMenuItem
+                        key={key}
+                        asChild={Boolean(to)}
+                        data-testid={IDS.action(key)}
+                        className={`gap-2.5 rounded-md px-3 py-2.5 text-body ${danger ? "text-destructive" : ""}`}
+                        {...rest}
+                    >
+                        {to ? (
+                            <Link to={to}>
+                                {Icon && <Icon className="h-4 w-4" />}
+                                {label}
+                            </Link>
+                        ) : (
+                            <>
+                                {Icon && <Icon className="h-4 w-4" />}
+                                {label}
+                            </>
+                        )}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 /** A bordered surface. Cards on a dark ground are a hairline and a tint, never
- *  a shadow — see the design brief. */
+ *  and the console's one soft shadow. */
 export const Panel = ({ children, className = "", ...rest }) => (
-    <div
-        {...rest}
-        className={
-            "rounded-md border border-border bg-card p-card " + className
-        }
-    >
+    <div {...rest} className={"app-card " + className}>
         {children}
     </div>
 );
@@ -151,6 +218,12 @@ export const Panel = ({ children, className = "", ...rest }) => (
  * URL has no history to go back to, and a dead button in that case is worse
  * than one that always goes to the list.
  */
+const HERO_COLUMNS = {
+    two: "lg:grid-cols-[minmax(0,1.82fr)_minmax(0,1fr)]",
+    three: "lg:grid-cols-[minmax(0,1.9fr)_minmax(0,0.9fr)_minmax(0,1fr)]",
+    person: "lg:grid-cols-[minmax(0,1.34fr)_minmax(0,1.56fr)_minmax(0,1fr)]",
+};
+
 export function DetailShell({
     backTo,
     backLabel,
@@ -161,6 +234,12 @@ export function DetailShell({
     // sized so its absence changes nothing: the fallback monogram occupies the
     // same box, so a record with no picture does not lay out differently.
     avatar,
+    // A page that opens on a picture: `{ src, over }`, with the page's name
+    // set over it, `tiles` beside it and `side` after them. A person
+    // has no picture to open on: `hero.person` is their name card instead.
+    hero,
+    tiles,
+    side,
     subtitle,
     aside,
     loading,
@@ -175,13 +254,17 @@ export function DetailShell({
             {/* Both, and they do different jobs: the crumbs say what you are
                 inside, the back link is the one-tap way out on a phone where
                 a crumb is a small target. */}
-            {crumbs && <Breadcrumbs crumbs={crumbs} />}
+            {crumbs && (
+                <div className="hidden pb-4 md:block">
+                    <Breadcrumbs crumbs={crumbs} />
+                </div>
+            )}
             <Link
                 to={backTo}
                 data-testid={IDS.back}
                 className={
                     "inline-flex min-h-[2.75rem] items-center gap-1.5 text-label text-muted-foreground transition-colors duration-150 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-0 " +
-                    (crumbs ? "mt-2" : "")
+                    (crumbs ? "md:hidden" : "")
                 }
             >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -191,16 +274,20 @@ export function DetailShell({
             {loading ? (
                 // Shaped like the header it replaces, so nothing moves when the
                 // record arrives.
-                <div data-testid={IDS.skeleton} aria-hidden="true" className="mt-6">
-                    <Skeleton className="h-3 w-32" />
-                    <Skeleton className="mt-4 h-9 w-2/3" />
-                    <Skeleton className="mt-4 h-3 w-1/2" />
-                    <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        {Array.from({ length: 4 }).map((_, i) => (
-                            <Skeleton key={i} className="h-[104px] rounded-md" />
-                        ))}
-                    </div>
-                    <Skeleton className="mt-10 h-64 rounded-md" />
+                <div data-testid={IDS.skeleton} aria-hidden="true">
+                    {hero ? (
+                        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.82fr)_minmax(0,1fr)]">
+                            <Skeleton className="h-[16.25rem] rounded-xl lg:h-[20.625rem]" />
+                            <div className="grid grid-cols-2 gap-4">
+                                <Skeleton className="col-span-2 min-h-[8rem] rounded-xl" />
+                                <Skeleton className="min-h-[8rem] rounded-xl" />
+                                <Skeleton className="min-h-[8rem] rounded-xl" />
+                            </div>
+                        </div>
+                    ) : (
+                        <Skeleton className="h-12 w-2/3 max-w-md rounded-lg" />
+                    )}
+                    <Skeleton className="mt-5 h-64 rounded-xl" />
                 </div>
             ) : notFound ? (
                 <div
@@ -213,12 +300,7 @@ export function DetailShell({
                             "This record doesn't exist, or it was removed. The link may be out of date."}
                     </p>
                     <Link to={backTo} className="mt-6 inline-block">
-                        <Button
-                            variant="outline"
-                            className="rounded-full border-border bg-transparent hover:bg-tint/5"
-                        >
-                            {backLabel}
-                        </Button>
+                        <Button variant="outline">{backLabel}</Button>
                     </Link>
                 </div>
             ) : error ? (
@@ -230,33 +312,70 @@ export function DetailShell({
                 </div>
             ) : (
                 <>
-                    <div className="mt-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-                        <div className="min-w-0">
-                            {kicker && (
-                                <p className="text-label text-primary-ink">
-                                    {kicker}
-                                </p>
-                            )}
-                            <div className="mt-3 flex items-center gap-3">
-                                {avatar}
-                                <h1
-                                    data-testid={IDS.title}
-                                    className="app-title min-w-0"
-                                >
-                                    {title}
-                                </h1>
+                    {hero ? (
+                        <>
+                            <div
+                                className={`grid gap-4 ${HERO_COLUMNS[hero.person ? "person" : side ? "three" : "two"]}`}
+                            >
+                                {hero.person ? (
+                                    <PersonHero
+                                        testid={IDS.title}
+                                        title={title}
+                                        actions={aside}
+                                        {...hero.person}
+                                    />
+                                ) : (
+                                    <DetailHero
+                                        as="h1"
+                                        testid={IDS.title}
+                                        src={hero.src}
+                                        over={hero.over}
+                                        badge={hero.badge}
+                                        line={hero.line}
+                                        title={title}
+                                        className="rounded-xl lg:min-h-[20.625rem]"
+                                    />
+                                )}
+                                {tiles && (
+                                    <div
+                                        className={`grid min-w-0 grid-cols-2 gap-4 ${side && !hero.person ? "lg:grid-cols-1" : ""}`}
+                                    >
+                                        {tiles}
+                                    </div>
+                                )}
+                                {side}
                             </div>
-                            {subtitle && (
-                                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-meta text-muted-foreground">
+                            {(subtitle || (aside && !hero.person)) && (
+                                <div className="mt-4 flex flex-wrap items-center gap-2">
+                                    {!hero.person && aside}
                                     {subtitle}
                                 </div>
                             )}
+                        </>
+                    ) : (
+                        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+                            <div className="min-w-0">
+                                {kicker && (
+                                    <p className="text-meta text-muted-foreground">{kicker}</p>
+                                )}
+                                <div className="mt-1 flex items-center gap-4">
+                                    {avatar}
+                                    <h1 data-testid={IDS.title} className="app-title min-w-0">
+                                        {title}
+                                    </h1>
+                                </div>
+                                {subtitle && (
+                                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-body text-muted-foreground">
+                                        {subtitle}
+                                    </div>
+                                )}
+                            </div>
+                            {aside && (
+                                <div className="flex flex-wrap items-center gap-2">{aside}</div>
+                            )}
                         </div>
-                        {aside && (
-                            <div className="flex flex-wrap items-center gap-2">{aside}</div>
-                        )}
-                    </div>
-                    <div className="mt-10 space-y-12">{children}</div>
+                    )}
+                    <div className="mt-5 space-y-8">{children}</div>
                 </>
             )}
         </div>
@@ -283,7 +402,10 @@ export const AuditTrail = ({ rows, emptyMessage, formatWhen }) => {
         );
     }
     return (
-        <ol data-testid={IDS.timeline} className="divide-y divide-divider rounded-md border border-border bg-card">
+        <ol
+            data-testid={IDS.timeline}
+            className="divide-y divide-divider rounded-md border border-border bg-card"
+        >
             {rows.map((e) => (
                 <li
                     key={e.id}
