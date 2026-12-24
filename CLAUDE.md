@@ -5984,7 +5984,7 @@ dropdown — a picker would make the phone numbers a detail inside it.
   `POST /admin/managers` is `require_roles("admin")` where much of this
   console is `CONSOLE_ROLES`, and a form that 403s is worse than one that is
   absent. The team block needs no gate: the whole section is out of a team
-  member's sidebar.
+  member's menu.
 - **Left without a password, they are emailed a link and choose their own**,
   and that is the ordinary way (`_send_staff_invite`, token purpose `invite`,
   `STAFF_INVITE_TTL_HOURS`, 72). It is spent by `/auth/password/reset`, on the
@@ -6004,8 +6004,9 @@ dropdown — a picker would make the phone numbers a detail inside it.
   day "reassign first" is too slow, so their unfinished campaigns go to
   `_NO_CAMPAIGN_MANAGER`: messages fall to every admin and their number stops
   being the contact. Nothing is handed back on switch-on.
-- `components/admin/StaffAccess.jsx` is the state and the buttons for both
-  tables, off the server's `access` (`invited | active | off`).
+- `components/admin/StaffAccess.jsx` is the state and the menu for both lists,
+  off the server's `access` (`invited | active | off`). A row says so only when
+  somebody can't sign in.
 - **A password is typed or generated, and a generated one is shown exactly
   once.** The create route answers with the account and **no credential**, so
   there is nothing to echo — what is on screen is what the browser generated a
