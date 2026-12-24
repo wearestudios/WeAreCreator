@@ -13,7 +13,7 @@ import { BarChart3, Download, Loader2, Printer, RefreshCw, Star } from "lucide-r
 import { api, API_BASE } from "@/lib/api";
 import { downloadCsv } from "@/lib/download";
 import { notifyError, notifyInfo, notifySuccess } from "@/lib/feedback";
-import { CARD, FIELD } from "@/components/admin/console/FieldCard";
+import { CARD, FIELD } from "@/components/app/FieldCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

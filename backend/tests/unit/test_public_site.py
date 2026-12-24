@@ -1,15 +1,9 @@
 """The public site, held to what a stranger can actually read and tap.
 
-Three rules, each written after measuring the pages in a browser at 390 and
-1280 rather than reading them:
-
-1.  **Nothing on a public page sits below WCAG AA.** One thing did — the
-    process spine's active step number, white on the brand red at 12px — and
-    it was the only failure on any of the five pages.
-2.  **A section's label names the section; its heading makes the point.** Two
-    of twenty-three printed the same words twice in a row.
-3.  **Four built proof features are mounted by nobody.** Recorded as a
-    ratchet, not asserted as correct: mounting one means deleting its line.
+1.  **Nothing on a public page sits below WCAG AA.** The one pairing that
+    has broken it twice is white on the brand red.
+2.  **A built component is on a page, or listed here on purpose.** Five
+    finished proof features once rendered nowhere.
 """
 
 from __future__ import annotations
@@ -29,7 +23,7 @@ MKT = SRC / "components" / "marketing"
 def _code(path: Path) -> str:
     """Source with comments stripped — the explanations here quote the thing
     they replaced, so a rule about a page must not fail on its own reasoning.
-    Same cut `test_site_restoration._code` makes, and for the same reason."""
+    """
     src = path.read_text()
     src = re.sub(r"\{/\*.*?\*/\}", "", src, flags=re.S)
     src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
@@ -42,9 +36,8 @@ def _code(path: Path) -> str:
 
 _HEX = {
     "brand-red": "#FF2731",
-    "brand-navy": "#091426",
     "brand-white": "#FFFFFF",
-    "accent-ink": "#C41E27",
+    "ink": "#17171A",
 }
 
 
@@ -58,92 +51,35 @@ def _ratio(a: str, b: str) -> float:
     return (y + 0.05) / (x + 0.05)
 
 
-def test_the_brand_red_cannot_carry_white_at_label_size():
+def test_the_brand_red_cannot_carry_small_white_text():
     """The arithmetic the rule below rests on, so the rule is not a belief.
 
-    `mkt-label` is 12px, which needs 4.5:1. White on the brand red is 3.76 and
-    navy on it is 4.9 — so the ground stays the exact brand red and only the
-    ink moves. Darkening the disc to `--accent-ink` would pass too (5.90 with
-    white) and would change the colour of the one marker that says where the
-    reader is; that is why it is not the fix."""
+    Small text needs 4.5:1. White on the brand red is 3.76 and ink on it is
+    4.76, so the red stays the logo's own and the words on it are dark."""
     assert round(_ratio("brand-white", "brand-red"), 2) == 3.76
-    assert round(_ratio("brand-navy", "brand-red"), 2) == 4.90
-    assert round(_ratio("brand-white", "accent-ink"), 2) == 5.90
-
-
-def test_the_active_step_number_is_navy_on_the_red():
-    """Measured in a browser: this was the only sub-AA text on `/`,
-    `/for-brands`, `/for-creators`, `/contact`, `/about` and `/login`."""
-    code = _code(MKT / "ProcessSpine.jsx")
-    active = re.search(r'\?\s*"(border-brand-red[^"]*)"', code)
-    assert active, "the active step's classes moved — re-measure before editing this"
-    assert "bg-brand-red" in active.group(1), active.group(1)
-    assert "text-brand-navy" in active.group(1), active.group(1)
-    assert "text-brand-white" not in active.group(1), active.group(1)
+    assert _ratio("ink", "brand-red") >= 4.5
 
 
 def test_no_small_white_text_sits_on_the_brand_red():
-    """The second of the two, and the reason this is a sweep and not two
-    assertions: a drawn Approve button in the spine's mockups was white on the
-    brand red at 12px as well, and it hid behind the step number in the first
-    browser sweep because both share a colour pair and a size — a sweep that
-    reports one row per distinct pairing reports one row for two faults. The
-    rule is on the pairing, so neither can come back alone."""
-    for f in sorted(MKT.rglob("*.jsx")):
+    """A sweep over the pairing rather than a check on one element: a browser
+    sweep that prints one row per distinct pair of colours printed one row for
+    two faults, and the second was found only by fixing the first."""
+    small_white = re.compile(r"text-(?:brand-)?white\b")
+    seen = 0
+    for f in sorted([*MKT.rglob("*.jsx"), *(SRC / "pages").glob("*.jsx")]):
         for cls in re.findall(r'class[Nn]ame=(?:\{`|")([^"`]*)', _code(f)):
-            if "bg-brand-red" not in cls or "/" in cls.split("bg-brand-red")[1][:1]:
+            if not re.search(r"\bbg-(?:brand-red|primary|accent)(?![\w/-])", cls):
                 continue
-            big = re.search(r"text-(?:h1|h2|h3|fluid-|mkt-(?:display|h1|h2|h3))", cls)
-            assert "text-brand-white" not in cls or big, (
-                f"{f.relative_to(SRC)}: white on the brand red below 24px — {cls}"
+            seen += 1
+            big = re.search(r"\bsite-h[12]\b", cls)
+            assert not small_white.search(cls) or big, (
+                f"{f.relative_to(SRC)}: white on the brand red below 24px: {cls}"
             )
-
-
-def test_the_step_label_is_still_the_mono_label_at_12px():
-    """The fix is the ink, not the size. If the number ever grows past 24px
-    the ratio it needs drops to 3:1 and white would pass — but `mkt-label` is
-    the site's one 12px mono face and the spine node is one of its two allowed
-    uses, so growing it is a different change with its own tests."""
-    code = _code(MKT / "ProcessSpine.jsx")
-    assert "mkt-label" in code
-    assert ".mkt-label" in (SRC / "index.css").read_text()
+    assert seen, "nothing on the public site is red any more? the pattern has gone stale"
 
 
 # ---------------------------------------------------------------------------
-# 2 · A label is not the heading again
-# ---------------------------------------------------------------------------
-
-_LABEL_TITLE = re.compile(r'label:\s*"([^"]+)"[\s\S]{0,400}?title:\s*"([^"]+)"')
-
-
-def _label_title_pairs() -> list[tuple[str, str]]:
-    code = _code(SRC / "content" / "marketing.js")
-    return [(m.group(1), m.group(2)) for m in _LABEL_TITLE.finditer(code)]
-
-
-def test_there_are_sections_to_check():
-    """A regex that stopped matching would make the rule below vacuous."""
-    assert len(_label_title_pairs()) >= 20
-
-
-@pytest.mark.parametrize("label,title", _label_title_pairs())
-def test_no_section_label_repeats_its_own_heading(label, title):
-    """Every section opens on a labelled rule and then its heading, so a label
-    equal to the title prints the same words twice, one line apart.
-
-    Two did. `/for-brands` was the worse of them: its label read "Two ways to
-    run it", and a reader meeting that phrase as a section's *name* expects to
-    be offered the choice — which this product does not have, every
-    brand-posted brief being WeAre-run, and "run it yourself" being banned on
-    that page for exactly that reason. The table is DMs and a spreadsheet
-    against us, and the label says so now."""
-    assert label.strip().lower() != title.strip().lower(), (
-        f"section label {label!r} repeats its own heading"
-    )
-
-
-# ---------------------------------------------------------------------------
-# 3 · Built, documented, and on no page
+# 2 · Built, documented, and on no page
 # ---------------------------------------------------------------------------
 
 # **The ratchet is empty, and that is what emptying it means.** Each of these
@@ -178,25 +114,9 @@ def test_the_unmounted_components_are_still_unmounted(name):
     )
 
 
-# Two marketing components render nowhere, and both say so at the top of their
-# own file — a different category from the five above, which were documented as
-# being on the home page while they were not. `FloatingCards` came off
-# the hero because three layers competed for one area, and is kept because
-# `CreatorLeaderboard` imports its `CARD_SHADOW` rather than writing the
-# site's one box-shadow exception twice. `Marquee` is kept for later, beside
-# the client names it would carry.
-KEPT_UNUSED = {
-    "FloatingCards": "kept for CARD_SHADOW; came off the hero deliberately",
-    "Marquee": "kept in place, unused, for later",
-}
-
-
-def test_the_kept_components_still_say_why_they_are_kept(request=None):
-    """A file that stops explaining its own absence is a file somebody deletes
-    or re-mounts without knowing which."""
-    for name in KEPT_UNUSED:
-        head = (MKT / f"{name}.jsx").read_text()[:1400]
-        assert "UNMOUNTED" in head or "unused" in head or "for later" in head, name
+# A component kept on purpose while nothing renders it, with the reason. The
+# last two went when the site was redrawn.
+KEPT_UNUSED = {}
 
 
 def test_no_further_component_joins_them_unnoticed():

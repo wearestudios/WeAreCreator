@@ -267,11 +267,8 @@ scoped through `_console_creator_ids`. Widening a staff role's surface as a
 side effect of a lockdown is the opposite of what the lockdown is for. The
 global creator directory and its review queue stay admin-only, as they were.
 
-The marketing copy moved with it: `/for-brands` step two said applicants
-arrive "ranked alongside verified creators who fit", which described a roster.
-It reads "beside creators matched to your brief" now — the same length, since
-the page sits exactly on its 250-word budget and the test that holds it counts
-every double-quoted string in the `COPY` block, comments included.
+The marketing copy moved with it: no public page describes a roster or ranking
+to browse, and a test refuses one.
 
 ## Work notes
 
@@ -860,8 +857,7 @@ here, because a case study links outward rather than sideways.
   a test fails if the two lists drift.
 - The sitemap lists the shelf and every published case study; `robots.txt`
   names all three kinds of public page.
-- `components/marketing/CaseStudyStrip.jsx` puts three on home and
-  `/for-brands`. Plain `<a>`, never `<Link>` — a router link to a
+- `components/marketing/CaseStudyStrip.jsx` puts three on home. Plain `<a>`, never `<Link>` — a router link to a
   server-rendered page is swallowed by the SPA's catch-all. `WORK_PATH` in
   `lib/siteNav.js` is the one spelling, because three things point at it.
   Fetched only when it is nearly on screen, and **absent below three rather
@@ -1322,956 +1318,114 @@ campaigns predate the field) and `PUBLIC_CAMPAIGN_QUERY` is the one filter,
 
 ## The marketing site
 
-Three pages, `/contact`, `/about` and a designed 404, **all React routes**.
-Home (`/`) is brands-first and two sections long — see "The two-section home",
-which is the current state of that page and wins wherever an older section
-here disagrees; `/for-brands` and `/for-creators` each argue to one reader;
-`/contact` is the form plus the two partners' numbers; `/about` is "who built
-it", reached from the footer only. Registered in `App.js` and linked with
-`<Link>` — see "Why they are not server-rendered" below, which is a reversal
-worth reading before reinstating anything. Much of what follows describes the
-six-page site the rebuild replaced and is kept as the record of why; "The
-rebuild" is the current state of the audience pages, and where the two
-disagree it wins.
-
-### The two-section home
-
-**Home is the hero slider, then how it works, then the footer** — two
-sections, nothing else. It used to be eight sections and told its story three
-times: the problem band, the promise band, the creator door and the close each
-restated what the process spine already walks through, and at 390px the page
-was 11,687px long. Cut to two it was 5,131px (4,370 at 1440, from 9,676), and
-dropping the footer's wordmark took it to **5,019 at 390 and 3,999 at 1440**.
-The story the removed bands told is now in the slider, one slide each; "who
-built it" is `/about`.
-
-- **The slider** is `components/marketing/HeroSlider.jsx`: the deal (the
-  page's only h1, "chasing" still drawn by `WipeWord`, the `DealCard` with
-  the agreed fee as its one large figure), the problem (the spreadsheet and
-  the DMs against the same campaign here), the shoot (the `home-on-location`
-  photo slot, `bare`, in a 3:2 frame with the booking drawn over it) and,
-  while any AI switch is on, what the AI does. **The asks and "Free to post.
-  No retainer." sit outside the stage and never change per slide.** Copy is
-  `HOME.slides` (the manifest, the tabs, the badge, slide C's overlays) plus
-  the slides' own blocks — `hero`, `card`, `swap`, `ai`; slide C's headline is
-  its photo slot's.
-- **One engine, generalised rather than written twice.** `lib/heroDeck.js` is
-  the old hero deck's reducer with one addition, `stopped`: a tab click or an
-  arrow key ends the auto-advance for good, while hover and focus only pause
-  it. 7000ms hold, one `setTimeout` chain, at most two slides painted, a 400ms
-  crossfade with a 12px rise (`heroSlideIn`/`heroSlideOut`, the site's one
-  curve). `test_hero_slider.py` drives it in node. The four-step card it used
-  to drive — `HeroDeck`, `heroScreens`, `StepRail`, `HOME.deck` — is deleted.
-- **How the stage holds still.** Every slide's words sit in one grid cell
-  through a subgrid, `invisible` when inactive, so the words' row is the
-  tallest slide's at every width and the visual never moves — on a phone the
-  headline box is the tallest slide's, as the brief asked. Visuals sit in
-  fixed-height frames (21rem phone, 24rem from `sm`, 26rem between `lg` and
-  `xl`). **Tailwind's `row-span-*` resets the start line**, so the slide
-  carries `lg:col-start-1 lg:row-start-1` after its spans or the slides stack
-  into four rows at `lg`.
-- **Slide A is in the page; B–D are the `hero-slides` chunk, asked for when
-  the browser is idle.** Requested from a bare effect it started before the
-  LCP was recorded and cost the h1 157ms in Lighthouse's median; from
-  `requestIdleCallback` (falling back to `load`) the median is 3887ms against
-  main's 4045ms, CLS 0.0000 in all ten runs, interleaved, mobile, behind gzip.
-- **A compact variant below `sm`, not the desktop card scaled**: rows,
-  bubbles, the sparkle chips and padding drop, and nothing is under 12px.
-  Done with `max-sm:` classes, so there is one tree and nothing to measure.
-- **ARIA**: the region is `aria-roledescription="carousel"`, each slide a
-  `tabpanel` with `aria-roledescription="slide"` and "n of N", the tabs a
-  `tablist` with a roving `tabIndex`. Inactive slides are `aria-hidden` and
-  `inert`. Each tab's 2px track fills in the brand red over the hold.
-- **Reduced motion**: no auto-advance, no progress animation (the active
-  track is full and still), an instant swap. Verified by emulation: one slide
-  for 16s and zero running animations.
-- **The field behind it** is `components/marketing/HeroField.jsx`, the hero
-  band's first child, `aria-hidden` with `pointer-events: none`, under
-  content raised to `z-10`. Four layers painted by `.hero-field-*` in
-  `index.css`, every colour a `color-mix` of `--brand-navy` or `--brand-red`:
-  a 24px grid of 1px navy dots fading toward the foot, the same grid in red
-  revealed only inside a circle at `--mx`/`--my` (260px, 180px below `sm`), a
-  560px red glow moved by `transform`, and two blurred drifts (red top right,
-  navy bottom left) on 22s/26s alternating keyframes, transform only.
-  - **A mouse pulls the light; nothing else does.** `pointerType === "mouse"`
-    over the hero eases it in (k 0.12 per 1/60s); with no mouse — a phone, or
-    the pointer elsewhere — it wanders a slow Lissajous path. A finger
-    scrolling the page is not pointing at anything.
-  - **One rAF loop, only while it can be seen**: an IntersectionObserver on
-    the hero and `visibilitychange` start and stop it. **No layout read per
-    frame**: the hero's rect is cached, marked stale by a ResizeObserver and
-    a passive scroll listener, and read once by the next frame; a pointer
-    event stores `clientX/Y` and nothing else. **Each frame writes two custom
-    properties on the lit layer and one transform on the glow** — the
-    properties sit on that one element so the recalc is that element alone.
-  - **Reduced motion: no loop and no drift**, and the script writes nothing,
-    so the CSS defaults rest the light at 70% / 30%. Verified by emulation:
-    zero `requestAnimationFrame` calls over 17s with the pointer moving.
-  - **Measured at 4× CPU**: zero long tasks idle and zero under a pointer
-    swept across the hero for 5s, at 1440 and 390; the loop stops writing
-    once the hero is scrolled away. Lighthouse mobile, five interleaved runs
-    behind gzip: median LCP 3928ms against main's 4028ms, CLS 0.0000 in all
-    ten, the LCP element the h1. **Known and older than the field**: at
-    desktop widths slide B's heading paints a larger text box than the h1, so
-    a visitor who has not interacted by the first auto-advance (~8s) gets it
-    as a later LCP candidate. Load-time LCP is the h1 on main and here alike.
-  - `test_hero_slider.py` pins the mount, the one loop and its gates, the
-    tokens and the transform-only drift; `HeroField.test.jsx` drives the loop
-    (offscreen, a hidden tab, reduced motion, a mouse against a finger, one
-    rect read per scroll).
-- **The AI is a slide, not a section.** Slide D exists while any switch is on
-  and is **absent, not hidden**, with none; it lists only the live features,
-  each with a drawn example, and **no percentage** — the scorer's number ranks
-  a shortlist and is not a figure a brand is shown. The badge ("AI-powered
-  creator marketplace", on every slide) and the tab's "AI-powered" follow the
-  two-switch rule; with one switch the tab reads "What the AI does". The
-  spine's feature row lost its three AI cards and is the six product features.
-- **The spine sits on the footer, and both are navy.** That is the one pair of
-  same-ground neighbours on home, deliberately: the beam footer's 1px accent
-  rule is the divider. `test_site_restoration.py` now counts the footer as a
-  ground and allows exactly one same-ground pair per page — on the audience
-  pages it is their navy close and the footer, which is how they already
-  stood.
-- **The sticky phone ask hides once the footer is on screen** (an observer on
-  `[data-testid="site-footer"]`), as well as at a close where a page has one,
-  so the audience pages behave as before.
-- **Removed from home, and why each is not elsewhere**: `ComparisonBand` and
-  the before/after strip (slide B tells it — both deleted), the home photo band
-  (slide C), the "What the AI does" section (slide D), the promise band (its
-  three claims are made by the slides and the spine; `PromiseBand` stays on
-  `/for-brands`), the creator door and the close (creators reach their page
-  from the navbar and the footer; `HOME.creatorDoor`, `HOME.close`,
-  `ASK.forCreators` and `ASK.haveUsRunIt` are deleted), and "who built it".
-- **The slider opens on the badge, with no section rule.** The hero is the
-  page's opening, not a section of it, so "At a glance" and its rule went
-  (and `HOME.slides.label` with them). The badge's slot keeps its reserved
-  height (`min-h-[2.125rem]`) so the stage does not jump with the AI
-  switches, and sits where the rule was, with no top margin of its own.
-- **Budget**: home 460 (450 used: used plus ten; the field and the footer
-  change added no words, and the slider's rule took three out) — the first
-  time it went down. `/about` 160 (82 used).
-
-### /about, from the footer only
-
-`pages/About.jsx`, `ABOUT` in the content module: "who built it" moved whole
-(the heading, the FillText sentence — still the city sweep's second verbatim
-exemption, now on this page — and the `why-production` drawing), then what
-the studio does for brands and that this platform is the tool it built for its
-own campaigns, then one ask, `ASK.talkWhatsapp`. Every claim is one the site
-already makes; **no person and no client is named**, and a test reads the
-partners' names out of `CONTACT_PEOPLE` to hold that. "WeAre Studios" links to
-`STUDIO_URL` when it is set and is plain text otherwise. It is in
-`FOOTER_COLUMNS` (under Company, mirrored in `server.py`), `MARKETING_PATHS`
-on both sides (so the sitemap lists it), `TRACKED_PATHS` and the light-set
-paths — and **not** in `MARKETING_LINKS`: somebody weighing up the product is
-not sent away from it to read about us.
-
-### The rebuild: three pages, one copy module
-
-`pages/Home.jsx` replaced `pages/Landing.jsx` at `/`, and
-`/how-it-works` and `/why-weare` were folded into the three pages (see "The
-old site's look, brought back" for where `/how-it-works` lands now). **Every word
-the three pages render is in `content/marketing.js`** (`HOME`, `BRANDS`,
-`CREATORS`, `ASK`), the pages hold layout, and the tests read the module
-evaluated in node rather than regexing JSX.
-
-- **The two retired paths redirect in two places a test keeps in step**:
-  `RETIRED_MARKETING_PATHS` in `lib/siteNav.js`, rendered as `<Navigate
-  replace>` routes, and 301 `redirects` in `vercel.json`. The server mirrors
-  the list so neither path is in the sitemap. `/how-it-works` goes to
-  `/#how-it-works` and `/why-weare` to `/for-brands`. `/contact` and the legal pages
-  were not touched.
-- **Every section opens on a labelled rule, and no rule carries a number**
-  (`SectionHead` → `SectionRule`: the section's name in the mono label face,
-  then a hairline filling the rest of the line — "How it works ────"). This
-  **reverses** the rule that every section header was numbered "(01)",
-  "(02)": the numbers were furniture that made every page carry arithmetic
-  (a section added or switched off renumbered everything below it, which is
-  what the old `shift` did) and told a reader nothing they could act on.
-  **Numbering is kept only where it encodes a real sequence** — the process
-  spine's step nodes, 01–05, which are steps somebody follows in order.
-  `sectionNumber()`, every `n` prop (`SectionRule`, `SectionHead`,
-  `PromiseBand`, `Closing`, `MoneyBand`, `HeroSlider`, `ProcessSpine`) and
-  every page's numbering are deleted. The test id is keyed on the label,
-  slugged — `IDS.sectionRule("How it works")` is
-  `section-rule-how-it-works` — and `SectionRules.test.jsx` renders home,
-  `/for-brands`, `/for-creators` and `/about` and fails any rule whose text
-  is a two-digit number.
-- **The section rule is the only place JetBrains Mono or tracked capitals
-  appear on a public page.** Everything else — card labels, day names,
-  table headers, kickers, the footer's column headings — is sentence case in
-  Inter Tight. The hero had five more uses and read as noise.
-  `test_site_foundations.py` allows `mkt-label` once in `SectionRule` (the
-  name) and once in `ProcessSpine` (the step number), and sweeps the mounted
-  marketing files for hand-tracked capitals; a browser count finds every mono
-  text run inside a rule (one per rule: its name) or on a spine node.
-- **Home is two sections** — see "The two-section home". (It was eight:
-  hero, the swap, a photograph, the steps, what holds, who built it, the
-  creator door, the close.) `/for-brands` is shortlist, pricing, report, photo, promises, comparison,
-  FAQ, close; `/for-creators` is briefs, the money band, protections, photo,
-  payouts, record, close.
-- **The hero was five things and three type styles** — it is the slider
-  now, see "The two-section home"; what follows is the record. The h1 with one
-  `WipeWord` on "chasing", one lead, the two asks, one quiet line, and the
-  card — Fraunces display, Inter Tight lead, Inter Tight UI. **No eyebrow,
-  no Built-for line**: they were removed in a subtraction pass. The card is
-  the four-step deck now (see "The old site's look, brought back"); the deal
-  that was the card is its Agree screen, with **the agreed fee as its only
-  large figure**. The sector slider, its eight `hero-*.svg` drawings,
-  `KineticHeadline`, `sectorCycle` and the studio handshake band are deleted,
-  not unmounted; the scroll film, `FeeFlow` and `PayoutClock` were deleted
-  here and have since been restored. At 1366×768 the whole hero — h1, lead,
-  asks, card — ends at ~500px, and the card's top is level with the h1's.
-- **Display tracking is -0.02em, h2 -0.015em** (from -0.04 / -0.035): at
-  1366 and 1920 "Creator campaigns," read as one word.
-- **A value the content module does not know yet is `null`, and `<Known>`
-  renders nothing in its place in production** — never "TBC". The four
-  known nulls are `platformFeePercent`, `budgetRangesByCreatorSize`,
-  `verifiedCreatorCount` and `gstInvoiceConfirmed`; an FAQ item gated on one
-  (`showIf`) is dropped with it. In development `<Known>` draws a marker so
-  the gap is visible. The fee is never typed into a page.
-- **No real business is named on the homepage.** The client marquee and the
-  three client cards were removed; "who built it" — its rule, its heading
-  and the one FillText sentence — is on `/about` now. `Marquee` and `FACTS.confirmedClients` are
-  left in place, unused, for later. Every name in the drawn product UI
-  (Kiran, Priya, Rahul, Tanvi) is invented, no WeAre Studios team member is
-  named anywhere, and a test sweeps all three pages for the client names.
-  The FillText sentence names Bengaluru as where the studio *has worked* —
-  the second verbatim exemption from the city sweep, beside the FAQ's "Is
-  this only for Bengaluru?".
-- **The phone gets a sticky bottom ask** (`StickyCta`): "Post a brief" on
-  home and `/for-brands`, "Join free" on `/for-creators`. It appears once the
-  hero is above the viewport and goes away when the close or the footer is
-  on screen or passed — home has no close, so the footer is what hides it
-  there. Below `md` only,
-  a 48px target, no animation — it is not one of the six primitives.
-- **The mobile menu is a real dialog**: focus is trapped while it is open,
-  Escape closes it, and so does any change of path or hash.
-- **Claims were checked against the code, and four were replaced** rather
-  than shipped: "money is held before the shoot" (there is no escrow), the
-  review clock (not merged then), a revision cap and a statement export
-  (neither existed). **The clock and the cap came back** once the product
-  kept them — see "Every promise, held to its code". `test_site_claims.py` pins each
-  replacement and refuses the originals by name. "A brand never gets a
-  creator's number" is kept because `_brand_visible_creator` makes it true.
-- **Budgets**: home 390 (374 used), `/for-brands` 620 (600), `/for-creators`
-  330 (313). The pages absorbed two retired pages and a FAQ; the per-headline
-  (12) and per-line (32) caps did not move.
-
-`/contact` is a React route for the same reason the audience pages are: it
-links sideways and nobody pastes a contact page into a chat as a pitch, so the
-preview is not the product. It is **the one page here with no image slot** —
-it is a form, two numbers and an address, and a decorative photograph on it is
-a photograph between somebody and the thing they came to do. Its word budget
-is 200, tighter than any of the five, because it argues for nothing.
-
-**The positioning governs every word, and it is not "against agencies".** WeAre
-Studios is one, and the managed service is a real offering somebody chooses —
-"without an agency" or "cut out the middleman" would be a page arguing against
-our own product. **The enemy named is disorganisation**: campaigns run over DMs
-and spreadsheets, nobody checked, no rate in writing, no proof of what it
-achieved. `_FORBIDDEN_MARKETING_PHRASES` in `server.py` holds the line and
-`test_marketing_pages.py` fails any page for any of them.
-
-**The positioning is pan-India, and that reversed a documented guard.**
-"every city", "across india", "pan-india" and "nationwide" were in
-`_FORBIDDEN_MARKETING_PHRASES` because the claim was one the operation could
-not back: the network was deepest in Bengaluru and a footprint we could not
-staff is worse than the city it replaces. The operation is stated to run
-across India now, so the ban was refusing a true sentence — and a guard that
-refuses the truth is a guard somebody works around. The four are lifted; the
-anti-agency half and "guarantee" are untouched, because those are a different
-kind of rule.
-
-**What did not change is the mechanism underneath it.** Depth and scope are
-different claims and only the first needs a count. `_deepest_supply_city`
-still ranks verified creators by canonical city and `CountedGeography` still
-renders that name at request time inside the `PROOF_FLOORS` gate, so where a
-page names *one* place it is still counted rather than typed. The literal-city
-sweeps (`test_no_page_names_a_city_in_its_copy`, and the one over titles and
-meta descriptions) are untouched.
-
-- `_deepest_supply_city()` is the reader: the city with the most **verified**
-  creators, grouped on the canonical `city` field (free text could not be
-  ranked at all — "Bangalore", "bangalore" and "BLR" would be three cities and
-  one place). `_id`-ascending breaks a tie, so the sentence cannot flicker
-  between requests. Unverified signups do not count: supply means creators a
-  brand can actually book, and this claim tells brands where to post.
-- **It rides inside the same floor gate as the figures.** `_platform_proof`
-  returns `{}` as a set, so a page cannot name a city while the counts that
-  would give the name a denominator are absent. "Deepest in Kochi" with
-  nothing beside it is a smaller claim than silence, not a bigger one.
-  `deepest_city` is deliberately *not* in `PROOF_FLOORS` — it is a name, and
-  there is no floor to hold a name to.
-- `components/marketing/CountedGeography.jsx` is the frontend half, as a
-  render prop: what is worth centralising is *whether there is a city to
-  name*, not how it reads. Three states, because in-flight and
-  resolved-with-nothing are different — a caller collapsing them would render
-  its absent branch on every first paint. On `/for-brands` the whole section
-  is behind it (an eyebrow reading "Where we are" above a sentence with the
-  place removed is worse than no section); on `/why-weare` only the one point
-  is, because the section it sits in is not about a place.
-- **A hardcoded *local* claim is still caught**, which is the half that
-  matters now. `test_no_page_names_a_city_in_its_copy` sweeps every `COPY`
-  block and every image note, and a second test sweeps the page title and meta
-  description — the longest-lived copy on the site, written once and read by
-  strangers for years, and the one place a `COPY` sweep would not look. Home's
-  said "Paid brand campaigns in Bengaluru"; `index.html` said "Paid campaigns
-  for verified creators in Bengaluru", which is the same mistake outside the
-  reach of either sweep until somebody looked.
-- `test_no_page_claims_more_than_the_operation_does` **reads
-  `_FORBIDDEN_MARKETING_PHRASES` rather than re-listing it.** It carried its
-  own copy of the four geography strings, so lifting them on the server left
-  them banned in the test — which is exactly how a list maintained twice
-  behaves, and why this one is now read from the source.
-- `test_geography_is_stated_as_depth_rather_than_identity` **used to require
-  the literal** "bengaluru" and "anywhere in india" on both pages, and was
-  right to: the risk then was claiming a footprint we could not staff. It pins
-  the mechanism now, not the sentence, because a test naming a phrase is a
-  test that fails on its next honest rewrite.
-
-Two things that fell out of reading the copy by machine rather than by eye:
-
-- **The budget helper only saw double-quoted strings.** Rendered copy is a
-  template literal, so `reachTitle: (city) => \`…\`` would have escaped both
-  the word budget and the eight-word headline cap — exactly the way the
-  `moment`/`step` rename nearly lost the cap. `_literals` reads both shapes
-  and counts `${city}` as the one word it renders as.
-- **Reading backticks meant reading comments.** The convention here is to
-  backtick code identifiers in prose, so "see `CountedGeography`" landed in
-  the word budget as page copy. `_literals` strips whole comment lines first —
-  the same cut `copy_of` makes, and deliberately not everything from `//`
-  onward, which would also truncate at the `//` in a `https://` inside a real
-  string. Stripping them revealed that **`/for-brands` was 240 words, not
-  250**: ten words of its documented "exactly on budget, no headroom" were
-  double-quoted strings inside comments. The figure below is corrected.
-
-What each audience must come away knowing is pinned there too — for creators,
-that briefs are real and paid, the rate is agreed in writing before they shoot,
-they keep 100% of it because the fee sits on the brand, payment follows
-approved delivery, brands are checked, and joining is free; for brands, real
-audience stats, every rate visible, no retainer and no markup on creator fees,
-approval before publication, a report at the end, and **the managed offer
-stated rather than offered as a choice**.
-
-**There is no self-serve half any more, and the tests say so the other way
-round now.** `/for-brands` and `/why-weare` used to be *required* to carry "run
-it yourself" and "not a fee you are locked into", because the risk then was a
-brand reading the managed option as a retainer. Every brand-posted brief is
-WeAre-run, a brand cannot invite a creator and cannot reach a raw application,
-so those lines described a product that does not exist and a brand arriving on
-them expected an applicant board. "run it yourself", "self-serve", "hand it
-over" and "you choose per campaign" are now *banned* on both pages, and a sweep
-over `pages/`, `components/brand/`, `components/marketing/` and `lib/` fails any
-brand-facing string literal offering a capability the brand does not have —
-browsing creators, inviting them, or a creator directory. It reads literals
-rather than whole files, because the convention here is to explain a removal
-where it happened and the explanation necessarily quotes the thing removed.
-
-**The two commercial terms are on the page because they are the pitch.** Our
-fee is charged on top of the creator's rate rather than out of it, and the
-campaign fee comes back if we cannot fill the brief unless the brand turned
-down everyone we shortlisted. Both are checkable, which is the standard these
-pages are held to, and both were on no brand-facing surface at all — see "What
-we charge, and what comes back".
-
-- **An audience page asks once, in the same words, twice.** Hero and close, both
-  spread from one `ASK` constant so "the same words" is structural. Two
-  differently-worded CTAs is a choice of doors.
-- **A both-sides page routes instead of asking.** *(Superseded for home: it
-  is brands-first and has no close at all; creators reach their page from the
-  navbar and the footer.)* Home and `/how-it-works` were
-  read by both, so they ended with `TwoPaths` — the one place competing buttons
-  are right, because picking for the visitor is the mistake. `TwoPaths` must
-  not appear on an audience page; a test enforces both halves.
-- **Home was at most two screens, and the film is the deliberate exception.**
-  *(Record; home is two sections now — see "The two-section home".)*
-  Hero, the counted proof strip, the scroll film, one problem-and-promise
-  section, the close. Everything except the film still answers the old rule —
-  it was 1,780px of content before the film was added — and the film's own
-  length is scroll it spends telling the story rather than page a reader has to
-  get past. Everything else that used to be below home has its own page, and
-  the live brief feed went to `/campaigns`, which is a better version of it.
-- **Every proof figure is counted, never written down.** `_platform_proof`
-  serves three — cities with a verified creator in them, verified creators,
-  and briefs **open right now** — through `GET /public/proof`, drawn by
-  `ProofStrip`. Home carried a hardcoded "500+" until this replaced it.
-- **`PROOF_FLOORS` gates the set, not each figure.** The floors were once per
-  figure and whichever passed was drawn, which on real data rendered "7
-  cities" alone: a single number with no denominator, read as the one
-  statistic we could find — and the reader's inference about the missing ones
-  is correct. So it is all three or none, and "12 creators · 2 campaigns" is
-  worse than silence.
-- **The campaign figure is the live count, and it moves.** A quiet fortnight
-  takes the whole strip off the marketing pages and a new brief brings it
-  back. That is the trade: the alternative is a lifetime total, which stays
-  comfortably large forever and stops describing anything a visitor can go and
-  check. Invite-only briefs are excluded through `PUBLIC_CAMPAIGN_QUERY` for
-  the same reason — a number a stranger cannot verify is not proof to them.
-
-### The eyebrow above the headline
-
-`HERO_EYEBROW` in `lib/siteNav.js`, and it is one constant because it was two
-strings. Home and the brief feed each inlined "Vol. 01 · Bengaluru · Influencer
-studio" separately, so they had to be edited together and were not.
-
-- **"Vol. 01" is a magazine's furniture** — it implies a second volume that
-  does not exist and tells a first-time visitor nothing.
-- **The city contradicted the product.** Signup is open; an eyebrow on every
-  page naming one city tells everybody else they are in the wrong place before
-  they have read a word.
-- **It does not say "nationwide" either**, and that is the interesting half:
-  "every city", "pan-India", "across India" and "nationwide" are in
-  `_FORBIDDEN_MARKETING_PHRASES`, because the network really is deepest in
-  Bengaluru and a claim the operation cannot back is worse than the city it
-  replaces. Dropping the geography fixes the contradiction without inventing a
-  bigger one.
-
-The same rule reaches past the marketing pages, which is where it was actually
-failing. `Login.jsx` had its own bare "Bengaluru" — added as a fix for the
-older "Every city that matters" overclaim, and still wrong on the screen
-somebody signs in from anywhere. And two dashboards printed "Creator ·
-Bengaluru" and "Brand · Bengaluru" to people whose city the page already had in
-hand; both read the record now. `test_form_neutrality.py` sweeps for all of it.
-
-### Why they are not server-rendered
-
-`/for-brands` and `/for-creators` **were** FastAPI handlers rendering
-hand-written HTML, for the same reason `/c/{id}` and `/brands/{id}` still are:
-a WhatsApp crawler does not run JavaScript, so Open Graph tags React injects
-are tags nobody sees. Three things made that the wrong trade here:
-
-- a page the backend renders cannot be reached with a `<Link>`, so
-  `/how-it-works` and `/why-weare` could not exist beside them at all;
-- the Vercel rewrites that would have pointed at them were never repointed, so
-  in production both answered with the SPA's catch-all — every nav and footer
-  link to them went nowhere;
-- the copy lived only there, so no page in the app could reuse a word of it.
-
-**What it cost:** non-JS crawlers read `public/index.html`'s static tags, so a
-marketing link pasted into a chat previews with the site-wide card.
-`components/marketing/PageMeta.jsx` states that at the top of the file and says
-how to buy it back — point the rewrites at a prerender service, or add a Vercel
-`has` condition on crawler user-agents. A test keeps that note present.
-**`/c/{id}` and `/brands/{id}` stay server-rendered**: there the shared link
-*is* the preview, and the trade would not be worth making.
-
-`PageMeta` writes title, description, canonical and the OG/Twitter tags per
-page. No two pages share a title — one title for two pages makes two links
-preview identically, which is the whole reason for separate pages.
-
-### The copy budget
-
-**One idea per screen-height, and a word count per page**: home under 260,
-`/for-brands` and `/for-creators` under 320 each, `/how-it-works` and
-`/why-weare` under 360. Headlines to twelve words (`HEADLINE_WORDS`),
-supporting lines to thirty-two (`LINE_WORDS`). `test_marketing_pages.py`
-enforces all of it.
-
-**The budget was raised, and the old one was writing the copy.** 120/8/20
-bought compression, and what compression produced was the aphorism: "A
-follower count in a DM is a number somebody typed", "It ends, and nobody can
-say what it actually did". Both fit a twenty-word line because they say almost
-nothing — they are observations about the reader's situation, delivered
-knowingly, and a marketing head evaluating a vendor reads them as a put-down.
-The sentence that replaces the first is "A person reviews every creator, and
-connected accounts have their audience read from Instagram's official API",
-which is checkable and does not fit.
-
-So the cap moved to where a concrete claim can live. The rule it enforces is
-unchanged — one idea per screen-height, and a section that wants to say more
-has to argue with a number — the number is just no longer set below the length
-of a specific sentence. Measured after: home 137/260, `/for-brands` 303/320,
-`/for-creators` 306/320, `/how-it-works` 347/360, `/why-weare` 306/360.
-
-Every page keeps its words in one `COPY` object so the budget can be read
-rather than reconstructed by walking JSX — and so a section that wants to say
-more has to argue with a number.
-
-**The shape is what holds the rule.** No primitive in `Sections.jsx` takes a
-`body`; they take a label and one `line`. A four-word label plus a sentence
-carries the same point as the fifty-word paragraph it replaced and is read
-rather than skipped, and a section that wants to make two points has to become
-two sections. The detail that came out lives in onboarding and in the product,
-which is where somebody who has clicked actually needs it.
-
-This was a compression, not a repositioning: every claim survived, and the
-tests that pin what each audience must come away knowing were rewritten to
-look for the idea rather than the sentence it used to sit in.
-
-### The register
-
-The budget says how *much* each page may say. This says how it says it, and it
-was the half nobody had written down — so the site drifted into two voices. Some
-lines were confident and precise; others were clipped for punch and landed as
-curt, which on a page asking a business to spend money reads as cheap rather
-than as brisk.
-
-**The whole-site copy rewrite went further and is the current state.** The
-register pass treated the voice as a tone problem; the rewrite treated it as a
-positioning one. What came out: the hero names the category and the sector
-(see "The kinetic hero"), home states the service before it names a problem,
-the word budget moved so a checkable sentence fits, and the geography claim
-became national (see "Geography"). The four faults below are still faults and
-the rules under them still hold — what changed is that fixing them is no
-longer the whole job.
-
-Four faults, all of them the same instinct taken too far:
-
-- **Sentence fragments used for punch.** "Nobody checked" was the charge the
-  whole home page is built on, delivered as a shrug with the noun missing. It
-  became "Creators nobody has checked" — same length class, same claim, and it
-  names who. **It is now "Creators are verified", with the mechanism beside
-  it**, because the whole three-negative framing went: a page that opens by
-  listing what the reader is doing wrong is a put-down from a vendor they are
-  still evaluating, and home spent its first screen on it before saying what
-  this company does.
-- **Dropped articles.** "Find it and pitch", "Post it, we cast" — telegraphic
-  in a way that reads as notes toward copy rather than copy. They are "Find a
-  brief and pitch" and "Post the brief and we cast".
-- **Casual filler and vague nouns.** `/for-brands` opened on "Fill the room.
-  Launch the thing.", which was the vaguest line on the site and called a
-  campaign "the thing". It is "Campaigns that fill the room."
-- **Jokes at our own expense.** "We built the boring parts." invites the
-  reader to agree with the adjective, on the page where they are deciding
-  whether to pay for it. It is "We built the process that closes all three."
-
-Two rules follow from those:
-
-- **A heading or a card title is a complete phrase**, not a note. "Handed
-  over, and what that costs." stopped mid-thought — a participle with no
-  subject and a dangling clause — and is "What handing it over costs."
-  "Approval before public" used an adjective as a noun to save two words.
-- **A both-sides page routes; it never challenges.** "Which side are you on?"
-  asks a stranger about allegiance before they have decided anything. It is
-  "Where would you like to begin?"
-
-**These are steps, not moments.** `/how-it-works` called its six rows moments,
-which made a sequence somebody can follow read as atmosphere. The key is
-`step` now, and the headline-length regex in `test_marketing_pages.py` matches
-both spellings so the cap survived the rename rather than silently stopping at
-it.
-
-**The register pass was not a licence to lengthen, and the budget it ran
-against has since been raised.** See "The copy budget" above: the register
-pass fixed how the site *sounded*, and left in place the thing that was making
-it sound that way. A twenty-word cap cannot hold a specific claim, so the
-site kept reaching for the aphorism — "Nobody checked" became "Creators nobody
-has checked", which is better English for the same non-statement. The figures
-below are the pre-rewrite ones and are kept as the record of that pass.
-Home 105/120, `/for-brands` 240/250, `/for-creators` 244/250,
-`/how-it-works` 288/300, `/why-weare` 257/300.
-
-`/for-brands` read **250/250** here for as long as this paragraph has existed,
-and the claim built on it — that the page had no headroom, so the register
-pass had to pay for each fix with a cut elsewhere — was measuring ten words of
-comment text as copy. The counter only started stripping comments when it
-learned to read template literals; see the geography section above. The
-rewrites it describes all still happened and the page is still the tightest of
-the five, but it was never actually on its limit.
-
-**What the tests pin, and what they must not.** Several of these lines were
-asserted verbatim, so the audit had to move five assertions. Each now pins the
-*idea* — "nobody has checked" rather than the label, "handing it over costs"
-rather than the heading — because a rule that names a phrase is a rule that
-fails on its next honest rewrite. The five preserved lines set the standard the
-rest was raised to: "Your creator campaigns, handled properly", "Verified
-creators, the rate agreed before anyone shoots, and results you can show", "A
-follower count in a DM is a number somebody typed", "Our fee is charged to the
-brand on top, never taken out of yours", and "Ranked by fit, never by what it
-pays".
-
-### The motion layer
-
-`components/marketing/motion.js` — one easing curve (`EASE`), durations
-between 200 and 400ms, transforms and opacity only. Entrances are `Reveal`
-(rise and fade, staggered by index); the proof figures use `CountUp`; cards
-lift 2px and warm their border toward ember on hover; images ease to 1.02x
-inside frames that clip.
-
-- **`prefers-reduced-motion` is handled in `Reveal` and `CountUp`, once.**
-  Under `reduce` the element renders at its final state and the number's first
-  paint is its final value — not a shorter animation. Verified by emulation:
-  at 50ms the hero heading is opacity 0 / y+14 normally, and opacity 1 /
-  `transform: none` under `reduce`.
-- **A hover transform must not sit on the element Framer animates.** Framer
-  writes `transform` as an inline style, so `hover:-translate-y-*` on the same
-  node is dead once the entrance settles at `transform: none`. Measured: the
-  border warmed and the card did not move. `Point` puts the hover on a child,
-  and a test pins it.
-- The image zoom scales a layer inside the frame, never the frame — scaling
-  the container would grow the hole it reserves.
-- `duration-[400ms]` is written `[transition-duration:400ms]`: the arbitrary
-  `duration-*` form matches both transition- and animation-duration, and
-  Tailwind warns on every build. It warns for the string anywhere, including
-  inside a comment.
-
-### The kinetic hero, the slider and the film — retired, and partly back
-
-The sector-morphing headline, the eight-photograph slider that came back
-under the budget that removed it, the scroll film and the studio handshake
-band each had a section here. **The headline, the sector slider and the
-handshake band are deleted** — see "The rebuild" above. The reasoning that
-outlives them: the hero rotated the one thing a visitor already knows about
-themselves (their sector). **The scroll film is back**, inside "How it
-works" rather than as a section of its own; see the next section for why and
-under what budget.
-
-### The old site's look, brought back
-
-The founder compared both live sites: the pre-revamp one (8263b6f) was better
-on visuals, motion and ease of understanding, and the rebuild was right on
-content. The restoration kept every word, claim, route and type rule of the
-rebuild and brought the richness back over it. `test_site_restoration.py`
-holds all of it.
-
-- **Illustrations, placed by meaning.** `content/illustrations.js` names
-  each drawing and its file (no image path in a page, the photo-slot rule);
-  `components/marketing/Illustration.jsx` draws one with an empty `alt`
-  (decorative: the text beside it already says what it shows), the box
-  reserved on the frame, lazy unless it is a hero, and a `Rise` entrance.
-  Home had the four steps (retired with the spine) and "who built it"
-  (production, on `/about` now); home has no drawing of its own any more. /for-brands: the hero (city at dusk), the
-  shortlist (roster tablet), the guarantees band (door check-in), the
-  report (report desk). /for-creators: the hero (profile phone), "Briefs
-  that fit" (café shoot), "Getting paid properly" (fees close-up). At 390px
-  every drawing stacks above its text at full width (`order-first`).
-  `why-planning` fits nothing closely enough and is deliberately unused.
-- **A photo slot shows a drawing until a photograph arrives.**
-  `fallbackIllustration` on each slot; in production `PhotoSlot` draws it
-  full bleed with the headline on a navy band at 92% over its foot, so the
-  headline keeps its contrast whatever the drawing does. The dev/preview
-  brief is unchanged. The three tinted slots (sign in, sign up, the 404)
-  show a drawing in production too (`PLACEHOLDER_ILLUSTRATIONS`). *(Five of
-  the six now hold photographs; `home-on-location` is the one still on its
-  drawing — see "The slots hold photographs now" under "Image slots".)*
-- **Motion that explains, rewired rather than rewritten** — restored from
-  8263b6f and #39 in a verbatim commit first, so the next commit's diff is
-  exactly what was adapted:
-  - *(Retired since: the film and the four illustrated steps were replaced
-    by the process spine — see "The process spine" below.)*
-    `CampaignFilm` sat in the homepage's "How it works", in the column
-    beside the four steps, and **the steps are its track**: the stage is
-    sticky in its column and each beat plays while its own step is the one
-    being read (measured at 1280, 1440 and 1920). Seven beats, grouped under
-    the four steps' names, every word and figure from `HOME.film`.
-  - `FeeFlow` on /for-brands draws *our* flow — you, WeAre Creators, the
-    creator — and 100% of the agreed fee arriving. **No escrow** (there is
-    none) and **no fee figure while `platformFeePercent` is null**. The old
-    version's comparison with "35–60%" elsewhere was unsourced and is gone.
-  - `PayoutClock` on /for-creators draws approval to paid, a tick a day, over
-    `CREATOR_PAYOUT_DAYS`. Its "90 days elsewhere" was unsourced and is gone.
-  - *(Retired since: the hero is the slider — see "The two-section home".)*
-    **The hero card cycles the four steps** — #39's `HeroDeck` and
-    `heroScreens`: one timer, 7000ms dwell (`HOLD_MS`), at most two screens
-    painted, pause on hover and focus. The h1 and its drawn word are
-    untouched. The screens' words are `HOME.deck` and the deal is `HOME.card`.
-  - `Rise` is the old `Reveal` entrance (14px, `--weare-ease`, 70ms stagger)
-    on section headings and illustrations only — **in CSS**, the sixth
-    primitive, because `Reveal` is framer-motion.
-- **The homepage's first paint carries no animation library.** Its LCP is
-  the h1. The deck reads the reduced-motion media query itself, `Rise` is
-  CSS, the film is a dynamic import (`webpackChunkName: "film"`) fetched when
-  "How it works" nears the screen, and the deck's screens are their own
-  chunk (`"hero-screens"`) into a frame already the right size. Measured with
-  Lighthouse mobile behind gzip, interleaved eight runs each: median LCP
-  3481ms against main's 3517ms, CLS 0.0000 in every run. **Measure behind
-  gzip**: the plain static server makes Lighthouse's simulation charge raw
-  bytes, which exaggerated a 4.8KB gzip difference into 130ms.
-- **Bands.** `Band` in `SiteParts.jsx` is the one way a section picks its
-  ground: the page ground, the warm tint (`--muted`) or navy (the dark token
-  set via `data-surface`). No two neighbours share one — except the last
-  section and the navy footer, one pair per page, counted by the test — and
-  navy is at most twice a page. Every `Band` carries `track`, so `section_view` names it.
-- **Both sides of every step**: each step on home shows a line for the brand
-  (`line`) and one for the creator (`creatorLine`), and `/how-it-works`
-  redirects to `/#how-it-works`, which `Home` scrolls to on arrival.
-- **Reduced motion** shows every one of these at its final state: no
-  auto-advance, the film in its stepped form, no rise, the bars full.
-  Verified in a browser: zero running animations on all three pages.
-- **Word budgets moved by exactly what was added**: home 430 (416 used),
-  /for-brands 670 (651). Drawn product UI still does not count.
-
-### The process spine
-
-Home's section 02, "How it works", is `components/marketing/ProcessSpine.jsx`:
-a navy band with a 1px spine, five numbered steps a side switched between
-brands and creators, and the feature row of six product features (the
-before/after strip and the three AI cards went to the hero slider). Every word
-is `HOME.processSpine`; each mockup is a `process/StepCard*.jsx` drawn from
-the step's `card`, which counts as drawn product UI, not budget.
-
-- **No layout reads on scroll.** The active step is the one crossing the
-  viewport's centre line, found by an IntersectionObserver with a
-  `-50% 0px -50% 0px` root margin. The spine's fill is one rAF per scroll
-  (listener attached only while the section is near): one rect read, one
-  `scaleY` write. Steps are `memo`ised, so an active change re-renders two.
-- **The dimming is on the words and the card, never the step.** On the `li`
-  it made the node translucent and the spine showed through it.
-- **The switch writes `#brands` / `#creators` with `replaceState`**, so
-  `/#creators` deep-links to the creators' steps; `#how-it-works` is still the
-  section's anchor.
-- Every claim on it is held by `test_the_spine_claims_only_what_the_product_does`
-  — the payout window, the revision cap, contact hiding, barter opt-in, and
-  "we shortlist" because every brand brief is ours to run.
-- **Navy once on home, and it sits on the navy footer.** The AI section and
-  the promise band are gone, so no switch can make two navy sections touch;
-  the spine-to-footer pair is the deliberate exception, divided by the beam
-  footer's accent rule.
-
-### Measured, not assumed
-
-Lighthouse 12 mobile on home (simulated 4× CPU, slow 4G), against the old
-Landing on the same static server, median of three:
-
-| | Score | LCP | CLS | TBT | FCP |
-| --- | --- | --- | --- | --- | --- |
-| Before | 49 | 8.1s | 0.185 | 208ms | 4.67s |
-| After | 76 | 5.9s | 0.000 | 156ms | 1.65s |
-
-The CLS took two fixes, both in the font fallbacks (see "The public site's
-own foundations"): the display fallback matched at the phone's optical size,
-and an italic half for it.
-
-### The marketing chrome
-
-`MarketingNavbar` and `MarketingFooter` are **variants, not edits**. The shared
-`Navbar` is on nineteen surfaces — every dashboard, the console, the manager
-screens, onboarding — where it carries role links, the bell and the avatar
-menu; the shared `Footer` stays on Legal, Campaigns and CampaignDetail. Neither
-was touched.
-
-The marketing bar takes no session: it has one audience, and a second mode is
-how a variant drifts back into being the component it was created to avoid
-editing. Logged out it carries the four pages, Sign in, Join, and the studio
-endorsement. `lib/siteNav.js` holds `MARKETING_LINKS` and `FOOTER_COLUMNS`; the
-shared navbar keeps its own copy of the four links because editing it was out
-of scope, and a drift test compares the two.
-
-### The shared furniture
-
-`components/marketing/SiteParts.jsx` — `Wrap`, `Label`, `SectionRule`,
-`SectionHead`, `Cta` (a `<Link>`, an external `<a>` or a hash, always with
-`data-cta` so the analytics gate classifies it), `PromiseBand` (the one navy
-band), `PhotoBand`, `Card`, `CardRow`, `CompareTable` (a table from `md`, two
-cards below it), `Faq` (native `<details>`) and `Closing`. Layout only —
-every word arrives as a prop from the content module. `siteMocks.jsx` holds
-the drawn product cards (`DealCard`, `ShortlistCard`, `ReportCard`,
-`BriefCard`, `RecordCard`) and `ComparisonBand.jsx` the swap.
-`Sections.jsx` is now just the page shell (`MarketingPage`) and the
-`Eyebrow` the unmounted components still import.
-
-### Image slots
-
-Every page has deliberate placements — hero, alternating text-and-image
-sections, proof areas — and **nothing on the marketing site fetches a third
-party**. The hero hotlinked four stock photographs and the auth screens one
-each; a test now walks every source file for `images.unsplash.com`.
-
-`components/marketing/PlaceholderImage.jsx` is the slot: a tint from the warm
-palette with the site's grain over it, in a container that already occupies the
-space the photograph will.
-
-- **The ratio is on the container, never on the `<img>`** — the whole point is
-  that filling the slot moves nothing. `fill` drops the ratio for a slot whose
-  height something else decided, such as a section background.
-- **The grain is the overlay variant, never `.grain-surface`.** This element
-  sets `background-image` for the gradient and the surface variant would set it
-  too; one of the two silently wins. Same rule the design foundations state.
-- **Every slot carries a brief** — a sentence somebody could hand to a
-  photographer — as a `PLACEHOLDER IMAGE:` comment in the source and, in
-  development and on a Vercel preview only, as `data-placeholder` on the
-  element. The text lives in `PLACEHOLDER_BRIEFS` in `content/photoSlots.js`
-  under the inline `SHOW_BRIEFS` guard and the page names a `slot` id; it was
-  a literal `note` prop at each call site and shipped in every production
-  bundle. A test fails any `PlaceholderImage` given a literal note.
-- The tint's hue is derived from the note, in a 14°–40° band around ember, so
-  neighbouring slots differ without any of them leaving the palette.
-
-#### The slots hold photographs now
-
-Five of the six slots carry a photograph: the two audience-page bands
-(`brands-full-room`, `creators-on-shoot` in `PHOTO_SLOTS`) and the three
-tinted slots (`auth-login`, `auth-signup`, `not-found` in
-`PLACEHOLDER_PHOTOS`). **`home-on-location` is still its drawing** — its
-photograph did not arrive with the others — and is already sized 2400×1600,
-the 3:2 frame slide C draws it in, so wiring it later is the same one entry.
-
-- **The files live in `frontend/public/img/photos/`** as
-  `<slot>-<width>.webp`, two widths each: **1200 and 2400** for landscape,
-  **900 and 1800** for the two portrait asides. **Budgets: 140 KB for the
-  small one, 350 KB for the large one**, every file, held by
-  `test_site_photos.py`. The current set is 38–151 KB, all at quality 78.
-- **`frontend/scripts/prepare-photos.mjs` is how a replacement goes in**
-  (`npm run photos` from `frontend/`): drop the original into
-  `public/img/photos/_incoming/` named after its slot, run it, copy the
-  `src`/`srcSet` lines it prints into `content/photoSlots.js` and write the
-  `alt`. It crops to the slot's exact ratio (whole multiples, so 1800×2400
-  and never 1800×2401), steps around the corner mark generated images carry
-  (a bottom-right box of `max(150px, 12% of the short side)` the crop never
-  covers, re-scored afterwards), exports both widths stepping the quality
-  down from 78 until each is inside its budget, writes no metadata (sharp
-  adds none unless asked, and nothing asks), and deletes `_incoming/` —
-  which `.gitignore` also covers, so an original is never committed. sharp
-  is a pinned devDependency; the backend CI job has no node modules, so the
-  test evaluates the script's crop maths with the import stubbed out.
-- **A source narrower than the large width is upsampled and says so.** These
-  originals were 2000px, so every large file is upsampled ~1.3×. The `2400w`
-  descriptor has to be true of the file — the test reads widths out of the
-  WebP header, not the filename — and a sharper original replaces it with no
-  other change.
-- **`srcSet` plus a `sizes` the caller states**, because only the caller knows
-  the frame: a band is `100vw`, slide C is `(min-width: 1024px) 540px, 100vw`,
-  the auth asides `50vw`, the 404 `(min-width: 768px) 50vw, 100vw`. `PhotoSlot`
-  takes `sizes`; `PlaceholderImage` reads its slot's `PLACEHOLDER_PHOTOS`
-  entry and takes `sizes` too. Measured: a phone takes the 1200 file and a
-  laptop at 2× the 2400.
-- **Photograph, then drawing, then tint**, in `PlaceholderImage`: a photograph
-  wins in every environment, the way `src` does on a `PhotoSlot`; the drawing
-  is production-only and the brief is development-only, both as before.
-- **Lazy except in the first screen.** The bands and slide C are lazy. The
-  404's picture is eager — beside the links from `md`, its top half on screen
-  at 390×844. The auth asides are `eager={wide}`: they are the first thing on
-  screen from `md` and `hidden` below it, and **an eager image inside
-  `display: none` is still fetched**, so lazy is the only way a phone does not
-  download a picture it never draws. Measured: zero photo requests on
-  `/login` and `/signup` at 390.
-- **The auth asides' text has its own ground.** The 12px red eyebrow needs
-  4.5:1 and red on the navy itself is ~4.9:1, so no amount of photograph may
-  show through behind it. Over the photographs, under the existing gradient
-  alone, it read 2.7–3.0:1 (and 2.4–2.9:1 over the drawings on main — this was
-  never AA). Raising the whole gradient far enough blacks out the middle of
-  the picture, so the gradient and the `opacity-60` stay and the text block
-  carries `auth-aside-scrim`: solid navy under the text and a 10rem fade above
-  it, **anchored to the text rather than to the aside**, because the headline
-  wraps to more lines on a narrow aside and a fixed height leaves the eyebrow
-  on the picture there. Measured 4.9:1 eyebrow and 16.3:1 headline at
-  768–1920 on both pages.
-- **The alt is one plain sentence and names nobody** — no capital after the
-  first word, none of the names the repo knows to be real (the confirmed
-  clients, the partners, the seed's businesses).
-- **The double request you will see locally is not real.** Against the
-  zero-latency static server with no cache headers, each eager photo shows
-  two requests: React 19 builds the `<img>` in a concurrent render, Chrome
-  starts the fetch, and `commitHostMount` re-assigns `src` after insertion. On
-  a 4G profile it is one request at both widths; checked before deciding the
-  eager ones were worth keeping (they land the aside ~70ms sooner than lazy).
-
-### The navbar, and the 404
-
-Logged out, the bar carries the four pages — For brands, For creators, How it
-works, Why WeAre Creators — plus Log in and **Sign up**. The button said "Sign
-up as a creator" until the site started addressing two audiences by name beside
-it; `/signup` carries a role picker and defaults to creator, so nobody loses a
-step.
-
-**Two of those are register fixes rather than renames.** "Why WeAre" reads as a
-phrase somebody stopped typing — the product is WeAre Creators, and the nav is
-the one place the name is stated rather than assumed. And "Join" sat beside
-"Log in" as the shorter, more casual half of a pair, which is how a bar reads
-as unfinished; "Sign up" is the same word count as its neighbour and the same
-register. The admin bar's "Queue" went the same way, to "Action queue" — the
-console's own sidebar had called it that since it was built, so the nav was a
-second vocabulary for one screen, and "Queue" alone names the data structure
-rather than the job. One
-`MARKETING_LINKS` list feeds the desktop bar and the mobile sheet, because the
-sheet is the only navigation below `md` and anything missing there is
-unreachable on a phone. Signed-in users keep their role navigation; the
-marketing strip renders only when nobody is signed in.
-
-`pages/NotFound.jsx` replaced `<Navigate to="/" replace />`. A mistyped URL, a
-link from an old post and a brief that has since closed all landed silently on
-the front page, which is indistinguishable from the link having worked. It says
-what happened, offers three ways on, and keeps the footer.
-
-### The footer
-
-There wasn't one. Every marketing page ended at its closing CTA, so the only
-way to reach terms, privacy or a human was to already know the URL — and a
-consent checkbox pointing at pages nothing links to is a consent record that is
-hard to defend.
-
-`components/Footer.jsx`, and **`lib/siteNav.js` is the one link list**,
-mirrored by `FOOTER_COLUMNS` in `server.py` with a drift test — the same
-arrangement `followerTiers.js` and `shootWindows.js` use, for the same reason:
-two copies is how a footer advertises a page that moved. The backend's copy is
-no longer a second renderer; it is what **builds the sitemap**, alongside
-`MARKETING_PATHS`, so a page added to the site cannot quietly be left out of
-either. `FooterLink` picks `<a>` over `<Link>` on `link.external`, which today
-marks only the mailto — the audience pages were marked too while the backend
-rendered them.
-
-`/about` is linked here and nowhere else in the chrome — under Company,
-mirrored in `server.py` — because it is the studio's story rather than the
-product's argument.
-
-Four columns now rather than three: "Why WeAre Creators" and "How it works"
-used to be the audience pages under borrowed names, because those were the only two pages
-that existed. Each is its own page, and the audience columns point at the
-audience pages.
-
-It is on **every page a signed-out person can land on** — Landing, Legal,
-Campaigns, CampaignDetail, the four marketing pages and the 404. Deliberately not the admin
-console, the manager screens or the dashboards: those are dense working
-surfaces under a sticky header, and a marketing footer under a data table is
-noise rather than navigation. The OTP screens are the other exception — one
-focused task, and `Signup` already links both documents inline, at the moment
-consent is actually recorded.
-
-The copyright names **WeAre Studios**, linked, and **that overrides a note
-that argued the other way**. The line said "WeAre Monk" on the reasoning that
-who owns the thing is a fact rather than a copy decision, so it was carried
-over verbatim rather than re-branded to match the product name. That reasoning
-was sound and it was never the codebase's to settle: the entity in a copyright
-line belongs to the owner, and the owner asked for WeAre Studios directly. The
-year is still read at render.
-
-**It also absorbed the studio credit.** `StudioEndorsement` rendered "A WeAre
-Studios offering" in seven places — beside both nav logos, in both mobile
-sheets, in both footers and at the foot of the closing band — and the
-component is deleted. A relationship stated once is a statement; stated seven
-times down a page it is furniture, and the copyright is where ownership is
-already being named. `lib/studio.js` stays, because `STUDIO_NAME` and
-`STUDIO_URL` are what the line links with, and **an unset `STUDIO_URL` still
-renders the name as text**: the environment holds it because the studio's
-address is not ours to hardcode, and an `<a href="">` is a link that reloads
-the page.
-
-#### The beam footer
-
-`MarketingFooter` is built on `components/ui/beam-wordmark-footer.jsx`, a
-generic port of a 21st.dev component (credited in its header, never on
-screen). **The marketing footer has no wordmark.** The giant cropped "WeAre"
-under the columns is gone — the logo in the lead already names the site — so
-what is left is the navy ground, the beam and glow, the 1px accent rule, the
-columns, the contact lines and the copyright, on an ordinary bottom padding
-(`data-word="false"`). The component's `word` is optional: absent or blank,
-there is no wordmark block and no visually hidden label, and the fit effect
-returns before it touches the DOM — no ResizeObserver, no `fonts.ready`, no
-canvas read. It cost 371px of page at 1440 and 112 at 390. Two rules in it
-are load-bearing:
-
-- **The loop moves layers and never repaints.** The original wrote the beam's
-  position into CSS variables every frame, moving gradient stops inside a
-  blurred backdrop and every letter — measured at ~100ms of main thread per
-  frame. The beam, the pointer glow and the rule's highlight are now static
-  paintings moved by `transform`/`opacity`, and the letters are a static fill
-  blended with `mix-blend-mode: screen`: zero long tasks on screen, idle or
-  under the pointer, at 4× CPU throttle. Reduced motion draws it once; the
-  loop stops offscreen and in a hidden tab.
-- **The fit's measuring element has `transition-property: none`** — which
-  matters only for a caller that passes a `word`; nothing on this site does
-  now. The reduced-motion backstop in `index.css` gives everything a 0.01ms duration,
-  so with the default `transition-property: all` the font size set for the
-  100px measurement *transitioned*, the synchronous read returned the old
-  width, and the wordmark re-fitted for ever.
-
-The palette is brand tokens and every tint is `color-mix`, because the colour
-sweeps refuse a literal anywhere under `src/`. A caller that does pass a word
-should give it a face by class (`wordClassName`), so `"WONK" 1` stays defined
-once in `index.css`. The footer
-reports its own clicks (`cta_click` with `location: "footer"`) and carries
-`data-track-self` so `AnalyticsGate` does not count the same press twice.
+Home, `/for-brands`, `/for-creators`, `/about`, `/contact`, the sign-in and
+sign-up pages and the 404 are React routes. `/c/{id}`, `/brands/{id}`, `/work`,
+`/influencer-marketing/{slug}` and `/survey` are rendered by the backend.
+Rebuilt December 2026 from the mockups WeAre approved ("One accent"), in the
+same colours, type, cards and buttons as the signed-in app. The rejected site
+had a hero slider, a process spine, drawn illustrations, a FAQ, a comparison
+table and a beam footer. They are deleted, not unmounted.
+
+### What a page is made of
+
+A photograph with the headline on it, then white cards. A card is a title and
+at most one line; a second point is a second card.
+
+- `components/marketing/PublicParts.jsx` has every part: `PhotoHero`,
+  `PhotoCard`, `Card`, `SayCard`, `RowTitle`, `Cta`. `MarketingPage` in
+  `Sections.jsx` is the frame with the menu, footer and `PageMeta`.
+- **Every word is in `content/marketing.js`** (`HOME`, `BRANDS`, `CREATORS`,
+  `ABOUT`, `NOT_FOUND`, `ASK`), except the counted sections' own `COPY` and
+  `Contact.jsx`'s. The tests evaluate the module in node.
+- **Red is the one button to press on a page's hero; every other is black.**
+- **Home**: the photograph and a door for each side, the five steps
+  (`#how-it-works`), two promises, then the counted sections. The evidence is
+  last because a section with nothing to show closes up, and above the steps
+  that moved the page under somebody reading it (0.115 CLS at 1440).
+- **The five counted sections** (`ProofStrip`, `CountedGeography`,
+  `BrandWall`, `CaseStudyStrip`, `CreatorLeaderboard`) are one lazy chunk,
+  `proof`, asked for at idle. Each is absent below its own floor, so a quiet
+  platform has a short home page rather than thin rows.
+- **No animation library on a public page**, and no scroll entrance.
+- `/how-it-works` lands on `/#how-it-works` and `/why-weare` on `/for-brands`:
+  `RETIRED_MARKETING_PATHS` in `lib/siteNav.js`, 301s in `vercel.json`, and a
+  test keeps the two in step.
+- `/about` is linked from the footer only. It names no person and no client.
+- Signing in and up share `components/auth/AuthFrame.jsx` and `Fields.jsx`.
+  The photograph is lazy, so a phone, which never draws it, never fetches it.
+
+### What the site may say
+
+`test_site_claims.py` refuses sentences the product cannot back,
+`test_site_promises.py` ties each claim that is made to the code behind it, and
+`test_marketing_pages.py` holds the rest.
+
+- **The budgets**: home 145 words, brands 118, creators 92, contact 70, about
+  50; a headline is nine words and a line twenty.
+- **The enemy is disorganisation, never agencies.** WeAre Studios is one.
+  `_FORBIDDEN_MARKETING_PHRASES` in `server.py` is the list.
+- **There is no self-serve half to offer.** Every brand-posted brief is
+  WeAre-run, so nothing says a brand can browse creators, invite them or run a
+  campaign itself.
+- **"The work approved before anyone is paid"**, not "before it goes live": the
+  draft gate is off by default, so only the first is true of every campaign.
+- **The refund line carries its condition**: the campaign fee is refunded unless
+  the creators we shortlisted would have filled the brief.
+- **A city is counted, never typed.** `_deepest_supply_city` ranks verified
+  creators by canonical city and `CountedGeography` renders the name inside the
+  `PROOF_FLOORS` gate. A literal city in a page's words, title or description
+  fails a test. National scope is a true claim and is allowed.
+- **Every proof figure is counted**, through `GET /public/proof`. The floors
+  gate the set, so it is all three figures or none, and the campaign figure is
+  the live count, invite-only briefs left out.
+- Every name in a drawn example is invented, and the example says it is one.
+- A heading is a complete phrase. No fragments for punch, no jokes about
+  ourselves.
+
+### Photographs
+
+`content/photoSlots.js` names five, in `public/img/photos/` as
+`<slot>-<width>.webp`, two widths each: 1200 and 2400 for landscape, 900 and
+1800 for portrait. Budgets are 140 KB and 350 KB a file (`test_site_photos.py`).
+
+- **To replace one**: drop the original into `public/img/photos/_incoming/`
+  named after its slot, run `npm run photos` from `frontend/`, and copy the line
+  it prints. `_incoming/` is ignored by git.
+- The caller states `sizes`, because only it knows the frame. The size is on the
+  frame, never on the `<img>`, and the ground under it is near-black, so white
+  words stay readable when a picture never arrives.
+- Words sit on `.site-shade`, never on the bare photograph.
+- The alt is one plain sentence and names nobody.
+- Nothing on the site fetches a third party.
+
+### The menu and the footer
+
+`MarketingNavbar` and `MarketingFooter`, off one list in `lib/siteNav.js`,
+mirrored by `FOOTER_COLUMNS` in `server.py`, which also builds the sitemap. A
+drift test compares them. The server's own pages draw the same two from
+`public_pages.header` and `footer`.
+
+- On a phone the menu is a full sheet: focus is trapped, Escape closes it, and
+  so does any change of path or hash.
+- The footer is on every page a signed-out person can land on. The signed-in
+  screens and the sign-in screens carry none.
+- **The copyright names WeAre Studios**, because the owner asked for it, linked
+  when `STUDIO_URL` is set and plain text when it is not. The year is read at
+  render.
+- The 404 says what happened and offers two ways on. It used to redirect to
+  the front page, which looked like the link had worked.
+
+### Which pages the server renders, and why
+
+A WhatsApp crawler runs no JavaScript, so a shared link whose preview is the
+pitch has to be HTML. The React pages trade that for `<Link>` between them and
+words the app can reuse: a non-JS crawler reads `index.html`'s static tags and
+previews the site-wide card. `PageMeta.jsx` says how to buy that back.
+
+`backend/public_pages.py` is the look of the server's pages: colours, type,
+menu, footer and photographs, as pure functions over strings. **It carries the
+"one accent" values a second time** because it cannot read `index.css`, so a
+colour that changes there changes here too.
 
 ### Writing in
 
@@ -4663,13 +3817,14 @@ fourteen questions render, the form posts the ordinary way and the thank-you
 page comes back. Refusals are **plain sentences rather than codes**, because
 the thing reading them may be running no script.
 
-- One page, one scroll, no pagination: a multi-step form on a phone loses
-  people at every step, and this one is opened from a WhatsApp message by
-  somebody who has not decided to spend four minutes yet. The length is said
-  honestly above the first question instead.
+- **One question at a time, with a bar for how far along**, in WeAre's approved
+  mockups. It is one form underneath: with JavaScript off every question is on
+  the page and it posts the ordinary way. The length is said before the first
+  question.
 - Native radios and checkboxes, no custom widgets. Measured in a browser at
   390px: minimum touch target exactly 44px, no horizontal scroll, **zero
-  external requests** — no analytics, no pixel, no font fetch. An analytics
+  external requests** — no analytics, no pixel; the fonts are our own
+  files on our own address. An analytics
   script on an anonymous survey is a contradiction, and a font request hands
   an IP to a third party from a page whose whole promise is that we are not
   collecting one.
@@ -5016,27 +4171,14 @@ is the door. **It never posts** — the draft lands in the form and the ordinary
 
 ### "AI-powered", and only where it is true
 
-The site says "AI" only where a switch backs it, and `test_ai_site_copy.py`
-walks every string in the content module that contains the word and names the
-switch behind it — an `ai*` field, the home `ai` section, a step's `ai` list,
-or a FAQ item's `aiKey`. A new "AI" sentence with no switch fails CI.
+The site says "AI" only where a switch backs it. `test_ai_site_copy.py` walks
+every string in the content module that contains the word and names the switch
+behind it; a new "AI" sentence with no switch fails CI. No h1 may say "AI", and
+nothing may say the AI prices, approves or pays.
 
-- **"AI-powered" is a two-switch claim.** Home's lead, title, description,
-  hero badge and AI tab use their `ai*` wording only while at least two
-  switches are on; one
-  feature is not a product powered by it. The h1 never changes, and no h1
-  anywhere may say "AI".
-- **"What the AI does" is the hero slider's last slide**, present while at
-  least one switch is on and absent otherwise, one row per live switch with a
-  drawn example and no percentage. It used to be a section after How it works
-  with a `shift` renumbering everything below it; both are gone, and
-  `why-planning` is unused again. `HomeHeroSlider.test.jsx` renders 0–3
-  switches.
-- **The AI never prices, approves or pays**, and the slide's lead says so in
-  as many words: "People agree every fee, approve every post and pay every
-  creator." A pattern test refuses the opposite claim.
-- /for-creators adds "Briefs are matched to what you post — cuisine, language
-  and neighbourhood." under the hero lead while `nicheMatching` is on.
+The rebuilt pages carry almost none of it: the slide, the badge and the FAQ
+lines went with the pages they were on. The matching line on `/for-creators`
+is the one place left, behind `nicheMatching`.
 
 ### The public site's switches
 
@@ -5220,17 +4362,12 @@ about whether the claim is worth making.
   has no public creator page. `/profile` is the creator's own, behind auth and
   behind the creator role, so linking there would put every visitor on a
   sign-in screen from a section written for strangers.
-- `components/marketing/CreatorLeaderboard.jsx` takes the floating-card
-  treatment: a static tilt, the quiet hover, and `CARD_SHADOW` **imported from
-  `FloatingCards`** rather than written a second time — the marketing site's
-  one `box-shadow` exception stays one place to read. Monogram where there is
-  no photograph, the 4:5 ratio on the container so a missing image still holds
-  its space, and `loading="lazy"`.
+- `components/marketing/CreatorLeaderboard.jsx` draws them as ordinary cards.
+  Monogram where there is no photograph, the 4:5 ratio on the container so a
+  missing image still holds its space, and `loading="lazy"`.
 - **Fetched only when it is nearly on screen**, via an IntersectionObserver
   with a 600px margin, so a visitor who never scrolls never pays for it.
-  Measured: the section contributes **0.0000 CLS** at 390 and 1280 — the
-  0.0837 the harness reports on home is `CampaignFilm`, identical with the row
-  present and withheld. The reserved shape is a skeleton in the same grid
+  The reserved shape is a skeleton in the same grid
   rather than a pixel height, because the cards are 4:5 and the section's
   height tracks the column width continuously (1,149px at 768 → 1,409px at
   1280); the heading is *not* skeletoned, since it is static copy and grey
@@ -5301,17 +4438,9 @@ naming keys, and absence below a floor rather than a thin row.
   sceptical brand reads in: the figures say there is an operation, the logos
   say businesses like theirs use it, the write-ups say it works.
 
-**Where it reserves its shape is the opposite of the leaderboard's rule, and
-the difference is where the two sections sit.** The leaderboard draws nothing
-until its observer fires because it is at the bottom of the page. This sits
-directly under the proof strip, which at 390px is right at the fold — so the
-observer fires on load whatever it is told, and gating the shape on it bought
-nothing while costing a 0-to-full growth that pushed the whole page down.
-Measured against a control build: gated on `near`, **0.0823 CLS at 390px
-against 0.0000**, and 0.1644 when the server withheld the row (appearing, then
-collapsing, counted twice). Held from first paint it is 0.0001 at 390 and
-0.0000 at 1280. What remains is one collapse on a deployment below the floor,
-which is the right way round — the `ProofStrip` trade.
+The row appears only once it is nearly on screen, like the other counted
+sections, and they all sit below the steps and the promises, so one that finds
+nothing to show closes up under the reader rather than over them.
 
 ## People you would ask again
 
@@ -6200,21 +5329,18 @@ now.
 
 ## The app's look
 
-The signed-in app — the dashboards, the console, the manager screens,
-onboarding and authoring a brief — has its own type, and the public site
-keeps its own. **The line is `[data-surface="app"]` on `<html>`**, written by
-the pre-paint script in `public/index.html` and by `applyAppScope` in
-`lib/surfaceTheme.js` (from `SurfaceGuard`), for every path `isAppPath` says
-yes to: every product path, `/admin/login` included.
-On `<html>` rather than a wrapper because Radix portals dialogs into
-`<body>`. `test_app_type.py` evaluates the script and the module in node over
-thirty paths and fails them if they disagree.
+The whole product: the public pages, the dashboards, the console, the manager
+screens, onboarding and authoring a brief. It began as the signed-in app's own
+look, scoped by `[data-surface="app"]`, and the public site joined it in
+December 2026. The attribute is on `<html>` rather than a wrapper because Radix
+portals dialogs into `<body>`. `test_app_type.py` holds the type.
 
 ### Type
 
 - **Geist is the app's sans and Bricolage Grotesque its title face**, both
   self-hosted by `scripts/build-fonts.py` with metric-matched fallbacks and a
-  separate small file for the rupee sign. Only an app path preloads them.
+  separate small file for the rupee sign. Every page preloads
+  the same two.
 - **Inside the scope every family token is Geist**: `--font-sans`,
   `--font-serif`, `--font-display`, `--font-label`, so a component shared with
   a public page changes face with no fork. A rule naming a family outside the
@@ -6236,87 +5362,63 @@ thirty paths and fails them if they disagree.
 WeAre's pick. A cool near-white page (#F6F6F7), white cards, near-black ink
 (#17171A), one grey (#63636B) and the logo's own red (#FF2731), which is the
 only colour in the product. The tokens are `html[data-surface="app"]` in
-`index.css`, so the public site keeps its own.
+`index.css`.
 
 - **Red is a fill or a mark, with ink on it.** Ink on the red is 4.76:1; white
-  on it is 3.76:1 and fails. So a primary button here is red with black words,
-  unlike the public site's navy one.
+  on it is 3.76:1 and fails. So a primary button is red with black words.
 - **Selected is black** (`bg-foreground text-background`), never red.
 - **A state is a word first.** Good, moving and finished are ink on the quiet
   grey (#EFEFF1); only what is waiting or wrong carries the red tint.
 - The grey is 5.95:1 on white and 5.18:1 on the quiet fill.
 - `.app-card` carries the one soft shadow on a page. Radii are 12 / 16 / 24 /
   30px and controls are pills.
-- An admin who chose dark gets a neutral dark set, not the navy one.
+- An admin who chose dark gets a neutral dark set.
 
 ## Design system
 
-`design_guidelines.json` describes what ships: light by default, navy headings
-and primary buttons, red as the accent, tinted ink (never pure `#000`), the
-radius scale below, generous padding, targeted transitions (never
-`transition-all`), left-aligned content. **Everything in this section is the
-base the public site uses**; the signed-in app lays its own colours, type and
-radii over it, see "The app's look".
+**There is one look, "one accent", on every page, signed in or not**: see "The
+app's look" for its colours and type. `data-surface="app"` is written on
+`<html>` in `public/index.html`, so nothing decides it per route.
+`design_guidelines.json` is the older document; where the two disagree, the
+code wins.
 
-### Light is `:root`, and the navy set is asked for
+### Light and dark
 
-**The default reversed.** `:root` used to be the navy marketing surface and the
-product opted into light; now `:root` (and `[data-surface="light"]`) is the
-light app and the navy set lives whole under `[data-theme="dark"]` (and
-`[data-surface="dark"]`). Nothing selects it by default: `surfaceFor` asks for
-it on the marketing routes, which were drawn for it and were deliberately not
-redrawn, and inside `/admin` only for an admin whose saved choice is dark.
-**The operating system is no longer consulted** — "System" in the account menu
-became "Default", which is light. The pre-paint script and `applyTheme` write
-`data-theme="dark"` or nothing; a document with no attribute is light.
+Light is the absence of an attribute. `data-theme="dark"` is an admin's own
+choice, applies only inside `/admin`, and is written by the pre-paint script
+and `applyTheme`, which a test compares. The operating system is not consulted.
 
-- **Red has two tokens because it has two jobs.** `--accent` (#FF2731, 3.76:1
-  on white) is for fills, bars, dots, badge grounds and borders; `--accent-ink`
-  (#C41E27, 5.90:1) is the only red a word below 24px may wear. `test_brand.py`
-  sweeps for `text-data`, a bare `text-accent` and `text-brand-red` without a
-  ≥24px size beside them. The shadcn primitives used `accent` as a neutral
-  hover highlight; they read `muted` now, or every menu item would light red.
-- **Primary buttons are navy with white text** (`--primary`), never red, on light.
-- **Navy inverts rather than retiring**: `[data-surface="inverse"]` redefines
-  the semantic tokens to the inverse values (#091426 / #15294A, ink #EDF1F7 /
-  #AEB8C7) and sets `color-scheme: dark`, so a panel's links still
-  say `bg-card text-muted-foreground` and get navy and light ink.
-- **A state is ink on its own wash** (`text-state-x bg-state-x-wash`), the
-  brief's info/warn/good/danger. Warn is #9E6000, not the brief's #B06B00, which
-  is 3.85:1 on its own wash; `test_brand.py` holds both numbers.
-- `--faint-foreground` (#8A93A1) is the brief's "muted ink" and is 3.10:1 on
-  white — decoration only, and a test fails any `text-faint`. Eyebrows use
-  `--muted-foreground` (#5B6678, 5.81:1).
-- The hairlines are exact: `border-border` (#E3DED6), `divide-divider`
-  (#EFECE7), `border-input` (#D8D2C8, 1.50:1 — flagged: below the 3:1 a control
-  boundary is meant to have). `border-tint/N` survives only on hover lifts.
-- **Brand constants** (`brand-navy`, `brand-red`, `brand-white`) are for a
-  surface that must keep its colour whatever the theme: the mark, the studio's
-  closing band, the check-in QR's white ground. The literal `navy-*`/`red-*`
-  scales are gone from the config, and a sweep fails any `*-white`, `*-black`,
-  `navy-N` or `red-N` class anywhere in the app.
+- **The older `:root` palette sits under the app's** and still answers for
+  anything the app block does not name. A new colour goes in
+  `html[data-surface="app"]`.
+- `--accent-ink` (#C41E27, 5.90:1) is the only red a word below 24px may wear.
+  `#FF2731` on white is 3.76:1. `test_brand.py` sweeps for the rest.
+- `[data-surface="inverse"]` redefines the semantic tokens for a dark panel, so
+  links inside still say `bg-card text-muted-foreground`.
+- **A state is ink on its own wash** (`text-state-x bg-state-x-wash`), and
+  `test_brand.py` holds each pair.
+- `--faint-foreground` is decoration only; a test fails any `text-faint`.
+- **Brand constants** (`brand-red`, `brand-white`) keep their colour whatever
+  the theme: the mark, words on a photograph, the check-in QR's ground. A sweep
+  fails any literal `*-white`, `*-black`, `navy-N` or `red-N` class.
 
 ### Type, spacing and radius are tokens
 
 `text-eyebrow` 11px (uppercase, `tracking-eyebrow` 0.18em), `text-meta` 14px,
 `text-body` 16px (also the document base), `text-body-lg` 17px, `text-h3` 24px,
-`text-h2` 24→30px, `text-h1` 32→46px — h1–h3 Fraunces 600, h1/h2 clamped so
+`text-h2` 24→30px, `text-h1` 32→46px — h1/h2 clamped so
 neither overflows at phone width. `max-w-measure` is 64ch. Spacing:
 `p-card-sm`/`p-card`/`p-card-lg` 26/30/34px, `p-inner` 24px, `gap-section` /
 `space-y-section` 26px, `py-row` 22px. The product's stock sizes were mapped onto
 this scale mechanically (`text-sm` with `leading-relaxed` is body, without it
-meta; uppercase `text-xs` is an eyebrow); the marketing pages keep their fluid
-poster scale on the dark set.
+meta; uppercase `text-xs` is an eyebrow). Inside the app's look the values are
+the ones under "The app's look".
 
-**The radius maximum was 8px and is 22px**: `rounded-sm/md/lg/xl/pill` = 10 /
-14 / 20 / 22 / 999px, from `--radius-*`. The dark set keeps 4/6/8 for the pages
-drawn to it. `rounded` (4px) is kept for controls too small for 10px — a 16px
+**Radii come from `--radius-*`**, 12 / 16 / 24 / 30px and a pill. `rounded` (4px) is kept for controls too small for 10px — a 16px
 checkbox at `rounded-sm` is a circle.
 
-**Focus** is a 2px `--ring` with a 2–3px offset everywhere: navy on light
-(18.43:1 on white), the inverse ink on a navy panel (16.26:1), red on the dark
-set. The old global rule also set `border-radius: 6px` on whatever had focus,
-reshaping a pill for as long as it was focused; it is gone.
+**Focus** is a 2px `--ring` with a 2–3px offset everywhere, and never changes
+the shape of the thing that has it.
 
 ### Density, for an admin's queue
 
@@ -6338,63 +5440,9 @@ own list route. `test_density.py` fails any other writer, any scope outside
 - The control is a two-button pill with `aria-pressed`, in the account menu,
   for an admin only.
 
-On the public site, typography is **Fraunces** (`font-serif`, headings) and **Inter Tight** (body) — the signed-in app is Geist, see "The app's look" —
-defined in `tailwind.config.js` and `src/index.css`. `design_guidelines.json` now
-matches; if the two ever disagree again, the code wins. The fonts are
-self-hosted and declared once, by `@font-face` at the top of `src/index.css`;
-no font is requested from a third party, and `public/index.html` carries only
-the one preload. See "The public site's own foundations".
+### The three foundations
 
-In practice: `text-eyebrow uppercase tracking-eyebrow` eyebrows, `font-serif
-text-h*` headings, `border-border` on `bg-card` surfaces, navy for primary
-actions and red for the accent only.
-
-### A band can ask for the other palette
-
-`data-surface="light"` / `"dark"` on a section, which is how the marketing
-site alternates navy and white bands down the page. On home: hero dark, proof
-dark, brand wall light, the film dark, the band image dark, "What we run"
-light, case studies light, the leaderboard dark, and the closing handshake
-keeps the studio coral with no attribute at all.
-
-- **It reuses the one measured light block rather than adding a second.**
-  `index.css` already held a fully contrast-measured light palette at
-  `:root[data-theme="light"]` — the product surface, reached by signing in —
-  with the ratios written in the comments beside each token. The change is a
-  selector, not a palette: `[data-surface="light"]` joins that block and
-  `[data-surface="dark"]` joins `:root`. One declaration each, two selectors.
-  A second copy is a copy that drifts, and these numbers were measured once.
-- **Since light became `:root`** the blocks are `:root, [data-surface="light"]`
-  and `[data-surface="dark"], :root[data-theme="dark"]`, and the two tests that
-  index `index.css` for a block read those literal selector pairs. The band
-  mechanism did not change: a section still declares `data-surface`.
-- `[data-surface="light"] .weare-logo` joins the light logo rule too, or a
-  logo inside a light band paints white on white.
-- **A section declares `data-surface` plus `bg-background text-foreground`**
-  and everything inside resolves from the nearest ancestor.
-- **The hardcoded dark-surface classes are wrong inside a light band** and
-  render as near-invisible ink: `border-white/10` → `border-border`,
-  `bg-white/5` → `bg-card`, `text-white` → `text-foreground`, a white alpha
-  fill → `bg-muted`. Swept per section, never globally — the dark bands keep
-  theirs.
-- **Elevation in a light band is a hairline plus `bg-card`, never a shadow.**
-  The brand wall gave up the marketing site's one `box-shadow` exception when
-  it became a light band: on a pale ground a soft black shadow reads as dirt
-  rather than as lift.
-- The grain is white noise at `mix-blend-mode: overlay`, so it does almost
-  nothing on a pale ground. That is accepted; a light band that reads flat
-  wants a `bg-card` panel and a hairline, not a shadow and not a second
-  texture.
-- **Red is the thing to watch.** `#FF2731` is 3.76:1 on white and a test
-  already fails any use of it below 24px. In a light band `--primary` is
-  navy, so `text-primary` resolves to 16.72:1 rather than to red — which is
-  why the band's accent is navy rather than a second, darker, not-quite-brand
-  red. Measured on every light band at 390 and 1440: nothing below AA, worst
-  case 5.20:1 on 14px body text.
-
-### The four foundations
-
-All four live in `src/index.css` and `tailwind.config.js` rather than at call
+All three live in `src/index.css` and `tailwind.config.js` rather than at call
 sites, so a new component gets them by using the ordinary classes.
 
 - **Grain.** One texture, `--grain-texture`, applied three ways: `.grain-page`
@@ -6409,14 +5457,6 @@ sites, so a new component gets them by using the ordinary classes.
     the element's own colour before it composites over the page, so at 40% alpha
     there is nothing to attenuate the noise against and the panel lifts to
     nearly 40. Those panels sit on a grained ground already.
-- **Fluid type.** Eight `text-fluid-*` steps, each a `clamp()` whose minimum and
-  maximum are the two Tailwind sizes the responsive pair it replaced used, so
-  nothing is bigger or smaller at either end — it just stops jumping. The
-  preferred term interpolates over 375px→1280px, so the whole phone range is
-  fluid rather than pinned at the minimum. **No heading uses a flat `text-*`
-  size.** An explicit `leading-*` still wins over the step's own line-height
-  (Tailwind emits lineHeight after fontSize), so a converted heading keeps its
-  leading.
 - **Media frames.** `.media-frame` reserves the box and tints it, so an empty
   frame reads as a surface that has not filled rather than a hole. Every `<img>`
   in the app is inside one, out of flow, or carries an aspect ratio.
@@ -6430,104 +5470,22 @@ sites, so a new component gets them by using the ordinary classes.
   popovers, toasts. Zero shadows outside `components/ui/`, checked by walking
   every element on a rendered page rather than by grepping for `shadow-`.
 
-### The public site's own foundations
+### The fonts
 
-The marketing pages borrowed the product's foundations and looked like it:
-`text-fluid-hero` stops at 68px, a Landing section heading was 36px, and
-every Fraunces italic on the site was a browser-slanted roman because the font
-request loaded no `ital` axis. These are the public site's own, and
-`test_site_foundations.py` holds every rule below.
-
-- **The fonts are self-hosted** in `public/fonts/`, declared by `@font-face`
-  at the top of `index.css`, built by `scripts/build-fonts.py` (sources and
-  licence in `public/fonts/README.md`). Fraunces is ital + opsz + wght
-  400–700 + WONK and **no SOFT axis at all** — no `@fontsource-variable`
-  file has exactly that set, so it is Google's woff2, which subsets axes to
-  the request. Inter Tight is wght 400–600, JetBrains Mono 400 only and only
-  through `.mkt-label`. Latin only; one preload, the upright Fraunces the
-  hero is set in. `craco.config.js` tells css-loader to leave root-absolute
-  `url()`s alone, or it tries to bundle `/fonts/…` and fails.
-  - **Measured:** a page with no italic and no label went from 165,660 bytes
-    over two third-party origins (plus a 3.8KB stylesheet) to 94,900 bytes
-    from our own. The italic is 74,900 and the label face 21,064, each
-    fetched only by a page that renders one.
-  - **Every family has a metric-matched fallback face** (`size-adjust` and
-    the three overrides, from the build script), measured against Times New
-    Roman / Arial / Courier New and, second in each stack, Android's Noto
-    Serif and Roboto. A `local()` face the device lacks is skipped. The
-    display headline has its own pair because Fraunces' widths change with
-    optical size — **matched at opsz 52, the phone headline**, where
-    Fraunces is widest. Matched at the desktop end the fallback set the
-    phone `h1` on two lines where Fraunces needs four, and Lighthouse's
-    mobile run read 0.28 CLS. From 1024px a `Large` face matched at opsz 100
-    takes over. Both display fallbacks have an **italic half** (same
-    family, `font-style: italic`) — without it the hero's italic word was
-    the upright slanted by the browser, a different width, and the rest of
-    the line moved when the italic file landed. Home measures 0.0000 CLS on
-    Lighthouse mobile with all three.
-- **WONK is for 40px and up, and off everywhere else explicitly.** The
-  Fraunces file's default instance has WONK *on* — measured: its width is
-  WONK 1's — so leaving it unset is not leaving it off. `html` sets
-  `"WONK" 0` (inherited by every `font-serif`), the product's `h1–h5` rule
-  sets `"opsz" 144, "WONK" 0`, and `--mkt-wonk` (`"WONK" 1`) is used by
-  exactly `mkt-display`, `mkt-h1` and `mkt-h2`, whose clamps never go below
-  40px. The product's headings lost `"SOFT" 30` with the axis.
-- **Every figure is tabular**, set once on `html`. Rupee columns, number cells
-  and countdowns all jitter with proportional figures, and a document-wide
-  rule covers the next one somebody writes. Nothing may opt back out.
-- **`mkt-*` is a parallel scale**, with the brief's clamps verbatim:
-  `display` 52→104, `h1` 44→84, `h2` 40→68, `h3` 28→40, `lead` 18→21,
-  `body` 18, and `label` — JetBrains Mono, 12px, 0.14em, uppercase, for
-  labels and metadata only. The `fluid-*` steps are untouched and pinned.
-  The classes are **forbidden under a signed-in route**: the test walks the
-  router from every `<ProtectedRoute>` through its imports, and separately
-  sweeps everything outside the public pages.
-- **The red is a fill or a mark; `accent-ink` is the red as a word.**
-  `#FF2731` is 3.76:1 on white and `#C41E27` is 5.90:1. Danger `#B3242C` is
-  6.55:1 and reads as a different red. A primary button on a light ground is
-  navy (18.43:1 with a white label). The size rule in `test_brand.py` counts
-  the four `mkt-*` headings as large. The arbitrary-value spellings
-  (`text-[#FF2731]` and inline `color:`) are refused outright, and no state
-  token is ever the brand red.
-- **Six motion primitives, imported from
-  `components/marketing/primitives.js`**: `WipeWord` (one word, left to
-  right, once at load), `RowWriter` (rows in sequence, once in view),
-  `Rise` (a heading or illustration rising in once — the old `Reveal`,
-  in CSS), `CountUp`, `FillText` (one sentence inking in with scroll
-  position, used once on the site) and `Marquee` (continuous; pauses on
-  hover and focus). The film, the fee flow, the payout clock, the hero
-  slider and the hero's field are components with motion inside them,
-  imported directly. The field's drifts are 22s/26s ambient loops on the
-  same curve — a background, not an entrance, so neither band applies.
-  One curve, `--weare-ease`, and two bands: 200ms interactive, 400–600ms
-  entrance. The marquee is `linear` — the one exception, because a loop that
-  eases stalls at its seam. Reduced motion resolves every one to its end
-  state, in `index.css` and only there (the marquee becomes a static list).
-- **`PhotoSlot` reads `content/photoSlots.js`**. With a `src` it is the image,
-  with its `srcSet` and the caller's `sizes`;
-  without one, **in production**, it is the slot's `fallbackIllustration`
-  full bleed with the `fallbackHeadline` on a navy band — it must read as
-  finished. The dashed
-  placeholder with the id, size and brief is **development and Vercel
-  preview only**, and the brief is not hidden in production but absent:
-  each is written `SHOW_BRIEFS ? "…" : null` inline, which a production
-  build folds to `null` and the minifier drops. Vercel exposes
-  `REACT_APP_VERCEL_ENV` to a CRA build, which is how a preview is told apart.
-- **`content/marketing.js` holds the public pages' words and `FACTS`.** A
-  value nobody knows is `null`, and `null` hides its element in production —
-  never a placeholder, never "TBC". `<Known>` is the one way a page renders a
-  maybe-null value. `platformFeePercent` is null because it is a pricing
-  decision; `budgetRangesByCreatorSize`, `verifiedCreatorCount` and
-  `gstInvoiceConfirmed` likewise. `confirmedClients` are the three real
-  names we may print, and only the home page's "who built it" prints them.
+Geist for text and Bricolage Grotesque for headings and figures, everywhere.
+Self-hosted in `public/fonts/`, built by `scripts/build-fonts.py`, declared
+once at the top of `src/index.css`, with metric-matched fallbacks and a small
+separate file for the rupee sign. No font is asked for from a third party.
+`.site-h1`, `.site-h2` and `.site-h3` are the public pages' headings;
+`test_site_foundations.py` keeps them off the signed-in screens. Figures are
+tabular, set once on `html`.
 
 ### The logo
 
 The real artwork — a tree above a `WEARE` wordmark above `CREATORS` — replaced
 a **drawn stand-in**: a `bg-red-500` tile with a serif `W` in it, written
 inline at nine call sites in two different spellings of the accent. The mark
-was whatever each file happened to say it was, and `Footer.jsx` and
-`MarketingFooter.jsx` had already drifted apart from the two navbars.
+was whatever each file happened to say it was, and they had already drifted.
 
 `components/brand/Logo.jsx` is the one component, in three lockups
 (`horizontal` for every bar, `stacked` for the auth screens, `mark` for the
@@ -6558,24 +5516,15 @@ tree alone) and `components/brand/paths.js` holds the curves.
   a webfont reflows when the font lands and a dimensioned SVG does not.
 
 **Tone comes from the surface, through the mechanism that already decides
-it.** `.weare-logo` is the brand red by default, and the three navy grounds —
-`:root[data-theme="dark"]`, a `[data-surface="dark"]` band and
-`[data-surface="inverse"]` chrome — paint it white. Light is the *absence* of
-the attribute now, so red is the default and navy is the override — the same
-way round as every other token, and a bug that applies neither applies red to
-the light ground, which is legible.
+it.** `.weare-logo` is the brand red by default, and an admin's dark theme and
+`[data-surface="inverse"]` paint it white. Over a photograph the call site says
+`tone="white"`.
 
-- **`<Logo>` never works out which surface it is on.** There are already two
-  copies of that list — the pre-paint script and `isProductPath` — with a test
-  failing them if they drift, and a third would also be wrong for a frame on
-  every first paint, which is the one thing the pre-paint script exists to
-  prevent. `tone="white"` / `tone="brand"` force it for a call site on a field
-  its own surface does not describe.
-- **The red is the literal `#FF2731`, deliberately not `--primary`.** On
-  marketing the two are the same value; on the product they are not, because
-  `--primary` flips to navy there — navy is the primary *action* on a light
-  canvas. A mark painted with the token would be red on the home page and navy
-  in the app.
+- **`<Logo>` never works out which surface it is on.** `tone="white"` /
+  `tone="brand"` force it for a call site on a field its own surface does not
+  describe.
+- **The red is the literal `#FF2731`, deliberately not `--primary`**, which is
+  free to change with the theme while the mark is not.
 
 **This inverted a test, which is worth stating rather than burying.**
 `test_the_logo_is_red_on_both_surfaces` was right about the stand-in, whose
@@ -6622,16 +5571,9 @@ connection, as broken.
 `components/motion/` holds the three components. `test_ui_fluidity.py` holds
 every rule below.
 
-- **It is CSS, and deliberately not `components/marketing/motion.js`.** That
-  one is framer-motion, scroll-driven, and written for a page somebody reads
-  once; this is for screens somebody works in for an hour. Three consequences,
-  all pointing the same way: a CSS animation on transform and opacity is
-  composited while a JS tween runs on the main thread next to React, which is
-  where the jank on a mid-range Android comes from; the console's ban on
-  `framer-motion` stays intact, so the settle has one definition across all
-  four surfaces; and the brand, manager and admin chunks do not grow a motion
-  library, which the code-splitting work took down 33–58%. A test fails any
-  app file importing the marketing layer.
+- **It is CSS, not an animation library.** A CSS animation on transform and
+  opacity is composited, while a JS tween runs on the main thread next to
+  React, which is where the jank on a mid-range Android comes from.
 - **180–220ms, one curve** (`--weare-ease`, the same deceleration the
   marketing site uses). Below 180 an entrance reads as a flicker; above 220 the
   reader is waiting for the screen. A second `cubic-bezier` anywhere under the
@@ -6668,8 +5610,8 @@ every rule below.
   outright. Verified by emulation: every card at its final state on first
   paint, no delay surviving.
 - **Numbers travel rather than snap.** `AnimatedNumber` writes `textContent` on
-  a ref and never calls `setState` per frame — the lesson `CampaignFilm`
-  records — and its **first paint is the real value**, so it moves only when
+  a ref and never calls `setState` per frame,
+  and its **first paint is the real value**, so it moves only when
   the value changes while mounted. Every formatter rounds, because `value` is a
   float on every frame but the last; `INT` and `GROUPED` are exported for that
   reason and `format={String}` fails a test.
@@ -6758,7 +5700,7 @@ place and has to be measured against it.
   full-viewport box, so the page did not arrive so much as replace a different
   one.
 - Heights are **measured against a rendered element, not derived from the type
-  scale** — line-height is what occupies space, and `text-fluid-*` is a clamp, so
+  scale** — line-height is what occupies space, and `text-h1` and `text-h2` are clamps, so
   a headline is a different height at 375 and 1280. Where content decides the
   height, reserve both.
 - The footer action bar is part of the shape. It is the tallest single element on

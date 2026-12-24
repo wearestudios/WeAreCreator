@@ -17,6 +17,7 @@ empty dashboard has no idea whether anything is happening. The honest answer is
 discovered over three silent days.
 """
 import inspect
+import re
 from pathlib import Path
 
 import server
@@ -112,7 +113,8 @@ def test_the_share_preview_prefers_it_over_slicing_a_paragraph():
 def test_the_public_page_escapes_it_like_everything_else():
     """Brand-supplied text on a public page."""
     src = inspect.getsource(server._brand_page_html)
-    assert 'e(brand.get("tagline"))' in src
+    shown = re.findall(r"(\w+\()?brand(?:\.get\(|\[)\"tagline\"[\])]\)?}", src)
+    assert shown and all(call == "e(" for call in shown)
 
 
 def test_the_form_counts_the_characters():

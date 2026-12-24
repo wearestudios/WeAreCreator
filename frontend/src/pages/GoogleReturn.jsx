@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import AuthCard, { AUTH_LINK } from "@/components/auth/AuthCard";
+import AuthFrame, { AUTH_LINK } from "@/components/auth/AuthFrame";
 import GoogleButton from "@/components/auth/GoogleButton";
 import { EMAIL_AUTH as IDS } from "@/constants/testIds";
 import { homePathFor, useAuth } from "@/context/AuthContext";
 import { notifySuccess } from "@/lib/feedback";
 import { safeNext, withNext } from "@/lib/nextPath";
+
+const FRAME = { testId: IDS.googlePage, photo: "auth-signup", line: "Nearly there." };
 
 /**
  * Where Google sends somebody back.
@@ -51,26 +53,25 @@ export default function GoogleReturn() {
 
     if (!failed) {
         return (
-            <AuthCard testId={IDS.googlePage} eyebrow="Your account" title="Signing you in">
+            <AuthFrame {...FRAME} title="Signing you in">
                 <p role="status" className="mt-4 text-body text-muted-foreground">
                     One moment…
                 </p>
-            </AuthCard>
+            </AuthFrame>
         );
     }
     return (
-        <AuthCard
-            testId={IDS.googlePage}
-            eyebrow="Your account"
+        <AuthFrame
+            {...FRAME}
             title="That didn't work"
             lead={failed.error}
         >
             <GoogleButton available />
             <div className="mt-4">
                 <Link to="/login" data-testid={IDS.googleLogin} className={AUTH_LINK}>
-                    Log in another way
+                    Sign in another way
                 </Link>
             </div>
-        </AuthCard>
+        </AuthFrame>
     );
 }

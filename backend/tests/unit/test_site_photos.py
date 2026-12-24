@@ -1,11 +1,7 @@
-"""The public site's photo slots hold photographs, and what that has to keep
-true.
+"""The public site's photographs, and what they have to keep true.
 
-Five of the six slots carry a generated photograph: the two audience-page
-bands (`PHOTO_SLOTS`), the sign-in and sign-up asides and the 404
-(`PLACEHOLDER_PHOTOS`). The sixth, `home-on-location`, is still its drawing —
-its photograph did not arrive — and every rule here is written over whatever
-is wired, so it is held to them the moment it is.
+`PHOTOS` in `content/photoSlots.js` names five of them and `PhotoCard` draws
+every one.
 
 What is pinned, and why each is mechanical rather than remembered:
 
@@ -18,8 +14,8 @@ What is pinned, and why each is mechanical rather than remembered:
     forgot the budget fails here rather than on somebody's mobile data.
   - **Nothing rides along.** No EXIF, XMP or ICC chunk: a generated image's
     provenance block and a phone's GPS tag go the same way.
-  - **The export is the slot's ratio**, so the reserved box and the picture
-    agree and `focal` only ever trims the edges it was set to trim.
+  - **The export is the ratio the script says**, so `focal` only ever trims
+    the edges it was set to trim.
   - **The alt text is one plain sentence that names nobody** — no capital
     after the first word, and none of the names this repo knows are real.
   - **The originals are never committed**: no `_incoming/`, and nothing in
@@ -36,6 +32,8 @@ from pathlib import Path
 
 import pytest
 
+from test_site_claims import REAL_CLIENTS
+
 ROOT = Path(__file__).resolve().parents[3]
 FRONTEND = ROOT / "frontend"
 SRC = FRONTEND / "src"
@@ -43,7 +41,15 @@ PUBLIC = FRONTEND / "public"
 PHOTOS = PUBLIC / "img" / "photos"
 MANIFEST = SRC / "content" / "photoSlots.js"
 SCRIPT = FRONTEND / "scripts" / "prepare-photos.mjs"
-CONTENT = SRC / "content" / "marketing.js"
+
+# What each was cut to: two wide cards, two tall asides, and the 404.
+RATIOS = {
+    "brands-full-room": (2, 1),
+    "creators-on-shoot": (2, 1),
+    "auth-login": (3, 4),
+    "auth-signup": (3, 4),
+    "not-found": (4, 3),
+}
 
 BUDGET = {"small": 140 * 1024, "large": 350 * 1024}
 # The two widths each orientation is exported at, small then large.
@@ -59,22 +65,13 @@ def _node(script: str) -> str:
 
 
 def _manifest():
-    """Both tables, evaluated the way a production build sees them."""
-    script = MANIFEST.read_text() + "\nconsole.log(JSON.stringify({PHOTO_SLOTS, PLACEHOLDER_PHOTOS}));"
-    out = subprocess.run(
-        ["node", "--input-type=module", "-e", script],
-        capture_output=True, text=True, timeout=60, env={"PATH": __import__("os").environ["PATH"], "NODE_ENV": "production"},
-    )
-    assert out.returncode == 0, out.stderr
-    return json.loads(out.stdout)
+    """`PHOTOS`, evaluated as the page gets it."""
+    return json.loads(_node(MANIFEST.read_text() + "\nconsole.log(JSON.stringify(PHOTOS));"))
 
 
 def _wired():
-    """Every photograph the site serves: (id, entry), from both tables."""
-    m = _manifest()
-    rows = [(sid, s) for sid, s in m["PHOTO_SLOTS"].items() if s["src"]]
-    rows += list(m["PLACEHOLDER_PHOTOS"].items())
-    return rows
+    """Every photograph the site serves: (name, entry)."""
+    return list(_manifest().items())
 
 
 def _webp(path: Path):
@@ -114,15 +111,8 @@ def _candidates(src_set: str):
     return out
 
 
-def test_five_slots_are_wired_and_the_sixth_is_still_its_drawing():
-    m = _manifest()
-    wired = {sid for sid, _ in _wired()}
-    assert wired == {"brands-full-room", "creators-on-shoot", "auth-login", "auth-signup", "not-found"}
-    home = m["PHOTO_SLOTS"]["home-on-location"]
-    assert home["src"] is None and home["srcSet"] is None and home["alt"] == ""
-    assert home["fallbackIllustration"].endswith(".svg")
-    # Its size is already the 3:2 frame slide C draws it in.
-    assert (home["width"], home["height"]) == (2400, 1600)
+def test_the_five_photographs():
+    assert set(_manifest()) == set(RATIOS)
 
 
 @pytest.mark.parametrize("sid,slot", _wired(), ids=lambda v: v if isinstance(v, str) else "")
@@ -145,16 +135,11 @@ def test_every_wired_photograph_exists_at_both_widths(sid, slot):
 
 
 @pytest.mark.parametrize("sid,slot", _wired(), ids=lambda v: v if isinstance(v, str) else "")
-def test_the_export_is_the_slot_s_ratio(sid, slot):
-    """The reserved box and the picture agree. `PHOTO_SLOTS` says its own
-    size; the three tinted slots' frames are 3:4 (the auth asides, portrait)
-    and 4:3 (the 404's card)."""
-    w, h, _ = _webp(PUBLIC / slot["src"].lstrip("/"))
-    if "width" in slot:
-        assert (w, h) == (slot["width"], slot["height"]), sid
-    else:
-        want = {"auth-login": (3, 4), "auth-signup": (3, 4), "not-found": (4, 3)}[sid]
-        assert w * want[1] == h * want[0], (sid, w, h)
+def test_the_export_is_the_photograph_s_ratio(sid, slot):
+    for url, _ in _candidates(slot["srcSet"]):
+        w, h, _ = _webp(PUBLIC / url.lstrip("/"))
+        want = RATIOS[sid]
+        assert w * want[1] == h * want[0], (url, w, h)
 
 
 def test_every_file_is_inside_its_budget():
@@ -193,8 +178,7 @@ def test_only_what_is_served_is_committed():
 
 def _real_names():
     """Every name this repo knows belongs to a real business or person."""
-    facts = json.loads(_node(CONTENT.read_text() + "\nconsole.log(JSON.stringify(FACTS));"))
-    names = set(facts["confirmedClients"])
+    names = set(REAL_CLIENTS)
     nav = (SRC / "lib" / "siteNav.js").read_text()
     names |= set(re.findall(r'name: "([^"]+)"', nav[nav.index("export const CONTACT_PEOPLE") :]))
     seed = (ROOT / "backend" / "seed_demo.py").read_text()
@@ -235,48 +219,53 @@ def _read(*parts):
 
 
 def test_each_caller_names_its_drawn_width():
-    """`sizes` is how a phone gets the small file. Each caller states it,
-    because only the caller knows the frame: full bleed, a 540px column, half
-    the screen."""
-    assert '<PhotoSlot id={id} fill sizes="100vw" />' in _read("components", "marketing", "SiteParts.jsx")
-    assert 'sizes="(min-width: 1024px) 540px, 100vw"' in _read("components", "marketing", "heroSlides.jsx")
-    for page in ("Login.jsx", "Signup.jsx"):
-        src = _read("pages", page)
-        assert 'sizes="50vw"' in src, page
-        # Eager where it is the first thing on screen, and lazy below `md`,
-        # where the aside is `hidden` — an eager image inside display:none
-        # is still fetched.
-        assert "eager={wide}" in src and "useWide()" in src, page
-    nf = _read("pages", "NotFound.jsx")
-    assert 'sizes="(min-width: 768px) 50vw, 100vw"' in nf and "eager\n" in nf
+    """`sizes` is how a phone gets the small file, and only the caller knows
+    the frame it draws. `PhotoHero` has the one default, for the laptop card
+    beside two doors."""
+    parts = _read("components", "marketing", "PublicParts.jsx")
+    assert 'sizes = "(min-width: 1024px) 66vw, 100vw"' in parts
+    callers = 0
+    for path in [*(SRC / "pages").glob("*.jsx"), *(SRC / "components").rglob("*.jsx")]:
+        for tag in re.findall(r"<PhotoCard\b(.*?)>\n", path.read_text(), re.S):
+            callers += 1
+            assert re.search(r"\bsizes=", tag), path.name
+    assert callers >= 4
 
 
-def test_both_components_pass_srcset_and_sizes_through():
-    slot = _read("components", "marketing", "PhotoSlot.jsx")
-    assert "srcSet={slot.srcSet || undefined}" in slot
-    assert "sizes={slot.srcSet ? sizes : undefined}" in slot
-    ph = _read("components", "marketing", "PlaceholderImage.jsx")
-    assert "PLACEHOLDER_PHOTOS[slot]" in ph
-    assert "srcSet={photo && photo.srcSet ? photo.srcSet : undefined}" in ph
-    assert "sizes={photo && photo.srcSet ? sizes : undefined}" in ph
-    # Photograph, then drawing, then tint: the drawing only when there is no
-    # photograph, and only in production.
-    assert "!photo && !SHOW_BRIEFS && slot ? PLACEHOLDER_ILLUSTRATIONS[slot]" in ph
+def test_the_sign_in_photograph_is_not_fetched_on_a_phone():
+    """The frame is `hidden` below `md`, and an eager image inside
+    `display: none` is still downloaded, so it is eager only where it shows."""
+    src = _read("components", "auth", "AuthFrame.jsx")
+    assert "const wide = useWide();" in src and "eager={wide}" in src
+    assert re.search(r'className="hidden [^"]*md:flex', src)
 
 
-def test_the_auth_text_sits_on_its_own_ground():
-    """The 12px red eyebrow needs 4.5:1 and red on the navy itself is about
-    4.9:1, so the text block carries a navy ground that is solid under the
-    text and fades above it. Measured in a browser at 768–1920: 4.9:1 on both
-    pages, where the gradient alone gave 2.7–3.0:1 over the photographs."""
-    for page in ("Login.jsx", "Signup.jsx"):
-        src = _read("pages", page)
-        scrim = src.split('data-testid="auth-aside-scrim"', 1)[1].split("/>", 1)[0]
-        assert "-inset-x-12 -bottom-12 -top-40" in scrim, page
-        assert "hsl(var(--background))_calc(100%_-_10rem),transparent" in scrim, page
-        # The gradient and the photograph's dimming are kept, not replaced.
-        assert "from-background/40 via-background/60 to-background" in src, page
-        assert 'className="opacity-60"' in src, page
+def test_one_component_draws_every_photograph():
+    """`PhotoCard` is the only `<img>` over the manifest, so the ratio, the
+    crop and the loading rule are one decision."""
+    card = _read("components", "marketing", "PublicParts.jsx")
+    for piece in ("src={src}", "srcSet={srcSet}", "sizes={sizes}", "alt={alt}",
+                  'loading={eager ? "eager" : "lazy"}', "objectPosition: focal"):
+        assert piece in card, piece
+    readers = [
+        str(p.relative_to(SRC)) for p in SRC.rglob("*.jsx")
+        if "content/photoSlots" in p.read_text()
+    ]
+    assert readers == ["components/marketing/PublicParts.jsx"]
+
+
+def test_words_on_a_photograph_have_a_shade_under_them():
+    """White on a photograph is only as readable as what is behind it.
+    `PhotoCard` shades its foot unless told not to, and the one that says no
+    draws the heavier shade itself."""
+    parts = _read("components", "marketing", "PublicParts.jsx")
+    assert "shade = true" in parts and "site-shade" in parts
+    for path in [*(SRC / "pages").glob("*.jsx"), *(SRC / "components").rglob("*.jsx")]:
+        text = path.read_text()
+        # A self-closing card carries no words, so it needs no shade.
+        for tag, end in re.findall(r"<PhotoCard\b(.*?)(/?>)\n", text, re.S):
+            if "shade={false}" in tag and end == ">":
+                assert "shoot-shade" in text, path.name
 
 
 # --- The script ---------------------------------------------------------------
@@ -316,8 +305,7 @@ def test_the_script_exports_the_widths_and_budgets_this_file_checks():
     assert "const START_QUALITY = 78;" in text
     # Every slot the site has is one the script knows how to cut.
     slots = set(re.findall(r'^    "([a-z-]+)": \{ ratio:', text, flags=re.M))
-    m = _manifest()
-    assert slots == set(m["PHOTO_SLOTS"]) | set(m["PLACEHOLDER_PHOTOS"])
+    assert slots == set(_manifest())
     # And it runs from frontend/ as an npm script, with sharp pinned.
     pkg = json.loads((FRONTEND / "package.json").read_text())
     assert pkg["scripts"]["photos"] == "node scripts/prepare-photos.mjs"

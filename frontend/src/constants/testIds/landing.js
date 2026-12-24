@@ -12,28 +12,14 @@ export const LANDING = {
 
 export const LANDING_PAGE = {
 	page: 'landing-page',
-};
-
-export const LANDING_HERO = {
-	section: 'hero-section',
-	field: 'hero-field',
-	// The slider's region, which carries aria-roledescription="carousel".
-	carousel: 'hero-carousel',
-	badge: 'hero-ai-badge',
-	heading: 'hero-heading',
-	accent: 'hero-accent',
-	lead: 'hero-lead',
-	note: 'hero-note',
+	hero: 'hero-section',
+	// The two doors, and the ask in each.
+	doorBrands: 'landing-door-brands',
+	doorCreators: 'landing-door-creators',
 	ctaBrand: 'hero-cta-brand',
-	ctaTalk: 'hero-cta-talk',
-	// Slide A's deal card, and its rows.
-	card: 'hero-card',
-	cardRow: (i) => `hero-card-row-${i}`,
-	// The stage carries `data-mounted`, which is never more than two.
-	slides: 'hero-slides',
-	slide: (i) => `hero-slide-${i}`,
-	visual: (i) => `hero-visual-${i}`,
-	tabs: 'hero-tabs',
-	tab: (i) => `hero-tab-${i}`,
-	progress: 'hero-progress',
+	ctaCreator: 'hero-cta-creator',
+	steps: 'landing-steps',
+	step: (n) => `landing-step-${n}`,
+	promises: 'landing-promises',
+	promise: (key) => `landing-promise-${key}`,
 };

@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import AuthCard, { AUTH_LINK } from "@/components/auth/AuthCard";
+import AuthFrame, { AUTH_LINK } from "@/components/auth/AuthFrame";
 import { AuthError, AuthField, SubmitButton } from "@/components/auth/Fields";
 import { EMAIL_AUTH as IDS } from "@/constants/testIds";
 import { useAuth } from "@/context/AuthContext";
 import { readNext, withNext } from "@/lib/nextPath";
 import { emailProblem } from "@/lib/passwords";
 import { rememberResetNext } from "@/lib/resetNext";
+
+const FRAME = { testId: IDS.forgotPage, photo: "auth-login", line: "It happens." };
 
 export default function ForgotPassword() {
     const { requestPasswordReset } = useAuth();
@@ -31,17 +33,16 @@ export default function ForgotPassword() {
     };
 
     return (
-        <AuthCard
-            testId={IDS.forgotPage}
-            eyebrow="Your account"
+        <AuthFrame
+            {...FRAME}
             title={sent ? "Check your email" : "Reset your password"}
             lead={
                 sent ||
-                "Enter the email address you signed up with and we'll send you a link to set a new password."
+                "We'll email you a link that works once."
             }
         >
             {!sent && (
-                <form onSubmit={submit} noValidate className="mt-8 space-y-5">
+                <form onSubmit={submit} noValidate className="mt-7 space-y-3.5">
                     <AuthField
                         id="forgot-email"
                         label="Email"
@@ -59,7 +60,7 @@ export default function ForgotPassword() {
                         busyLabel="Sending…"
                         disabled={Boolean(problem)}
                     >
-                        Send reset link
+                        Email me the link
                     </SubmitButton>
                 </form>
             )}
@@ -75,9 +76,9 @@ export default function ForgotPassword() {
                     </button>
                 )}
                 <Link to={withNext("/login", next)} className={AUTH_LINK}>
-                    Back to log in
+                    Back to sign in
                 </Link>
             </div>
-        </AuthCard>
+        </AuthFrame>
     );
 }

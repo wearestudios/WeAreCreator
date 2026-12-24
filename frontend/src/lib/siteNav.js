@@ -1,18 +1,12 @@
 // The marketing site's own map, in one place.
 //
-// The footer is on every page a signed-out person can land on, and the site is
-// now six pages rather than one — so the list below is the only definition of
-// where anything is. `FOOTER_COLUMNS` is mirrored by `FOOTER_COLUMNS` in
+// The footer is on every page a signed-out person can land on, and the list
+// below is the only definition of where anything is. `FOOTER_COLUMNS` is mirrored by `FOOTER_COLUMNS` in
 // `backend/server.py`, which builds the sitemap from it, and a unit test fails
 // if the two drift: the same arrangement `followerTiers.js` and
 // `shootWindows.js` use, for the same reason.
 //
 // Paths only — no origin.
-//
-// The columns changed shape when the marketing site did. "Why WeAre" and "How
-// it works" used to be the audience pages under borrowed names, because those
-// were the only two pages that existed; each is now its own page, and the
-// audience columns point at the audience pages.
 
 export const CONTACT_EMAIL = "creators@wearemonk.in";
 
@@ -65,34 +59,14 @@ export const WORK_PATH = "/work";
 // catch-all. They are ordinary routes now.
 export const FOOTER_COLUMNS = [
     {
-        heading: "Creators",
-        links: [
-            { label: "For creators", to: "/for-creators" },
-            { label: "Browse briefs", to: "/campaigns" },
-            { label: "Join as a creator", to: "/signup?role=creator" },
-        ],
-    },
-    {
-        heading: "Brands",
+        heading: "Product",
         links: [
             { label: "For brands", to: "/for-brands" },
-            { label: "Post a campaign", to: "/signup?role=brand" },
-            { label: "Log in", to: "/login" },
-        ],
-    },
-    {
-        heading: "The site",
-        links: [
+            { label: "For creators", to: "/for-creators" },
             // **`external`, and not because it leaves the site.** `/work` is
-            // server-rendered by the backend like `/c/{id}` — see PREVIEW.md
-            // — so a `<Link>` would be caught by the router and answered with
-            // the SPA's catch-all, which is the exact failure the audience
-            // pages had for months. `FooterLink` picks `<a>` off this flag.
+            // server-rendered by the backend like `/c/{id}` (see PREVIEW.md),
+            // so a `<Link>` would be answered by the router's catch-all.
             { label: "Our work", to: WORK_PATH, external: true },
-            // Was a bare `mailto:`. The page carries the address *and* both
-            // partners on WhatsApp, so the link goes there and the mailto
-            // survives on the page rather than as the only way through.
-            { label: "Contact", to: "/contact" },
         ],
     },
     {
@@ -100,9 +74,14 @@ export const FOOTER_COLUMNS = [
         links: [
             // **The only link to `/about`, on purpose.** It is the studio's
             // story rather than the product's argument, so it is not in the
-            // navbar (`MARKETING_LINKS`): somebody weighing up the product is
-            // not sent away from it to read about us.
+            // menu (`MARKETING_LINKS`).
             { label: "About", to: "/about" },
+            { label: "Contact", to: "/contact" },
+        ],
+    },
+    {
+        heading: "Legal",
+        links: [
             { label: "Terms", to: "/terms" },
             { label: "Privacy", to: "/privacy" },
         ],
@@ -112,7 +91,7 @@ export const FOOTER_COLUMNS = [
 /**
  * The logged-out menu, in the order somebody reads it: which audience am I,
  * then how to reach a person. How it works and why us are sections of
- * `/for-brands` now rather than pages of their own.
+ * home and `/for-brands` rather than pages of their own.
  *
  * `components/marketing/MarketingNavbar.jsx` renders these. The shared
  * `components/Navbar.jsx` keeps its own copy of the same links, deliberately —
@@ -154,32 +133,3 @@ export const RETIRED_MARKETING_PATHS = [
 /** The year the copyright line prints. Read at render, not hardcoded — a
  *  stale year is the cheapest possible signal that a site is unmaintained. */
 export const copyrightYear = () => new Date().getFullYear();
-
-/**
- * The line above the headline, in one place.
- *
- * It read "Vol. 01 · Bengaluru · Influencer studio", inlined separately on the
- * home page and the brief feed — so it was two strings that had to be edited
- * together and were not. Three problems in eight words:
- *
- * - **"Vol. 01" is a magazine's furniture.** It implies a second volume that
- *   does not exist and tells a first-time visitor nothing about what the site
- *   is or whether it is for them.
- * - **The city contradicted the product.** Signup is open and creators join
- *   from anywhere; an eyebrow on every page naming one city tells everybody
- *   else they are in the wrong place before they have read a word.
- * - **"Influencer studio" describes us, not the offer.** The visitor's
- *   question is what they get, not what we are.
- *
- * **It does not say "nationwide" either**, and that is deliberate rather than
- * timid: "every city", "pan-India", "across India" and "nationwide" are in
- * `_FORBIDDEN_MARKETING_PHRASES` on the server, because the network really is
- * deepest in Bengaluru and a claim the operation cannot back is worse than the
- * city it replaces. Dropping the geography fixes the contradiction without
- * inventing a bigger one. Where depth is genuinely the point, the pages say it
- * in a sentence that can be defended — see the positioning note in CLAUDE.md.
- */
-// **"A creator marketplace for India"**, set with the rebuilt home page: it
-// names the category and the country without claiming a footprint per city.
-// One constant still, so the brief feed and the sign-in screen carry it too.
-export const HERO_EYEBROW = "A creator marketplace for India";

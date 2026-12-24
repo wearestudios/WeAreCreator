@@ -4,8 +4,10 @@ import React from "react";
 
 export const FIELD =
     "w-full min-w-0 border-0 bg-transparent p-0 text-body-lg font-medium text-foreground outline-none focus-visible:!outline-none sm:text-[1.125rem] placeholder:font-normal placeholder:text-muted-foreground";
-export const CARD =
-    "block min-w-0 rounded-xl border border-border bg-card px-4 py-3.5 sm:px-5 transition-colors duration-150 focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground";
+/** The card's own look, without its padding. */
+export const BOX =
+    "min-w-0 rounded-xl border border-border bg-card transition-colors duration-150 focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground";
+export const CARD = `block px-4 py-3.5 sm:px-5 ${BOX}`;
 
 /** A small label over its value, on a card that is one big target. */
 export const FieldCard = ({ label, hint, className = "", children }) => (

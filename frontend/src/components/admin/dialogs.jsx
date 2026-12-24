@@ -37,7 +37,7 @@ import DeliverablePicker, {
     fromDeliverableItems,
     toDeliverableItems,
 } from "@/components/DeliverablePicker";
-import { CARD, FIELD } from "@/components/admin/console/FieldCard";
+import { CARD, FIELD } from "@/components/app/FieldCard";
 import { formatDateTime, formatRupees } from "./shared";
 import { fromLocalInput, localInputValue } from "@/lib/time";
 import { api, formatApiError } from "@/lib/api";

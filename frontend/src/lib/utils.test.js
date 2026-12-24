@@ -32,7 +32,7 @@ describe("cn keeps a size and a colour apart", () => {
     // Spelled with the token rather than `text-white`: the colour sweep in
     // test_brand.py refuses a literal `*-white` anywhere under `src/`, and a
     // test file is not an exemption worth carving.
-    ["text-background", "text-fluid-hero"],
+    ["text-background", "text-h1"],
   ];
 
   test.each(pairs)("%s + %s keeps both", (base, added) => {

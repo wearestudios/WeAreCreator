@@ -1,12 +1,11 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en-IN" data-surface="app">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <!-- The app's actual background, hsl(20 8% 4%) — warm-tinted near-black,
-             not pure #000. On Android Chrome this paints the address bar, so a
-             pure black here shows as a seam above the page. -->
-        <meta name="theme-color" content="#F6F4F1" />
+        <!-- The page ground. On Android Chrome this paints the address bar, so
+             any other colour shows as a seam above the page. -->
+        <meta name="theme-color" content="#F6F6F7" />
 
         <title>WeAre Creators — Influencer marketing across India, run end to end</title>
         <meta
@@ -14,17 +13,13 @@
             content="WeAre Creators runs influencer marketing campaigns across India, end to end. Brands post a brief; we cast verified creators, agree every rate in writing, run the shoot and send the report. Food and drink, hospitality, retail, real estate, fashion, travel, wellness and lifestyle."
         />
 
-        <!-- Fonts are self-hosted (see the top of src/index.css). One preload:
-             the upright Fraunces file the hero headline is set in, which is
-             the LCP element. crossorigin is required on a font preload even
-             same-origin, or the browser fetches the file twice. -->
-        <link
-            rel="preload"
-            href="%PUBLIC_URL%/fonts/fraunces-latin-normal.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin
-        />
+        <!-- Fonts are self-hosted (see the top of src/index.css). Two
+             preloads, on every page: Geist, which sets the text, and
+             Bricolage Grotesque, which sets the title and is the LCP element
+             on the public pages. crossorigin is required on a font preload
+             even same-origin, or the browser fetches the file twice. -->
+        <link rel="preload" href="%PUBLIC_URL%/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href="%PUBLIC_URL%/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
 
         <!-- Icons. SVG for anything current, PNG for Safari and home screens.
              All of them are the tree knocked out of a brand-red tile, generated
@@ -87,73 +82,32 @@
       the wrong surface. A flash of the wrong theme is worse than no theme.
 
       Light is the default document and needs nothing written. The script
-      writes data-theme="dark" for the marketing routes and, inside /admin,
+      sets the console's saved dark choice and, inside /admin,
       for an admin whose cached choice is dark — and for nothing else. The
       precedence matches `surfaceFor` in lib/surfaceTheme.js, and a test pins
       that the two agree.
     -->
     <script>
-      /* Which surface this page is on, before first paint.
-         
-         LIGHT is the app and is the absence of the attribute. DARK is asked
-         for: by the marketing routes, which were drawn for the navy set, and
-         inside the console by an admin who chose it. Getting this wrong for
-         even one frame is the whole reason the script exists.
-         
-         **This must agree with `isProductPath` in `lib/surfaceTheme.js`**, and
-         a test fails the two if the prefix lists drift. It is duplicated
-         rather than imported because nothing has loaded yet; that is the
-         trade, and the test is what pays for it. */
-      (function () {
-        try {
-          var path = location.pathname;
-          var PRODUCT = [
-            "/dashboard", "/onboarding", "/profile", "/admin",
-            "/manager", "/calendar", "/check-in", "/campaigns", "/brand/"
-          ];
-          var isProduct = PRODUCT.some(function (p) {
-            return path === p.replace(/\/$/, "") || path.indexOf(p) === 0;
-          });
+      /* Light or dark, before first paint.
 
-          /* Home, /for-brands, /for-creators and /about are drawn on the light set —
-             exact paths, the same list as LIGHT_MARKETING_PATHS. */
-          var LIGHT = ["/", "/for-brands", "/for-creators", "/about"];
-          var bare = path.length > 1 ? path.replace(/\/+$/, "") : path;
-          var theme = "light";
-          if (!isProduct && LIGHT.indexOf(bare) === -1) {
-            theme = "dark"; /* the rest of marketing keeps its navy set */
-          } else if (path.indexOf("/admin") === 0) {
-            /* An explicit choice, cached from the account. Never the
-               operating system: dark is an opt-in, not a default. */
-            var stored = null;
-            try { stored = localStorage.getItem("weare:console-theme"); } catch (e) {}
-            if (stored === "dark") theme = "dark";
-          }
-          /* The signed-in app: Geist, and its file asked for now rather
-             than when the first word needs it. Every product path,
-             the same line `isAppPath` draws. A marketing route never sees
-             either, so it never fetches the file. */
-          if (isProduct) {
-            document.documentElement.setAttribute("data-surface", "app");
-            var font = document.createElement("link");
-            font.rel = "preload";
-            font.as = "font";
-            font.type = "font/woff2";
-            font.crossOrigin = "anonymous";
-            font.href = "/fonts/geist-latin.woff2";
-            document.head.appendChild(font);
-          }
-          if (theme === "dark") {
-            document.documentElement.setAttribute("data-theme", "dark");
-            document.documentElement.style.colorScheme = "dark";
-          } else {
-            document.documentElement.style.colorScheme = "light";
-          }
+         Every page is light, and light is the absence of the attribute. The
+         one exception is an admin who chose dark, and only inside /admin.
+         The look itself (data-surface="app") is on <html> above, so no
+         script has to run for a page to be the right one.
+
+         **This must agree with `surfaceFor` in `lib/surfaceTheme.js`**, and a
+         test runs both over the same paths. It is written twice because
+         nothing has loaded yet. */
+      (function () {
+        var theme = "light";
+        try {
+          if (location.pathname.indexOf("/admin") === 0 &&
+              localStorage.getItem("weare:console-theme") === "dark") theme = "dark";
         } catch (e) {
-          /* Light is the absence of the attribute, so a throw lands on the
-             app's own surface. On a marketing route that is the wrong
-             surface for a moment, which the guard corrects on mount. */
+          /* No storage: light, which is the page's own surface. */
         }
+        if (theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
+        document.documentElement.style.colorScheme = theme;
       })();
     </script>
   </head>

@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import AuthCard, { AUTH_LINK } from "@/components/auth/AuthCard";
+import AuthFrame, { AUTH_LINK } from "@/components/auth/AuthFrame";
 import { SubmitButton } from "@/components/auth/Fields";
 import { EMAIL_AUTH as IDS } from "@/constants/testIds";
 import { homePathFor, useAuth } from "@/context/AuthContext";
+
+const FRAME = { testId: IDS.verifyPage, photo: "auth-signup", line: "Good to meet you." };
 
 /**
  * Where the link in the confirmation email lands.
@@ -42,25 +44,24 @@ export default function VerifyEmail() {
                 data-testid={IDS.verifyContinue}
                 className={AUTH_LINK}
             >
-                {signedIn ? "Continue" : "Log in"}
+                {signedIn ? "Continue" : "Sign in"}
             </Link>
         </div>
     );
 
     if (state === "checking") {
         return (
-            <AuthCard testId={IDS.verifyPage} eyebrow="Your account" title="Confirming your email">
+            <AuthFrame {...FRAME} title="Confirming your email">
                 <p role="status" className="mt-4 text-body text-muted-foreground">
                     One moment…
                 </p>
-            </AuthCard>
+            </AuthFrame>
         );
     }
     if (state === "unreached") {
         return (
-            <AuthCard
-                testId={IDS.verifyPage}
-                eyebrow="Your account"
+            <AuthFrame
+                {...FRAME}
                 title="That didn't reach us"
                 lead="Check your connection and try again. Your link still works."
             >
@@ -73,29 +74,27 @@ export default function VerifyEmail() {
                 >
                     <SubmitButton data-testid={IDS.verifyRetry}>Try again</SubmitButton>
                 </form>
-            </AuthCard>
+            </AuthFrame>
         );
     }
     if (state === "done" || confirmed) {
         return (
-            <AuthCard
-                testId={IDS.verifyPage}
-                eyebrow="Your account"
-                title="Your email is confirmed"
+            <AuthFrame
+                {...FRAME}
+                title="Email confirmed"
                 lead="If you ever forget your password, this is the address we'll use to let you back in."
             >
                 {onward}
-            </AuthCard>
+            </AuthFrame>
         );
     }
     return (
-        <AuthCard
-            testId={IDS.verifyPage}
-            eyebrow="Your account"
+        <AuthFrame
+            {...FRAME}
             title="This link has run out"
-            lead="Confirmation links work once, so if you've already opened it your email may be confirmed. Log in and we'll offer you a new link if you still need one."
+            lead="Confirmation links work once, so if you've already opened it your email may be confirmed. Sign in and we'll offer you a new link if you still need one."
         >
             {onward}
-        </AuthCard>
+        </AuthFrame>
     );
 }

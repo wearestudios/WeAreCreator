@@ -175,7 +175,7 @@ export default function AdminAccountMenu({
                         </div>
                         {/* Said rather than implied: what "Default" resolves to. */}
                         {active === null && (
-                            <p className="mt-2 text-eyebrow leading-relaxed text-muted-foreground">
+                            <p className="mt-2 text-label font-normal leading-relaxed text-muted-foreground">
                                 The app default — light.
                             </p>
                         )}

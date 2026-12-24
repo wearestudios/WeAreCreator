@@ -1,25 +1,18 @@
-"""Which frontend files are the signed-in app's, walked from the router.
+"""Which frontend files a route renders, walked from the router.
 
-Not a test module: `test_app_type.py` and `test_site_foundations.py` import it.
+Not a test module: `test_app_type.py` imports it.
 
-The app is every route `isAppPath` says yes to — the dashboards, the console,
-the manager screens, onboarding, authoring a brief. Its type is Manrope and
-its rules are not the public site's, so the question several tests ask is
-"which files only ever render inside the app?". The answer is read off
-`App.js` rather than guessed from folder names:
+There is one look now, public pages included, so every route is swept by the
+same rules. The answer is read off `App.js` rather than guessed from folder
+names:
 
-* every component a route mounts is resolved through App.js's imports — the
+* every component a route mounts is resolved through App.js's imports: the
   `load(() => import(...))` pages, the `adminRoute("...")` sections and the
   static imports;
-* each route is an app route or not by the same rule `isAppPath` uses;
-* everything those components import, transitively, is that side's;
-* **App.js's own static imports are the shell**, rendered around every route
-  including the public ones, so they count on the public side.
+* everything those components import, transitively, is swept with them;
+* App.js's own static imports are the shell around every route.
 
-`APP_ONLY` is what is reachable from an app route and from nothing else. A
-file in both (`SHARED`) renders on a public page too, which is why the app's
-scope in `index.css` redirects the family tokens rather than trusting every
-file to have been rewritten.
+`APP_ONLY` is what the routes reach and the shell does not, `SHARED` is both.
 """
 from __future__ import annotations
 
@@ -28,16 +21,6 @@ from pathlib import Path
 
 FRONTEND = Path(__file__).resolve().parents[3] / "frontend"
 SRC = FRONTEND / "src"
-
-# The same lists `lib/surfaceTheme.js` holds; `test_app_type.py` checks the
-# two agree rather than trusting this copy.
-PRODUCT_PREFIXES = ["/dashboard", "/onboarding", "/profile", "/admin", "/manager",
-                    "/calendar", "/check-in", "/campaigns", "/brand/"]
-
-
-def is_app_path(path: str) -> bool:
-    return any(path == p.rstrip("/") or path.startswith(p) for p in PRODUCT_PREFIXES)
-
 
 def code_of(text: str) -> str:
     """Source with block comments, JSX comments and whole `//` lines removed."""
@@ -99,12 +82,10 @@ def _route_components():
         names.setdefault(name, spec)
 
     body = app[app.index("<Routes>"):]
-    app_side, public_side = set(), set()
+    routed = set()
     for block in re.split(r"\n {24}<Route\b", body)[1:]:
-        m = re.search(r'path="([^"]+)"', block)
-        path = m.group(1) if m else "*"
         comps = set(re.findall(r"<([A-Z]\w+)", block)) - {"Route", "ProtectedRoute", "Navigate", "Suspense"}
-        (app_side if is_app_path(path) else public_side).update(comps)
+        routed.update(comps)
 
     def files(comps):
         out = set()
@@ -118,12 +99,12 @@ def _route_components():
     for spec in re.findall(r'^import [^;]*? from "(@/[^"]+)";', app, flags=re.M):
         if f := _resolve(SRC / spec[2:]):
             shell.add(f)
-    return files(app_side), files(public_side) | shell, app_side
+    return files(routed), shell
 
 
-_APP_ROOTS, _PUBLIC_ROOTS, APP_ROUTE_COMPONENTS = _route_components()
+_APP_ROOTS, _SHELL_ROOTS = _route_components()
 _APP = _walk(_APP_ROOTS)
-_PUBLIC = _walk(_PUBLIC_ROOTS)
+_SHELL = _walk(_SHELL_ROOTS)
 
-APP_ONLY = sorted(f for f in _APP - _PUBLIC if "__tests__" not in f.parts and ".test." not in f.name)
-SHARED = sorted(f for f in _APP & _PUBLIC if "__tests__" not in f.parts and ".test." not in f.name)
+APP_ONLY = sorted(f for f in _APP - _SHELL if "__tests__" not in f.parts and ".test." not in f.name)
+SHARED = sorted(f for f in _APP & _SHELL if "__tests__" not in f.parts and ".test." not in f.name)

@@ -690,7 +690,7 @@ def _page():
 class TestThePage:
     def test_all_fourteen_questions_in_order(self):
         html = _page()
-        assert html.count('class="qnum"') == 14
+        assert html.count('class="qnum muted"') == 14
         questions = server._survey_questions()
         assert len(questions) == 14
         # In the spec's order, checked by where each control appears.
@@ -730,16 +730,23 @@ class TestThePage:
         assert "14 questions" in html
         assert "4 minutes" in html
         # Above the first question rather than at the end.
-        assert html.index("4 minutes") < html.index('class="qnum"')
+        assert html.index("4 minutes") < html.index('class="qnum muted"')
 
-    def test_one_page_and_one_scroll(self):
-        """No pagination: a multi-step form on a phone loses people at every
-        step, and this one is opened from a WhatsApp message by somebody who
-        has not decided to spend four minutes yet."""
+    def test_it_is_one_form_that_works_without_a_script(self):
+        """One question at a time is something the script does to a page that
+        already holds all fourteen. With no script nothing is hidden, and the
+        one form still posts everything together."""
         html = _page()
         assert html.count("<form") == 1
-        for paging in ("Next", "Step 1", "page 2"):
-            assert paging not in html
+        markup = html[: html.index("<script")]
+        form = markup[markup.index("<form"):]
+        questions = re.findall(r'<fieldset class="q"([^>]*)>', form)
+        assert len(questions) == 14 and not any("hidden" in q for q in questions)
+        assert 'type="submit"' in form
+
+    def test_a_question_can_always_be_skipped(self):
+        """Every question is optional, so the step's button never waits."""
+        assert "'Skip'" in _page()
 
     def test_the_privacy_note_is_exactly_the_agreed_sentence(self):
         note = server.SURVEY_COPY["privacy"]

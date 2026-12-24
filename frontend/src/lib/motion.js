@@ -7,24 +7,18 @@
  * None of that is slow — it is abrupt, which reads as cheap and, on a bad
  * connection, as broken.
  *
- * **This is not the marketing site's motion layer and must not become it.**
- * `components/marketing/motion.js` is framer-motion, scroll-driven, and
- * written for a page somebody reads once. This is for screens somebody works
- * in for an hour. Three practical consequences:
+ * This is for screens somebody works in for an hour. Three practical
+ * consequences:
  *
  * - **CSS only.** The keyframes live in `index.css`; this file is constants
  *   and the small amount of scheduling that cannot be expressed in a class.
  *   A CSS animation on transform and opacity is composited; a JS tween runs
  *   on the main thread next to React, which is where the jank on a mid-range
  *   Android comes from. It also keeps framer-motion out of the brand,
- *   manager and admin chunks — the code-splitting work took those down
- *   33–58% and a fade is not worth handing that back — and out of
- *   `components/admin/` entirely, where a test bans it.
+ *   manager and admin chunks, and a test bans it in `components/admin/`.
  *
  * - **180–220ms, one curve.** Below 180 an entrance is a flicker. Above 220
- *   the reader is waiting. The curve is the same deceleration the marketing
- *   site uses, so the two halves of the product feel related without sharing
- *   an implementation.
+ *   the reader is waiting.
  *
  * - **Transforms and opacity, never anything else.** Height, top, width and
  *   colour force layout or paint every frame.
@@ -36,9 +30,8 @@
 
 /** The stagger between adjacent rows, in milliseconds.
  *
- *  30ms, which is under two frames at 60fps. The marketing site uses 70,
- *  which is right for six sections somebody scrolls past and wrong for
- *  twenty rows somebody is scanning: at 70 the twentieth row is 1.4s late and
+ *  30ms, which is under two frames at 60fps. A slower one is wrong for
+ *  twenty rows somebody is scanning: at 70ms the twentieth row is 1.4s late and
  *  the list is unreadable while it assembles. */
 export const STAGGER_MS = 30;
 

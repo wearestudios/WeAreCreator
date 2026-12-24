@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import AuthCard, { AUTH_LINK } from "@/components/auth/AuthCard";
+import AuthFrame, { AUTH_LINK } from "@/components/auth/AuthFrame";
 import { AuthError, PasswordField, SubmitButton } from "@/components/auth/Fields";
 import { EMAIL_AUTH as IDS } from "@/constants/testIds";
 import { homePathFor, useAuth } from "@/context/AuthContext";
 import { notifySuccess } from "@/lib/feedback";
 import { passwordProblem } from "@/lib/passwords";
 import { takeResetNext } from "@/lib/resetNext";
+
+const FRAME = { testId: IDS.resetPage, photo: "auth-login", line: "Nearly there." };
 
 export default function ResetPassword() {
     const { resetPassword } = useAuth();
@@ -44,13 +46,12 @@ export default function ResetPassword() {
 
     if (spent) {
         return (
-            <AuthCard
-                testId={IDS.resetPage}
-                eyebrow="Your account"
+            <AuthFrame
+                {...FRAME}
                 title="This link has run out"
                 lead={
                     invited
-                        ? "Invites work once and only for a few days. If you've already chosen a password, log in with it. If not, ask for a new link with the same email address."
+                        ? "Invites work once and only for a few days. If you've already chosen a password, sign in with it. If not, ask for a new link with the same email address."
                         : "Reset links work once and only for a short while. Ask for a new one and use the latest email."
                 }
             >
@@ -59,22 +60,21 @@ export default function ResetPassword() {
                         Send me a new link
                     </Link>
                 </div>
-            </AuthCard>
+            </AuthFrame>
         );
     }
 
     return (
-        <AuthCard
-            testId={IDS.resetPage}
-            eyebrow="Your account"
+        <AuthFrame
+            {...FRAME}
             title={invited ? "Choose your password" : "Choose a new password"}
             lead={
                 invited
-                    ? "Your WeAre team account is ready. After this you log in with your email address and this password."
-                    : "This signs you in here and signs you out everywhere else."
+                    ? "Your WeAre team account is ready. After this you sign in with your email address and this password."
+                    : "You'll be signed out everywhere else."
             }
         >
-            <form onSubmit={submit} noValidate className="mt-8 space-y-5">
+            <form onSubmit={submit} noValidate className="mt-7 space-y-3.5">
                 <PasswordField
                     id="reset-password"
                     label={invited ? "Password" : "New password"}
@@ -95,6 +95,6 @@ export default function ResetPassword() {
                     Save and sign in
                 </SubmitButton>
             </form>
-        </AuthCard>
+        </AuthFrame>
     );
 }

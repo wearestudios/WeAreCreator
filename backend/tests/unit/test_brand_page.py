@@ -218,9 +218,14 @@ def test_every_brief_links_to_its_own_page():
 
 
 def test_barter_is_never_shown_as_a_rupee_figure():
-    src = source(server._brand_page_html)
-
-    assert "_is_barter(c)" in src
+    """Every page words the pay through `_money_figure`, and it answers a
+    barter brief in words however large the leftover budget is."""
+    assert "_money_figure(c)" in source(server._brand_page_html)
+    figure, note = server._money_figure(
+        {"compensation_type": "barter", "budget_per_creator": 8000}
+    )
+    assert figure == "Barter"
+    assert "₹" not in figure + note
 
 
 def test_everything_typed_is_escaped():
@@ -248,13 +253,13 @@ def test_the_logo_url_is_absolute():
     assert "https://api.example/uploads/brand-x.png" in html
 
 
-def test_a_brand_with_no_logo_gets_a_generated_mark():
-    """The same idea as a brief with no cover: a hue from the id and the
-    initial, so a page without a logo still looks like itself."""
-    src = source(server._brand_page_html)
+def test_a_brand_with_no_picture_gets_a_generated_cover():
+    """The same idea as a brief with no cover: a hue from the id, so a page
+    without a picture still looks like itself."""
+    html = server._brand_page_html(server._public_brand(profile()), [])
 
-    assert "_cover_hue(" in src
-    assert "monogram" in src
+    assert '<div class="photo fallback' in html or 'photo hero fallback' in html
+    assert "--h:" in html
 
 
 def test_it_has_a_way_in():

@@ -1,214 +1,91 @@
-// For brands, at the path it has always had. The reader is afraid of wasting
-// money and of looking foolish in front of whoever signed off the budget, so
-// the page answers in that order: what you get (a scored shortlist), what it
-// costs, what you get at the end, what is always true, how it compares with
-// running it over DMs, and the questions a brand asks first.
+// /for-brands: one reader, one ask. A photograph with the promise on it, an
+// example shortlist, what it costs, what we promise, and what comes back.
 //
-// `/why-weare` was folded into this page and redirects here (`/how-it-works`
-// goes to the homepage's "How it works" now). **Every word is in `BRANDS` in
-// `content/marketing.js`**; a value the content module does not know yet
-// (`FACTS`) is rendered through `<Known>`, which in production renders
-// nothing in its place.
-//
-// **The pre-revamp look, over the new content**: a drawing beside the hero,
-// the shortlist, the report and the guarantees, the fee drawn as it flows
-// (`FeeFlow`), and bands alternating the page ground, the warm tint and navy
-// — page, tint, page, tint, photograph, navy, page, tint, navy — so no two
-// neighbours share a ground and navy appears twice.
+// Every word is in `BRANDS` in `content/marketing.js`. The names and figures
+// in the drawn shortlist and result are invented, and both say so.
 import React from "react";
 
-import FeeFlow from "@/components/marketing/FeeFlow";
-import Illustration from "@/components/marketing/Illustration";
-import Known from "@/components/marketing/Known";
+import { Card, Cta, PhotoCard, PhotoHero, ROW, SayCard } from "@/components/marketing/PublicParts";
 import { MarketingPage } from "@/components/marketing/Sections";
-import { ReportCard, ShortlistCard } from "@/components/marketing/siteMocks";
-import {
-    Band,
-    CardRow,
-    Closing,
-    CompareTable,
-    Cta,
-    Faq,
-    Label,
-    PhotoBand,
-    PromiseBand,
-    SectionHead,
-    Wrap,
-} from "@/components/marketing/SiteParts";
-import StickyCta from "@/components/marketing/StickyCta";
 import { BRANDS_PAGE as IDS } from "@/constants/testIds";
-import { ASK, BRANDS, FACTS, aiLive, platformFeeText } from "@/content/marketing";
+import { ASK, BRANDS } from "@/content/marketing";
+import { formatInr } from "@/lib/compensation";
 
-/** An FAQ item gated on a fact renders only when that fact is true. */
-// An item can wait on a fact (`showIf`) or on an AI switch (`aiKey`).
-const visibleFaq = (items) =>
-    items.filter(
-        (item) => (!item.showIf || FACTS[item.showIf] === true) && (!item.aiKey || aiLive(item.aiKey)),
+function Shortlist({ label, note, rows }) {
+    return (
+        <Card as="section" testid={IDS.shortlist} className="flex-1 justify-between gap-6">
+            <div className="flex items-baseline justify-between gap-4">
+                <h2 className="app-name">{label}</h2>
+                <p className="text-body text-muted-foreground">{note}</p>
+            </div>
+            <ul className="space-y-5">
+                {rows.map((row, i) => (
+                    <li key={row.name} data-testid={IDS.shortlistRow(i)} className="flex items-center gap-4">
+                        <span
+                            aria-hidden="true"
+                            className="grid h-12 w-12 flex-none place-items-center rounded-pill bg-muted text-body-lg font-semibold"
+                        >
+                            {row.name[0]}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-body-lg font-semibold">{row.name}</span>
+                            <span className="block text-body text-muted-foreground">{row.detail}</span>
+                        </span>
+                        <span className="text-body-lg font-semibold">{formatInr(row.fee)}</span>
+                    </li>
+                ))}
+            </ul>
+        </Card>
     );
+}
 
 export default function ForBrands() {
-    const { meta, hero, shortlist, pricing, report, promises, compare, faq, close } = BRANDS;
+    const { meta, hero, shortlist, free, promises, result } = BRANDS;
     return (
         <MarketingPage testid={IDS.page} title={meta.title} description={meta.description} path="/for-brands">
-            <Band ground="page" id="hero" track="hero" testid={IDS.hero}>
-                <Wrap className="grid gap-10 pb-20 pt-10 md:pb-28 md:pt-16 lg:grid-cols-12 lg:items-center lg:gap-16">
-                    <div className="lg:col-span-7">
-                        <Label>{hero.label}</Label>
-                        <h1 className="mkt-h1 mt-6 max-w-5xl text-heading">{hero.title}</h1>
-                        {/* The h1 never changes; the lead does, while the
-                            writer is shipped to brands. */}
-                        {aiLive("briefWriter") ? (
-                            <p
-                                data-testid={IDS.heroAiLead}
-                                data-track-section="hero-ai-lead"
-                                className="mkt-lead mt-6 max-w-2xl text-muted-foreground"
-                            >
-                                {hero.aiLead}
-                            </p>
-                        ) : (
-                            <p className="mkt-lead mt-6 max-w-2xl text-muted-foreground">{hero.lead}</p>
-                        )}
-                        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-                            <Cta ask={ASK.postBrief} testid={IDS.ctaTop} />
-                            <Cta ask={ASK.talkWhatsapp} variant="outline" testid={IDS.ctaTalkTop} />
-                        </div>
+            <div className={`${ROW} lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]`}>
+                <PhotoHero
+                    photo="auth-signup"
+                    title={hero.title}
+                    lead={hero.lead}
+                    ask={ASK.postBrief}
+                    askTestid={IDS.ctaTop}
+                    testid={IDS.hero}
+                />
+                <div className={`${ROW} content-stretch lg:flex lg:flex-col`}>
+                    <Shortlist {...shortlist} />
+                    <Card as="section" testid={IDS.pricing} className="min-h-[11rem] justify-between gap-6">
+                        <h2 className="site-h2">{free.title}</h2>
+                        <p className="text-body-lg font-medium">{free.line}</p>
+                    </Card>
+                </div>
+            </div>
+
+            <ul data-testid={IDS.promises} className={`${ROW} md:grid-cols-3`}>
+                {promises.map((p) => (
+                    <SayCard key={p.key} title={p.title} line={p.line} testid={IDS.promise(p.key)} />
+                ))}
+            </ul>
+
+            <section data-testid={IDS.report} className={`${ROW} lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]`}>
+                <PhotoCard
+                    photo="brands-full-room"
+                    sizes="(min-width: 1024px) 60vw, 100vw"
+                    className="min-h-[18rem] p-5 md:min-h-[26rem] md:p-9"
+                >
+                    <h2 className="site-h2 text-brand-white">{result.title}</h2>
+                </PhotoCard>
+                <Card className="justify-between gap-8">
+                    <p className="text-body-lg text-muted-foreground">{result.label}</p>
+                    <div>
+                        <p className="app-figure text-[3.25rem] leading-none md:text-[4.5rem]">
+                            {result.views.toLocaleString("en-IN")}
+                        </p>
+                        <p className="mt-2 text-body-lg font-medium">{result.line}</p>
                     </div>
-                    {/* Above the fold, so no entrance and no lazy load: it
-                        paints with the heading rather than after it. At 390px
-                        it stacks above the copy at full width, like every
-                        drawing on these pages. */}
-                    <Illustration name="brands-city-dusk" eager className="order-first lg:order-none lg:col-span-5" />
-                </Wrap>
-            </Band>
-
-            <Band ground="tint" track="shortlist" testid={IDS.shortlist}>
-                <Wrap className="py-20 md:py-28">
-                    <div className="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-16">
-                        <div className="lg:col-span-7">
-                            <SectionHead label={shortlist.label} title={shortlist.title} lead={shortlist.lead} />
-                            <Known value={FACTS.verifiedCreatorCount} name="verifiedCreatorCount">
-                                {(n) => <p className="mt-6 text-body text-foreground">{shortlist.countLine(n)}</p>}
-                            </Known>
-                        </div>
-                        <Illustration name="why-roster-tablet" className="order-first lg:order-none lg:col-span-5" />
-                    </div>
-                    <div className="mt-12 max-w-4xl">
-                        {/* Only while matching is shipped: the "Why this creator"
-                            line and the sentence about it describe what the
-                            brand's own applicant board prints. */}
-                        {aiLive("nicheMatching") ? (
-                            <p
-                                data-testid={IDS.shortlistAi}
-                                data-track-section="shortlist-ai-matching"
-                                className="mkt-body mb-6 text-foreground"
-                            >
-                                {shortlist.aiLine}
-                            </p>
-                        ) : null}
-                        <ShortlistCard card={shortlist.card} rowTestid={IDS.shortlistRow} showWhy={aiLive("nicheMatching")} />
-                        <p className="mkt-body mt-6 text-foreground">{shortlist.closing}</p>
-                    </div>
-                </Wrap>
-            </Band>
-
-            <Band ground="page" track="pricing" testid={IDS.pricing}>
-                <Wrap className="py-20 md:py-28">
-                    <SectionHead label={pricing.label} title={pricing.title} />
-                    <CardRow
-                        items={pricing.cards}
-                        testid={IDS.pricingCard}
-                        renderExtra={(card) =>
-                            card.key === "fee" ? (
-                                <Known value={platformFeeText()} name="platformFeePercent">
-                                    {(text) => (
-                                        <p data-testid={IDS.fee} className="mt-3 text-body font-medium text-foreground">
-                                            {text}
-                                        </p>
-                                    )}
-                                </Known>
-                            ) : null
-                        }
-                    />
-                    {/* The money, drawn as it moves. No fee figure while the
-                        fee is undecided — the flow is true without one. */}
-                    <FeeFlow flow={pricing.flow} className="mt-14" />
-                    <Known value={FACTS.budgetRangesByCreatorSize} name="budgetRangesByCreatorSize">
-                        {(ranges) => (
-                            <div data-testid={IDS.budget} className="mt-12">
-                                <h3 className="mkt-h3 text-heading">{pricing.budgetTitle}</h3>
-                                <dl className="mt-6 grid gap-5 sm:grid-cols-3">
-                                    {ranges.map((r) => (
-                                        <div key={r.size} className="rounded-lg border border-border bg-card p-6">
-                                            <dt className="text-meta text-muted-foreground">{r.size}</dt>
-                                            <dd className="mkt-h3 mt-2 text-heading">{r.range}</dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                            </div>
-                        )}
-                    </Known>
-                </Wrap>
-            </Band>
-
-            <Band ground="tint" track="report" testid={IDS.report}>
-                <Wrap className="grid gap-12 py-20 md:py-28 lg:grid-cols-12">
-                    <div className="flex flex-col lg:col-span-5">
-                        <SectionHead label={report.label} title={report.title} lead={report.lead} />
-                        <Illustration name="how-report-desk" className="order-first mb-10 lg:order-none lg:mb-0 lg:mt-10" />
-                    </div>
-                    <div className="lg:col-span-7 lg:pt-16">
-                        <ReportCard card={report.card} />
-                        {/* Only while the summary is shipped to brands: a line
-                            about a feature they cannot use is a claim the
-                            product does not keep. */}
-                        {aiLive("campaignSummary") ? (
-                            <p
-                                data-testid={IDS.reportAi}
-                                data-track-section="report-ai-summary"
-                                className="mkt-body mt-6 text-muted-foreground"
-                            >
-                                {report.aiLine}
-                            </p>
-                        ) : null}
-                    </div>
-                </Wrap>
-            </Band>
-
-            <PhotoBand slot="brands-full-room" testid={IDS.band} />
-
-            <PromiseBand
-                label={promises.label}
-                title={promises.title}
-                items={promises.items}
-                testid={IDS.promises}
-                art="brands-door-checkin"
-            />
-
-            <Band ground="page" track="compare">
-                <Wrap className="py-20 md:py-28">
-                    <SectionHead label={compare.label} title={compare.title} />
-                    <CompareTable
-                        columns={compare.columns}
-                        rows={compare.rows}
-                        label={compare.title}
-                        testid={IDS.compare}
-                        cardsTestid={IDS.compareCards}
-                    />
-                </Wrap>
-            </Band>
-
-            <Band ground="tint" track="faq">
-                <Wrap className="py-20 md:py-28">
-                    <SectionHead label={faq.label} title={faq.title} />
-                    <Faq items={visibleFaq(faq.items)} testid={IDS.faq} itemTestid={IDS.faqItem} />
-                </Wrap>
-            </Band>
-
-            <Closing id="close" label={close.label} title={close.title} line={close.line} testid={IDS.close} ground="navy">
-                <Cta ask={ASK.postBrief} testid={IDS.ctaBottom} />
-                <Cta ask={ASK.talkWhatsapp} variant="outline" testid={IDS.ctaTalkBottom} />
-            </Closing>
-            <StickyCta ask={ASK.postBrief} heroId="hero" closeId="close" />
+                    <Cta ask={ASK.postBrief} look="black" testid={IDS.ctaBottom} />
+                </Card>
+            </section>
         </MarketingPage>
     );
 }
