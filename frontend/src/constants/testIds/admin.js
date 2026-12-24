@@ -575,6 +575,13 @@ export const ADMIN_MANAGERS = {
 	empty: 'admin-managers-empty',
 };
 
+// Whether a staff account can sign in, on both tables of the Team screen.
+export const STAFF_ACCESS = {
+	state: (id) => `staff-access-state-${id}`,
+	invite: (id) => `staff-access-invite-${id}`,
+	toggle: (id) => `staff-access-toggle-${id}`,
+};
+
 // On the brand's own page: who at WeAre runs it.
 export const ADMIN_BRAND_TEAM = {
 	section: 'admin-brand-team',

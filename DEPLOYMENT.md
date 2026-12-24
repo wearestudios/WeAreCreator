@@ -205,7 +205,7 @@ off that, a confirmation link and a password reset, and both go through Resend.
 | `RESEND_API_KEY` | From resend.com → API Keys, with sending access. Without it sign-up still works, but nobody can confirm an address or reset a password. |
 | `EMAIL_FROM` | The whole From header, e.g. `WeAre Creators <hello@your-domain>`. The domain must show as **Verified** in Resend. Left unset it is Resend's test address, which delivers only to the mailbox that owns the Resend account. |
 | `EMAIL_REPLY_TO` | Optional. Where replies go. |
-| `EMAIL_VERIFY_TTL_HOURS`, `PASSWORD_RESET_TTL_MINUTES`, `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCKOUT_MINUTES` | Defaults are fine. |
+| `EMAIL_VERIFY_TTL_HOURS`, `PASSWORD_RESET_TTL_MINUTES`, `STAFF_INVITE_TTL_HOURS`, `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCKOUT_MINUTES` | Defaults are fine. |
 
 **The links in those emails are built from the first entry in `CORS_ORIGINS`**
 (or `PUBLIC_SHARE_BASE_URL` if set), so put the address people actually use

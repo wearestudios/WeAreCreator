@@ -206,7 +206,7 @@ export default function CampaignDetailPage() {
         if (managers.length) return;
         try {
             const { data } = await api.get("/admin/managers");
-            setManagers(Array.isArray(data) ? data : []);
+            setManagers((Array.isArray(data) ? data : []).filter((m) => m.access !== "off"));
             setManagersError("");
         } catch (err) {
             setManagersError(formatApiError(err) || "The manager list couldn't load.");

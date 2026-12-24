@@ -43,6 +43,7 @@ import { ListEmptyState } from "@/components/data/DenseView";
 
 import DataTable, { sortRows } from "./console/DataTable";
 import { BrandLink } from "./links";
+import { announceInvite, staffAccessColumns } from "./StaffAccess";
 import { TimeAgo } from "./console/format";
 import { DENSITY, PANEL, TEXT } from "./console/tokens";
 import useListState from "./console/useListState";
@@ -183,10 +184,11 @@ function Managers() {
             const { data } = await api.post("/admin/managers", {
                 name: form.name,
                 email: form.email,
-                password: form.password,
+                password: form.password || null,
                 phone: form.phone || null,
             });
-            notifySuccess("Manager account created");
+            if (data.invite_email) announceInvite(data.invite_email, data.email);
+            else notifySuccess("Manager account created");
             setForm(BLANK);
             if (generated) setIssued({ account: data, password: pendingPassword.current });
             setGenerated(false);
@@ -202,14 +204,14 @@ function Managers() {
     const columns = [
         {
             key: "name",
-            label: "Name",
+            header: "Name",
             mobile: "primary",
             value: (r) => r.name || "",
             cell: (r) => <span className="truncate">{r.name || "Unnamed"}</span>,
         },
         {
             key: "email",
-            label: "Email",
+            header: "Email",
             mobile: "meta",
             value: (r) => r.email || "",
             cell: (r) => (
@@ -218,8 +220,9 @@ function Managers() {
         },
         {
             key: "active_campaigns",
-            label: "Running",
-            mobile: "trailing",
+            header: "Running",
+            mobile: "meta",
+            mobileCell: (r) => `${r.active_campaigns || 0} running`,
             numeric: true,
             // The number you look at before handing somebody a twelfth shoot.
             value: (r) => r.active_campaigns || 0,
@@ -232,6 +235,7 @@ function Managers() {
                     </span>
                 ),
         },
+        ...staffAccessColumns(load),
     ];
 
     const sorted = rows ? sortRows(rows, columns, { key: "name", dir: "asc" }) : [];
@@ -244,6 +248,7 @@ function Managers() {
                 <span className={`${TEXT.meta} text-muted-foreground`}>
                     Assigned per campaign. On the ones they run they see the roster
                     and the daysheet, which carry creators&apos; phone numbers.
+                    We email them a link to choose their own password.
                 </span>
             </div>
 
@@ -284,11 +289,11 @@ function Managers() {
                         from the server — the create route answers with the
                         account and no credential. */}
                     <span className={`${TEXT.meta} block text-muted-foreground`}>
-                        Password <span className="opacity-60">(8 or more)</span>
+                        Password <span className="opacity-60">(optional)</span>
                     </span>
                     <div className="flex gap-1">
                         <Input
-                            required
+                            placeholder="Empty: they choose it"
                             // `text` once generated, so the admin can read the
                             // thing they are about to send to somebody. A
                             // generated value behind dots is a value nobody can
@@ -341,7 +346,7 @@ function Managers() {
                 rowTestId={(r) => MANAGER_IDS.row(r.id)}
                 loading={!rows}
                 testid={MANAGER_IDS.table}
-                minWidth="min-w-[36rem]"
+                minWidth="min-w-[52rem]"
                 empty={
                     <ListEmptyState
                         Icon={UserCog}
@@ -381,8 +386,13 @@ export default function AdminTeam({ allAccess = true }) {
         e.preventDefault();
         setSaving(true);
         try {
-            await api.post("/admin/team", { ...form, brand_ids: [] });
-            notifySuccess("Account created");
+            const { data } = await api.post("/admin/team", {
+                ...form,
+                password: form.password || null,
+                brand_ids: [],
+            });
+            if (data.invite_email) announceInvite(data.invite_email, data.email);
+            else notifySuccess("Account created");
             setForm(BLANK);
             load();
         } catch (err) {
@@ -395,14 +405,14 @@ export default function AdminTeam({ allAccess = true }) {
     const columns = [
         {
             key: "name",
-            label: "Name",
+            header: "Name",
             mobile: "primary",
             value: (r) => r.name || "",
             cell: (r) => <span className="truncate">{r.name || "Unnamed"}</span>,
         },
         {
             key: "email",
-            label: "Email",
+            header: "Email",
             mobile: "meta",
             value: (r) => r.email || "",
             cell: (r) => (
@@ -411,8 +421,12 @@ export default function AdminTeam({ allAccess = true }) {
         },
         {
             key: "brands",
-            label: "Runs",
-            mobile: "trailing",
+            header: "Runs",
+            mobile: "meta",
+            mobileCell: (r) => {
+                const n = (r.brands || []).length;
+                return n === 1 ? "1 brand" : `${n} brands`;
+            },
             // Sorted on the count, printed as the names: "who has the most on"
             // is the question a column of brand names cannot answer.
             value: (r) => (r.brands || []).length,
@@ -438,12 +452,13 @@ export default function AdminTeam({ allAccess = true }) {
         },
         {
             key: "created_at",
-            label: "Added",
+            header: "Added",
             mobile: "meta",
             numeric: true,
             value: (r) => r.created_at || "",
             cell: (r) => <TimeAgo iso={r.created_at} />,
         },
+        ...staffAccessColumns(load),
     ];
 
     const sorted = rows ? sortRows(rows, columns, sort) : [];
@@ -456,7 +471,8 @@ export default function AdminTeam({ allAccess = true }) {
                     <h1 className={`${TEXT.body} font-medium`}>Team</h1>
                     <span className={`${TEXT.meta} text-muted-foreground`}>
                         Assigned per brand. They see this console scoped to the
-                        brands they are on, and no creator contact details.
+                        brands they are on, and no creator contact details. We email
+                        them a link to choose their own password.
                     </span>
                 </div>
 
@@ -488,9 +504,11 @@ export default function AdminTeam({ allAccess = true }) {
                         {/* Staff sign in with a password. Creators and brands are
                             WhatsApp-OTP only, which is why there is no self-signup
                             into either staff role. */}
-                        <span className={`${TEXT.meta} block text-muted-foreground`}>Password</span>
+                        <span className={`${TEXT.meta} block text-muted-foreground`}>
+                            Password <span className="opacity-60">(optional)</span>
+                        </span>
                         <Input
-                            required
+                            placeholder="Empty: they choose it"
                             type="password"
                             minLength={8}
                             data-testid={IDS.password}
@@ -523,7 +541,7 @@ export default function AdminTeam({ allAccess = true }) {
                     loading={!rows}
                     scrollRef={scrollRef}
                     testid={TABLE_IDS.root}
-                    minWidth="min-w-[40rem]"
+                    minWidth="min-w-[56rem]"
                     empty={
                         <ListEmptyState
                             Icon={Users}

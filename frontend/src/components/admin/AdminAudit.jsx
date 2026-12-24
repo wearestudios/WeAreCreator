@@ -30,6 +30,12 @@ import { DateFilter, FilterSelect, endOfDay, formatDate } from "./shared";
 const ACTION_LABEL = {
     "creator.verified": "approved creator",
     "creator.rejected": "rejected creator",
+    "manager.create": "created manager account",
+    "team.create": "created team account",
+    "staff.invite": "sent staff invite again",
+    "staff.switch_off": "switched off staff account",
+    "staff.switch_on": "switched on staff account",
+    "campaign.unassign_manager": "took manager off campaign",
     "brand.verify": "verified brand",
     "brand.reject": "rejected brand",
     "brand.unverify": "un-verified brand",
