@@ -138,6 +138,21 @@ def test_a_name_that_is_not_exactly_one_brand_stops_it(name):
     assert world(body) == 1
 
 
+def test_a_named_creator_stays_and_their_work_on_a_cleared_campaign_goes():
+    async def body(db):
+        plan = await clearing.build_plan(db, ["Kept Sweets"], ["asha"])
+        assert plan["creators"] == [] and plan["kept_creators"] == ["Asha"]
+        assert await clearing.main(
+            ["--keep", "Kept Sweets", "--keep-creator", "Asha", "--apply", plan["code"]]
+        ) == 0
+        assert await db.creator_profiles.count_documents({}) == 1
+        assert await db.users.find_one({"_id": CREATOR})
+        assert await db.collaborations.count_documents({}) == 0
+        return await clearing.main(["--keep", "Kept Sweets", "--keep-creator", "Ash"])
+
+    assert world(body) == 1
+
+
 def test_every_collection_the_server_uses_has_been_decided_about():
     source = Path(server.__file__).read_text()
     used = set(re.findall(r"\bdb\.([a-z_]+)\.", source)) - {"client"}

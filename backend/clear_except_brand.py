@@ -13,8 +13,9 @@ name, and a code. Only that code makes the second run delete.
 - **What stays**: every staff account, the named brands, their campaigns and
   everything hanging off those, and the settings. The audit log, contact
   enquiries and survey answers are counted and left alone.
-- **Every creator goes.** One who has applied to a kept campaign stops the run
-  until `--with-applicants` says that is meant.
+- **Every creator goes** except those named with `--keep-creator`. One who has
+  applied to a kept campaign stops the run until `--with-applicants` says that
+  is meant.
 - **`--keep` is an exact name and must match one real brand.** A misspelling
   would otherwise clear the one thing it was meant to protect.
 - Files go with their rows, after the rows: a leftover file is a smaller
@@ -119,7 +120,7 @@ def _files(value) -> tuple:
     return private, public
 
 
-async def build_plan(db, keep: list) -> dict:
+async def build_plan(db, keep: list, keep_creators: list = ()) -> dict:
     present = set(await db.list_collection_names())
     unknown = {
         n for n in present - set(OWNED) - set(CACHES) - set(LEFT_ALONE) - set(CORE)
@@ -143,11 +144,21 @@ async def build_plan(db, keep: list) -> dict:
     collabs = await db.collaborations.find({}).to_list(length=None)
     held = await db.held_applications.find({}).to_list(length=None)
 
+    kept_creators = set()
+    for name in keep_creators:
+        wanted = name.strip().casefold()
+        found = [u for u in users if u.get("role") == "creator"
+                 and (u.get("name") or "").strip().casefold() == wanted]
+        if len(found) != 1:
+            raise Refused(f"{len(found)} creators are called {name!r}; expected exactly one.")
+        kept_creators.add(found[0]["_id"])
+
     kept = {
         "people": {
             u["_id"] for u in users
             if u.get("role") in STAFF_ROLES
             or u["_id"] in kept_brands
+            or u["_id"] in kept_creators
             or (server.is_brand_side(u) and u.get("brand_id") in kept_brands)
         },
         "campaigns": {c["_id"] for c in campaigns if c.get("brand_id") in kept_brands},
@@ -180,6 +191,9 @@ async def build_plan(db, keep: list) -> dict:
             f"{c.get('title')} ({c.get('status')})" for c in campaigns
             if c["_id"] in kept["campaigns"]
         ],
+        "kept_creators": sorted(
+            u.get("name") or "No name" for u in users if u["_id"] in kept_creators
+        ),
         "kept_staff": [
             f"{u.get('name') or 'No name'} ({u['role']})" for u in users
             if u.get("role") in STAFF_ROLES
@@ -195,7 +209,7 @@ async def build_plan(db, keep: list) -> dict:
         "applicants": sorted(
             f"{names.get(c['creator_id'], 'No name')} on {titles[c['campaign_id']]} ({c.get('state')})"
             for c in [*rows["collaborations"], *held]
-            if c["campaign_id"] in kept["campaigns"]
+            if c["campaign_id"] in kept["campaigns"] and c["creator_id"] not in kept["people"]
         ),
         "caches": [n for n in CACHES if n in present],
         "left": {
@@ -216,6 +230,7 @@ def describe(plan: dict) -> str:
 
     block("STAYS, brands", plan["kept_brands"])
     block("STAYS, their campaigns", plan["kept_campaigns"])
+    block("STAYS, creators", plan["kept_creators"])
     block("STAYS, staff", plan["kept_staff"])
     block("GOES, brands", plan["brands"])
     block("GOES, creators", plan["creators"])
@@ -250,8 +265,15 @@ async def clear(db, plan: dict) -> int:
             {"creator_ids": {"$in": gone}}, {"$pull": {"creator_ids": {"$in": gone}}}
         )
 
-        # No creator is left, so nobody holds a seat on a kept campaign.
-        await db.campaign_slots.update_many({}, {"$set": {"booked_count": 0}})
+        # A seat held by somebody who has gone is a seat on sale again.
+        for slot in await db.campaign_slots.find({}).to_list(length=None):
+            held = await db.collaborations.count_documents({
+                "slot_id": slot["_id"], "state": {"$nin": list(server.TERMINAL_COLLAB_STATES)},
+            })
+            if held < int(slot.get("booked_count") or 0):
+                await db.campaign_slots.update_one(
+                    {"_id": slot["_id"]}, {"$set": {"booked_count": held}}
+                )
 
     for private, public in files:
         for name in private:
@@ -275,12 +297,14 @@ async def clear(db, plan: dict) -> int:
 async def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--keep", action="append", required=True, help="a brand name, exactly")
+    parser.add_argument("--keep-creator", action="append", default=[],
+                        help="a creator's name, exactly")
     parser.add_argument("--apply", metavar="CODE", help="the code the listing printed")
     parser.add_argument("--with-applicants", action="store_true",
                         help="also remove creators who applied to a kept campaign")
     args = parser.parse_args(argv)
     try:
-        plan = await build_plan(server.db, args.keep)
+        plan = await build_plan(server.db, args.keep, args.keep_creator)
         print(describe(plan))
         if not args.apply:
             print(f"\nNothing was deleted. Code for this exact list: {plan['code']}")
