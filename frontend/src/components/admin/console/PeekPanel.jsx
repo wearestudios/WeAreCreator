@@ -116,7 +116,7 @@ export function PeekPanel({
                             <Link
                                 to={href}
                                 data-testid={IDS.openFull}
-                                className={`ml-auto inline-flex h-11 items-center gap-1.5 rounded-pill border border-border bg-card px-[1.125rem] font-medium ${TEXT.body} ${CALM} hover:bg-muted ${FOCUS}`}
+                                className={`${flush ? "w-full justify-center" : "ml-auto border border-border bg-card px-[1.125rem]"} inline-flex h-11 items-center gap-1.5 rounded-pill font-medium ${TEXT.body} ${CALM} hover:bg-muted ${FOCUS}`}
                             >
                                 Open full page
                                 <ExternalLink className="h-3.5 w-3.5" />

@@ -4,6 +4,8 @@
 // so a creator reads the same wherever the decision is being made.
 import React from "react";
 import {
+    ShieldAlert,
+    UserX,
     AlertTriangle,
     ArrowRight,
     ArrowUpRight,
@@ -34,6 +36,9 @@ export const KIND_ICON = {
     campaign: LayoutPanelTop,
     brand: Building2,
     creator: User,
+    dispute: AlertTriangle,
+    report: ShieldAlert,
+    deletion: UserX,
 };
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -113,22 +118,34 @@ export function DecisionRow({ kind, title, sub, wait, late, selected, badge, bef
 }
 
 /** The detail: who, three figures, what to check, and the answer. */
-export function DecisionDetail({ detail, note, actions, href, hrefId, testid, over = false }) {
-    const { src, name, sub, link, stats = [], checks = [], body } = detail;
+export function DecisionDetail({
+    detail,
+    note,
+    actions,
+    href,
+    hrefId,
+    testid,
+    over = false,
+    children,
+}) {
+    const { src, name, title, sub, link, tag, said = [], stats = [], checks = [], body } = detail;
     return (
         <div data-testid={testid} className="flex flex-col p-5 md:p-[1.875rem]">
             <div className={`flex flex-wrap items-center gap-x-5 gap-y-4 ${over ? "pr-14" : ""}`}>
-                <Thumb
-                    src={src}
-                    name={name}
-                    className="h-16 w-16 rounded-pill text-[1.625rem] md:h-[5.25rem] md:w-[5.25rem] md:text-[2.125rem]"
-                />
+                {!title && (
+                    <Thumb
+                        src={src}
+                        name={name}
+                        className="h-16 w-16 rounded-pill text-[1.625rem] md:h-[5.25rem] md:w-[5.25rem] md:text-[2.125rem]"
+                    />
+                )}
                 <div className="min-w-0 flex-1 basis-40">
                     <h2 className="app-figure text-balance text-[clamp(1.75rem,3vw,2.75rem)] leading-tight">
-                        {name}
+                        {title || name}
                     </h2>
                     {sub && <p className="mt-1 text-body-lg text-muted-foreground">{sub}</p>}
                 </div>
+                {tag}
                 {link && (
                     <a
                         href={link.href}
@@ -155,6 +172,22 @@ export function DecisionDetail({ detail, note, actions, href, hrefId, testid, ov
                 <p className="mt-4 rounded-lg bg-muted px-4 py-3.5 text-body font-medium">{note}</p>
             )}
             {body && <p className="mt-5 whitespace-pre-wrap text-body-lg">{body}</p>}
+
+            {said.length > 0 && (
+                <ul className="mt-5 space-y-3">
+                    {said.map((m) => (
+                        <li key={m.text} className="flex items-end gap-3">
+                            <Thumb
+                                name={m.name || "?"}
+                                className="h-10 w-10 flex-none rounded-pill text-body"
+                            />
+                            <p className="min-w-0 whitespace-pre-wrap break-words rounded-lg bg-muted px-4 py-3 text-body-lg">
+                                {m.text}
+                            </p>
+                        </li>
+                    ))}
+                </ul>
+            )}
 
             <dl className="mt-[1.375rem]">
                 {checks.filter(Boolean).map((c) => (
@@ -191,17 +224,18 @@ export function DecisionDetail({ detail, note, actions, href, hrefId, testid, ov
                     <ArrowRight aria-hidden className="h-4 w-4" />
                 </Link>
             )}
+            {children}
             {actions && <div className="mt-6 flex flex-wrap gap-3">{actions}</div>}
         </div>
     );
 }
 
 /** The buttons at the foot. `loud` is the one that says yes. */
-export function DecisionButton({ loud = false, children, ...rest }) {
+export function DecisionButton({ loud = false, as: As = "button", children, ...rest }) {
     return (
-        <button
-            type="button"
-            className={`inline-flex h-14 min-w-[8rem] items-center justify-center gap-2 rounded-pill border px-6 text-body-lg font-semibold disabled:opacity-40 ${CALM} ${FOCUS} ${
+        <As
+            type={As === "button" ? "button" : undefined}
+            className={`inline-flex h-14 min-w-[7.5rem] whitespace-nowrap items-center justify-center gap-2 rounded-pill border px-5 text-body-lg font-semibold disabled:opacity-40 ${CALM} ${FOCUS} ${
                 loud
                     ? "flex-[2] basis-48 border-primary bg-primary text-primary-foreground hover:bg-primary/90"
                     : "flex-1 border-border bg-card text-foreground hover:bg-muted"
@@ -209,7 +243,7 @@ export function DecisionButton({ loud = false, children, ...rest }) {
             {...rest}
         >
             {children}
-        </button>
+        </As>
     );
 }
 

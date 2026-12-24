@@ -170,11 +170,14 @@ export const TeamRoute = () => {
 };
 
 /** People asking to be forgotten. Admin-only, and irreversible. */
-export const DeletionsRoute = () => (
-    <DensityScope surface="deletions">
-        <AdminDeletions />
-    </DensityScope>
-);
+export const DeletionsRoute = () => {
+    const { reloadCounts } = useAdminConsole();
+    return (
+        <DensityScope surface="deletions">
+            <AdminDeletions onChanged={reloadCounts} />
+        </DensityScope>
+    );
+};
 
 export const EnquiriesRoute = () => {
     const { reloadCounts } = useAdminConsole();
@@ -188,21 +191,24 @@ export const SettingsRoute = () => <PlatformSettings />;
 
 /** Frozen collaborations, worst-waiting first. Scoped like every list. */
 export const DisputesRoute = () => {
-    const { allAccess } = useAdminConsole();
+    const { allAccess, reloadCounts } = useAdminConsole();
     return (
         <DensityScope surface="disputes">
-            <DisputeQueue allAccess={allAccess} />
+            <DisputeQueue allAccess={allAccess} onChanged={reloadCounts} />
         </DensityScope>
     );
 };
 
 /** Collaborations flagged as having gone off-platform. Admin-only: a
  *  creator works across every brand, so their account is not scoped work. */
-export const CircumventionRoute = () => (
-    <DensityScope surface="circumvention">
-        <CircumventionQueue />
-    </DensityScope>
-);
+export const CircumventionRoute = () => {
+    const { reloadCounts } = useAdminConsole();
+    return (
+        <DensityScope surface="circumvention">
+            <CircumventionQueue onChanged={reloadCounts} />
+        </DensityScope>
+    );
+};
 
 /** The anonymous creator survey, read back. Admin-only: nobody to scope to. */
 export const SurveyRoute = () => (

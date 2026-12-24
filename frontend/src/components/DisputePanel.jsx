@@ -30,13 +30,122 @@ import { formatInr } from "@/lib/compensation";
  * something it was not.
  */
 const RESOLUTIONS = [
-    { key: "release", label: "Pay the creator in full" },
-    { key: "partial_release", label: "Pay the creator part of it" },
-    { key: "refund", label: "Refund the brand" },
-    { key: "cancelled", label: "Call the whole thing off" },
+    { key: "release", label: "Pay in full", line: ({ amount }) => amount || "The whole fee" },
+    { key: "partial_release", label: "Pay part", line: () => "You type the amount" },
+    { key: "refund", label: "Refund", line: ({ name }) => `Nothing to ${name || "the creator"}` },
+    { key: "cancelled", label: "Call it off", line: () => "Nobody is paid" },
 ];
 
 const WHO = { creator: "the creator", runner: "the campaign runner" };
+
+/**
+ * How it ends: one of four, an amount where there is one, and why.
+ *
+ * One form for the dispute queue and the panel on the collaboration, so the
+ * two cannot offer different endings.
+ */
+export function DisputeResolution({ collaborationId, amount: fee, name, onDone, onCancel }) {
+    const [resolution, setResolution] = useState("release");
+    const [amount, setAmount] = useState("");
+    const [note, setNote] = useState("");
+    const [busy, setBusy] = useState(false);
+
+    const resolve = async () => {
+        setBusy(true);
+        try {
+            await api.post(`/admin/disputes/${collaborationId}/resolve`, {
+                resolution,
+                note: note.trim(),
+                amount: resolution === "partial_release" && amount !== "" ? Number(amount) : null,
+            });
+            notifySuccess("Settled, and both sides told.");
+            onDone?.();
+        } catch (err) {
+            notifyError(err, { fallback: "That couldn't be recorded." });
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <div className="space-y-3">
+            <p className="text-body-lg font-semibold">How should this end?</p>
+            <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+                {RESOLUTIONS.map((r) => (
+                    <button
+                        key={r.key}
+                        type="button"
+                        aria-pressed={resolution === r.key}
+                        onClick={() => setResolution(r.key)}
+                        data-testid={IDS.resolution(r.key)}
+                        className={`rounded-lg border px-4 py-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                            resolution === r.key
+                                ? "border-foreground bg-foreground text-background"
+                                : "border-border bg-card hover:bg-muted"
+                        }`}
+                    >
+                        <span className="block text-body-lg font-semibold">{r.label}</span>
+                        <span
+                            className={`block text-body ${resolution === r.key ? "" : "text-muted-foreground"}`}
+                        >
+                            {r.line({ amount: fee, name })}
+                        </span>
+                    </button>
+                ))}
+            </div>
+
+            {/* Only where the decision has a figure in it. A number box on
+                "refund the brand" is a question with no answer. */}
+            {resolution === "partial_release" && (
+                <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    aria-label="How much goes to the creator"
+                    placeholder="How much goes to the creator"
+                    data-testid={IDS.resolveAmount}
+                    className="h-12 text-body-lg tabular-nums"
+                />
+            )}
+
+            <Textarea
+                rows={2}
+                maxLength={2000}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                aria-label="Why"
+                placeholder="Why. Both sides read this."
+                data-testid={IDS.resolveNote}
+                className="rounded-md text-body-lg"
+            />
+
+            <div className="flex flex-wrap gap-3">
+                {onCancel && (
+                    <Button
+                        variant="outline"
+                        onClick={onCancel}
+                        className="h-14 flex-1 rounded-pill text-body-lg font-semibold"
+                    >
+                        Not now
+                    </Button>
+                )}
+                <Button
+                    onClick={resolve}
+                    disabled={
+                        busy || !note.trim() || (resolution === "partial_release" && amount === "")
+                    }
+                    data-testid={IDS.resolveSubmit}
+                    className="h-14 flex-[2] rounded-pill text-body-lg font-semibold"
+                >
+                    {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                    Settle it
+                </Button>
+            </div>
+        </div>
+    );
+}
 
 /**
  * @param {object}   props.collaborationId
@@ -55,9 +164,6 @@ export default function DisputePanel({
     const [raising, setRaising] = useState(false);
     const [reason, setReason] = useState("");
     const [resolving, setResolving] = useState(false);
-    const [resolution, setResolution] = useState("release");
-    const [amount, setAmount] = useState("");
-    const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
 
     const open = dispute?.state === "open";
@@ -72,10 +178,7 @@ export default function DisputePanel({
             await fn();
             notifySuccess(success);
             setRaising(false);
-            setResolving(false);
             setReason("");
-            setNote("");
-            setAmount("");
             onChanged?.();
         } catch (err) {
             notifyError(err, { fallback: "That couldn't be recorded." });
@@ -94,20 +197,6 @@ export default function DisputePanel({
         call(
             () => api.post(`/disputes/${collaborationId}/withdraw`),
             "Taken back — this carries on."
-        );
-
-    const resolve = () =>
-        call(
-            () =>
-                api.post(`/admin/disputes/${collaborationId}/resolve`, {
-                    resolution,
-                    note: note.trim(),
-                    amount:
-                        resolution === "partial_release" && amount !== ""
-                            ? Number(amount)
-                            : null,
-                }),
-            "Decided, and both sides told."
         );
 
     return (
@@ -261,69 +350,15 @@ export default function DisputePanel({
             )}
 
             {resolving && (
-                <div className="mt-3 space-y-3">
-                    <div className="flex flex-wrap gap-2">
-                        {RESOLUTIONS.map((r) => (
-                            <button
-                                key={r.key}
-                                type="button"
-                                onClick={() => setResolution(r.key)}
-                                data-testid={IDS.resolution(r.key)}
-                                className={`rounded border px-3 py-2 text-meta transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                                    resolution === r.key
-                                        ? "border-primary bg-primary/10 text-foreground"
-                                        : "border-border text-muted-foreground hover:border-tint/20"
-                                }`}
-                            >
-                                {r.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* Only where the decision has a figure in it. A number
-                        box on "refund the brand" is a question with no answer. */}
-                    {resolution === "partial_release" && (
-                        <Input
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
-                            placeholder="How much goes to the creator"
-                            data-testid={IDS.resolveAmount}
-                            className="h-11 border-border bg-background/60 text-body tabular-nums"
-                        />
-                    )}
-
-                    <Textarea
-                        rows={3}
-                        maxLength={2000}
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                        placeholder="Why this is the right outcome. Both sides read it."
-                        data-testid={IDS.resolveNote}
-                        className="rounded-md border-border bg-background/60 text-body focus-visible:ring-ring"
+                <div className="mt-4">
+                    <DisputeResolution
+                        collaborationId={collaborationId}
+                        onDone={() => {
+                            setResolving(false);
+                            onChanged?.();
+                        }}
+                        onCancel={() => setResolving(false)}
                     />
-
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            size="sm"
-                            onClick={resolve}
-                            disabled={
-                                busy ||
-                                !note.trim() ||
-                                (resolution === "partial_release" && amount === "")
-                            }
-                            data-testid={IDS.resolveSubmit}
-                            className="min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover sm:min-h-0"
-                        >
-                            {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                            Record the decision
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setResolving(false)}>
-                            Cancel
-                        </Button>
-                    </div>
                 </div>
             )}
         </section>

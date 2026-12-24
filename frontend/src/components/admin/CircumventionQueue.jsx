@@ -1,11 +1,7 @@
 // Work that went off-platform, flagged and waiting on somebody here.
 //
-// **The decision is made on this screen and not on the collaboration's page**,
-// which is the opposite of the dispute queue beside it — and deliberately. A
-// dispute is decided from the pitch, the notes, the delivery and the amount,
-// none of which a row carries. This is decided from what was reported and by
-// whom, both of which are on the row; opening the collaboration adds nothing,
-// and the link is there for the times it does.
+// It is decided from what was reported and by whom, both of which are on this
+// screen; the links are there for the times that is not enough.
 //
 // Confirming suspends the creator, so it is confirmed and it costs a note.
 // Dismissing costs one too: "we looked and it was nothing" is a finding, and
@@ -20,29 +16,30 @@ import { ShieldAlert } from "lucide-react";
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { CIRCUMVENTION as IDS } from "@/constants/testIds";
-import { ListEmptyState } from "@/components/data/DenseView";
-import { Button } from "@/components/ui/button";
-import DataTable from "./console/DataTable";
-import { ConfirmDialog } from "./dialogs";
-import { TimeAgo } from "./console/format";
-import { CALM, TEXT } from "./console/tokens";
+import { formatDate } from "@/lib/time";
 
-const STATES = [
-    { value: "open", label: "Open" },
-    { value: "confirmed", label: "Confirmed" },
-    { value: "dismissed", label: "Dismissed" },
+import { DecisionButton, waited } from "./console/Decision";
+import Inbox from "./console/Inbox";
+import { ConfirmDialog } from "./dialogs";
+
+const TABS = [
+    { key: "open", label: "Open" },
+    { key: "confirmed", label: "Confirmed" },
+    { key: "dismissed", label: "Dismissed" },
 ];
 
-// **Both routes spelled out rather than interpolated.** A path built as
-// `/${action}` is a path no grep can find, and this repository's tests look
-// for exactly that — a route with no caller is how the manager router grew
-// five endpoints nothing could reach.
+const EMPTY = {
+    open: ["No reports", "A brand or a manager can report one from the application page."],
+    confirmed: ["None confirmed", "Reports you confirm are kept here."],
+    dismissed: ["None dismissed", "Reports you dismiss are kept here."],
+};
+
 const DECIDE = {
     confirm: (id) => `/admin/circumvention-reports/${id}/confirm`,
     dismiss: (id) => `/admin/circumvention-reports/${id}/dismiss`,
 };
 
-export default function CircumventionQueue() {
+export default function CircumventionQueue({ onChanged }) {
     const [state, setState] = useState("open");
     const [data, setData] = useState(null);
     // { id, action } — the row being decided, and which way.
@@ -66,8 +63,6 @@ export default function CircumventionQueue() {
         load();
     }, [load]);
 
-    const rows = data?.reports || [];
-
     /**
      * **The one mutation in the console that had no pending state at all.**
      *
@@ -85,199 +80,111 @@ export default function CircumventionQueue() {
      */
     const decide = async (note) => {
         const { id, action } = deciding;
-        const ok = await run(
-            () => api.post(DECIDE[action](id), { note }),
-            { onError: (err) => notifyError(err, { fallback: "That didn't go through." }) },
-        );
+        const ok = await run(() => api.post(DECIDE[action](id), { note }), {
+            onError: (err) => notifyError(err, { fallback: "That didn't go through." }),
+        });
         if (!ok) return;
         notifySuccess(
             action === "confirm"
-                ? "Upheld. The creator's account is on hold."
+                ? "Confirmed. The creator's account is on hold."
                 : "Dismissed. Nothing happens to the creator.",
         );
         setDeciding(null);
         load();
+        onChanged?.();
     };
 
-    const columns = [
-        {
-            key: "creator",
-            mobile: "primary",
-            header: "Creator",
-            sortable: true,
-            value: (r) => r.creator_name || "",
-            cell: (r) => (
-                <Link
-                    to={`/admin/creators/${r.creator_id}`}
-                    data-testid={IDS.row(r.id)}
-                    className="truncate hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                    {r.creator_name || "Unnamed"}
-                </Link>
-            ),
-        },
-        {
-            key: "campaign",
-            mobile: "meta",
-            header: "Campaign",
-            width: "w-48",
-            value: (r) => r.campaign_title || "",
-            cell: (r) => (
-                <Link
-                    to={`/admin/applications/${r.collaboration_id}`}
-                    className="truncate text-muted-foreground hover:text-primary-ink"
-                >
-                    {r.campaign_title || "Untitled"}
-                </Link>
-            ),
-        },
-        {
-            key: "reason",
-            mobile: "meta",
-            header: "What happened",
-            width: "w-56",
-            value: (r) => r.reason_label || "",
-            cell: (r) => <span className="truncate">{r.reason_label || "—"}</span>,
-        },
-        {
-            key: "evidence",
-            header: "Reported",
-            hideBelow: true,
-            cell: (r) => (
-                <span className={`block truncate ${TEXT.meta} text-muted-foreground`}>
-                    {r.evidence}
-                </span>
-            ),
-        },
-        {
-            key: "by",
-            header: "By",
-            width: "w-32",
-            hideBelow: true,
-            cell: (r) => (
-                <span className={`${TEXT.meta} text-muted-foreground`}>
-                    {r.reported_by_name || "—"}
-                </span>
-            ),
-        },
-        {
-            key: "created_at",
-            mobile: "meta",
-            header: "Flagged",
-            width: "w-24",
-            sortable: true,
-            value: (r) => r.created_at || null,
-            cell: (r) => (r.created_at ? <TimeAgo iso={r.created_at} /> : <span>—</span>),
-        },
-        // The decision, and only where there is one to make. A confirmed or
-        // dismissed row is a record, not a queue item.
-        ...(state === "open"
-            ? [
-                  {
-                      key: "decide",
-                      mobile: "action",
-                      header: "",
-                      width: "w-48",
-                      cell: (r) => (
-                          <div className="flex gap-2">
-                              <Button
-                                  size="sm"
-                                  variant="outline"
-                                  data-testid={IDS.confirm(r.id)}
-                                  onClick={() => setDeciding({ id: r.id, action: "confirm" })}
-                              >
-                                  Uphold
-                              </Button>
-                              <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  data-testid={IDS.dismiss(r.id)}
-                                  onClick={() => setDeciding({ id: r.id, action: "dismiss" })}
-                              >
-                                  Dismiss
-                              </Button>
-                          </div>
-                      ),
-                  },
-              ]
-            : [
-                  {
-                      key: "decision",
-                      mobile: "meta",
-                      header: "Decision",
-                      width: "w-56",
-                      cell: (r) => (
-                          <span className={`block truncate ${TEXT.meta} text-muted-foreground`}>
-                              {r.decided_by_name ? `${r.decided_by_name}: ` : ""}
-                              {r.decision_note || "—"}
-                          </span>
-                      ),
-                  },
-              ]),
-    ];
+    const [emptyTitle, emptyBody] = EMPTY[state];
 
     return (
-        <div data-testid={IDS.queue} className="space-y-section">
-            <div className="flex flex-wrap items-center gap-3">
-                <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-                <h1 className={`${TEXT.body} font-medium`}>Off-platform</h1>
-                <p className={`${TEXT.meta} text-muted-foreground`}>
-                    Collaborations somebody has flagged as having been taken off the
-                    platform. Nothing has happened to any of these creators yet —
-                    upholding one suspends their account.
-                </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                {STATES.map((s) => (
-                    <button
-                        key={s.value}
-                        type="button"
-                        aria-pressed={state === s.value}
-                        onClick={() => setState(s.value)}
-                        className={
-                            `rounded border px-3 py-1.5 ${TEXT.meta} text-label ${CALM} ` +
-                            (state === s.value
-                                ? "border-primary/40 bg-primary/10 text-primary-ink"
-                                : "border-border text-muted-foreground hover:text-foreground")
-                        }
-                    >
-                        {s.label}
-                    </button>
-                ))}
-            </div>
-
-            {data && rows.length === 0 ? (
-                <ListEmptyState
-                    Icon={ShieldAlert}
-                    testid={IDS.empty}
-                    emptyTitle={
-                        state === "open" ? "Nothing is flagged" : "Nothing here"
-                    }
-                    emptyBody={
-                        state === "open"
-                            ? "Nobody has reported a collaboration as off-platform. A brand, a campaign manager or an admin can flag one from the application page."
-                            : `No ${state} reports.`
-                    }
-                />
-            ) : (
-                <DataTable rows={rows} columns={columns} loading={!data} />
-            )}
+        <>
+            <Inbox
+                testid={IDS.queue}
+                title="Off-platform reports"
+                tabs={TABS}
+                tab={state}
+                onTab={setState}
+                rows={data?.reports}
+                rowTestId={IDS.row}
+                href={(r) => `/admin/creators/${r.creator_id}`}
+                empty={{
+                    Icon: ShieldAlert,
+                    testid: IDS.empty,
+                    title: emptyTitle,
+                    body: emptyBody,
+                }}
+                row={(r) => ({
+                    kind: "report",
+                    title: r.creator_name || "Unnamed creator",
+                    sub: `Reported by ${r.reported_by_name || "somebody"}`,
+                    wait: state === "open" ? waited(null, r.created_at) : null,
+                })}
+                detail={(r) => ({
+                    title: `Did ${r.creator_name || "this creator"} take work outside WeAre?`,
+                    said: [{ name: r.reported_by_name, text: r.evidence }],
+                    checks: [
+                        { label: "What happened", value: r.reason_label || "Not said" },
+                        {
+                            label: "Campaign",
+                            value: (
+                                <Link
+                                    to={`/admin/applications/${r.collaboration_id}`}
+                                    className="underline underline-offset-4 hover:text-foreground"
+                                >
+                                    {r.campaign_title || "Untitled"}
+                                </Link>
+                            ),
+                        },
+                        { label: "Reported", value: formatDate(r.created_at) },
+                        r.decided_at && {
+                            label: "Decided by",
+                            value: `${r.decided_by_name || "WeAre"}, ${formatDate(r.decided_at)}`,
+                        },
+                        r.decision_note && { label: "Why", value: r.decision_note },
+                    ],
+                })}
+                foot={() =>
+                    state === "open" && (
+                        <p className="mt-4 text-body text-muted-foreground">
+                            Nothing happens to the account until you decide.
+                        </p>
+                    )
+                }
+                actions={(r) =>
+                    // Only where there is a decision to make: a decided row is
+                    // a record.
+                    state === "open" && (
+                        <>
+                            <DecisionButton
+                                data-testid={IDS.dismiss(r.id)}
+                                onClick={() => setDeciding({ id: r.id, action: "dismiss" })}
+                            >
+                                Dismiss
+                            </DecisionButton>
+                            <DecisionButton
+                                loud
+                                data-testid={IDS.confirm(r.id)}
+                                onClick={() => setDeciding({ id: r.id, action: "confirm" })}
+                            >
+                                Confirm and suspend
+                            </DecisionButton>
+                        </>
+                    )
+                }
+            />
 
             <ConfirmDialog
                 open={Boolean(deciding)}
                 onOpenChange={(v) => !v && setDeciding(null)}
                 title={
-                    deciding?.action === "confirm"
-                        ? "Uphold this report?"
-                        : "Dismiss this report?"
+                    deciding?.action === "confirm" ? "Confirm and suspend?" : "Dismiss this report?"
                 }
                 description={
                     deciding?.action === "confirm"
-                        ? "This suspends the creator's account and records the reason against it. Their collaborations, ratings and payments are all kept — nothing is deleted. They can be reinstated afterwards, but the confirmation stays on their record and keeps them off the homepage permanently."
-                        : "The report is closed and nothing happens to the creator. Say what you found — a dismissal nobody can read is one somebody will raise again next week."
+                        ? "This suspends the creator's account. Their work, ratings and payments are kept. You can let them back in later, but they stay off the homepage for good."
+                        : "The report is closed and nothing happens to the creator. Say what you found, so nobody raises it again."
                 }
-                confirmLabel={deciding?.action === "confirm" ? "Uphold and suspend" : "Dismiss"}
+                confirmLabel={deciding?.action === "confirm" ? "Confirm and suspend" : "Dismiss"}
                 destructive={deciding?.action === "confirm"}
                 submitting={pending}
                 // Required on both, which is the dialog's default. A
@@ -291,6 +198,6 @@ export default function CircumventionQueue() {
                 }
                 onSubmit={({ reason }) => decide(reason)}
             />
-        </div>
+        </>
     );
 }
