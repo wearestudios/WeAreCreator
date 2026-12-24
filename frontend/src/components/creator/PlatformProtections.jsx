@@ -16,7 +16,6 @@
 // mirrored copy in `lib/platformTerms.js` as the fallback — one wording, so
 // the thing offered here and the thing the terms describe cannot drift.
 import React from "react";
-import { ShieldCheck } from "lucide-react";
 
 import { CIRCUMVENTION as IDS } from "@/constants/testIds";
 import { PLATFORM_PROTECTIONS } from "@/lib/platformTerms";
@@ -27,22 +26,16 @@ export default function PlatformProtections({ protections }) {
 
     return (
         <section data-testid={IDS.protections}>
-            <p className="flex items-center gap-1.5 text-label text-primary">
-                <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
-                What you get here
-            </p>
-            <h2 className="mt-3 font-bold text-h3 leading-tight">
-                Every brief on this platform comes with the same five things
-            </h2>
+            <h2 className="mt-4 text-h2">What you get on every brief</h2>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {rows.map((p) => (
                     <div
                         key={p.key}
                         data-testid={IDS.protection(p.key)}
-                        className="rounded-lg border border-border bg-card p-5"
+                        className="rounded-xl bg-card p-5 shadow-card"
                     >
-                        <p className="text-meta font-medium text-foreground">{p.title}</p>
+                        <p className="text-body-lg font-semibold">{p.title}</p>
                         <p className="mt-2 text-body leading-relaxed text-muted-foreground">
                             {p.detail}
                         </p>

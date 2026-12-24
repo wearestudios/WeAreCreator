@@ -50,7 +50,7 @@ export default function ConfirmEmailNotice({ className = "" }) {
     return (
         <div
             data-testid={IDS.confirmNotice}
-            className={`flex flex-col gap-3 rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-meta text-state-pending sm:flex-row sm:items-center ${className}`}
+            className={`flex flex-col gap-3 rounded-xl bg-card p-5 text-meta text-foreground shadow-card sm:flex-row sm:items-center ${className}`}
         >
             <MailCheck className="h-4 w-4 flex-none" aria-hidden="true" />
             <div className="min-w-0 flex-1 leading-relaxed">
@@ -69,7 +69,7 @@ export default function ConfirmEmailNotice({ className = "" }) {
                 data-testid={IDS.confirmResend}
                 onClick={send}
                 disabled={busy || readOnly}
-                className="min-h-[2.75rem] flex-none self-start text-left underline underline-offset-4 disabled:opacity-60 sm:self-auto"
+                className="min-h-[2.75rem] flex-none self-start rounded-pill border border-border px-4 font-semibold hover:bg-muted disabled:opacity-60 sm:self-auto"
             >
                 {busy ? "Sending…" : "Send the link again"}
             </button>

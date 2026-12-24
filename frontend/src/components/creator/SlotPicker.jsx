@@ -89,10 +89,10 @@ const Chip = ({ on, children, testid, ...rest }) => (
         data-testid={testid}
         aria-pressed={on}
         className={
-            "min-h-[3rem] rounded-md border px-4 text-meta transition-colors duration-200 " +
+            "min-h-[3rem] rounded-md border px-4 text-meta transition-colors duration-150 " +
             (on
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border bg-background/60 text-foreground hover:border-tint/30")
+                ? "border-primary bg-primary/10 text-foreground"
+                : "border-border bg-card text-foreground hover:border-tint/30")
         }
         {...rest}
     >
@@ -209,10 +209,10 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 data-testid={IDS.dialog}
-                className="max-h-[90vh] max-w-lg overflow-y-auto rounded-md border border-border bg-card grain-surface"
+                className="max-h-[90vh] max-w-lg overflow-y-auto rounded-xl bg-card"
             >
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary">
+                    <p className="text-label text-foreground">
                         {reviewing ? "Check and confirm" : "Pick your slot"}
                     </p>
                     <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
@@ -276,7 +276,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                         {slots.length === 0 ? (
                             <p
                                 data-testid={IDS.empty}
-                                className="rounded-md border border-border bg-background/60 px-4 py-6 text-body leading-relaxed text-muted-foreground"
+                                className="rounded-lg bg-muted px-4 py-6 text-body leading-relaxed text-muted-foreground"
                             >
                                 Every slot is taken right now. The campaign manager
                                 usually opens more — check back, or message them if
@@ -294,10 +294,10 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                                                 aria-pressed={on}
                                                 onClick={() => pickSlot(s)}
                                                 className={
-                                                    "flex min-h-[3.5rem] w-full items-center justify-between gap-4 rounded-md border px-4 py-3 text-left transition-colors duration-200 " +
+                                                    "flex min-h-[3.5rem] w-full items-center justify-between gap-4 rounded-md border px-4 py-3 text-left transition-colors duration-150 " +
                                                     (on
                                                         ? "border-primary bg-primary/10"
-                                                        : "border-border bg-background/60 hover:border-tint/30")
+                                                        : "border-border bg-card hover:border-tint/30")
                                                 }
                                             >
                                                 <span className="min-w-0">
@@ -330,7 +330,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                                 </p>
                                 <div
                                     data-testid={IDS.calendar}
-                                    className="mt-3 rounded-md border border-border bg-background/60"
+                                    className="mt-3 rounded-lg bg-muted"
                                 >
                                     <Calendar
                                         mode="single"
@@ -383,7 +383,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                                 data-testid={IDS.review}
                                 disabled={!ready}
                                 onClick={() => setReviewing(true)}
-                                className="h-12 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-40"
+                                className="h-12 w-full rounded-pill bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
                             >
                                 Review your booking
                             </Button>
@@ -395,14 +395,14 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                     <div className="mt-5 space-y-5">
                         <dl
                             data-testid={IDS.summary}
-                            className="space-y-4 rounded-md border border-border bg-background/60 p-5"
+                            className="space-y-4 rounded-lg bg-muted p-5"
                         >
                             <div>
                                 <dt className="text-label text-muted-foreground">
                                     When
                                 </dt>
                                 <dd className="mt-2 inline-flex items-center gap-2 font-bold text-h3 leading-tight">
-                                    <CalendarClock className="h-4 w-4 text-primary" />
+                                    <CalendarClock className="h-4 w-4 text-foreground" />
                                     {formatDay(when?.toISOString())} ·{" "}
                                     {formatTime(when?.toISOString())}
                                 </dd>
@@ -442,7 +442,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                                 variant="outline"
                                 data-testid={IDS.back}
                                 onClick={() => setReviewing(false)}
-                                className="h-12 rounded-full border-input bg-transparent hover:bg-muted"
+                                className="h-12 rounded-pill border-input bg-transparent hover:bg-muted"
                             >
                                 <ArrowLeft className="mr-2 h-4 w-4" />
                                 Change it
@@ -452,7 +452,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                                 data-testid={IDS.confirm}
                                 disabled={busy}
                                 onClick={confirm}
-                                className="h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                                className="h-12 rounded-pill bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 {busy ? (
                                     <>

@@ -109,10 +109,10 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 data-testid={IDS.dialog}
-                className="max-h-[90vh] max-w-lg overflow-y-auto rounded-md border border-border bg-card grain-surface"
+                className="max-h-[90vh] max-w-lg overflow-y-auto rounded-xl bg-card"
             >
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary">
+                    <p className="text-label text-foreground">
                         Submit content
                     </p>
                     <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
@@ -143,7 +143,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                                         inputMode="url"
                                         value={u}
                                         onChange={(e) => setAt(i, e.target.value)}
-                                        className="h-12 border-border bg-background/60 pl-9 pr-10 focus-visible:ring-primary"
+                                        className="h-12 border-border bg-card pl-9 pr-10 focus-visible:ring-primary"
                                         placeholder="https://instagram.com/p/..."
                                     />
                                     {urls.length > 1 && (
@@ -152,7 +152,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                                             aria-label={`Remove URL ${i + 1}`}
                                             data-testid={IDS.remove(i)}
                                             onClick={() => removeAt(i)}
-                                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-state-rejected"
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-pill p-1.5 text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-state-rejected"
                                         >
                                             <XIcon className="h-3.5 w-3.5" />
                                         </button>
@@ -177,7 +177,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                         data-testid={IDS.add}
                         onClick={addRow}
                         disabled={urls.length >= 25}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-transparent px-3 py-1.5 text-label text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-transparent px-3 py-1.5 text-label text-muted-foreground transition-colors duration-150 hover:border-primary/40 hover:underline disabled:opacity-40"
                     >
                         <PlusIcon className="h-3.5 w-3.5" />
                         Add another URL
@@ -195,7 +195,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                                 type="button"
                                 variant="outline"
                                 data-testid={IDS.cancel}
-                                className="h-12 rounded-full border-input bg-transparent hover:bg-muted"
+                                className="h-12 rounded-pill border-input bg-transparent hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -204,7 +204,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                             type="submit"
                             data-testid={IDS.submit}
                             disabled={busy}
-                            className="h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-pill bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                             {busy ? (
                                 <>

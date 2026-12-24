@@ -18,19 +18,18 @@ import Shortfall from "@/components/Shortfall";
 import TakedownPanel from "@/components/TakedownPanel";
 import { formatCollabMoney } from "@/lib/compensation";
 import { CREATOR_FINISHED as IDS, SHORTFALL } from "@/constants/testIds";
-import { EmptyState, SectionHead, StatePill, formatDate } from "./shared";
+import { EmptyState, StatePill, formatDate } from "./shared";
 
 export default function Finished({ rows, onChanged }) {
     const list = rows || [];
     return (
         <section data-testid={IDS.section}>
-            <SectionHead kicker="Done" title="Finished work" />
             {list.length === 0 ? (
                 <EmptyState Icon={CheckCircle2} title="Nothing finished yet" testid={IDS.empty}>
                     Campaigns land here once the work is approved.
                 </EmptyState>
             ) : (
-                <ul className="mt-5 divide-y divide-divider overflow-hidden rounded-md border border-border bg-card grain-surface">
+                <ul className="space-y-3">
                     {list.map((row) => {
                         const money = formatCollabMoney({
                             compensationType: row.compensation_type,
@@ -44,19 +43,26 @@ export default function Finished({ rows, onChanged }) {
                             <li
                                 key={row.id}
                                 data-testid={IDS.row(row.id)}
-                                className="flex flex-col gap-3 px-5 py-5 sm:flex-row sm:items-start sm:gap-6 sm:px-6"
+                                className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-card sm:flex-row sm:items-start sm:gap-6"
                             >
-                                <Link to={`/campaigns/${row.campaign_id}`} className="group min-w-0 flex-1">
+                                <Link
+                                    to={`/campaigns/${row.campaign_id}`}
+                                    className="group min-w-0 flex-1"
+                                >
                                     <span className="flex items-center gap-2 text-label text-muted-foreground">
                                         <BrandAvatar brand={row} size="h-5 w-5" />
-                                        <span className="truncate">{row.brand_name || "Brand"}</span>
+                                        <span className="truncate">
+                                            {row.brand_name || "Brand"}
+                                        </span>
                                     </span>
-                                    <span className="mt-1 block truncate font-bold text-body-lg leading-tight transition-colors duration-200 group-hover:text-primary">
+                                    <span className="mt-1 block truncate text-body-lg font-semibold group-hover:underline">
                                         {row.campaign_title || "Untitled campaign"}
                                     </span>
                                     <span className="mt-2 block text-meta text-muted-foreground">
                                         {money.text}
-                                        {row.created_at ? ` · pitched ${formatDate(row.created_at)}` : ""}
+                                        {row.created_at
+                                            ? `, pitched ${formatDate(row.created_at)}`
+                                            : ""}
                                     </span>
                                 </Link>
                                 <div className="flex flex-col items-start gap-2 sm:items-end">

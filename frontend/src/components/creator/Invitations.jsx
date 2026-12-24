@@ -17,7 +17,7 @@
 // an application with no rate on it is one the brand cannot act on.
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, MailOpen } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
@@ -37,7 +37,8 @@ import BrandAvatar from "@/components/BrandAvatar";
 import { formatCompensation, isTravelOnly } from "@/lib/compensation";
 import { CREATOR_APPLICATIONS as IDS } from "@/constants/testIds";
 
-import { formatDate } from "./shared";
+import BriefPhoto from "@/components/campaign/BriefPhoto";
+import { formatDate } from "@/lib/time";
 
 import BarterLabel from "@/components/BarterLabel";
 export default function Invitations({ invitations, onChanged }) {
@@ -97,107 +98,124 @@ export default function Invitations({ invitations, onChanged }) {
 
     return (
         <>
-            <div className="overflow-hidden rounded-md border border-primary/30 bg-primary/[0.06]">
-                <p className="flex items-center gap-2 border-b border-primary/20 px-5 py-4 text-label text-primary sm:px-6">
-                    <MailOpen className="h-3.5 w-3.5" />
-                    {rows.length === 1 ? "You've been invited" : `${rows.length} invitations`}
-                </p>
-                <ul data-testid={IDS.invitationList} className="divide-y divide-divider">
-                    {rows.map((invite) => (
-                        <li
-                            key={invite.id}
-                            data-testid={IDS.invitation(invite.id)}
-                            className="flex flex-col gap-4 px-5 py-5 sm:px-6 md:flex-row md:items-center md:gap-6"
-                        >
-                            <Link
-                                to={`/campaigns/${invite.campaign_id}`}
-                                className="group min-w-0 flex-1"
-                            >
-                                <span className="flex items-center gap-2 text-label text-muted-foreground">
-                                    <BrandAvatar brand={invite} size="h-5 w-5" />
-                                    <span className="truncate">
-                                        {invite.brand_name || "A brand"}
-                                        {invite.area ? ` · ${invite.area}` : ""}
-                                    </span>
-                                </span>
-                                <span className="mt-1 block truncate font-bold text-body-lg leading-tight transition-colors duration-200 group-hover:text-primary">
-                                    {invite.campaign_title || "Untitled campaign"}
-                                </span>
-                                {/* An invitation to a barter brief says so before
-                                    anything else — the creator may have barter off
-                                    in their feed, and this is the one way a barter
-                                    brief still reaches them. */}
-                                <BarterLabel campaign={invite} id={invite.id} className="mt-2" />
-                                <span className="mt-2 block text-meta text-muted-foreground">
-                                    {/* `.text`, not the object — the formatter
-                                        returns the parts so a caller can lay
-                                        out the figure and its qualifier
-                                        separately, and this row wants the
-                                        sentence. */}
-                                    {formatCompensation(invite).text} · invited{" "}
-                                    {formatDate(invite.invited_at)}
-                                </span>
+            <section>
+                <h2 className="text-h2">
+                    {rows.length === 1 ? "You're invited" : `${rows.length} invitations`}
+                </h2>
+                <ul data-testid={IDS.invitationList} className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+                    {rows.map((invite) => {
+                        const when = invite.event_date || invite.start_date;
+                        return (
+                            <li key={invite.id} data-testid={IDS.invitation(invite.id)}>
+                                <Link
+                                    to={`/campaigns/${invite.campaign_id}`}
+                                    className="group block"
+                                >
+                                    <BriefPhoto
+                                        campaign={{
+                                            id: invite.campaign_id,
+                                            cover_image_url: invite.cover_image_url,
+                                            brand_name: invite.brand_name,
+                                            title: invite.campaign_title,
+                                        }}
+                                        fee={formatCompensation(invite).text}
+                                        when={
+                                            when
+                                                ? formatDate(when, {
+                                                      month: "short",
+                                                      day: "numeric",
+                                                      year: undefined,
+                                                  })
+                                                : null
+                                        }
+                                    >
+                                        <span className="flex items-center gap-2 text-meta font-medium">
+                                            <BrandAvatar brand={invite} size="h-6 w-6" />
+                                            <span className="truncate">
+                                                {invite.brand_name || "A brand"}
+                                                {invite.area ? `, ${invite.area}` : ""}
+                                            </span>
+                                        </span>
+                                        <span className="app-name mt-1 block group-hover:underline">
+                                            {invite.campaign_title || "Untitled campaign"}
+                                        </span>
+                                    </BriefPhoto>
+                                </Link>
+
+                                {/* An invitation to a barter brief says so: the
+                                    creator may have barter off in their feed, and
+                                    this is the one way one still reaches them. */}
+                                <BarterLabel campaign={invite} id={invite.id} className="mt-3" />
+
                                 {/* What they said when they asked. It is the
-                                    reason this is not a mailshot, so it is on
-                                    the row rather than a click away. */}
+                                    reason this is not a mailshot. */}
                                 {invite.note && (
-                                    <span
+                                    <p
                                         data-testid={IDS.invitationNote(invite.id)}
-                                        className="mt-2 block text-body leading-relaxed text-muted-foreground"
+                                        className="mt-3 text-body leading-relaxed"
                                     >
                                         “{invite.note}”
-                                    </span>
+                                    </p>
                                 )}
-                            </Link>
 
-                            <div className="flex flex-none items-center gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={busyId === invite.id}
-                                    onClick={() => decline(invite)}
-                                    data-testid={IDS.invitationDecline(invite.id)}
-                                    className="h-11 rounded-full border-input bg-transparent px-4 text-meta hover:bg-muted"
-                                >
-                                    {busyId === invite.id ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                        "Not this one"
-                                    )}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    onClick={() => openAccept(invite)}
-                                    data-testid={IDS.invitationAccept(invite.id)}
-                                    className="h-11 rounded-full bg-primary px-5 text-meta text-primary-foreground hover:bg-primary-hover"
-                                >
-                                    Accept
-                                </Button>
-                            </div>
-                        </li>
-                    ))}
+                                <div className="mt-4 grid grid-cols-2 gap-3">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={busyId === invite.id}
+                                        onClick={() => decline(invite)}
+                                        data-testid={IDS.invitationDecline(invite.id)}
+                                        className="h-[3.25rem] rounded-pill text-body font-semibold"
+                                    >
+                                        {busyId === invite.id ? (
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : (
+                                            "No thanks"
+                                        )}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        onClick={() => openAccept(invite)}
+                                        data-testid={IDS.invitationAccept(invite.id)}
+                                        className="h-[3.25rem] rounded-pill text-body font-semibold"
+                                    >
+                                        Accept
+                                    </Button>
+                                </div>
+                                {invite.respond_by && (
+                                    <p className="mt-3 text-meta text-muted-foreground">
+                                        Answer by{" "}
+                                        {formatDate(invite.respond_by, { year: undefined })}. After
+                                        that the seat goes to someone else.
+                                    </p>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
-            </div>
+            </section>
 
             <Dialog open={Boolean(accepting)} onOpenChange={(v) => !v && setAccepting(null)}>
                 <DialogContent
                     data-testid={IDS.invitationDialog}
-                    className="max-w-md rounded-md border border-border bg-card"
+                    className="max-w-md rounded-xl bg-card"
                 >
                     <DialogHeader className="text-left">
-                        <DialogTitle className="font-bold text-h3 leading-tight">
+                        <DialogTitle className="text-h2">
                             Accept “{accepting?.campaign_title}”
                         </DialogTitle>
                         <DialogDescription className="text-body leading-relaxed text-muted-foreground">
-                            Accepting sends the brand a pitch like any other — your
-                            rate, and a line about why you're right for it.
+                            Accepting sends the brand a pitch like any other — your rate, and a line
+                            about why you're right for it.
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-4">
                         <div>
                             <Label htmlFor="invite-rate" className="text-meta">
-                                {isTravelOnly(accepting) ? "Travel allowance" : "Your rate for this"}
+                                {isTravelOnly(accepting)
+                                    ? "Travel allowance"
+                                    : "Your rate for this"}
                             </Label>
                             <Input
                                 id="invite-rate"
@@ -206,7 +224,7 @@ export default function Invitations({ invitations, onChanged }) {
                                 value={rate}
                                 onChange={(e) => setRate(e.target.value)}
                                 data-testid={IDS.invitationRate}
-                                className="mt-2 h-11 border-border bg-background/60"
+                                className="mt-2 h-11 border-border bg-card"
                             />
                         </div>
                         <div>
@@ -220,7 +238,7 @@ export default function Invitations({ invitations, onChanged }) {
                                 onChange={(e) => setPitch(e.target.value)}
                                 placeholder="A line or two — what you'd shoot, and why it suits them."
                                 data-testid={IDS.invitationPitch}
-                                className="mt-2 border-border bg-background/60"
+                                className="mt-2 border-border bg-card"
                             />
                         </div>
                         {error && <p className="text-meta text-state-rejected">{error}</p>}
@@ -231,7 +249,7 @@ export default function Invitations({ invitations, onChanged }) {
                             type="button"
                             variant="outline"
                             onClick={() => setAccepting(null)}
-                            className="h-12 rounded-full border-input bg-transparent px-5 sm:h-11"
+                            className="h-12 rounded-pill border-input bg-transparent px-5 sm:h-11"
                         >
                             Back
                         </Button>
@@ -240,7 +258,7 @@ export default function Invitations({ invitations, onChanged }) {
                             onClick={accept}
                             disabled={submitting}
                             data-testid={IDS.invitationSubmit}
-                            className="h-12 rounded-full bg-primary px-6 text-primary-foreground hover:bg-primary-hover sm:h-11"
+                            className="h-12 rounded-pill bg-primary px-6 text-primary-foreground hover:bg-primary/90 sm:h-11"
                         >
                             {submitting ? (
                                 <>

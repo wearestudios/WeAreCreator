@@ -150,7 +150,7 @@ export const STATE_META = {
         label: "Approved",
         tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
     },
-    in_payment: { label: "In payment", tone: "bg-primary/15 text-primary border-primary/30" },
+    in_payment: { label: "In payment", tone: "bg-primary/15 text-foreground border-primary/30" },
     closed: { label: "Paid", tone: "bg-muted text-muted-foreground border-input" },
     // A barter collaboration closes at approval with nothing paid, so "Paid"
     // would be the one false word on the row. Not a server state — the
@@ -180,7 +180,7 @@ export const StatePill = ({ state, testid }) => {
         <span
             data-testid={testid || `state-pill-${state}`}
             className={
-                "inline-flex flex-none items-center rounded-full border px-2.5 py-1 text-label " +
+                "inline-flex flex-none items-center rounded-pill border px-2.5 py-1 text-label " +
                 meta.tone
             }
         >
@@ -267,7 +267,7 @@ export const CountUp = ({ value = 0, duration = 1100, className = "", testid }) 
 /** A rupee figure with the symbol sized to sit on the baseline of the number. */
 export const Money = ({ children, symbolClass = "h-4 w-4", className = "" }) => (
     <span className={"inline-flex items-baseline " + className}>
-        <IndianRupee className={"translate-y-[0.1em] text-primary " + symbolClass} />
+        <IndianRupee className={"translate-y-[0.1em] text-foreground " + symbolClass} />
         {children}
     </span>
 );
@@ -276,14 +276,9 @@ export const Money = ({ children, symbolClass = "h-4 w-4", className = "" }) => 
 // Layout furniture
 // ---------------------------------------------------------------------------
 
-export const SectionHead = ({ kicker, title, aside, className = "" }) => (
+export const SectionHead = ({ title, aside, className = "" }) => (
     <div className={"flex flex-wrap items-end justify-between gap-3 " + className}>
-        <div className="min-w-0">
-            <p className="text-label text-primary">{kicker}</p>
-            <h2 className="mt-3 font-bold text-h2 leading-none tracking-tight">
-                {title}
-            </h2>
-        </div>
+        <h2 className="min-w-0 text-h2">{title}</h2>
         {aside}
     </div>
 );
@@ -291,62 +286,53 @@ export const SectionHead = ({ kicker, title, aside, className = "" }) => (
 export const EmptyState = ({ Icon, title, children, testid, action }) => (
     <div
         data-testid={testid}
-        className="flex flex-col items-center gap-3 rounded-md border border-border bg-card px-6 py-14 text-center grain-surface"
+        className="flex flex-col items-center gap-3 rounded-xl bg-card px-6 py-14 text-center shadow-card"
     >
-        {Icon && <Icon className="h-6 w-6 text-primary" />}
-        {title && <p className="font-bold text-h3 leading-tight">{title}</p>}
+        {Icon && (
+            <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-lg bg-muted">
+                <Icon className="h-6 w-6" />
+            </span>
+        )}
+        {title && <p className="app-name">{title}</p>}
         <p className="max-w-sm text-body leading-relaxed text-muted-foreground">{children}</p>
         {action}
     </div>
 );
 
+/** A job on My work: thumbnail and name, the steps, the button. */
 export const CardSkeleton = () => (
-    <div className="rounded-md border border-border bg-card p-6 grain-surface">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="mt-4 h-6 w-2/3" />
-        <Skeleton className="mt-6 h-2 w-full rounded-full" />
-        <div className="mt-6 flex flex-wrap gap-3">
-            <Skeleton className="h-3 w-28" />
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-3 w-24" />
+    <div className="rounded-xl bg-card p-5 shadow-card">
+        <div className="flex items-center gap-4">
+            <Skeleton className="h-16 w-16 flex-none rounded-lg" />
+            <div className="min-w-0 flex-1">
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="mt-2 h-4 w-1/3" />
+            </div>
         </div>
-        <Skeleton className="mt-6 h-11 w-40 rounded-full" />
+        {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="mt-4 flex items-center gap-4">
+                <Skeleton className="h-9 w-9 flex-none rounded-pill" />
+                <Skeleton className="h-4 w-1/2" />
+            </div>
+        ))}
+        <Skeleton className="mt-6 h-[3.25rem] w-full rounded-pill" />
     </div>
 );
 
+/** Home: the one big card, two tiles, two rows. */
 export const HomeSkeleton = ({ testid }) => (
-    <div data-testid={testid} className="space-y-10 md:space-y-12">
-        {/* The header: a photo the size the real one now is, beside the name,
-            with the earnings card on the right. */}
-        <div className="grid gap-8 md:grid-cols-12">
-            <div className="md:col-span-7">
-                <Skeleton className="h-3 w-28" />
-                <div className="mt-5 flex items-center gap-5 md:gap-7">
-                    <Skeleton className="h-28 w-28 flex-none rounded-lg sm:h-32 sm:w-32 md:h-40 md:w-40" />
-                    <div className="min-w-0 flex-1">
-                        <Skeleton className="h-10 w-3/4" />
-                        <Skeleton className="mt-3 h-6 w-28 rounded-full" />
-                    </div>
-                </div>
-                <Skeleton className="mt-5 h-3 w-40" />
-            </div>
-            <div className="grid grid-cols-2 gap-4 md:col-span-5 md:grid-cols-1">
-                <Skeleton className="h-28 rounded-md" />
-                <Skeleton className="h-28 rounded-md" />
-            </div>
-        </div>
+    <div
+        data-testid={testid}
+        className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start"
+    >
+        <Skeleton className="min-h-[26rem] rounded-[1.75rem] lg:min-h-[32rem]" />
         <div className="space-y-4">
-            <Skeleton className="h-3 w-36" />
-            {/* The active card leads with its cover strip now. */}
-            <div className="overflow-hidden rounded-md border border-border">
-                <Skeleton className="aspect-[16/5] w-full rounded-none" />
-                <CardSkeleton />
+            <div className="grid grid-cols-2 gap-4">
+                <Skeleton className="min-h-[8.5rem] rounded-xl" />
+                <Skeleton className="min-h-[8.5rem] rounded-xl" />
             </div>
-        </div>
-        {/* The tab strip, and the first drawer's grid. */}
-        <div className="space-y-8">
-            <Skeleton className="h-12 w-full max-w-sm rounded-full" />
-            <CardSkeleton />
+            <Skeleton className="h-[4.75rem] rounded-xl" />
+            <Skeleton className="h-[4.75rem] rounded-xl" />
         </div>
     </div>
 );

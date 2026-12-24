@@ -94,10 +94,10 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 data-testid={IDS.dialog}
-                className="max-h-[90vh] max-w-lg overflow-y-auto rounded-md border border-border bg-card grain-surface"
+                className="max-h-[90vh] max-w-lg overflow-y-auto rounded-xl bg-card"
             >
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary">
+                    <p className="text-label text-foreground">
                         Draft for review
                     </p>
                     <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
@@ -113,7 +113,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                     reason this dialog is open a second time, so it goes above
                     the fields rather than below them. */}
                 {collab?.draft?.revision_note && (
-                    <p className="mt-4 rounded-md border border-primary/30 bg-primary/10 px-4 py-3 text-body leading-relaxed text-primary">
+                    <p className="mt-4 rounded-md bg-muted px-4 py-3 text-body leading-relaxed text-foreground">
                         Changes asked for: {collab.draft.revision_note}
                     </p>
                 )}
@@ -131,9 +131,9 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                                     setErr("");
                                 }}
                                 className={
-                                    "inline-flex min-h-[3rem] flex-1 items-center justify-center gap-2 rounded-full border px-4 text-meta transition-colors duration-200 " +
+                                    "inline-flex min-h-[3rem] flex-1 items-center justify-center gap-2 rounded-pill border px-4 text-meta transition-colors duration-150 " +
                                     (mode === key
-                                        ? "border-primary/40 bg-primary/15 text-primary"
+                                        ? "border-border bg-muted text-foreground"
                                         : "border-border bg-transparent text-muted-foreground hover:border-tint/30")
                                 }
                             >
@@ -157,7 +157,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                                 type="file"
                                 accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp"
                                 onChange={(e) => setFile(e.target.files?.[0] || null)}
-                                className="h-12 border-border bg-background/60 file:mr-3 file:rounded-full file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-meta file:text-foreground focus-visible:ring-primary"
+                                className="h-12 border-border bg-card file:mr-3 file:rounded-pill file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-meta file:text-foreground focus-visible:ring-primary"
                             />
                             <p className="text-meta text-muted-foreground">
                                 MP4, MOV, WebM or a still. Only the reviewer sees it.
@@ -181,7 +181,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                                     value={url}
                                     onChange={(e) => setUrl(e.target.value)}
                                     placeholder="https://youtu.be/…"
-                                    className="h-12 border-border bg-background/60 pl-9 focus-visible:ring-primary"
+                                    className="h-12 border-border bg-card pl-9 focus-visible:ring-primary"
                                 />
                             </div>
                             <p className="text-meta text-muted-foreground">
@@ -205,7 +205,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
                             placeholder="Music is a placeholder, happy to swap it…"
-                            className="min-h-[72px] border-border bg-background/60 focus-visible:ring-primary"
+                            className="min-h-[72px] border-border bg-card focus-visible:ring-primary"
                         />
                     </div>
 
@@ -221,7 +221,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                                 type="button"
                                 variant="outline"
                                 data-testid={IDS.cancel}
-                                className="h-12 rounded-full border-input bg-transparent hover:bg-muted"
+                                className="h-12 rounded-pill border-input bg-transparent hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -230,7 +230,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                             type="submit"
                             data-testid={IDS.submit}
                             disabled={busy}
-                            className="h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-pill bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                             {busy ? (
                                 <>

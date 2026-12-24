@@ -106,7 +106,7 @@ export default function VerificationExpiry({ verification, kind, onConfirmed }) 
                 onClick={confirm}
                 disabled={busy}
                 data-testid={IDS.confirm}
-                className="mt-3 min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover sm:min-h-0"
+                className="mt-3 min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary/90 sm:min-h-0"
             >
                 {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                 Yes, this is all still right

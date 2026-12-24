@@ -9,10 +9,25 @@ export const CREATOR_HOME = {
 	page: 'dashboard-page',
 	error: 'dashboard-error',
 	skeleton: 'creator-home-skeleton',
-	refresh: 'creator-home-refresh',
-	// The drawers below the live work.
-	tabs: 'creator-home-tabs',
-	tab: (v) => `creator-home-tab-${v}`,
+	focus: 'creator-home-focus',
+	focusAction: 'creator-home-focus-action',
+	briefsTile: 'creator-home-briefs',
+	needs: 'creator-home-needs',
+	need: (key) => `creator-home-need-${key}`,
+};
+
+// "My work": everything a creator has on, in three lists.
+export const CREATOR_WORK = {
+	page: 'creator-work-page',
+	tabs: 'creator-work-tabs',
+	tab: (v) => `creator-work-tab-${v}`,
+	more: (id) => `creator-work-more-${id}`,
+	steps: (id) => `creator-work-steps-${id}`,
+};
+
+export const CREATOR_PAYMENTS = {
+	page: 'creator-payments-page',
+	method: 'creator-payments-method',
 };
 
 export const CREATOR_HERO = {
