@@ -38988,11 +38988,11 @@ async def manager_record_performance(
 ):
     """The same thing, for the manager who was actually at the shoot.
 
-    Scoped to their assigned campaigns by `_managed_campaign_or_404`, which is
-    what keeps a manager out of a campaign they were never given.
+    Scoped to their assigned campaigns by `_managed_collab_or_404`. The
+    console's `_collab_or_404` reads assigned *brands*, which a manager has
+    none of, so it answered every manager with a 404.
     """
-    collab = await _collab_or_404(collab_id, user)
-    await _managed_campaign_or_404(str(collab["campaign_id"]), user)
+    collab, _campaign = await _managed_collab_or_404(collab_id, user)
     return await _record_performance(collab, payload, user)
 
 
