@@ -1165,7 +1165,7 @@ export default function CampaignDetailPage() {
                 }
             />
             <InviteCreatorsDialog
-                campaign={campaign}
+                campaign={{ ...campaign, brand_name: detail?.brand?.business_name }}
                 open={dialog.kind === "invite"}
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 onSent={loadAll}

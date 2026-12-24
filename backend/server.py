@@ -45350,7 +45350,8 @@ def _share_page_html(
     # whole brief. An empty value drops its row: "—" beside a heading reads as
     # an answer nobody gave. The venue's street address, its on-site contact
     # and the brief's total budget are absent on purpose. The app does not
-    # show an applicant those either.
+    # show an applicant those either. Who runs it is ours alone, so it is not
+    # here either.
     rows = "".join(
         f'<div><dt class="muted">{e(label)}</dt><dd>{value}</dd></div>'
         for label, value in (
@@ -45364,7 +45365,6 @@ def _share_page_html(
             ("Use of your content", e(_usage_text(campaign))),
             ("Draft review", e(review)),
             ("Changes included", e(changes)),
-            ("Run by", "WeAre" if _weare_runs(campaign) else brand_name),
         )
         if value
     )

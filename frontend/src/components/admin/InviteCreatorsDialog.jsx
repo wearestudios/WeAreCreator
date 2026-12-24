@@ -36,11 +36,27 @@ const RESULT_META = {
         tone: "text-muted-foreground",
         Icon: UserCheck,
     },
+    // The invite is on their dashboard even when WhatsApp could not go.
+    dashboard_only: {
+        label: "Invited, but no WhatsApp",
+        tone: "text-foreground",
+        Icon: Check,
+    },
     failed: {
-        label: "Not sent",
+        label: "Not invited",
         tone: "text-state-rejected",
         Icon: AlertCircle,
     },
+};
+
+/** An invitation id means the row was written, so the creator can see and
+ *  answer it. "Failed" beside one is about WhatsApp alone. */
+export const inviteOutcome = (r) =>
+    r.status === "failed" && r.invitation_id ? "dashboard_only" : r.status;
+
+export const countOutcomes = (report) => {
+    const of = (kind) => report.results.filter((r) => inviteOutcome(r) === kind).length;
+    return { invited: of("invited"), quiet: of("dashboard_only"), failed: of("failed") };
 };
 
 export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onSent }) {
@@ -117,16 +133,21 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                 note: note.trim() || null,
             });
             setReport(data);
-            if (data.invited > 0 && data.failed === 0) {
-                notifySuccess(
-                    `Invited ${data.invited} creator${data.invited === 1 ? "" : "s"}`,
-                );
-            } else if (data.invited > 0) {
+            const { invited, quiet, failed } = countOutcomes(data);
+            const reached = invited + quiet;
+            const who = `${reached} creator${reached === 1 ? "" : "s"}`;
+            if (reached > 0 && quiet === 0 && failed === 0) {
+                notifySuccess(`Invited ${who}`);
+            } else if (reached > 0) {
                 // Partial sends are the reason this screen exists — say so
                 // rather than showing a green tick over a half-failure.
-                notifyWarning(`${data.invited} sent, ${data.failed} didn't go through`);
+                notifyWarning(
+                    failed > 0
+                        ? `Invited ${who}, ${failed} not invited`
+                        : `Invited ${who}, but no WhatsApp went`,
+                );
             } else {
-                notifyError("Nothing was sent — see the detail below.");
+                notifyError("Nobody was invited. The detail is below.");
             }
             onSent?.();
         } catch (e) {
@@ -151,7 +172,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
                         {[
-                            campaign?.brand_name || "Unknown brand",
+                            campaign?.brand_name,
                             feeFigure(campaign?.budget_per_creator) != null
                                 ? `₹${formatRupees(campaign.budget_per_creator)} per creator`
                                 : null,
@@ -165,12 +186,13 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                 {report ? (
                     <div data-testid={IDS.report} className="mt-2 min-h-0 flex-1 overflow-y-auto">
                         <p className="text-meta text-muted-foreground">
-                            {report.invited} invited · {report.failed} failed ·{" "}
+                            {countOutcomes(report).invited + countOutcomes(report).quiet} invited ·{" "}
+                            {countOutcomes(report).failed} not invited ·{" "}
                             {report.already_invited} already had one.
                         </p>
                         <ul className="mt-4 divide-y divide-divider">
                             {report.results.map((r) => {
-                                const meta = RESULT_META[r.status] || RESULT_META.failed;
+                                const meta = RESULT_META[inviteOutcome(r)] || RESULT_META.failed;
                                 const { Icon } = meta;
                                 return (
                                     <li
