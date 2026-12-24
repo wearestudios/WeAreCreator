@@ -43,7 +43,7 @@ export default function BrandTeamPanel({ brandId, canAssign }) {
     useEffect(() => {
         if (!canAssign) return;
         api.get("/admin/team")
-            .then(({ data }) => setEveryone(data))
+            .then(({ data }) => setEveryone(data.filter((m) => m.access !== "off")))
             .catch(() => setEveryone([]));
     }, [canAssign]);
 

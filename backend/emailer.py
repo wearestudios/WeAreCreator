@@ -262,6 +262,38 @@ def password_reset_email(*, name: str, link: str, minutes: int) -> tuple[str, st
     return subject, html, text
 
 
+def staff_invite_email(*, name: str, link: str, hours: int) -> tuple[str, str, str]:
+    """(subject, html, text) for "we made you an account, choose a password"."""
+    subject = "Your WeAre Creators team account"
+    greeting = f"Hi {html_escape(name)}," if name else "Hi,"
+    within = f"{hours // 24} days" if hours >= 48 and hours % 24 == 0 else f"{hours} hours"
+    html = _layout(
+        heading="Choose your password",
+        body_html=(
+            f"<p style='margin:0 0 12px 0;'>{greeting}</p>"
+            "<p style='margin:0;'>WeAre has set up a team account for you. "
+            "Choose a password and you're in. After that you sign in with this "
+            "email address.</p>"
+        ),
+        button_label="Choose my password",
+        button_url=link,
+        footer=(
+            f"This link works for {within} and can only be used once. If it has "
+            "run out, ask WeAre to send another. If you weren't expecting this, "
+            "you can ignore it."
+        ),
+    )
+    text = (
+        f"Hi{' ' + name if name else ''},\n\n"
+        "WeAre has set up a team account for you on WeAre Creators. Choose your "
+        f"password here:\n\n{link}\n\n"
+        f"This link works for {within} and can only be used once. If it has run "
+        "out, ask WeAre to send another. If you weren't expecting this, you can "
+        "ignore it."
+    )
+    return subject, html, text
+
+
 def password_changed_email(*, name: str, link: str) -> tuple[str, str, str]:
     """(subject, html, text) for "your password was changed".
 
