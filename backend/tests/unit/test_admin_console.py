@@ -104,16 +104,31 @@ def test_the_overview_skeleton_is_the_shape_of_the_thing_it_stands_in_for():
     promising all six would filter. The totals have since gone and the filters
     are a status strip; what is left on this screen is the money hero, whose
     four figures and whose skeleton must agree about their columns and their
-    gap.
+    gap — and, since WeAre asked for figures about what is running, the
+    operating band's four beside them.
+
+    **Paired by shape rather than counted**, because the count is now a
+    property of how many bands the page has: every grid the bands draw must
+    have a grid in the skeleton with the same columns and the same gap, and
+    the other way round. A fifth band added without its placeholder fails
+    here; a fifth band added with one does not.
     """
     code = code_of(CONSOLE / "OverviewBands.jsx")
-    grids = re.findall(r"\bgrid (gap-\d+ [^\"]*?grid-cols-\d[^\"]*)", code)
-    assert len(grids) == 2, f"expected the hero and its skeleton, got {grids}"
+    grids = re.findall(r"\bgrid (gap-\d+ [^\"`]*?grid-cols-\d[^\"`]*)", code)
+    assert len(grids) >= 2, f"expected bands and their skeletons, got {grids}"
 
-    def shape(cls: str) -> set:
-        return {c for c in cls.split() if c.startswith(("gap-", "grid-cols-")) or "grid-cols-" in c}
+    def shape(cls: str) -> frozenset:
+        return frozenset(
+            c
+            for c in cls.split()
+            if c.startswith(("gap-", "grid-cols-")) or "grid-cols-" in c
+        )
 
-    assert shape(grids[0]) == shape(grids[1]), f"the skeleton is a different shape: {grids}"
+    shapes = [shape(g) for g in grids]
+    # Every shape appears an even number of times: once in the band, once in
+    # the placeholder standing in for it.
+    odd = [s for s in set(shapes) if shapes.count(s) % 2]
+    assert not odd, f"a band or a skeleton has no partner of its shape: {sorted(map(sorted, odd))}"
 
 
 def test_the_campaign_panels_skeleton_is_the_shape_of_its_columns():

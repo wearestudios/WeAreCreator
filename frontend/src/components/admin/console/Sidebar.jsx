@@ -483,15 +483,44 @@ function SectionLink({ section, counts, saved, collapsed, onNavigate, labelClass
                 onClick={onNavigate}
                 data-testid={IDS.item(key)}
                 title={label}
+                // **The active item is a raised tile with a marker, not a
+                // wash.** It was `bg-primary/10` on a 4px corner — a 10%
+                // tint of the inverse primary on a navy ground, which is a
+                // hairline's worth of difference and reads as a hover that
+                // stuck. The three dashboards WeAre sent all resolve it the
+                // same way, and it is the way this codebase already has the
+                // tokens for: the item takes the raised ground, the rounder
+                // corner, and a 2px accent edge. The ground is `bg-muted`
+                // and **not** `bg-card` — measured in the browser, `--card`
+                // inside `[data-surface="inverse"]` is the rail's own
+                // #091426, so a `bg-card` tile was no tile at all and the
+                // jest assertion for it would have passed on nothing. The accent is the brand red, which
+                // is allowed here precisely because a nav marker is not a
+                // status — the ban is on a *state* wearing it.
                 className={({ isActive }) =>
-                    `mx-1 flex h-9 items-center gap-2.5 rounded ${DENSITY.row} ${TEXT.body} ${CALM} ${FOCUS} ` +
+                    `relative mx-1 flex h-9 items-center gap-2.5 rounded-md ${DENSITY.row} ${TEXT.body} ${CALM} ${FOCUS} ` +
                     (isActive
-                        ? "bg-primary/10 text-primary-ink"
+                        ? "bg-muted font-semibold text-foreground"
                         : "text-muted-foreground hover:bg-tint/5 hover:text-foreground")
                 }
             >
                 {({ isActive }) => (
                     <>
+                        {isActive && (
+                            // Inside the tile rather than a left border, so a
+                            // 2px edge cannot change the row's own width and
+                            // shift every label by two pixels on navigation.
+                            <span
+                                aria-hidden="true"
+                                data-testid={IDS.activeMarker}
+                                className="absolute inset-y-1.5 left-0 w-[2px] rounded-pill bg-accent"
+                            />
+                        )}
+                        {/* The icon is deliberately not tinted. The edge,
+                            the raised ground and the weight are three signals
+                            already, and the brand red at 16px is what
+                            `test_brand.py` refuses — correctly, because a
+                            glyph that small is read like small text. */}
                         <Icon className="h-4 w-4 shrink-0" />
                         {!collapsed && <span className={labelClass}>{label}</span>}
                         {count > 0 && (
