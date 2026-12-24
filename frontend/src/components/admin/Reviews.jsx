@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { ListEmptyState } from "@/components/data/DenseView";
 import { ConfirmDialog } from "./dialogs";
 import { useOptimisticList } from "./useOptimistic";
-import DataTable, { sortRows } from "./console/DataTable";
+import CardList, { sortRows } from "./console/CardList";
 import {
     DecisionButton,
     DecisionDetail,
@@ -60,7 +60,7 @@ function ReviewQueue({ config, onChanged }) {
     const [peekId, setPeekId] = useState(null);
     // The queues carry no filters, but sort and scroll are worth keeping
     // across a trip to somebody's page and back.
-    const { state, patch, scrollRef } = useListState(`reviews:${config.kind}`, DEFAULTS);
+    const { state, patch, listRef } = useListState(`reviews:${config.kind}`, DEFAULTS);
     const { sort } = state;
 
     const load = useCallback(async () => {
@@ -360,8 +360,7 @@ function ReviewQueue({ config, onChanged }) {
                     ) : null
                 }
             >
-                <DataTable
-                    columns={sorts}
+                <CardList
                     rows={rows}
                     rowKey={(r) => config.idOf(r)}
                     rowTestId={(r) => IDS.row(config.idOf(r))}
@@ -370,7 +369,7 @@ function ReviewQueue({ config, onChanged }) {
                     onFocus={setFocused}
                     onOpen={openPeek}
                     loading={!raw}
-                    scrollRef={scrollRef}
+                    listRef={listRef}
                     testid={IDS.list(config.kind)}
                     selectedKey={pair ? id : undefined}
                     card={(r, { selected: isOpen }) => {

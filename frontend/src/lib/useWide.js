@@ -4,7 +4,7 @@
 // breakpoints is how a page ends up with a table that thinks it is on a phone
 // sitting under a header that thinks it is on a laptop.
 //
-// It lived in the admin console's `DataTable` first, which is where the
+// It lived in the admin console's list first, which is where the
 // question came up; it moved here when the application process flow needed the
 // same answer, because a component on the creator's dashboard importing a hook
 // out of the console kit is a dependency in the wrong direction.

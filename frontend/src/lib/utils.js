@@ -56,9 +56,6 @@ const twMerge = extendTailwindMerge({
       tracking: ["tightest", "eyebrow"],
     },
     classGroups: {
-      // theme.extend.height. There is no `height` theme key in
-      // tailwind-merge, so the name goes on the group.
-      h: [{ h: ["list-row"] }],
       // theme.extend.maxWidth
       "max-w": [{ "max-w": ["measure"] }],
     },

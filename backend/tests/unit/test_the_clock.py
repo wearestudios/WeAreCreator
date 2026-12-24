@@ -973,7 +973,7 @@ class TestTheBrowserHoldsNoSecondPolicy:
         """It cannot be measured against one, and inventing a position for it
         is what put the bug above on screen."""
         source = _no_comments(FRONTEND / "components" / "admin" / "ActionQueue.jsx")
-        block = source.split("value: (i) => {")[1].split("},")[0]
+        block = source.split("const allowanceUsed = ")[1].split("\n};")[0]
         assert "-1 / (hours + 1)" in block, (
             "un-targeted rows need a key that is always below the targeted ones"
         )
@@ -1006,7 +1006,7 @@ class TestTheSettingsScreenExists:
 
     def test_it_is_reachable_from_the_navigation(self):
         sidebar = _no_comments(
-            FRONTEND / "components" / "admin" / "console" / "Sidebar.jsx"
+            FRONTEND / "components" / "admin" / "console" / "sections.js"
         )
         assert 'key: "settings"' in sidebar
         assert "adminOnly: true" in sidebar.split('key: "settings"')[1][:300], (

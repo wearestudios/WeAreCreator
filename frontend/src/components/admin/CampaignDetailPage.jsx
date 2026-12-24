@@ -1064,6 +1064,7 @@ export default function CampaignDetailPage() {
                                             <ReportActions
                                                 campaignId={id}
                                                 showcase={campaign.showcase}
+                                                showcaseNote={campaign.showcase_note}
                                                 busy={busy === "showcase"}
                                                 onToggleShowcase={() =>
                                                     act(

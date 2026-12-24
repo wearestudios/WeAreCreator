@@ -1083,7 +1083,7 @@ class TestTheScreensExist:
         """**A caller with no mount is as unreachable as a route with no
         caller** — the second half of that rule, which is what deleting
         `<SlotAnswer />` from the manager's campaign page slipped past."""
-        sidebar = fread("components", "admin", "console", "Sidebar.jsx")
+        sidebar = fread("components", "admin", "console", "sections.js")
         assert 'key: "case-studies"' in sidebar
         assert 'to: "case-studies"' in sidebar
         # Admin-only in the navigation as well as on the server, so a scoped

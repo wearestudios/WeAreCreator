@@ -55,7 +55,7 @@ export default function AdminLogin() {
                 <Link to="/" className={`absolute left-8 top-8 rounded-sm ${FOCUS}`}>
                     <Logo variant="horizontal" height={38} tone="white" />
                 </Link>
-                <p className="app-name absolute inset-x-8 bottom-8 text-[2.75rem] leading-[1.05] text-white lg:text-[3.5rem]">
+                <p className="app-name absolute inset-x-8 bottom-8 text-[2.75rem] leading-[1.05] text-brand-white lg:text-[3.5rem]">
                     Good to see you again.
                 </p>
             </aside>

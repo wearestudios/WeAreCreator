@@ -646,10 +646,6 @@
         --space-inner: 24px;
         --space-section: 26px;
         --space-row-y: 22px;
-        /* A list row's fixed height: 22px × 2 + one 16px line at 1.55 is
-         * 68.8px, so 70 holds it with room for a 24px avatar or chip.
-         * `DataTable` reads this for its windowing arithmetic. */
-        --row-h: 70px;
     }
 
     /* -----------------------------------------------------------------
@@ -664,7 +660,6 @@
      * ----------------------------------------------------------------- */
     [data-density="compact"] {
         --space-row-y: 9px;
-        --row-h: 42px; /* 9 × 2 + 14 × 1.55 = 39.7 */
         --text-body: 14px;
         --text-meta: 13px;
         --space-section: 16px;

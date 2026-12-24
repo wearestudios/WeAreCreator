@@ -119,8 +119,8 @@ class TestEveryRouteIsServed:
 
 class TestPerformance:
     def test_its_read_is_admin_only_and_the_section_says_so(self):
-        assert not allows(route("GET", "/admin/intelligence"), "weare_team")
-        src = no_comments(ADMIN / "console" / "Sidebar.jsx")
+        assert not allows(route("GET", "/admin/results"), "weare_team")
+        src = no_comments(ADMIN / "console" / "sections.js")
         chunk = src.split('key: "performance"', 1)[1].split("key: ", 1)[0]
         assert "adminOnly: true" in chunk
 
@@ -379,7 +379,7 @@ class TestDuplicate:
         fn = route("POST", "/admin/campaigns/{campaign_id}/duplicate")
         assert allows(fn, "weare_team") and allows(fn, "admin")
         src = no_comments(ADMIN / "CampaignDetailPage.jsx")
-        assert "/duplicate`" in src and 'DIDS.action("duplicate")' in src
+        assert "/duplicate`" in src and "onSelect: duplicate" in src
 
     def test_a_team_member_cannot_copy_another_brands_brief(self, world):
         with pytest.raises(HTTPException) as e:
@@ -414,5 +414,5 @@ class TestDisputesForTheTeam:
 
     def test_the_section_says_so_to_the_team(self):
         src = no_comments(ADMIN / "DisputeQueue.jsx")
-        assert "{!allAccess && (" in src and "an admin decides them" in src
-        assert "<DisputeQueue allAccess={allAccess} />" in no_comments(ADMIN / "routes.jsx")
+        assert "!allAccess && (" in src and "An admin settles them" in src
+        assert "<DisputeQueue allAccess={allAccess}" in no_comments(ADMIN / "routes.jsx")

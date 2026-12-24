@@ -310,11 +310,16 @@ export default function ApplicationDetail({
                             disabled={busy === "decline"}
                             className="h-14 flex-1 text-body-lg"
                             onClick={() =>
-                                act(
-                                    "decline",
-                                    () => api.post(`/brand/collaborations/${id}/decline`),
-                                    "Declined",
-                                )
+                                // The console asks for a reason first, because
+                                // the creator is told why.
+                                desk?.onDecline
+                                    ? desk.onDecline()
+                                    : act(
+                                          "decline",
+                                          () =>
+                                              api.post(`/brand/collaborations/${id}/decline`, {}),
+                                          "Declined",
+                                      )
                             }
                         >
                             {spinner("decline")}
@@ -379,8 +384,8 @@ export default function ApplicationDetail({
                         aria-label="Note on the fee"
                         placeholder={
                             actions.fee_note_required
-                                ? "Why the fee is changing. The creator reads this."
-                                : "Add a note, if you like. The creator reads it."
+                                ? "Why the fee is changing. The creator and the brand both see this."
+                                : "Add a note, if you like. The creator and the brand both see this."
                         }
                     />
                     {/* Said before the button rather than in the refusal it

@@ -481,9 +481,13 @@ def test_the_brand_avatar_mirrors_the_creator_one():
     # the light app's #E3DED6 — and the two avatars still have to be spelled
     # the same way as each other. The initial is the sans at 600, not
     # Fraunces: inside the app Fraunces is the page title and nothing else.
-    for shared in ("rounded-md border border-border", "bg-primary/10", "font-semibold"):
+    #
+    # A person is a circle and a business is a rounded square, everywhere:
+    # that is how a row of the two is told apart. The rest is the same.
+    for shared in ("grid flex-none place-items-center", "font-semibold", "aspect-square"):
         assert shared in brand, f"BrandAvatar has dropped {shared}"
         assert shared in creator
+    assert "rounded-md" in brand and "rounded-full" in creator
 
 
 def test_a_logo_is_contained_and_a_photo_is_covered():

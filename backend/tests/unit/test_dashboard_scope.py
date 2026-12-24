@@ -186,29 +186,25 @@ class TestTheMoneyIsTheirBrandsMoney:
 
 
 class TestTheFigureLeadsSomewhereBothReadersCanGo:
-    def test_the_stuck_link_is_not_health_for_a_scoped_console(self):
-        """`admin_health` is `require_roles("admin")`, so the figure WeAre
-        asked this page to lead with would have had, for a team member, one
-        next step that answers 403."""
+    def test_a_scoped_console_is_offered_no_door_that_refuses_it(self):
+        """A team member's tile must never lead to a screen that answers 403.
+        Each row of "Needs you" that lands on an admin-only screen says so,
+        and is left out for them; every other destination is one they have."""
+        import re
+
+        sections = (FRONTEND / "components/admin/console/sections.js").read_text()
+        closed = {
+            re.search(r'to: "([a-z-]*)"', chunk).group(1)
+            for chunk in sections.split("key: ")[1:]
+            if "adminOnly: true" in chunk and re.search(r'to: "([a-z-]*)"', chunk)
+        }
+        assert {"creators", "health", "deletions"} <= closed
         src = BANDS.read_text()
-        # The queue destination carries its own filter now ("₹2.4L owed across
-        # 9 approvals" is a count of exactly those rows), so this matches the
-        # path rather than an exact literal — and
-        # `test_dashboard_interactive.py` drives both hrefs in a browser.
-        assert '"/admin/health"' in src and "/admin/queue?kind=payment" in src
-        assert "allAccess" in src
-
-    def test_health_is_still_admin_only(self):
-        """If this ever changes, the fork above is the thing to delete —
-        not a second reason to keep it."""
-        guard = server.admin_health.__wrapped__ if hasattr(server.admin_health, "__wrapped__") else server.admin_health
-        import inspect
-
-        dep = inspect.signature(guard).parameters["user"].default.dependency
-        assert dep.__closure__ is not None
-        roles = next(
-            c.cell_contents
-            for c in dep.__closure__
-            if isinstance(c.cell_contents, tuple)
-        )
-        assert roles == ("admin",), roles
+        table = src.split("NEEDS_DOING = [", 1)[1].split("\n];", 1)[0]
+        rows = [r for r in table.split("{")[1:] if "to:" in r]
+        assert len(rows) >= 8
+        for row in rows:
+            tail = re.search(r'to: "/admin/([a-z-]*)', row).group(1)
+            assert (tail in closed) == ("adminOnly: true" in row), row.strip()[:120]
+        for dest in re.findall(r'to="/admin/([a-z-]*)', src):
+            assert dest not in closed, dest

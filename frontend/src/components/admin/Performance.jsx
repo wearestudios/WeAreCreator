@@ -379,7 +379,7 @@ export const downloadPostsReport = (campaign) =>
     );
 
 /** The two exports and the showcase toggle, for the campaign page header. */
-export function ReportActions({ campaignId, showcase, onToggleShowcase, busy }) {
+export function ReportActions({ campaignId, showcase, showcaseNote, onToggleShowcase, busy }) {
     // Plain anchors: these are server-rendered documents, so the browser should
     // fetch them itself rather than axios pulling bytes into memory for us to
     // hand straight back to it.
@@ -412,6 +412,7 @@ export function ReportActions({ campaignId, showcase, onToggleShowcase, busy }) 
             <Button
                 variant="outline"
                 onClick={onToggleShowcase}
+                title={showcase ? showcaseNote || undefined : undefined}
                 disabled={busy}
                 data-testid={IDS.showcase}
                 className={

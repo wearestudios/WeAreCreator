@@ -10,7 +10,6 @@ import { ArrowRight } from "lucide-react";
 
 import { Count, useSavedFilterSets } from "@/components/admin/console/TopNav";
 import {
-    ADMIN_SECTIONS,
     moreGroupsFor,
     sectionsFor,
     waitingUnder,
@@ -23,8 +22,7 @@ const ROW = `flex min-h-[3.25rem] w-full items-center gap-3 border-t border-bord
 export default function MorePage({ role, counts }) {
     const navigate = useNavigate();
     const saved = useSavedFilterSets();
-    const allowed = new Set(sectionsFor(role).map((s) => s.key));
-    const sets = ADMIN_SECTIONS.filter((s) => allowed.has(s.key)).flatMap((s) =>
+    const sets = sectionsFor(role).flatMap((s) =>
         (saved[s.key] || []).map((set) => ({ section: s, set })),
     );
 

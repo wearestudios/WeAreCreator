@@ -14,8 +14,7 @@ Three layers:
   block may touch sizes and spacing and nothing else, and one component writes
   the attribute.
 - **The scope** is a named list of console sections. The overview is not on
-  it, no creator, brand or manager file can reach the module, and the row
-  height the windowing multiplies by is the stylesheet's.
+  it, and no creator, brand or manager file can reach the module.
 """
 
 from __future__ import annotations
@@ -155,7 +154,7 @@ def test_compact_redefines_sizes_and_spacing_and_nothing_else():
     held by what the block is allowed to contain, so adding a colour to it
     fails here rather than in somebody's review."""
     names = set(re.findall(r"--([\w-]+):", _compact_block()))
-    assert names == {"space-row-y", "row-h", "text-body", "text-meta", "space-section"}, names
+    assert names == {"space-row-y", "text-body", "text-meta", "space-section"}, names
 
 
 def test_the_compact_deltas_are_the_briefs():
@@ -169,19 +168,6 @@ def test_the_compact_deltas_are_the_briefs():
     assert '[data-density="compact"] .density-avatar' in CSS
 
 
-def test_a_row_is_tall_enough_for_its_own_padding_and_a_line():
-    """`--row-h` is a fixed height the windowing multiplies by; a row whose
-    content outgrew it would drift a fraction of a pixel per row until the
-    scroll position pointed at the wrong record. Line height 1.55 is
-    `text-body`'s in tailwind.config.js."""
-    def px(name, text):
-        return float(re.search(rf"--{name}:\s*([\d.]+)px", text).group(1))
-
-    comfortable_h, compact = px("row-h", CSS), _compact_block()
-    assert comfortable_h >= 2 * px("space-row-y", CSS) + 1.55 * px("text-body", CSS)
-    assert px("row-h", compact) >= 2 * px("space-row-y", compact) + 1.55 * px("text-body", compact)
-
-
 def test_one_writer_of_the_attribute():
     writers = [
         str(p.relative_to(SRC)) for p in _app_files()
@@ -193,7 +179,7 @@ def test_one_writer_of_the_attribute():
 def test_no_conditional_class_tree_reads_the_density():
     """The density is consumed through custom properties. A component that
     branches on it to choose a class is the second stylesheet the brief
-    forbids. `DataTable` reads the density only to know when to re-measure."""
+    forbids."""
     offenders = []
     for p in _app_files():
         code = _code(p.read_text())
@@ -213,7 +199,7 @@ def _surfaces():
 
 
 def test_the_surfaces_are_console_sections_and_the_overview_is_not_one():
-    sidebar = (SRC / "components" / "admin" / "console" / "Sidebar.jsx").read_text()
+    sidebar = (SRC / "components" / "admin" / "console" / "sections.js").read_text()
     sections = set(re.findall(r'key: "([a-z-]+)"', sidebar))
     surfaces = _surfaces()
     assert surfaces and set(surfaces) <= sections, set(surfaces) - sections
@@ -267,12 +253,6 @@ def test_a_mistake_is_loud_in_development():
     assert "startsWith" not in allowed
 
 
-def test_the_windowing_reads_the_row_height_from_the_stylesheet():
-    table = _code((SRC / "components" / "admin" / "console" / "DataTable.jsx").read_text())
-    assert 'getPropertyValue("--row-h")' in table
-    assert "useDensity()" in table
-
-
 # ---------------------------------------------------------------------------
 # The control
 # ---------------------------------------------------------------------------
@@ -285,8 +265,11 @@ def test_the_control_is_two_real_buttons_in_the_console_header():
     assert 'role="group"' in toggle
     # Only an admin, only where it does something.
     assert "!adjustable" in toggle
+    # In the account menu: a preference, not something to read on every visit.
+    nav = (SRC / "components" / "admin" / "console" / "TopNav.jsx").read_text()
+    assert "<DensityToggle />" in nav
     console = (SRC / "pages" / "AdminConsole.jsx").read_text()
-    assert "<DensityToggle />" in console and "<DensityProvider user={user}>" in console
+    assert "<DensityProvider user={user}>" in console
 
 
 def test_the_choice_is_cached_for_first_paint_and_the_account_wins():

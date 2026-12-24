@@ -1,17 +1,20 @@
-"""The signed-in app's type: Manrope, one Fraunces title, sentence-case labels.
+"""The signed-in app's type: Geist, one Bricolage Grotesque title, plain labels.
 
 The complaint this answers is that the app read thin and fussy: Fraunces at
 every size including card titles and buttons, an 11px uppercase tracked
 eyebrow above almost everything, and one sans (Inter Tight) chosen for a
 poster-scale marketing site doing the work of a dense tool. Inside
-`[data-surface="app"]` there is now one sans and it does all of it.
+`[data-surface="app"]` there is now one sans and it does all of it, and one
+display face for a screen's title and its figures. WeAre picked the pair on
+24 December 2026 (Bricolage Grotesque with Geist), replacing Manrope and
+Fraunces, which this file held before.
 
 What is held here, and how:
 
 * **The scope**, written on `<html>` for every app path by the pre-paint
   script and by `applyAppScope` — never on a public page. Both are evaluated
   in node against the same list of paths and must agree with each other.
-* **Inside it, every family token is Manrope.** That is the guarantee behind
+* **Inside it, every family token is Geist.** That is the guarantee behind
   "no computed font-family includes Inter Tight or JetBrains Mono": nothing in
   the stylesheet names either family except to define the public tokens, and
   the app redefines every one of those tokens.
@@ -20,8 +23,7 @@ What is held here, and how:
   render inside the app, walked from the router (`app_surface.py`). A file
   shared with a public page keeps its markup; the scope is what makes it read
   as the app inside the app.
-* **One Fraunces per screen**: `.app-title`, at 28px or more, is the only way
-  to reach Fraunces in the app, it lives on a page's own heading, and the
+* **One title per screen**: `.app-title`, at 28px or more, lives on a page's own heading, and the
   files allowed to carry it are named below with a reason each.
 
 The computed-style half — walking every element of a rendered screen for its
@@ -43,6 +45,11 @@ FRONTEND = SRC.parent
 CSS = (SRC / "index.css").read_text()
 INDEX_HTML = (FRONTEND / "public" / "index.html").read_text()
 FONTS = FRONTEND / "public" / "fonts"
+
+
+#: The type half of the scope. The colours are `html[data-surface="app"]`, a
+#: separate block, because they have to outrank the theme attribute.
+APP_SCOPE = '\n    [data-surface="app"]'
 
 
 def _node(script: str) -> str:
@@ -81,54 +88,78 @@ def _px(value: str) -> float:
 # ---------------------------------------------------------------------------
 
 
-class TestManrope:
-    def test_it_is_self_hosted_latin_and_400_to_800(self):
-        face = _faces()["Manrope"]
-        assert 'url("/fonts/manrope-latin.woff2") format("woff2")' in face
-        assert "font-weight: 400 800;" in face
-        assert "font-display: swap;" in face
-        assert "unicode-range: U+0000-00FF," in face
-        assert (FONTS / "manrope-latin.woff2").is_file()
+#: family -> (file stem, axes in the file, the CSS weight range, fallback stem)
+APP_FACES = {
+    "Geist": ("geist", {"wght": (400, 800)}, "400 800", "Geist Fallback"),
+    "Bricolage Grotesque": (
+        "bricolage-grotesque", {"opsz": (12, 96), "wght": (500, 800)}, "500 800", "Bricolage Fallback",
+    ),
+}
+
+
+@pytest.mark.parametrize("family", APP_FACES)
+class TestTheTwoFaces:
+    def test_it_is_self_hosted_with_its_own_rupee(self, family):
+        """The latin subset stops short of U+20B9, so the rupee sign is a small
+        file of its own. Without it every fee is drawn in a fallback face."""
+        stem, _, weights, _ = APP_FACES[family]
+        bodies = [b for b in re.findall(r"@font-face\s*\{(.*?)\}", CSS, flags=re.S)
+                  if f'font-family: "{family}"' in b]
+        assert len(bodies) == 2, family
+        for name, unicode_range in ((f"{stem}-latin", "U+0000-00FF,"), (f"{stem}-rupee", "U+20B9;")):
+            face = next(b for b in bodies if f"{name}.woff2" in b)
+            assert f'url("/fonts/{name}.woff2") format("woff2")' in face
+            assert f"font-weight: {weights};" in face
+            assert "font-display: swap;" in face
+            assert f"unicode-range: {unicode_range}" in face
+            assert (FONTS / f"{name}.woff2").is_file()
         assert "fonts.googleapis.com" not in CSS and "fonts.gstatic.com" not in INDEX_HTML
 
-    def test_the_file_carries_exactly_that_weight_axis(self):
+    def test_the_files_carry_exactly_those_axes_and_the_rupee(self, family):
         ttlib = pytest.importorskip("fontTools.ttLib")
-        font = ttlib.TTFont(FONTS / "manrope-latin.woff2")
-        axes = {a.axisTag: (a.minValue, a.maxValue) for a in font["fvar"].axes}
-        assert axes == {"wght": (400, 800)}, axes
+        stem, axes, _, _ = APP_FACES[family]
+        for part in ("latin", "rupee"):
+            font = ttlib.TTFont(FONTS / f"{stem}-{part}.woff2")
+            found = {a.axisTag: (a.minValue, a.maxValue) for a in font["fvar"].axes}
+            assert found == axes, (part, found)
+        assert 0x20B9 in ttlib.TTFont(FONTS / f"{stem}-rupee.woff2").getBestCmap()
 
-    def test_it_has_metric_matched_fallbacks_for_desktop_and_android(self):
-        faces = _faces()
-        for name, local in (("Manrope Fallback", 'local("Arial")'),
-                            ("Manrope Fallback Android", 'local("Roboto")')):
+    def test_it_has_metric_matched_fallbacks_for_desktop_and_android(self, family):
+        faces, base = _faces(), APP_FACES[family][3]
+        for name, local in ((base, 'local("Arial")'), (f"{base} Android", 'local("Roboto")')):
             face = faces[name]
             assert local in face and "url(" not in face, name
             for d in ("size-adjust", "ascent-override", "descent-override", "line-gap-override"):
                 assert re.search(rf"{d}:\s*[\d.]+%;", face), (name, d)
-        assert "Liberation Sans" in faces["Manrope Fallback"]
+        assert "Liberation Sans" in faces[base]
 
-    def test_the_stack_names_its_fallbacks(self):
-        stack = re.search(r"--font-app:\s*([^;]+);", CSS).group(1)
-        assert stack.startswith('"Manrope", "Manrope Fallback", "Manrope Fallback Android"')
-        title = re.search(r"--font-title:\s*([^;]+);", CSS).group(1)
-        assert title.startswith('"Fraunces"')
-
-    def test_the_build_script_and_readme_carry_it(self):
+    def test_the_build_script_and_readme_carry_it(self, family):
+        stem, _, weights, base = APP_FACES[family]
+        lo, hi = weights.split()
         script = (FRONTEND.parent / "scripts" / "build-fonts.py").read_text()
-        assert '"manrope-latin.woff2", (400, 800)' in script
-        assert '"Manrope Fallback"' in script and '"Manrope Fallback Android"' in script
+        for part in ("latin", "rupee"):
+            assert f'"{stem}-{part}.woff2", ({lo}, {hi})' in script
+        assert f'"{base}"' in script and f'"{base} Android"' in script
         readme = (FONTS / "README.md").read_text()
-        assert "manrope-latin.woff2" in readme and "wght 400–800" in readme
+        assert f"{stem}-latin.woff2" in readme and f"wght {lo}–{hi}" in readme
+
+
+class TestTheStacks:
+    def test_each_stack_names_its_fallbacks(self):
+        stack = re.search(r"--font-app:\s*([^;]+);", CSS).group(1)
+        assert stack.startswith('"Geist", "Geist Fallback", "Geist Fallback Android"')
+        title = re.search(r"--font-title:\s*([^;]+);", CSS).group(1)
+        assert title.startswith('"Bricolage Grotesque", "Bricolage Fallback", "Bricolage Fallback Android"')
 
     def test_no_static_preload_and_the_scripted_one_is_app_only(self):
         """**A marketing route never asks for the file.** There is no
         `<link rel=preload>` for it in the document; the pre-paint script
         appends one inside the app branch, and only there."""
         static = re.findall(r"<link\s+rel=\"preload\"(.*?)/>", INDEX_HTML, flags=re.S)
-        assert not any("manrope" in s for s in static), static
+        assert not any("geist" in s or "bricolage" in s for s in static), static
         script = _pre_paint_script()
         branch = script[script.index('setAttribute("data-surface", "app")') - 400:]
-        assert "manrope-latin.woff2" in branch.split("if (theme")[0]
+        assert "geist-latin.woff2" in branch.split("if (theme")[0]
 
 
 # ---------------------------------------------------------------------------
@@ -175,7 +206,7 @@ for (const path of PATHS) {
   };
   (0, eval)(SCRIPT);
   res[path] = { script: attrs["data-surface"] === "app",
-                preload: head.some((h) => String(h).includes("manrope")),
+                preload: head.some((h) => String(h).includes("geist")),
                 module: isAppPath(path) };
 }
 console.log(JSON.stringify(res));
@@ -189,8 +220,9 @@ console.log(JSON.stringify(res));
         # `/campaigns` is the app now — the feed and a brief's page moved in
         # with the rest of the prefix, so a signed-in creator does not cross a
         # typeface boundary on the way to the thing they came for. What stays
-        # out is the argument for the product and the console's own doorway.
-        assert not out["/admin/login"]["module"] and out["/campaigns"]["module"]
+        # out is the argument for the product. The console's own doorway came
+        # in with the 24 December redesign: it is the console's first screen.
+        assert out["/admin/login"]["module"] and out["/campaigns"]["module"]
         assert out["/campaigns/abc"]["module"]
         assert not out["/c/abc"]["module"] and not out["/brands/abc"]["module"]
         assert not out["/no-such-page"]["module"]
@@ -210,11 +242,11 @@ console.log(JSON.stringify(res));
         guard = app[app.index("function SurfaceGuard"):app.index("function App()")]
         assert "applyAppScope(pathname)" in guard
 
-    def test_every_family_token_is_manrope_inside_it(self):
+    def test_every_family_token_is_geist_inside_it(self):
         """**This is "no Inter Tight and no JetBrains Mono in the app".** Every
         text in the document gets its family through one of these four
-        tokens, and inside the scope all four are Manrope."""
-        body = _block('[data-surface="app"]')
+        tokens, and inside the scope all four are Geist."""
+        body = _block(APP_SCOPE)
         for token in ("--font-sans", "--font-serif", "--font-display", "--font-label"):
             assert f"{token}: var(--font-app);" in body, token
 
@@ -238,7 +270,7 @@ console.log(JSON.stringify(res));
     def test_the_sizes_inside_it(self):
         """Body 15px, meta 13–13.5px, labels 12.5px — and nothing below 12px,
         compact density included."""
-        body = _block('[data-surface="app"]')
+        body = _block(APP_SCOPE)
         sizes = dict(re.findall(r"(--text-[\w-]+):\s*([^;]+);", body))
         assert _px(sizes["--text-body"]) == 15
         assert 13 <= _px(sizes["--text-meta"]) <= 13.5
@@ -254,13 +286,13 @@ console.log(JSON.stringify(res));
 
     def test_the_public_sans_corrections_are_undone(self):
         """Inter Tight's stylistic sets and its -0.005em mean nothing to
-        Manrope."""
+        Geist."""
         m = re.search(r'html\[data-surface="app"\],\s*\[data-surface="app"\] body\s*\{([^}]*)\}', CSS)
         assert m and "font-feature-settings: normal;" in m.group(1) and "letter-spacing: 0;" in m.group(1)
 
-    def test_a_heading_inside_it_is_manrope_bold_and_yields_to_a_class(self):
+    def test_a_heading_inside_it_is_geist_semibold_and_yields_to_a_class(self):
         body = _block('[data-surface="app"] :where(h1, h2, h3, h4, h5)')
-        assert "font-weight: 700;" in body
+        assert "font-weight: 600;" in body
         assert ":where(" in '[data-surface="app"] :where(h1, h2, h3, h4, h5)'
 
     def test_a_shared_eyebrow_reads_as_a_label_inside_it(self):
@@ -286,23 +318,25 @@ class TestTheAppsOwnFiles:
     def test_the_walk_found_the_app(self):
         names = {p.relative_to(SRC).as_posix() for p in APP_ONLY}
         for must in ("pages/Dashboard.jsx", "pages/BrandDashboardView.jsx", "pages/AdminConsole.jsx",
-                     "components/admin/console/DataTable.jsx", "pages/ManagerHome.jsx",
+                     "components/admin/console/CardList.jsx", "pages/ManagerHome.jsx",
                      "components/creator/Hero.jsx"):
             assert must in names, must
         assert len(APP_ONLY) >= 120
 
-    def test_no_fraunces_by_class(self):
-        """`font-serif` points at Manrope inside the scope anyway; in a file
+    def test_no_font_serif_by_class(self):
+        """`font-serif` points at Geist inside the scope anyway; in a file
         that only renders there it is a word that says the opposite of what
-        happens. The one way to Fraunces is `.app-title`."""
+        happens. The way to the display face is `.app-title` and
+        `.app-figure`."""
         assert not _offenders(APP_ONLY, r"\bfont-serif\b")
 
     def test_labels_are_sentence_case_and_untracked(self):
         """No tracked uppercase label, no eyebrow. The three inputs that
-        upper-case what somebody types (IFSC, PAN) are not labels."""
+        upper-case what somebody types (IFSC, PAN) are not labels, and
+        `first-letter:uppercase` is sentence case rather than capitals."""
         assert not _offenders(APP_ONLY, r"\btext-eyebrow\b|\btracking-(?:eyebrow|wide|wider|widest|\[0?\.\d+em\])",
                               allow=lambda l: "generated ?" in l or "select-all" in l)
-        assert not _offenders(APP_ONLY, r"\buppercase\b", allow=lambda l: 'inputClass + " uppercase"' in l)
+        assert not _offenders(APP_ONLY, r"(?<!first-letter:)\buppercase\b", allow=lambda l: 'inputClass + " uppercase"' in l)
 
     def test_no_monospace_except_a_credential_shown_once(self):
         """The one-time password on the team screen is read aloud down a
@@ -321,18 +355,18 @@ class TestTheAppsOwnFiles:
 
     def test_figures_are_tabular_and_heavy(self):
         """Every figure is tabular already (set once on the document); a stat
-        is Manrope 800 at -0.02em through `.app-figure`."""
+        is Bricolage Grotesque 700 at -0.035em through `.app-figure`."""
         m = re.search(r"\.app-figure\s*\{([^}]*)\}", CSS)
         assert m, "no .app-figure"
-        for d in ("font-weight: 800;", "letter-spacing: -0.02em;", "font-variant-numeric: tabular-nums;"):
+        for d in ("font-family: var(--font-title);", "font-weight: 700;", "letter-spacing: -0.035em;", "font-variant-numeric: tabular-nums;"):
             assert d in m.group(1), d
         html = re.search(r"html\s*\{\s*font-variant-numeric:\s*tabular-nums;", CSS)
         assert html, "the document-wide tabular rule moved"
-        assert 'font-variant-numeric' not in _block('[data-surface="app"]')
+        assert 'font-variant-numeric' not in _block(APP_SCOPE)
 
 
 # ---------------------------------------------------------------------------
-# One Fraunces per screen
+# One title per screen
 # ---------------------------------------------------------------------------
 
 #: The files allowed to carry `.app-title`, each with how many and why. A
@@ -342,6 +376,11 @@ class TestTheAppsOwnFiles:
 TITLE_OWNERS = {
     "components/admin/DetailPage.jsx": (1, "every admin detail page's title, through DetailShell"),
     "components/admin/shared.jsx": (1, "every console section's header"),
+    "components/admin/MorePage.jsx": (1, "the page behind the More tab"),
+    "components/admin/console/ListDetail.jsx": (
+        2, "a record page's opening card, and the name at the top of an open row's detail"),
+    "components/admin/console/TopNav.jsx": (1, "the phone's menu, a sheet over the page"),
+    "pages/AdminLogin.jsx": (1, "the console's sign-in"),
     "components/creator/Hero.jsx": (1, "the creator's own name on their home"),
     "components/dashboard/CampaignDashboard.jsx": (1, "the campaign on its results page"),
     "components/manager/shared.jsx": (1, "the manager screens' page header"),
@@ -365,10 +404,10 @@ def _titles(path: Path):
 
 
 class TestOneTitle:
-    def test_the_class_is_fraunces_600_and_never_below_28px(self):
+    def test_the_class_is_bricolage_700_and_never_below_28px(self):
         body = re.search(r"\.app-title\s*\{([^}]*)\}", CSS).group(1)
         assert "font-family: var(--font-title);" in body
-        assert "font-weight: 600;" in body
+        assert "font-weight: 700;" in body
         lo = re.search(r"font-size:\s*clamp\(([^,]+),", body).group(1)
         assert _px(lo) >= 28, lo
 
@@ -393,8 +432,11 @@ class TestOneTitle:
             for at in spots:
                 tag_start = code.rfind("<", 0, at)
                 tag = code[tag_start:code.find(">", at)]
-                assert re.match(r"<(h1|h2)\b", tag), (rel, tag[:60])
-                cls = re.search(r'className="([^"]*app-title[^"]*)"', tag).group(1)
+                assert re.match(r"<(h1|h2|Dialog\.Title|Name)\b", tag), (rel, tag[:60])
+                cls = re.search(r'"([^"]*app-title[^"]*)"', tag).group(1)
+                # A record page's opening card sets its name larger still. It
+                # starts at the class's own ceiling, so the floor holds.
+                cls = re.sub(r"md:!text-\[clamp\(2\.625rem,[^\]]*\]", "", cls)
                 for bad in (r"\btext-(?:xs|sm|base|lg|xl|\dxl|h\d|body|meta|label|fluid|\[)",
                             r"\bfont-(?:normal|medium|semibold|bold|extrabold)\b",
                             r"\btracking-", r"\bleading-"):

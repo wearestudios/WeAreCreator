@@ -116,11 +116,11 @@ export default function CollaborationDetailPage() {
      *  from a map, so each override's path is in the source to be found. */
     const actOnBehalf = (action, body) => {
         const done = {
-            mark_received: "Marked received on their behalf — the creator has been told",
-            accept: "Accepted for the brand — the brand has been told",
-            approve_draft: "Draft approved for the brand — the brand has been told",
-            request_draft_changes: "Sent back for the brand — the brand has been told",
-            approve_content: "Content approved for the brand — the brand has been told",
+            mark_received: "Marked received on their behalf. The creator has been told",
+            accept: "Accepted for the brand. The brand has been told",
+            approve_draft: "Draft approved for the brand. The brand has been told",
+            request_draft_changes: "Sent back for the brand. The brand has been told",
+            approve_content: "Content approved for the brand. The brand has been told",
         }[action.key];
         const request = () => {
             if (action.key === "mark_received") {
@@ -420,6 +420,7 @@ export default function CollaborationDetailPage() {
                 desk={{
                     primary,
                     menu,
+                    onDecline: () => setDialog({ kind: "decline" }),
                     tabs: (tabs || []).filter(Boolean),
                     version,
                     onChanged: load,
@@ -463,7 +464,7 @@ export default function CollaborationDetailPage() {
                     act(
                         "book-on-behalf",
                         () => api.post(`/admin/collaborations/${id}/on-behalf/book-slot`, body),
-                        "Booked on their behalf — the creator has been told",
+                        "Booked on their behalf. The creator has been told",
                     )
                 }
             />
@@ -472,8 +473,8 @@ export default function CollaborationDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="On the creator's behalf"
                 title={`Confirm ${collab?.creator?.name || "the creator"}'s address`}
-                description="Confirms the delivery address already on their profile — there is nothing to type, and a profile with no address is refused. The creator reads your reason, on their card and in a message, and is told to say now if the address is wrong."
-                reasonLabel="Why — the creator reads this"
+                description="Confirms the delivery address already on their profile. There is nothing to type, and a profile with no address is refused. The creator reads your reason, on their card and in a message, and is told to say now if the address is wrong."
+                reasonLabel="Why (the creator reads this)"
                 placeholder="e.g. You confirmed it with us on the phone"
                 confirmLabel="Confirm it for them"
                 submitting={busy === "address-on-behalf"}
@@ -484,7 +485,23 @@ export default function CollaborationDetailPage() {
                             api.post(`/admin/collaborations/${id}/on-behalf/confirm-address`, {
                                 reason: body.reason,
                             }),
-                        "Address confirmed on their behalf — the creator has been told",
+                        "Address confirmed on their behalf. The creator has been told",
+                    )
+                }
+            />
+            <ConfirmDialog
+                open={dialog.kind === "decline"}
+                onOpenChange={(v) => !v && setDialog({ kind: null })}
+                kicker="Say no"
+                title={`Turn down ${collab?.creator?.name || "this creator"}?`}
+                description="They are told why. Nothing was agreed, so nothing is owed."
+                confirmLabel="Say no"
+                submitting={busy === "decline"}
+                onSubmit={(body) =>
+                    act(
+                        "decline",
+                        () => api.post(`/admin/collaborations/${id}/decline`, body),
+                        "Turned down. The creator has been told",
                     )
                 }
             />
@@ -493,7 +510,7 @@ export default function CollaborationDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Step back"
                 title={collab?.creator?.name}
-                description="Moves this application back one state. Say why — it goes in the audit log."
+                description="Moves this application back one step. Your reason stays in the activity log."
                 confirmLabel="Step back"
                 submitting={busy === "revert"}
                 onSubmit={(body) =>
@@ -509,7 +526,7 @@ export default function CollaborationDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Cancel"
                 title={collab?.creator?.name}
-                description="Ends this collaboration. The creator is told, their slot is released, and this cannot be undone. How much notice this gives is recorded automatically — count back from the shoot before deciding on a fee."
+                description="Ends this collaboration. The creator is told, their slot is released, and this cannot be undone. How much notice this gives is recorded for you, so count back from the shoot before deciding on a fee."
                 confirmLabel="Cancel it"
                 destructive
                 submitting={busy === "cancel"}
@@ -562,7 +579,7 @@ export default function CollaborationDetailPage() {
                         // and whether this creator is under the threshold this
                         // year change by finance act and by creator; a rate in
                         // code would be quietly wrong for somebody.
-                        hint: "Leave blank if none applies. The platform records what you enter — it doesn't work the rate out.",
+                        hint: "Leave blank if none applies. We record what you enter; the platform doesn't work the rate out.",
                         placeholder: "e.g. 800",
                     },
                 ]}

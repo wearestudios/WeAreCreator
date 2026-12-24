@@ -364,7 +364,7 @@ def test_on_a_phone_it_collapses_to_the_current_stage_and_a_count():
     """Eight boxes on a 390px screen are eight illegible boxes."""
     src = no_comments(FLOW)
     assert "useWide" in src
-    assert "Stage ${number} of ${count}" in src
+    assert "Step ${number} of ${count}" in src
     assert "aria-expanded" in src
 
 

@@ -196,11 +196,12 @@ def test_a_list_settles_again_when_the_set_is_replaced():
     settle = code_of("components", "motion", "Settle.jsx")
     assert "key={settleKey}" in settle
 
-    table = code_of("components", "admin", "console", "DataTable.jsx")
+    table = code_of("components", "admin", "console", "CardList.jsx")
     # The stamp carries the caller's filters *and* the sort, and row identity
     # within one stamp is preserved so an optimistic patch does not remount.
     assert "[settleKey, sort?.key, sort?.dir].join" in table
-    assert "key={`${stamp}:${rowKey(row, index)}`}" in table
+    assert "const key = rowKey(row, index);" in table
+    assert "key={`${stamp}:${key}`}" in table
 
 
 def test_the_feed_passes_everything_that_changes_the_set():
@@ -214,14 +215,6 @@ def test_the_feed_passes_everything_that_changes_the_set():
     # The *debounced* query, not the live one: a settle per keystroke is the
     # flicker this whole layer exists to remove.
     assert "debouncedQ" in stamp and re.search(r"\bq\b,", stamp) is None
-
-
-def test_a_windowed_table_does_not_settle():
-    """Rows mount as you scroll into them, so a settle there is not content
-    arriving — it is every row fading in under the reader's eye as they move,
-    which is the popping this exists to remove."""
-    table = code_of("components", "admin", "console", "DataTable.jsx")
-    assert "const settles = !virtual" in table
 
 
 # ---------------------------------------------------------------------------

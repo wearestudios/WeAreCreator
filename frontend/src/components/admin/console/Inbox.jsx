@@ -11,7 +11,7 @@ import { ADMIN_PEEK } from "@/constants/testIds";
 import { ListEmptyState } from "@/components/data/DenseView";
 
 import { PageHead, PillTabs } from "../shared";
-import DataTable from "./DataTable";
+import CardList from "./CardList";
 import { DecisionDetail, DecisionRow } from "./Decision";
 import { ListDetail, usePair } from "./ListDetail";
 import PeekPanel from "./PeekPanel";
@@ -76,8 +76,7 @@ export default function Inbox({
                     ) : null
                 }
             >
-                <DataTable
-                    columns={[]}
+                <CardList
                     rows={list}
                     rowKey={keyOf}
                     rowTestId={(r) => rowTestId?.(keyOf(r))}

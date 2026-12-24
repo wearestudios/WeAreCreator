@@ -342,7 +342,11 @@ def test_all_three_routes_render_the_one_component():
     against; adding a third caller of the one component is the point of it."""
     app_js = (FRONTEND / "App.js").read_text()
 
-    assert app_js.count("<ApplicationDetail") == 3
+    # The console's copy is mounted by its own page, which adds the desk's
+    # actions around it, at both of the addresses the console has for it.
+    assert app_js.count("<ApplicationDetail") == 2
+    desk = (FRONTEND / "components" / "admin" / "CollaborationDetailPage.jsx").read_text()
+    assert desk.count("<ApplicationDetail") == 1
     assert "/brand/applications/:id" in app_js
     assert 'path="applications/:id"' in app_js
     assert "/manager/applications/:id" in app_js

@@ -2,17 +2,17 @@
 
 The console is the one screen somebody sits in front of for an hour at a time,
 and it used to be built like the rest of the product: cards, grain, entrance
-motion, a horizontal tab strip, a filter set you lost every time you opened a
-record. Those are right for a page a creator reads once and wrong for a tool.
+motion, a filter set you lost every time you opened a record. Then it was
+built like a spreadsheet, and on 24 December 2026 WeAre turned that down too:
+too many details, and it did not look like a modern app. It is cards again, but
+short ones a person picks from, with the detail beside the list.
 
 What these tests hold:
 
-- **Every list view is a table**, through one shared component. Cards are for
-  things you look *at*; rows are for things you look *across*, and you cannot
-  compare a follower count in card three with the one in card eleven.
-- **One density scale, one row height.** 44px everywhere, `text-sm` for
-  content and `text-xs` only for genuine metadata — which in practice means an
-  uppercase eyebrow.
+- **Every list is one shared `CardList`.** A card carries a name, two or three
+  facts and the action, and the same card is drawn at every width, so a phone
+  never has less on a row than a laptop.
+- **One density scale**, and no 12px text on content.
 - **One semantic colour per state, with a word beside it.** Never colour
   alone, and never ember: ember is the primary action, and a status that
   borrowed it would make every row look like a call to action.
@@ -62,34 +62,41 @@ def admin_sources():
     )
 
 
-# The list views. Each one used to be a grid of cards or a hand-rolled list.
+# The screens that list records. `Inbox` is the list-and-detail shell the
+# disputes, reports, enquiries, deletions and dormant screens are built on.
 LIST_VIEWS = [
     "AdminCreators.jsx",
     "AdminBrands.jsx",
     "AdminCampaigns.jsx",
-    "AdminAudit.jsx",
     "Reviews.jsx",
     "ActionQueue.jsx",
-    "Overview.jsx",
+    "console/Inbox.jsx",
 ]
 
+INBOXES = ["DisputeQueue", "CircumventionQueue", "AdminEnquiries", "AdminDeletions"]
+
 
 # ---------------------------------------------------------------------------
-# Tables
+# Lists
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("name", LIST_VIEWS)
-def test_every_list_view_uses_the_shared_table(name):
+def test_every_list_view_uses_the_shared_list(name):
     code = code_of(ADMIN / name)
-    assert "console/DataTable" in code, f"{name} must render through DataTable"
-    assert "<DataTable" in code
+    assert "CardList" in code, f"{name} must render through CardList"
+    assert "<CardList" in code
 
 
-@pytest.mark.parametrize("name", LIST_VIEWS)
+@pytest.mark.parametrize("name", INBOXES)
+def test_the_inbox_screens_share_one_shell(name):
+    assert "<Inbox" in code_of(ADMIN / f"{name}.jsx"), name
+
+
+@pytest.mark.parametrize("name", LIST_VIEWS + ["AdminAudit.jsx", "Overview.jsx"])
 def test_no_list_view_hand_rolls_a_table(name):
-    """A second table is a second set of decisions about sticky headers, row
-    height and what a focused row looks like — and the console had five."""
+    """A second list is a second set of decisions about keyboard order and
+    what a focused row looks like, and the console once had five."""
     code = code_of(ADMIN / name)
     assert "<table" not in code, f"{name} builds its own <table>"
 
@@ -98,78 +105,42 @@ def test_the_overview_skeleton_is_the_shape_of_the_thing_it_stands_in_for():
     """A placeholder that lands somewhere the real content does not is a
     shift, which is the one thing a skeleton exists to prevent.
 
-    **This used to name `lg:grid-cols-6`, which was the defect rather than the
-    rule.** One row of six identical tiles is what made three filters and
-    three lifetime readouts read as one kind of number, under a sentence
-    promising all six would filter. The totals have since gone and the filters
-    are a status strip; what is left on this screen is the money hero, whose
-    four figures and whose skeleton must agree about their columns and their
-    gap — and, since WeAre asked for figures about what is running, the
-    operating band's four beside them.
-
-    **Paired by shape rather than counted**, because the count is now a
-    property of how many bands the page has: every grid the bands draw must
-    have a grid in the skeleton with the same columns and the same gap, and
-    the other way round. A fifth band added without its placeholder fails
-    here; a fifth band added with one does not.
-    """
-    code = code_of(CONSOLE / "OverviewBands.jsx")
-    grids = re.findall(r"\bgrid (gap-\d+ [^\"`]*?grid-cols-\d[^\"`]*)", code)
-    assert len(grids) >= 2, f"expected bands and their skeletons, got {grids}"
-
-    def shape(cls: str) -> frozenset:
-        return frozenset(
-            c
-            for c in cls.split()
-            if c.startswith(("gap-", "grid-cols-")) or "grid-cols-" in c
-        )
-
-    shapes = [shape(g) for g in grids]
-    # Every shape appears an even number of times: once in the band, once in
-    # the placeholder standing in for it.
-    odd = [s for s in set(shapes) if shapes.count(s) % 2]
-    assert not odd, f"a band or a skeleton has no partner of its shape: {sorted(map(sorted, odd))}"
+    The page and its skeleton stand in the same two rows by naming the same
+    constants, so neither can be moved without the other."""
+    page = code_of(ADMIN / "Overview.jsx")
+    bands = code_of(CONSOLE / "OverviewBands.jsx")
+    skeleton = bands[bands.index("export function OverviewSkeleton") :]
+    for name in ("ROW_ONE", "ROW_TWO", "WIDE"):
+        assert f"export const {name} = " in bands
+        assert name in skeleton, f"the skeleton does not use {name}"
+        assert re.search(rf"className=\{{(?:{name}|`[^`]*\$\{{{name}\}})", page), name
+    assert "grid-cols" not in page, "a third row the skeleton knows nothing about"
 
 
-def test_the_campaign_panels_skeleton_is_the_shape_of_its_columns():
-    """The same rule on the other screen in this file.
-
-    `Overview.jsx` holds the landing list *and* the one-campaign panel, whose
-    three applicant columns are a board rather than a table — three things you
-    look at, not rows you look across — so they are the one place cards
-    survive here. Its skeleton has to land where they will.
-    """
-    code = code_of(ADMIN / "Overview.jsx")
-    grids = re.findall(r"\bgrid (gap-\d+ [^\"]*?grid-cols-\d[^\"]*)", code)
-    assert len(grids) == 2, f"expected the columns and their skeleton, got {grids}"
-    assert len(set(grids)) == 1, f"the skeleton is a different shape: {grids}"
-
-
-def test_the_table_sorts_on_values_not_on_what_it_prints():
+def test_a_list_sorts_on_values_not_on_what_it_prints():
     """"24k" sorts as 24000, or "9k" ends up above it."""
-    code = code_of(CONSOLE / "DataTable.jsx")
+    code = code_of(CONSOLE / "CardList.jsx")
     assert "col.value || ((r) => r[col.key])" in code
     # An unmeasured value is not the smallest thing; it is unknown.
     assert "if (x == null) return 1;" in code
     assert "if (y == null) return -1;" in code
 
 
-def test_long_lists_are_virtualised_and_short_ones_are_not():
-    code = code_of(CONSOLE / "DataTable.jsx")
-    assert "VIRTUALISE_ABOVE" in code
-    assert "rows.length > VIRTUALISE_ABOVE" in code
+def test_the_list_has_a_skeleton_shaped_like_itself():
+    code = code_of(CONSOLE / "CardList.jsx")
+    assert "if (loading) return <CardsSkeleton className={className}" in code, (
+        "the skeleton must stand in the caller's own grid"
+    )
 
 
-def test_numeric_columns_are_right_aligned_with_tabular_figures():
-    """Digits that do not line up cannot be compared down a column."""
-    code = code_of(CONSOLE / "DataTable.jsx")
-    assert "text-right tabular-nums" in code
-
-
-def test_the_table_has_a_skeleton_shaped_like_itself():
-    code = code_of(CONSOLE / "DataTable.jsx")
-    assert "TableSkeleton" in code
-    assert "if (loading) return <TableSkeleton" in code
+def test_the_keyboard_position_can_be_seen():
+    """↑ and ↓ move a position somebody has to be able to see. It was
+    invisible for a while: the cards drew the picked row and nothing drew the
+    one the keyboard was on."""
+    code = code_of(CONSOLE / "CardList.jsx")
+    assert re.search(r"focused === index && !selected \? \"ring-2 ", code)
+    for name in ("AdminCreators.jsx", "AdminBrands.jsx", "AdminCampaigns.jsx", "Reviews.jsx", "ActionQueue.jsx"):
+        assert "focused={focused}" in code_of(ADMIN / name), name
 
 
 # ---------------------------------------------------------------------------
@@ -177,33 +148,10 @@ def test_the_table_has_a_skeleton_shaped_like_itself():
 # ---------------------------------------------------------------------------
 
 
-def test_one_row_height_and_the_two_forms_of_it_agree():
-    """`ROW_H` is what renders; the windowing reads the same number.
-
-    **The height lives in CSS now, because it depends on the density.** It is
-    `--row-h` — 70px comfortable, 42px compact — and `ROW_H` is the class that
-    reads it. `DataTable` reads the value off its own element for its
-    arithmetic, so there is no second copy to drift; `ROW_PX` is only the
-    fallback before the element exists, and has to equal the comfortable value.
-    """
-    import re
-
-    code = code_of(CONSOLE / "tokens.js")
-    assert 'ROW_H = "h-list-row"' in code
-    css = (FRONTEND / "src" / "index.css").read_text()
-    comfortable = re.search(r"--row-h:\s*(\d+)px", css)
-    assert comfortable and f"ROW_PX = {comfortable.group(1)}" in code
-    table = code_of(CONSOLE / "DataTable.jsx")
-    assert 'getPropertyValue("--row-h")' in table
-    assert "/ ROW_PX" not in table and "* ROW_PX" not in table, (
-        "the windowing multiplies by the fallback instead of the measured height"
-    )
-
-
 def test_text_xs_in_the_console_is_only_ever_metadata():
     """158 uses of `text-xs` was a console set in 12px. It is `text-sm` now,
     and the uppercase eyebrows that kept it became `text-label` — sentence
-    case, Manrope 600, 12.5px — when the app's type changed (see
+    case, semibold, 12.5px — when the app's type changed (see
     `test_app_type.py`). So no line here may carry it at all."""
     offenders = []
     for path in admin_sources():
@@ -254,18 +202,15 @@ def test_one_tone_table_rather_than_one_per_screen():
         assert f"{state}:" in code, f"{state} has no tone"
 
 
-# The lists with a state column. The audit log is the exception: an entry has
-# no state of its own, only the change it recorded.
-STATEFUL_VIEWS = [n for n in LIST_VIEWS if n != "AdminAudit.jsx"]
-
-
-@pytest.mark.parametrize("name", STATEFUL_VIEWS)
+@pytest.mark.parametrize("name", LIST_VIEWS)
 def test_list_views_render_status_through_the_one_component(name):
+    """Where a list draws a state it is `StatusTag`. The four `meta` objects
+    this replaced are what let a closed campaign read grey on one screen and
+    red on the next."""
     code = code_of(ADMIN / name)
-    assert "StatusTag" in code, f"{name} draws its own status pill"
-    # The four `meta` objects are what let a closed campaign read grey on one
-    # screen and red on the next.
-    assert "<Pill" not in code, f"{name} still has a hand-toned pill"
+    assert not re.search(r"<Pill\b", code), f"{name} still has a hand-toned pill"
+    if name in ("Reviews.jsx", "ActionQueue.jsx"):
+        assert "<StatusTag" in code, f"{name} draws its own status pill"
 
 
 # ---------------------------------------------------------------------------
@@ -347,13 +292,11 @@ def test_the_consoles_settle_is_the_shared_one_and_stays_capped():
     """
     import json
 
-    table = code_of(CONSOLE / "DataTable.jsx")
+    table = code_of(CONSOLE / "CardList.jsx")
     # The shared class, not a local keyframe.
     assert "weare-settle" in table
     assert "@keyframes" not in table
     assert "settleDelay" in table
-    # And off on a windowed table, where rows mount on scroll.
-    assert "const settles = !virtual" in table
 
     motion = (FRONTEND / "src" / "lib" / "motion.js").read_text()
     cap = int(re.search(r"STAGGER_CAP = (\d+)", motion).group(1))
@@ -407,7 +350,7 @@ def test_the_bindings_the_overlay_advertises_are_the_bindings_that_exist():
 
 def test_reject_by_keyboard_still_opens_the_reason_dialog():
     """The keyboard is a faster way to the reason box, never a way past it."""
-    for name in ("Reviews.jsx", "AdminBrands.jsx", "AdminCampaigns.jsx"):
+    for name in ("Reviews.jsx", "ActionQueue.jsx", "AdminCampaigns.jsx"):
         code = code_of(ADMIN / name)
         assert "onReject:" in code, f"{name} binds no R"
         assert "ConfirmDialog" in code, f"{name} rejects without a dialog"
@@ -416,7 +359,7 @@ def test_reject_by_keyboard_still_opens_the_reason_dialog():
         assert "reject(" in after, f"{name} binds R to something else"
 
 
-def test_the_shortcuts_overlay_is_reachable_from_a_screen_with_no_table():
+def test_the_shortcuts_overlay_is_reachable_from_a_screen_with_no_list():
     """Overview and the detail pages have no list to bind "?" for them."""
     code = code_of(FRONTEND / "src" / "pages" / "AdminConsole.jsx")
     assert 'e.key === "?"' in code
@@ -446,17 +389,17 @@ def test_every_filtered_list_remembers_its_filters(name):
     assert "useListState(" in code, f"{name} loses its filters on navigation"
 
 
-def test_the_sidebar_and_the_router_read_one_section_list():
-    """The strip was also the route table; the sidebar is too, or a section
+def test_the_menu_and_the_router_read_one_section_list():
+    """The menu's list is also the route table, or a section
     appears in one and not the other."""
-    sidebar = code_of(CONSOLE / "Sidebar.jsx")
+    sidebar = code_of(CONSOLE / "sections.js")
     shell = code_of(FRONTEND / "src" / "pages" / "AdminConsole.jsx")
     assert "export const ADMIN_SECTIONS" in sidebar
     assert "ADMIN_TABS = ADMIN_SECTIONS" in shell
 
 
-def test_every_sidebar_section_has_a_route():
-    sidebar = code_of(CONSOLE / "Sidebar.jsx")
+def test_every_section_has_a_route():
+    sidebar = code_of(CONSOLE / "sections.js")
     app = code_of(FRONTEND / "src" / "App.js")
     block = sidebar[sidebar.index("ADMIN_SECTIONS = [") : sidebar.index("\n];")]
     routes = re.findall(r'to: "([a-z-]*)"', block)
@@ -464,100 +407,52 @@ def test_every_sidebar_section_has_a_route():
     for to in routes:
         if not to:
             continue  # the index route
-        assert f'path="{to}"' in app, f"sidebar section {to} routes nowhere"
+        assert f'path="{to}"' in app, f"section {to} routes nowhere"
 
 
 # ---------------------------------------------------------------------------
 # The phone
 # ---------------------------------------------------------------------------
 #
-# A table earns its keep by letting you read *across*, and on a 390px screen
-# there is no across: six columns become two and the rest — including every
-# action — sit behind a sideways scroll nobody finds. So the phone gets the
-# same rows stacked, and the table appears at `md`.
+# A phone gets the same cards as a laptop. The old table dropped its columns
+# at 390px, and with them every action.
 
 
-def test_below_md_the_rows_are_a_list_rather_than_a_table():
-    code = code_of(CONSOLE / "DataTable.jsx")
-    assert "function MobileList(" in code
-    # The breakpoint moved to `lib/useWide.js` when the application process
-    # flow needed the same answer — one definition of "is there room", asked
-    # by both. The table still has to read it.
-    assert 'from "@/lib/useWide"' in code
-    hook = code_of(CONSOLE.parents[2] / "lib" / "useWide.js")
-    assert '"(min-width: 768px)"' in hook
-    # The branch itself, not just the string: `if (!wide)` also appears in the
-    # skeleton, so looking for it alone passed with the table forced on.
-    # Checked, by forcing it and watching this test pass.
-    assert re.search(r"if \(!wide\) \{\s*return \(\s*<MobileList", code), (
-        "the table must not render where it cannot fit"
-    )
+def test_a_phone_gets_the_same_cards():
+    """One form, so nothing can be on the laptop's row and missing from the
+    phone's. `useWide` in here would be the second form coming back."""
+    code = code_of(CONSOLE / "CardList.jsx")
+    assert "useWide" not in code and "hidden md:" not in code
+    assert "{card(row, { selected, index })}" in code
 
 
-@pytest.mark.parametrize("name", LIST_VIEWS)
-def test_every_list_says_what_its_phone_row_carries(name):
-    """A column with no `mobile` hint is desktop-only, so a screen that
-    declares none renders empty rows."""
-    code = code_of(ADMIN / name)
-    assert 'mobile: "primary"' in code, f"{name} names no identity column"
+def test_the_phone_has_its_own_menu():
+    """The laptop's strip of sections does not fit on a phone, so below `md`
+    the same sections open from a labelled menu."""
+    code = code_of(CONSOLE / "TopNav.jsx")
+    assert "export function AdminNavSheet" in code and "<AdminNavSheet" in code
+    assert "`${ROUND} md:hidden`" in code, "the sheet has no trigger below md"
+    assert "<TopNav" in code_of(FRONTEND / "src" / "pages" / "AdminConsole.jsx")
 
 
-@pytest.mark.parametrize(
-    "name", ["AdminBrands.jsx", "AdminCampaigns.jsx", "Reviews.jsx", "ActionQueue.jsx"]
-)
-def test_a_screen_with_decisions_keeps_them_on_the_phone(name):
-    """The action queue's whole purpose is the approve/reject pair. Before
-    this it was off the right-hand edge on a phone."""
-    code = code_of(ADMIN / name)
-    assert 'mobile: "action"' in code, f"{name} hides its decisions on a phone"
+def test_the_bar_the_sheet_and_the_more_page_are_one_list():
+    """A phone finding different sections from a laptop, or one role being
+    shown another's, is the bug this shape exists to prevent: every form reads
+    the two role-aware lists in `sections.js`, and none builds its own."""
+    nav = code_of(CONSOLE / "TopNav.jsx")
+    assert nav.count("topSectionsFor(role)") == 2, "the bar and the sheet"
+    assert "moreGroupsFor(role)" in nav
+    assert "moreGroupsFor(role)" in code_of(ADMIN / "MorePage.jsx")
+    for path in (CONSOLE / "TopNav.jsx", ADMIN / "MorePage.jsx"):
+        assert "ADMIN_SECTIONS" not in code_of(path), f"{path.name} lists sections unfiltered"
 
 
-def test_the_icon_rail_is_not_the_phone_navigation():
-    """56px of a 390px screen spent on nine unlabelled glyphs, on a device
-    with no hover to explain them."""
-    code = code_of(CONSOLE / "Sidebar.jsx")
-    assert "hidden" in code and "md:flex" in code, "the rail must be desktop-only"
-    assert "export function AdminNavSheet" in code
-    shell = code_of(FRONTEND / "src" / "pages" / "AdminConsole.jsx")
-    assert "AdminNavSheet" in shell, "the sheet is not mounted"
-    assert "md:hidden" in shell, "the sheet has no trigger below md"
-
-
-def test_the_rail_and_the_sheet_are_one_list():
-    """A phone finding different sections from a laptop is the bug this
-    shape exists to prevent — and now a *role* finding a different set from
-    another role too, which is why both forms go through `sectionsFor` rather
-    than filtering the list themselves.
-
-    **This used to count two `sectionsFor(role).map` calls, and the rule is
-    now kept by there being none.** Grouping the sections meant the body of
-    that loop grew headings, and two copies of it is exactly the drift this
-    test names; both forms render one `SectionList` instead, which is the
-    same rule enforced a step earlier. What it must keep refusing is a form
-    that builds its own list."""
-    code = code_of(CONSOLE / "Sidebar.jsx")
-    assert "function SectionList(" in code, "the list is written once"
-    assert code.count("<SectionList") == 2, "both forms render the same list"
-    assert "sectionsFor(role).map" not in code, "a form is building its own list"
-    assert "ADMIN_SECTIONS.map" not in code, "one of the two forms is unfiltered"
-    # The parenthesis matters: "function SectionLink" is a prefix of
-    # "function SectionLinkAnythingElse", so the bare string passed a rename.
-    assert "function SectionLink(" in code, "the row is written once"
-    # Twice inside `SectionList`: the ungrouped links, then the grouped ones.
-    assert code.count("<SectionLink") == 2, "both arms render the same row"
-
-
-def test_a_badge_is_a_number_wherever_there_is_room_to_read_it():
-    code = code_of(CONSOLE / "Sidebar.jsx")
-    assert 'form === "rail"' in code
-    assert 'form={collapsed ? "rail" : "full"}' in code
-
-
-def test_the_skeleton_matches_whichever_form_is_coming():
-    code = code_of(CONSOLE / "DataTable.jsx")
-    assert "TableSkeleton" in code
-    assert "wide={wide}" in code
-    assert "export function TableSkeleton({ columns, rows = 10, testid, wide" in code
+def test_a_badge_is_a_number():
+    """A dot says "something"; a number says whether it can wait."""
+    code = code_of(CONSOLE / "TopNav.jsx")
+    count = code[code.index("export function Count(") :][:700]
+    assert '"99+"' in count and "<AnimatedNumber value={count}" in count
+    assert code.count("<Count count={waitingUnder(section, counts, role)}") == 2
 
 
 # ---------------------------------------------------------------------------
@@ -573,15 +468,20 @@ def test_the_peek_panel_always_offers_the_full_page():
     assert "href" in code
 
 
-@pytest.mark.parametrize("name", LIST_VIEWS)
-def test_row_click_opens_a_panel_rather_than_leaving_the_list(name):
-    code = code_of(ADMIN / name)
-    if name == "Overview.jsx":
-        # Overview's row opens the campaign's applicants inline, which is the
-        # panel it already had.
-        assert "setOpenCampaign" in code
-        return
-    assert "PeekPanel" in code, f"{name} has no peek panel"
+@pytest.mark.parametrize(
+    "name", ["AdminCampaigns.jsx", "Reviews.jsx", "ActionQueue.jsx", "console/Inbox.jsx"]
+)
+def test_a_list_worked_down_opens_its_detail_beside_it(name):
+    """Working a queue is "check this one, act, next", and a page load per row
+    loses the place forty times an hour."""
+    assert "<PeekPanel" in code_of(ADMIN / name), f"{name} has no detail panel"
+
+
+@pytest.mark.parametrize("name,path", [("AdminCreators.jsx", "creators"), ("AdminBrands.jsx", "brands")])
+def test_a_wall_of_people_opens_the_person(name, path):
+    """Creators and brands are looked up rather than worked through, so a card
+    is the way to the record's own page."""
+    assert f"navigate(`/admin/{path}/${{" in code_of(ADMIN / name)
 
 
 # ---------------------------------------------------------------------------
@@ -591,20 +491,18 @@ def test_row_click_opens_a_panel_rather_than_leaving_the_list(name):
 
 def test_the_new_controls_carry_ids():
     ids = read(FRONTEND / "src" / "constants" / "testIds" / "admin.js")
-    for group in ("ADMIN_SIDEBAR", "ADMIN_TABLE", "ADMIN_PEEK", "ADMIN_SHORTCUTS"):
+    for group in ("ADMIN_MENU", "ADMIN_MORE", "ADMIN_TABLE", "ADMIN_PEEK", "ADMIN_SHORTCUTS"):
         assert f"export const {group}" in ids
 
 
 def test_a_row_keeps_the_id_its_screen_already_had():
     """Changing the layout is not a reason to break "the element for creator X
     on the creator list"."""
-    table = code_of(CONSOLE / "DataTable.jsx")
-    assert "rowTestId" in table
+    assert "rowTestId ? rowTestId(row, index)" in code_of(CONSOLE / "CardList.jsx")
     for name, expected in (
         ("AdminCreators.jsx", "IDS.tile("),
         ("AdminBrands.jsx", "IDS.row("),
         ("AdminCampaigns.jsx", "IDS.row("),
-        ("AdminAudit.jsx", "IDS.row("),
     ):
         code = code_of(ADMIN / name)
         assert f"rowTestId={{(", f"{name} does not name its rows"

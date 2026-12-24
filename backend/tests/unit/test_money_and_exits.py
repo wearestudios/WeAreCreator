@@ -717,7 +717,7 @@ class TestNothingShippedWithoutAWayIn:
 
     def test_the_deletion_queue_has_a_route_and_a_sidebar_entry(self):
         app = no_comments(FRONTEND / "App.js")
-        sidebar = no_comments(FRONTEND / "components" / "admin" / "console" / "Sidebar.jsx")
+        sidebar = no_comments(FRONTEND / "components" / "admin" / "console" / "sections.js")
         assert 'path="deletions"' in app
         assert 'key: "deletions"' in sidebar
         # Not scoped work: a right exercised against the whole company.

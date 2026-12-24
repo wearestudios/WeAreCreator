@@ -731,6 +731,12 @@ class TestTheDrawingAgreesWithTheServer:
 # it deliberately skips the two creator queues for a team member.
 SECTION_READS = {
     "overview": ("Overview.jsx", ("/admin/dashboard",)),
+    "payments": ("PaymentsPage.jsx", ("/admin/payments",)),
+    # The shared calendar, whose handler scopes itself by role.
+    "calendar": ("../../pages/ShootCalendar.jsx", ("/calendar",)),
+    # Two menus of doors. Neither fetches, so neither can be refused.
+    "more": ("MorePage.jsx", ()),
+    "downloads": ("Health.jsx", ()),
     "queue": (
         "ActionQueue.jsx",
         ("/admin/brands/pending", "/admin/campaigns/pending", "/admin/collaborations"),
@@ -744,7 +750,7 @@ SECTION_READS = {
     "creators": ("AdminCreators.jsx", ("/admin/creators",)),
     "campaigns": ("AdminCampaigns.jsx", ("/admin/campaigns",)),
     "brands": ("AdminBrands.jsx", ("/admin/brands",)),
-    "performance": ("Health.jsx", ("/admin/intelligence",)),
+    "performance": ("Results.jsx", ("/admin/results",)),
     "analytics": ("Analytics.jsx", ("/admin/analytics",)),
     "health": ("Health.jsx", ("/admin/health",)),
     "audit": ("AdminAudit.jsx", ("/admin/audit",)),
@@ -797,7 +803,7 @@ def derived_admin_only_sections():
 def _sidebar_sections():
     import re
 
-    src = no_comments(FRONTEND / "components" / "admin" / "console" / "Sidebar.jsx")
+    src = no_comments(FRONTEND / "components" / "admin" / "console" / "sections.js")
     body = src.split("export const ADMIN_SECTIONS = [", 1)[1].split("\n];", 1)[0]
     out = {}
     for chunk in body.split("key: ")[1:]:
@@ -807,7 +813,7 @@ def _sidebar_sections():
 
 
 class TestTheSidebarHidesWhatItCannotReach:
-    SIDEBAR = FRONTEND / "components" / "admin" / "console" / "Sidebar.jsx"
+    SIDEBAR = FRONTEND / "components" / "admin" / "console" / "sections.js"
 
     def test_every_section_is_classified(self):
         """A new section has to say what it reads before it can ship, or the
@@ -823,7 +829,9 @@ class TestTheSidebarHidesWhatItCannotReach:
         for path in paths:
             assert re.search(r'api\s*\.get\(\s*["`]' + re.escape(path) + r'["`?]', src) or (
                 f'endpoint: "{path}"' in src
-            ) or f'endpoint="{path}"' in src, f"{file} does not read {path}"
+            ) or f'endpoint="{path}"' in src or f'read("{path}"' in src, (
+                f"{file} does not read {path}"
+            )
 
     def test_the_flags_are_exactly_what_the_guards_say(self):
         """Both directions: a section the server refuses must be hidden, and a
@@ -846,17 +854,26 @@ class TestTheSidebarHidesWhatItCannotReach:
             assert "adminOnly" not in chunk, f"{key} is hidden from the people who run it"
 
     def test_one_filter_feeds_both_the_rail_and_the_sheet(self):
-        """Both forms render one `SectionList`, which calls `sectionsFor`
-        once — so a phone and a laptop, and a `weare_team` member and an
-        admin, cannot be shown different sections. This counted two
-        `sectionsFor(role).map` calls until the sections were grouped and the
-        loop's body grew headings; one component is the same rule a step
-        earlier, and what it still refuses is a form building its own list."""
-        src = no_comments(self.SIDEBAR)
-        assert src.count("<SectionList") == 2
-        assert src.count("sectionsFor(role)") >= 1
-        assert "sectionsFor(role).map" not in src
-        assert "ADMIN_SECTIONS.map" not in src
+        """The top menu, the phone's sheet and the More page all draw from
+        readers that go through `sectionsFor`, so a phone and a laptop, and a
+        `weare_team` member and an admin, cannot be shown different sections.
+        What this refuses is any of the three building its own list."""
+        import re
+
+        sections = no_comments(self.SIDEBAR)
+        for reader in ("topSectionsFor", "moreGroupsFor", "waitingUnder"):
+            body = sections.split(f"export const {reader}", 1)[1].split("\nexport ", 1)[0]
+            assert "sectionsFor(role)" in body, f"{reader} skips the role filter"
+        console = FRONTEND / "components" / "admin"
+        for path in (console / "console" / "TopNav.jsx", console / "MorePage.jsx"):
+            assert "moreGroupsFor(role)" in no_comments(path), path.name
+        assert not re.search(
+            r"\bADMIN_SECTIONS\b", no_comments(console / "console" / "TopNav.jsx")
+        )
+        # Saved filters are found by section, and only among the ones allowed.
+        more = no_comments(console / "MorePage.jsx")
+        assert "ADMIN_SECTIONS" not in more
+        assert "sectionsFor(role).flatMap(" in more
 
     def test_every_section_still_routes_somewhere(self):
         """The rule the console already held, now with one more section on the
@@ -1204,20 +1221,24 @@ class TestTheCreationRoutesHaveACaller:
     """
 
     DIALOGS = FRONTEND / "components" / "admin" / "CreateDialogs.jsx"
+    # A campaign is a page of its own; a brand and a creator are windows.
+    NEW_CAMPAIGN = FRONTEND / "components" / "admin" / "NewCampaign.jsx"
 
     @pytest.mark.parametrize(
         "path", ["/admin/brands", "/admin/creators", "/admin/campaigns"]
     )
     def test_each_route_is_posted_to_from_the_console(self, path):
-        src = no_comments(self.DIALOGS)
-        assert f'api.post("{path}"' in src
+        src = no_comments(self.NEW_CAMPAIGN if path.endswith("campaigns") else self.DIALOGS)
+        import re
+
+        assert re.search(r'api\.post\(\s*"' + re.escape(path) + '"', src)
 
     @pytest.mark.parametrize(
         "path,opener",
         [
             ("AdminBrands.jsx", "CREATE_IDS.brandOpen"),
             ("AdminCreators.jsx", "CREATE_IDS.creatorOpen"),
-            ("AdminCampaigns.jsx", "CREATE_IDS.campaignOpen"),
+            ("console/TopNav.jsx", "IDS.newCampaign"),
         ],
     )
     def test_each_list_carries_the_button_that_opens_it(self, path, opener):
@@ -1231,14 +1252,16 @@ class TestTheCreationRoutesHaveACaller:
         present and refused."""
         for path, opener in (
             ("AdminBrands.jsx", "CREATE_IDS.brandOpen"),
-            ("AdminCampaigns.jsx", "CREATE_IDS.campaignOpen"),
+            ("console/TopNav.jsx", "IDS.newCampaign"),
         ):
             src = no_comments(FRONTEND / "components" / "admin" / path)
             # The guard is on the element carrying the opener, so it is within
             # a few lines above it — a whole-file search would pass on an
             # `allAccess` used for something else entirely.
             before = src.split(opener, 1)[0].splitlines()[-8:]
-            assert any("allAccess &&" in line for line in before), (
+            assert any(
+                "allAccess &&" in line or "isAllAccess(role) &&" in line for line in before
+            ), (
                 f"{path} offers the create button to a scoped console"
             )
 
@@ -1246,7 +1269,7 @@ class TestTheCreationRoutesHaveACaller:
         """`ALL_COMPENSATION_OPTIONS` is admin-only. The brand's form imports
         the paid-only list, so the option is *absent* there — there is nothing
         to re-enable from devtools."""
-        src = no_comments(self.DIALOGS)
+        src = no_comments(self.NEW_CAMPAIGN)
         assert "ALL_COMPENSATION_OPTIONS" in src
 
         brand_form = no_comments(FRONTEND / "pages" / "PostCampaign.jsx")
@@ -1257,8 +1280,8 @@ class TestTheCreationRoutesHaveACaller:
         """Submitting a brief to ourselves and then approving it is a queue
         item that exists to be dismissed. The payload has no such status
         either."""
-        src = no_comments(self.DIALOGS)
-        assert "pending_review" not in src
+        for path in (self.DIALOGS, self.NEW_CAMPAIGN):
+            assert "pending_review" not in no_comments(path)
 
 
 class TestTheCategoryListIsOne:
@@ -1276,7 +1299,7 @@ class TestTheCategoryListIsOne:
 
     def test_nobody_keeps_a_second_copy(self):
         for path in ("pages/PostCampaign.jsx", "pages/BrandOnboarding.jsx",
-                     "components/admin/CreateDialogs.jsx"):
+                     "components/admin/NewCampaign.jsx"):
             src = no_comments(FRONTEND / path)
             assert "const CATEGORY_OPTIONS = [" not in src, f"{path} re-declares the list"
             assert "CATEGORY_OPTIONS" in src, f"{path} stopped using it"

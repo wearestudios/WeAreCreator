@@ -26789,6 +26789,7 @@ async def list_all_campaigns(
                 "manager_id": str(d["manager_id"]) if d.get("manager_id") else None,
                 "manager_name": d.get("manager_name"),
                 "status": d.get("status"),
+                "review_reason": d.get("review_reason"),
                 "paused_from_status": d.get("paused_from_status"),
                 "posted_by_weare": _posted_by_weare(d, brand),
                 "staff_can_publish": _staff_can_publish(d, brand),
@@ -44284,7 +44285,10 @@ async def get_application(
         "actions": {
             "can_approve_profile": is_admin and state == "applied" and not frozen,
             "can_accept": state == "verified" and (is_admin or is_brand_side(user)) and not frozen,
-            "can_decline": state in ("applied", "verified", "accepted")
+            # Staff turn somebody down before anyone took them on; past that it
+            # is a cancellation, which their own menu carries.
+            "can_decline": state
+            in (_DECLINABLE_STATES if is_admin else ("applied", "verified", "accepted"))
             and (is_admin or is_brand_side(user))
             and not frozen,
             # The brand records the fee too — they are the ones who negotiated

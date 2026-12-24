@@ -57,7 +57,6 @@ describe("cn still overrides within one group", () => {
     ["rounded-md rounded-pill", "rounded-pill"],
     ["max-w-md max-w-measure", "max-w-measure"],
     ["tracking-tight tracking-eyebrow", "tracking-eyebrow"],
-    ["h-10 h-list-row", "h-list-row"],
   ];
 
   test.each(cases)("%s resolves to %s", (input, expected) => {
@@ -97,12 +96,6 @@ describe("every custom scale in tailwind.config.js is registered", () => {
   test("max width", () => {
     for (const name of Object.keys(extend.maxWidth)) {
       expect(cn(`max-w-md max-w-${name}`)).toBe(`max-w-${name}`);
-    }
-  });
-
-  test("height", () => {
-    for (const name of Object.keys(extend.height)) {
-      expect(cn(`h-10 h-${name}`)).toBe(`h-${name}`);
     }
   });
 });

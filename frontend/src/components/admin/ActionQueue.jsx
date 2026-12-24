@@ -17,7 +17,7 @@ import { useArrivingFilter, useClearArrivingFilter } from "@/lib/arrivingFilter"
 import { ADMIN_PEEK, ADMIN_QUEUE as IDS } from "@/constants/testIds";
 import { ListEmptyState } from "@/components/data/DenseView";
 import { AdvanceDialog, ConfirmDialog } from "./dialogs";
-import DataTable, { sortRows } from "./console/DataTable";
+import CardList, { sortRows } from "./console/CardList";
 import {
     DecisionButton,
     DecisionDetail,
@@ -30,7 +30,7 @@ import { ListDetail, usePair } from "./console/ListDetail";
 import PeekPanel from "./console/PeekPanel";
 import StatusTag from "./console/StatusTag";
 import { TimeAgo } from "./console/format";
-import { CALM, DENSITY, FOCUS, PANEL, ROW_H, TEXT } from "./console/tokens";
+import { CALM, DENSITY, FOCUS, PANEL, TEXT } from "./console/tokens";
 import useListState from "./console/useListState";
 import useTableKeys from "./console/useTableKeys";
 import { ADVANCE_VERB, PageHead, PillTabs, SortSelect, formatDate, formatRupees } from "./shared";
@@ -132,7 +132,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
     const [advance, setAdvance] = useState(null);
     const [focused, setFocused] = useState(-1);
     const [peekId, setPeekId] = useState(null);
-    const { state, patch, scrollRef } = useListState("queue", DEFAULTS);
+    const { state, patch, listRef } = useListState("queue", DEFAULTS);
     const { sort } = state;
     const navigate = useNavigate();
 
@@ -684,8 +684,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                 testid={ADMIN_PEEK.beside}
                 detail={pair && peek ? <DecisionDetail {...open} actions={answers} /> : null}
             >
-                <DataTable
-                    columns={SORTS}
+                <CardList
                     rows={rows}
                     rowKey={(i) => i.id}
                     rowTestId={(i) => IDS.row(i.id)}
@@ -702,7 +701,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                     onFocus={setFocused}
                     onOpen={openPeek}
                     loading={!items}
-                    scrollRef={scrollRef}
+                    listRef={listRef}
                     testid={IDS.list}
                     selectedKey={pair ? peek?.id : undefined}
                     card={(i, { selected }) => (
@@ -761,7 +760,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                                 {waiting.map((row) => (
                                     <li
                                         key={row.id}
-                                        className={`flex items-center justify-between gap-4 ${DENSITY.cell} ${ROW_H}`}
+                                        className={`flex items-center justify-between gap-4 ${DENSITY.cell}`}
                                     >
                                         <span className="min-w-0">
                                             <span className={`block truncate ${TEXT.body}`}>

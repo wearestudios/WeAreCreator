@@ -48,7 +48,7 @@ import { FilterChips, ListEmptyState } from "@/components/data/DenseView";
 import InviteCreatorsDialog from "./InviteCreatorsDialog";
 import { CampaignEditDialog, ConfirmDialog } from "./dialogs";
 import { downloadPostsReport } from "./Performance";
-import DataTable, { sortRows } from "./console/DataTable";
+import CardList, { sortRows } from "./console/CardList";
 import BrandFilter from "./console/BrandFilter";
 import ListDetail, {
     DetailHero,
@@ -248,7 +248,7 @@ export default function AdminCampaigns({
     const [inviteFor, setInviteFor] = useState(null);
     const [focused, setFocused] = useState(-1);
     const [peekId, setPeekId] = useState(null);
-    const { state, patch, reset, scrollRef, saved, save, apply } = useListState(
+    const { state, patch, reset, listRef, saved, save, apply } = useListState(
         "campaigns",
         DEFAULTS,
     );
@@ -732,8 +732,7 @@ export default function AdminCampaigns({
                     ) : null
                 }
             >
-            <DataTable
-                columns={SORTS}
+            <CardList
                 rows={rows}
                 rowKey={(c) => c.id}
                 rowTestId={(c) => IDS.row(c.id)}
@@ -743,7 +742,7 @@ export default function AdminCampaigns({
                 onFocus={setFocused}
                 onOpen={openPeek}
                 loading={!data}
-                scrollRef={scrollRef}
+                listRef={listRef}
                 testid={IDS.list}
                 selectedKey={pair ? peek?.id : undefined}
                 card={(c, { selected }) => (

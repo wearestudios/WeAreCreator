@@ -17,7 +17,7 @@ import {
 import { FilterChips, ListEmptyState } from "@/components/data/DenseView";
 
 import { CreateBrandDialog } from "./CreateDialogs";
-import DataTable, { sortRows } from "./console/DataTable";
+import CardList, { sortRows } from "./console/CardList";
 import SaveFilter from "./console/SaveFilter";
 import { Thumb } from "./console/ListDetail";
 import { rupees } from "./console/format";
@@ -103,7 +103,7 @@ export default function AdminBrands({ onViewCampaigns, allAccess = true }) {
     const [focused, setFocused] = useState(-1);
     const [more, setMore] = useState(false);
     const navigate = useNavigate();
-    const { state, patch, reset, scrollRef, saved, save, apply } = useListState(
+    const { state, patch, reset, listRef, saved, save, apply } = useListState(
         "brands",
         DEFAULTS,
     );
@@ -246,19 +246,18 @@ export default function AdminBrands({ onViewCampaigns, allAccess = true }) {
                 </div>
             )}
 
-            <DataTable
+            <CardList
                 card={(b) => <BrandCard brand={b} onViewCampaigns={onViewCampaigns} />}
-                cardsClassName={CARD_GRID}
+                className={CARD_GRID}
                 rows={rows}
                 rowKey={(b) => b.user_id}
                 rowTestId={(b) => IDS.row(b.user_id)}
                 sort={sort}
-                onSortChange={(s) => patch({ sort: s })}
                 focused={focused}
                 onFocus={setFocused}
                 onOpen={open}
                 loading={!data}
-                scrollRef={scrollRef}
+                listRef={listRef}
                 testid={IDS.list}
                 empty={
                     <ListEmptyState

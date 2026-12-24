@@ -752,7 +752,7 @@ class TestEveryRouteHasACaller:
                 ), f"{component} is never rendered by {page}"
 
     def test_the_dormancy_section_is_in_the_navigation(self):
-        sidebar = no_comments(FRONTEND / "components/admin/console/Sidebar.jsx")
+        sidebar = no_comments(FRONTEND / "components/admin/console/sections.js")
         assert 'key: "dormant"' in sidebar
         app = no_comments(FRONTEND / "App.js")
         assert 'path="dormant"' in app

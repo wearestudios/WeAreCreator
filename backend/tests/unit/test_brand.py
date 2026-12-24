@@ -491,6 +491,7 @@ class TestRedIsLogoAndStandoutData:
             r"|\btext-(?:2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)\b"
             r"|\btext-h[123]\b"
             r"|\btext-\[(?:2[4-9]|[3-9]\d|\d{3,})px\]"
+            r"|\btext-\[(?:1\.[5-9]\d*|[2-9](?:\.\d+)?|\d{2}(?:\.\d+)?)rem\]"
             # The marketing scale's four headings never go below 28px —
             # `mkt-lead`, `mkt-body` and `mkt-eyebrow` are body sizes and are
             # deliberately not here.

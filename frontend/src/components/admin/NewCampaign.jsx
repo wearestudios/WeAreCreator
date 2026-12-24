@@ -815,7 +815,7 @@ export default function NewCampaign({ onCreated }) {
                 <aside className="min-w-0 space-y-3.5 lg:sticky lg:top-5">
                     <label
                         className={
-                            "group relative flex min-h-[20rem] cursor-pointer flex-col justify-end overflow-hidden rounded-[1.875rem] bg-foreground p-6 text-white focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background lg:min-h-[27.5rem]"
+                            "group relative flex min-h-[20rem] cursor-pointer flex-col justify-end overflow-hidden rounded-[1.875rem] bg-foreground p-6 text-brand-white focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background lg:min-h-[27.5rem]"
                         }
                     >
                         {preview && (

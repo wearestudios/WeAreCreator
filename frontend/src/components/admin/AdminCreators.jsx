@@ -29,7 +29,7 @@ import {
 import { CreateCreatorDialog } from "./CreateDialogs";
 import { FilterChips, ListEmptyState } from "@/components/data/DenseView";
 
-import DataTable, { sortRows } from "./console/DataTable";
+import CardList, { sortRows } from "./console/CardList";
 import { labelOf, optionsFor } from "@/lib/niches";
 import SaveFilter from "./console/SaveFilter";
 import { compact } from "./console/format";
@@ -129,7 +129,7 @@ export default function AdminCreators() {
     const [focused, setFocused] = useState(-1);
     const [more, setMore] = useState(false);
     const navigate = useNavigate();
-    const { state, patch, reset, scrollRef, saved, save, apply } = useListState(
+    const { state, patch, reset, listRef, saved, save, apply } = useListState(
         "creators",
         DEFAULTS,
     );
@@ -321,19 +321,18 @@ export default function AdminCreators() {
                 </div>
             )}
 
-            <DataTable
+            <CardList
                 card={(c) => <CreatorCard creator={c} />}
-                cardsClassName={CARD_GRID}
+                className={CARD_GRID}
                 rows={rows}
                 rowKey={(c) => c.user_id}
                 rowTestId={(c) => IDS.tile(c.user_id)}
                 sort={sort}
-                onSortChange={(s) => patch({ sort: s })}
                 focused={focused}
                 onFocus={setFocused}
                 onOpen={open}
                 loading={!data}
-                scrollRef={scrollRef}
+                listRef={listRef}
                 testid={IDS.table}
                 empty={
                     <ListEmptyState

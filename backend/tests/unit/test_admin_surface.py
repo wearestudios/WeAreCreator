@@ -473,7 +473,7 @@ def test_the_live_half_of_the_review_queue_cannot_be_approved():
     assert "spot-check" in src, "and the action that can actually succeed"
     # The badge read the queue rather than the row, so a live brief was
     # labelled with the one word for it that is false.
-    assert re.search(r"renderBadge:\s*\(r\)", src), (
+    assert re.search(r"rowBadge:\s*\(r\)", src), (
         "the badge has to take the row, or both kinds read the same"
     )
     assert "auto_published" in src, "which is the field that tells them apart"
@@ -498,20 +498,11 @@ def test_the_case_study_editor_can_supply_the_hero_publish_requires():
     )
 
 
-def test_every_case_study_column_can_draw_itself():
-    """`DataTable` calls `col.cell(row, index)` on every path it renders.
-
-    Three of this list's columns carried a `value` and no `cell`, so the
-    section threw `col.cell is not a function` on first paint and the whole
-    Case studies screen had only ever rendered as "Case studies couldn't
-    load" — behind which sat the editor this change is about. `value` is what
-    sorts and `cell` is what draws; a column needs both.
-    """
+def test_every_case_study_is_drawn_by_a_card():
+    """The list used to be a table whose columns could sort and not draw, so
+    the whole section threw on first paint. It is a wall of cards now, and
+    what must hold is the same: every row the server sends is handed to a
+    component that draws it."""
     src = (FRONTEND / "components/admin/CaseStudies.jsx").read_text()
-    block = src[src.index("const columns = useMemo") : src.index("return (", src.index("const columns = useMemo"))]
-    # Each column object in that block, by its key.
-    for m in re.finditer(r"\{\s*\n\s*key:\s*[\"'](\w+)[\"'],(.*?)\n\s{12}\},", block, re.S):
-        key, body = m.group(1), m.group(2)
-        assert "cell:" in body, (
-            f"the '{key}' column has no `cell`, so DataTable throws on it"
-        )
+    assert "<DataTable" not in src
+    assert re.search(r"\.map\(\((\w+)[^)]*\)[\s\S]{0,200}?<\w*Card\b", src), "nothing draws a row"

@@ -109,9 +109,7 @@ export function LiveTile({ campaigns, operations }) {
             <div className="mt-auto flex items-end justify-between gap-4 pt-8">
                 <span
                     data-testid={IDS.liveCount}
-                    className={`app-figure leading-[0.78] text-brand-red ${
-                        live > 99 ? "text-[6rem]" : live > 9 ? "text-[8.5rem]" : "text-[11rem]"
-                    }`}
+                    className={`app-figure text-brand-red leading-[0.78] ${live > 99 ? "text-[6rem]" : live > 9 ? "text-[8.5rem]" : "text-[11rem]"}`}
                 >
                     {live}
                 </span>

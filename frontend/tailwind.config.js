@@ -29,9 +29,6 @@ module.exports = {
             maxWidth: {
                 measure: "var(--measure)",
             },
-            height: {
-                "list-row": "var(--row-h)",
-            },
             spacing: {
                 "card-sm": "var(--space-card-sm)",
                 card: "var(--space-card)",
