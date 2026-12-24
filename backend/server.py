@@ -26383,6 +26383,29 @@ async def impersonate_user(
 # --- Brand verification (GAP 5) --------------------------------------------
 
 
+# The tabs on the console's campaign list. A tab is a stage of the work rather
+# than one status: a brief that has filled is still running, and "completed"
+# and "closed" are the same answer to "is this over".
+CAMPAIGN_STATUS_GROUPS = {
+    "live": ACTIVE_CAMPAIGN_STATUSES,
+    "finished": ("completed", "closed"),
+}
+
+
+def _campaign_status_match(status: Optional[str]) -> Optional[dict]:
+    """One status, or one of the tabs above, as a filter on `status`."""
+    if not status:
+        return None
+    if status in CAMPAIGN_STATUS_GROUPS:
+        return {"$in": list(CAMPAIGN_STATUS_GROUPS[status])}
+    if status not in CampaignStatus.__args__:
+        allowed = (*CAMPAIGN_STATUS_GROUPS, *CampaignStatus.__args__)
+        raise HTTPException(
+            status_code=422, detail=f"status must be one of: {', '.join(allowed)}."
+        )
+    return {"$eq": status}
+
+
 @admin_router.get("/campaigns")
 async def list_all_campaigns(
     brand_id: Optional[str] = None,
@@ -26415,13 +26438,7 @@ async def list_all_campaigns(
         )
 
     match: dict = {}
-    if status:
-        if status not in CampaignStatus.__args__:
-            raise HTTPException(
-                status_code=422,
-                detail=f"status must be one of: {', '.join(CampaignStatus.__args__)}.",
-            )
-        match["status"] = status
+    status_match = _campaign_status_match(status)
     if execution_owner:
         if execution_owner not in EXECUTION_OWNERS:
             raise HTTPException(
@@ -26477,6 +26494,9 @@ async def list_all_campaigns(
         # unparseable one 422s there, naming what is allowed.
         match["city"] = _canonical_city(city)
 
+    # The status is applied inside the facet, so the tab counts can be taken
+    # over every status the other filters let through.
+    in_status = [{"$match": {"status": status_match}}] if status_match else []
     pipeline: list = []
     if match:
         pipeline.append({"$match": match})
@@ -26484,8 +26504,13 @@ async def list_all_campaigns(
         {"$sort": {"created_at": -1}},
         {
             "$facet": {
-                "rows": [{"$skip": (page - 1) * page_size}, {"$limit": page_size}],
-                "total": [{"$count": "n"}],
+                "rows": [
+                    *in_status,
+                    {"$skip": (page - 1) * page_size},
+                    {"$limit": page_size},
+                ],
+                "total": [*in_status, {"$count": "n"}],
+                "by_status": [{"$group": {"_id": "$status", "n": {"$sum": 1}}}],
             }
         },
     ]
@@ -26495,6 +26520,14 @@ async def list_all_campaigns(
     docs = facet.get("rows") or []
     total_rows = facet.get("total") or []
     total = total_rows[0]["n"] if total_rows else 0
+    by_status = {row["_id"]: row["n"] for row in facet.get("by_status") or []}
+    counts = {
+        **{s: by_status.get(s, 0) for s in CampaignStatus.__args__},
+        **{
+            group: sum(by_status.get(s, 0) for s in statuses)
+            for group, statuses in CAMPAIGN_STATUS_GROUPS.items()
+        },
+    }
 
     campaign_ids = [d["_id"] for d in docs]
     brand_map = await _load_brand_map([d["brand_id"] for d in docs])
@@ -26617,6 +26650,8 @@ async def list_all_campaigns(
 
     return {
         "campaigns": campaigns,
+        # What each tab would show under the same filters.
+        "counts": counts,
         "page": page,
         "page_size": page_size,
         "total": total,
@@ -32185,7 +32220,7 @@ async def admin_dashboard(
                     # rule `_sync_campaign_fill` already holds, and `rows` is
                     # capped at `limit` and so cannot answer it.
                     "live": [
-                        {"$match": {"status": {"$in": list(LIVE_CAMPAIGN_STATUSES)}}},
+                        {"$match": {"status": {"$in": list(ACTIVE_CAMPAIGN_STATUSES)}}},
                         {"$project": {"creators_needed": 1}},
                     ],
                     "rows": [
@@ -32549,7 +32584,7 @@ async def admin_dashboard(
         "campaigns": {
             **campaigns_by_status,
             # The feed's word for it, so the console and the creator app agree.
-            "live": campaigns_by_status.get("open", 0),
+            "live": sum(campaigns_by_status.get(s, 0) for s in ACTIVE_CAMPAIGN_STATUSES),
             "total": sum(campaigns_by_status.values()),
         },
         "awaiting": awaiting,

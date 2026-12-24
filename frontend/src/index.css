@@ -376,6 +376,9 @@
          * design_guidelines.json: sm 10 · md 14 · lg 20 · xl 22 · pill. */
         --radius-sm: 10px;
         --radius-md: 14px;
+        --radius-control: var(--radius-md);
+        --control-h: 2.25rem;
+        --control-h-sm: 2rem;
         --radius-lg: 20px;
         --radius-xl: 22px;
         --radius: var(--radius-lg);
@@ -447,6 +450,7 @@
          * drawn to an 8px maximum and are not being redrawn here. */
         --radius-sm: 4px;
         --radius-md: 6px;
+        --radius-control: var(--radius-md);
         --radius-lg: 8px;
         --radius-xl: 8px;
         --radius: var(--radius-lg);
@@ -509,6 +513,9 @@
         --state-done-wash: 240 6.7% 94.1%;
         --radius-sm: 12px;
         --radius-md: 16px;
+        --radius-control: 9999px;
+        --control-h: 2.75rem;
+        --control-h-sm: 2.25rem;
         --radius-lg: 24px;
         --radius-xl: 30px;
         --shadow-card: 0 1px 2px rgb(20 20 30 / 0.05), 0 10px 28px rgb(20 20 30 / 0.05);
@@ -844,6 +851,14 @@
         letter-spacing: -0.035em;
         font-variant-numeric: tabular-nums;
         font-variation-settings: normal;
+    }
+    /* The name on a card: a campaign, a person, a brand. */
+    .app-name {
+        font-family: var(--font-title);
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
     }
     /* The app's card, and the one shadow on a page rather than on something
      * floating: soft enough to lift white off near-white and no more. */

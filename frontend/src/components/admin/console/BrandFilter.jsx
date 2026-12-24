@@ -79,7 +79,7 @@ export function CampaignFilter({ testid = IDS.campaign }) {
         api.get("/admin/campaigns", {
             params: { page_size: 100, ...(brand ? { brand_id: brand } : {}) },
         })
-            .then(({ data }) => live && setCampaigns(Array.isArray(data) ? data : data.items || []))
+            .then(({ data }) => live && setCampaigns(data.campaigns || []))
             .catch(() => live && setCampaigns([]));
         return () => {
             live = false;

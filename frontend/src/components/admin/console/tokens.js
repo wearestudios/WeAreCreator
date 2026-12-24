@@ -183,4 +183,4 @@ export const FOCUS =
     "focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** A panel: hairline border, flat surface, no grain, no shadow. */
-export const PANEL = "rounded-md border border-border bg-card";
+export const PANEL = "rounded-xl border border-border bg-card";

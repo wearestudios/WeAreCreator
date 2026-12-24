@@ -345,6 +345,9 @@ export const ADMIN_CAMPAIGNS = {
 	section: 'admin-campaigns-section',
 	refresh: 'admin-campaigns-refresh',
 	search: 'admin-campaigns-search',
+	tab: (key) => `admin-campaigns-tab-${key}`,
+	more: 'admin-campaigns-more-filters',
+	sort: 'admin-campaigns-sort',
 	filterBrand: 'admin-campaigns-filter-brand',
 	filterStatus: 'admin-campaigns-filter-status',
 	filterDateFrom: 'admin-campaigns-filter-date-from',
@@ -522,6 +525,8 @@ export const ADMIN_TABLE = {
 
 export const ADMIN_PEEK = {
 	root: 'admin-peek',
+	// The same detail, standing beside the list instead of over it.
+	beside: 'admin-peek-beside',
 	close: 'admin-peek-close',
 	openFull: 'admin-peek-open-full',
 	action: (key) => `admin-peek-action-${key}`,

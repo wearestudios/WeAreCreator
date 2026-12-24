@@ -12,6 +12,8 @@ import { useEffect, useState } from "react";
 
 /** Where sideways layouts start. Tailwind's `md`, read once and shared. */
 export const WIDE_QUERY = "(min-width: 768px)";
+/** Where a list and the thing picked from it fit side by side: `lg`. */
+export const PAIR_QUERY = "(min-width: 1024px)";
 
 /**
  * True where there is room.
@@ -20,15 +22,15 @@ export const WIDE_QUERY = "(min-width: 768px)";
  * frame before being replaced — a component that swaps shape on mount is a
  * layout shift, and only one of the two is ever in the DOM.
  */
-export default function useWide() {
+export default function useWide(query = WIDE_QUERY) {
     const [wide, setWide] = useState(() =>
-        typeof window === "undefined" ? true : window.matchMedia(WIDE_QUERY).matches,
+        typeof window === "undefined" ? true : window.matchMedia(query).matches,
     );
     useEffect(() => {
-        const mq = window.matchMedia(WIDE_QUERY);
+        const mq = window.matchMedia(query);
         const on = () => setWide(mq.matches);
         mq.addEventListener("change", on);
         return () => mq.removeEventListener("change", on);
-    }, []);
+    }, [query]);
     return wide;
 }

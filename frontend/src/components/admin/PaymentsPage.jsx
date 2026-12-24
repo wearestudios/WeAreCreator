@@ -47,7 +47,7 @@ function Row({ row, when, sub, children }) {
     return (
         <li
             data-testid={IDS.row(row.id)}
-            className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-t border-border py-3 md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_auto_auto]"
+            className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-t border-border py-3 md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_7rem_6rem]"
         >
             <CreatorAvatar
                 creator={{ name: row.creator_name, profile_image_url: row.profile_image_url }}
@@ -68,7 +68,7 @@ function Row({ row, when, sub, children }) {
                 <span className="block text-meta text-muted-foreground">{sub}</span>
             </div>
             <span className="app-figure text-right text-h3">₹{formatRupees(row.amount)}</span>
-            <div className="col-start-3 row-start-2 flex justify-end md:col-start-auto md:row-start-auto md:min-w-[5.75rem]">
+            <div className="col-start-3 row-start-2 flex justify-end md:col-start-auto md:row-start-auto ">
                 {children}
             </div>
         </li>
@@ -232,7 +232,7 @@ export default function PaymentsPage({ onChanged }) {
                         onClick={download}
                         disabled={saving}
                         data-testid={IDS.download}
-                        className="h-12 px-6 text-body font-semibold md:h-12"
+                        className="h-11 px-6 text-body font-semibold"
                     >
                         Download
                     </Button>
@@ -274,7 +274,7 @@ export default function PaymentsPage({ onChanged }) {
                                             type="button"
                                             onClick={() => setPaying(row)}
                                             data-testid={IDS.pay(row.id)}
-                                            className="h-11 px-7 text-body font-semibold md:h-12"
+                                            className="h-11 px-7 text-body font-semibold"
                                         >
                                             Pay
                                         </Button>

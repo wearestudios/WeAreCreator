@@ -167,8 +167,8 @@ describe("running now, and which figures are doors", () => {
 
     it("sends both brief figures to the live list", () => {
         draw(band());
-        expect(href("live")).toBe("/admin/campaigns?status=open");
-        expect(href("seats")).toBe("/admin/campaigns?status=open");
+        expect(href("live")).toBe("/admin/campaigns?status=live");
+        expect(href("seats")).toBe("/admin/campaigns?status=live");
     });
 
     it("sends the booked shoots to the calendar", () => {

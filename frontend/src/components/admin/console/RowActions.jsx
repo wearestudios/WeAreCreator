@@ -15,9 +15,9 @@ import React from "react";
 import { CALM, FOCUS, TEXT } from "@/components/admin/console/tokens";
 
 const TONES = {
-    bad: "border-state-rejected/30 text-state-rejected hover:bg-state-rejected-wash",
-    primary: "border-primary/40 bg-primary/10 text-primary-ink hover:bg-primary/20",
-    plain: "border-border text-muted-foreground hover:bg-tint/5",
+    bad: "border-input bg-card text-foreground hover:bg-muted",
+    primary: "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
+    plain: "border-transparent bg-muted text-foreground hover:bg-chart-quiet",
 };
 
 export function RowButton({ children, onClick, disabled, testid, tone = "plain", title }) {
@@ -28,7 +28,7 @@ export function RowButton({ children, onClick, disabled, testid, tone = "plain",
             disabled={disabled}
             title={title}
             data-testid={testid}
-            className={`whitespace-nowrap rounded border px-2 py-0.5 ${TEXT.meta} ${CALM} disabled:opacity-40 ${FOCUS} ${
+            className={`h-9 whitespace-nowrap rounded-pill border px-3.5 font-medium ${TEXT.meta} ${CALM} disabled:opacity-40 ${FOCUS} ${
                 TONES[tone] || TONES.plain
             }`}
         >
@@ -44,7 +44,7 @@ export function PeekButton({ children, onClick, disabled, testid, tone = "plain"
             onClick={onClick}
             disabled={disabled}
             data-testid={testid}
-            className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 ${TEXT.body} ${CALM} disabled:opacity-40 ${FOCUS} ${
+            className={`inline-flex items-center h-11 gap-1.5 whitespace-nowrap rounded-pill border px-[1.125rem] font-medium ${TEXT.body} ${CALM} disabled:opacity-40 ${FOCUS} ${
                 TONES[tone] || TONES.plain
             }`}
         >

@@ -94,7 +94,7 @@ const TILE = `app-card group flex min-w-0 flex-col ${CALM} ${FOCUS}`;
 
 const TileHead = ({ title, children }) => (
     <div className="flex items-center justify-between gap-3">
-        <h2 className="truncate text-body-lg font-semibold">{title}</h2>
+        <h2 className="truncate text-body-lg font-semibold text-inherit">{title}</h2>
         {children || <ArrowUpRight className="h-5 w-5 flex-none" aria-hidden />}
     </div>
 );
@@ -104,12 +104,12 @@ export function LiveTile({ campaigns, operations }) {
     const live = campaigns?.live ?? 0;
     const needed = operations?.seats_needed ?? 0;
     return (
-        <Link to="/admin/campaigns?status=open" data-testid={IDS.live} className={TILE}>
+        <Link to="/admin/campaigns?status=live" data-testid={IDS.live} className={TILE}>
             <TileHead title="Live campaigns" />
             <div className="mt-auto flex items-end justify-between gap-4 pt-8">
                 <span
                     data-testid={IDS.liveCount}
-                    className={`app-figure leading-[0.78] text-primary-ink ${
+                    className={`app-figure leading-[0.78] text-brand-red ${
                         live > 99 ? "text-[6rem]" : live > 9 ? "text-[8.5rem]" : "text-[11rem]"
                     }`}
                 >
@@ -176,7 +176,7 @@ export function PaidTile({ period, series }) {
                 <div className="mt-2 flex gap-1.5 text-label text-muted-foreground sm:gap-2.5">
                     {bars.map((b, i) => (
                         <span key={b.from} className="flex min-w-0 flex-1 justify-center">
-                            {/* A date under every third bar: twelve of them
+                            {/* A date under every fourth bar: twelve of them
                                 run into each other. */}
                             <span className="whitespace-nowrap">
                                 {i % 4 === 0 || i === bars.length - 1

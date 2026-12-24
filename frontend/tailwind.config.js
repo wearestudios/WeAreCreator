@@ -97,6 +97,8 @@ module.exports = {
                 md: "var(--radius-md)",
                 lg: "var(--radius-lg)",
                 xl: "var(--radius-xl)",
+                // Buttons: a pill in the app, the small corner on the public site.
+                control: "var(--radius-control)",
                 pill: "9999px",
             },
             boxShadow: {

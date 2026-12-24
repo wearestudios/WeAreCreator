@@ -83,7 +83,7 @@ function TopLink({ section, counts, role, active }) {
             to={`/admin${to ? `/${to}` : ""}`}
             data-testid={IDS.item(key)}
             aria-current={active ? "page" : undefined}
-            className={`flex h-11 flex-none items-center gap-2 rounded-pill px-[1.125rem] text-body font-medium ${CALM} ${FOCUS} ${
+            className={`flex h-11 flex-none items-center gap-2 rounded-pill px-4 text-body font-medium 2xl:px-[1.125rem] ${CALM} ${FOCUS} ${
                 active ? "bg-foreground text-background" : "text-foreground hover:bg-muted"
             }`}
         >
@@ -174,7 +174,7 @@ export default function TopNav({ counts, role, onShowKeys }) {
                     <Link
                         to="/admin/campaigns?action=new"
                         data-testid={IDS.newCampaign}
-                        className={`hidden h-[3.25rem] items-center gap-2 rounded-pill bg-primary px-[1.375rem] text-body font-semibold text-primary-foreground md:inline-flex ${CALM} hover:bg-primary-hover ${FOCUS}`}
+                        className={`hidden h-[3.25rem] flex-none items-center gap-2 whitespace-nowrap rounded-pill bg-primary px-[1.375rem] text-body font-semibold text-primary-foreground md:inline-flex ${CALM} hover:bg-primary-hover ${FOCUS}`}
                     >
                         <Plus className="h-4 w-4" aria-hidden />
                         New campaign

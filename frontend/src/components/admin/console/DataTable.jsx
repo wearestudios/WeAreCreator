@@ -147,6 +147,14 @@ export function DataTable({
     // a CSS animation fires when an element is created, so a filter change
     // would silently swap the contents of rows that never move.
     settleKey,
+    // **A card per row, at every width.** `(row, { selected }) => node`. For a
+    // list somebody picks from rather than reads across: the row keeps its id,
+    // its place in the keyboard order and its settle, and the columns are left
+    // to say how the list sorts.
+    card,
+    // The `rowKey` of the row whose detail is open beside a list of cards.
+    selectedKey,
+    cardsClassName = "grid gap-3",
     // **Per-row state the table itself knows nothing about.** Used for the
     // rollback flash: a mutation that failed puts its row back, and a row
     // silently reappearing is a decision somebody believes they made. One
@@ -230,8 +238,48 @@ export function DataTable({
         );
     };
 
+    if (loading && card) return <CardsSkeleton className={cardsClassName} testid={testid} />;
     if (loading) return <TableSkeleton columns={columns} testid={testid} wide={wide} />;
     if (!rows.length && empty) return empty;
+
+    if (card) {
+        return (
+            <ul className={cardsClassName} data-testid={testid}>
+                {rows.map((row, index) => {
+                    const key = rowKey(row, index);
+                    const selected = selectedKey != null && key === selectedKey;
+                    return (
+                        <li
+                            key={`${stamp}:${key}`}
+                            data-row-index={index}
+                            style={settleDelay(index)}
+                            data-testid={rowTestId ? rowTestId(row, index) : IDS.row(key)}
+                            tabIndex={0}
+                            aria-current={selected || undefined}
+                            onFocus={() => onFocus?.(index)}
+                            onClick={() => onOpen?.(index)}
+                            onKeyDown={(e) => {
+                                // Only the card's own keys: a button inside
+                                // it answers for itself.
+                                if (e.target !== e.currentTarget) return;
+                                if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    onOpen?.(index);
+                                }
+                            }}
+                            className={`weare-settle min-w-0 cursor-pointer overflow-hidden rounded-xl border ${CALM} ${FOCUS} ${rowClass?.(row) || ""} ${
+                                selected
+                                    ? "border-foreground bg-foreground text-background"
+                                    : "border-border bg-card hover:border-input"
+                            }`}
+                        >
+                            {card(row, { selected, index })}
+                        </li>
+                    );
+                })}
+            </ul>
+        );
+    }
 
     if (!wide) {
         return (
@@ -387,6 +435,17 @@ export function DataTable({
     );
 }
 
+
+/** Cards the height of the ones that are coming. */
+function CardsSkeleton({ className, testid }) {
+    return (
+        <ul className={className} aria-hidden data-testid={testid ? `${testid}-skeleton` : undefined}>
+            {Array.from({ length: 6 }).map((_, i) => (
+                <li key={i} className="h-24 rounded-xl border border-border bg-card" />
+            ))}
+        </ul>
+    );
+}
 
 /** The columns a phone shows, in the three places it has for them. */
 const pick = (columns, where) => columns.filter((c) => c.mobile === where);

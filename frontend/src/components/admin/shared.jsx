@@ -2,7 +2,7 @@
 // campaign oversight view and the collaborations board render a state pill or a
 // rupee figure the same way rather than three ways.
 import React from "react";
-import { CalendarDays, RotateCw } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -247,13 +247,13 @@ export const PageHead = ({ title, children, testid }) => (
         <h1 data-testid={testid} className="app-title">
             {title}
         </h1>
-        {children && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{children}</div>}
+        {children && <div className="grid w-full grid-cols-2 gap-2 empty:hidden sm:flex sm:w-auto sm:flex-wrap sm:items-center">{children}</div>}
     </div>
 );
 
 /** A row of tabs drawn as pills; the one that is on is black. */
 export const PillTabs = ({ tabs, value, onChange, testid, label }) => (
-    <div role="tablist" aria-label={label} className="flex max-w-full gap-2 overflow-x-auto">
+    <div role="tablist" aria-label={label} className="col-span-full flex max-w-full gap-2 overflow-x-auto">
         {tabs.map((t) => (
             <button
                 key={t.key}
@@ -291,7 +291,7 @@ export const FilterSelect = ({ label, value, onChange, options, testid, dense = 
             aria-label={label}
             className={
                 "w-full gap-2 rounded-pill border-border bg-card font-medium focus:ring-ring sm:w-auto sm:max-w-[15rem] " +
-                (dense ? "h-11 px-4 text-meta md:h-10 " : "h-11 px-[1.125rem] text-body ") +
+                (dense ? "h-11 px-4 text-meta md:h-10 " : "h-11 px-[1.125rem] text-body md:text-body ") +
                 className
             }
         >

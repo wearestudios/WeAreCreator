@@ -51,7 +51,7 @@ const twMerge = extendTailwindMerge({
       spacing: ["card-sm", "card", "card-lg", "inner", "section", "row"],
       // theme.extend.borderRadius; sm/md/lg/xl are Tailwind's own names and
       // merge already.
-      radius: ["pill"],
+      radius: ["pill", "control"],
       // theme.extend.letterSpacing
       tracking: ["tightest", "eyebrow"],
     },

@@ -55,12 +55,13 @@ const WEEKDAY_HEADS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
 const endOfMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59);
 
-/** The six-week block a month grid draws, Monday-first. */
+/** The whole weeks a month grid draws, Monday-first. */
 function gridDays(month) {
     const first = startOfMonth(month);
     const offset = (first.getDay() + 6) % 7; // JS Sunday-0 → Monday-0
     const start = new Date(first.getFullYear(), first.getMonth(), 1 - offset);
-    return Array.from({ length: 42 }, (_, i) =>
+    const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    return Array.from({ length: Math.ceil((offset + last) / 7) * 7 }, (_, i) =>
         new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
     );
 }
@@ -191,6 +192,10 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
     const round =
         "grid h-11 w-11 flex-none place-items-center rounded-full border border-border bg-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+    // The console's calendar has no list under it on a laptop, so its days
+    // name every shoot they hold.
+    const cap = embedded ? Infinity : 2;
+
     const body = (
         <>
                 <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
@@ -291,7 +296,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                         : key === nextKey
                                           ? "bg-primary text-primary-foreground"
                                           : rows.length
-                                            ? "bg-tint/10"
+                                            ? "bg-chart-quiet"
                                             : "bg-card";
                                     return (
                                         <div
@@ -316,7 +321,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                             )}
                                             {rows.length > 0 && (
                                                 <ul className="space-y-1.5">
-                                                    {rows.slice(0, 2).map((e) => (
+                                                    {rows.slice(0, cap).map((e) => (
                                                         <li key={e.id}>
                                                             <Link
                                                                 to={
@@ -336,12 +341,12 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                                             </Link>
                                                         </li>
                                                     ))}
-                                                    {rows.length > 2 && (
+                                                    {rows.length > cap && (
                                                         <li
                                                             data-testid={IDS.dayCount(key)}
                                                             className="text-meta"
                                                         >
-                                                            {rows.length - 2} more
+                                                            {rows.length - cap} more
                                                         </li>
                                                     )}
                                                 </ul>
@@ -354,7 +359,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
 
                         {/* The agenda: the whole view on a phone, and who is
                             coming under the grid on a laptop. */}
-                        <div data-testid={IDS.agenda} className="space-y-6 md:mt-8">
+                        <div data-testid={IDS.agenda} className={`space-y-6 ${embedded ? "md:hidden" : "md:mt-8"}`}>
                             {agendaDays.length === 0 ? (
                                 <ListEmptyState
                                     testid={IDS.empty}
