@@ -88,9 +88,9 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
             <SheetContent
                 side="bottom"
                 data-testid={IDS.sheet}
-                className="max-h-[90dvh] overflow-y-auto rounded-t-md border-t border-border bg-card grain-surface"
+                className="max-h-[90dvh] overflow-y-auto rounded-t-xl border-t border-border bg-card"
             >
-                <SheetTitle className="font-bold text-h3 leading-tight">
+                <SheetTitle className="text-h3 font-bold leading-tight">
                     How did {row?.name || "it"} do?
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
@@ -112,7 +112,7 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
                                 value={form[m.key]}
                                 onChange={set(m.key)}
                                 data-testid={IDS.field(m.key)}
-                                className="mt-1 rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                                className="mt-1 rounded-lg border-border text-body focus-visible:ring-ring"
                             />
                         </label>
                     ))}
@@ -129,7 +129,7 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
                         onChange={set("note")}
                         data-testid={IDS.note}
                         placeholder="e.g. Read 4 days after posting"
-                        className="mt-1 rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                        className="mt-1 rounded-lg border-border text-body focus-visible:ring-ring"
                     />
                 </label>
 
@@ -154,7 +154,7 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
                         variant="outline"
                         onClick={onClose}
                         data-testid={IDS.cancel}
-                        className="border-input bg-transparent"
+                        className="border-0 bg-muted hover:bg-border"
                     >
                         Back
                     </BigButton>

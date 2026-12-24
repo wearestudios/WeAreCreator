@@ -138,7 +138,7 @@ export default function BriefChecklist({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     data-testid={IDS.asset(i)}
-                                    className="inline-flex min-h-[2.25rem] items-center gap-1.5 text-meta font-semibold underline transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                    className="inline-flex min-h-[2.25rem] items-center gap-1.5 text-meta font-semibold underline transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     <Link2 aria-hidden="true" className="h-3.5 w-3.5" />
                                     {asset.label}

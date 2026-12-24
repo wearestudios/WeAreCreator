@@ -1065,7 +1065,7 @@ class TestTheSurfacesExist:
         assert "AnalyticsRoute" in self._read("App.js")
 
     def test_the_brand_dashboard_renders_the_rollup(self):
-        page = self._read("pages", "BrandDashboardView.jsx")
+        page = self._read("pages", "BrandResults.jsx")
         assert "BrandAnalyticsSummary" in page
         assert "<BrandAnalyticsSummary />" in page
 
@@ -1076,7 +1076,7 @@ class TestTheSurfacesExist:
     @pytest.mark.parametrize(
         "page,element",
         [
-            ("BrandDashboardView.jsx", "<BrandAnalyticsSummary"),
+            ("BrandResults.jsx", "<BrandAnalyticsSummary"),
             ("BrandCampaignApplicants.jsx", "<CampaignAnalytics"),
         ],
     )

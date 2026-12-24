@@ -84,7 +84,7 @@ export default function OnBehalfNote({
                     key={step}
                     data-testid={testid ? `${testid}-${step}` : undefined}
                     data-on-behalf-step={step}
-                    className="flex items-start gap-2 rounded-md border border-state-pending/30 bg-state-pending/10 px-3 py-2 text-sm leading-relaxed text-state-pending"
+                    className="flex items-start gap-2 rounded-lg bg-state-pending/10 px-3 py-2 text-sm leading-relaxed text-state-pending"
                 >
                     <UserCog className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
                     <span className="min-w-0">

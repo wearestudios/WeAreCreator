@@ -21,10 +21,9 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
     AlertCircle,
-    CheckCircle2,
+    Check,
     FileText,
     Loader2,
-    Paperclip,
     RotateCw,
     Trash2,
     Upload,
@@ -33,17 +32,7 @@ import {
 
 import { api, formatApiError } from "@/lib/api";
 import { notifySuccess } from "@/lib/feedback";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/data/DenseView";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import { BRAND_VERIFICATION as IDS } from "@/constants/testIds";
 
 const MB = 1024 * 1024;
@@ -93,7 +82,7 @@ function ProgressBar({ value, testid }) {
             className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted"
         >
             <div
-                className="h-full rounded-full bg-primary transition-[width] duration-200 ease-out"
+                className="h-full rounded-full bg-foreground transition-[width] duration-200 ease-out"
                 style={{ width: `${value}%` }}
             />
         </div>
@@ -107,17 +96,17 @@ function QueuedFile({ item, onRetry, onDismiss }) {
         <li
             data-testid={IDS.queueItem(item.key)}
             className={
-                "flex items-start gap-3 rounded-md border p-4 " +
+                "flex items-start gap-3 rounded-lg border p-4 " +
                 (failed
                     ? "border-destructive/40 bg-destructive/5"
-                    : "border-border bg-background/60")
+                    : "border-border bg-muted")
             }
         >
             <div className="mt-0.5 flex-none">
                 {failed ? (
                     <AlertCircle className="h-4 w-4 text-destructive" />
                 ) : (
-                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <Loader2 className="h-4 w-4 animate-spin text-foreground" />
                 )}
             </div>
             <div className="min-w-0 flex-1">
@@ -159,7 +148,7 @@ function QueuedFile({ item, onRetry, onDismiss }) {
                             onClick={() => onRetry(item)}
                             data-testid={IDS.queueRetry(item.key)}
                             aria-label={`Try ${item.name} again`}
-                            className="rounded-full p-2 text-muted-foreground transition-colors duration-200 hover:text-primary"
+                            className="grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-foreground"
                         >
                             <RotateCw className="h-3.5 w-3.5" />
                         </button>
@@ -169,7 +158,7 @@ function QueuedFile({ item, onRetry, onDismiss }) {
                         onClick={() => onDismiss(item.key)}
                         data-testid={IDS.queueDismiss(item.key)}
                         aria-label={`Dismiss ${item.name}`}
-                        className="rounded-full p-2 text-muted-foreground transition-colors duration-200 hover:text-foreground"
+                        className="grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-foreground"
                     >
                         <X className="h-3.5 w-3.5" />
                     </button>
@@ -202,7 +191,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
     return (
         <li
             data-testid={IDS.document(doc.id)}
-            className="flex items-start gap-3 rounded-md border border-border bg-background/60 p-4"
+            className="flex items-start gap-3 rounded-lg bg-muted p-4"
         >
             <FileText className="mt-0.5 h-4 w-4 flex-none text-muted-foreground" />
             <div className="min-w-0 flex-1">
@@ -240,7 +229,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                             onClick={remove}
                             disabled={removing}
                             data-testid={IDS.documentConfirmRemove(doc.id)}
-                            className="rounded-full px-3 py-1.5 text-label text-destructive transition-colors duration-200 hover:bg-destructive/10 disabled:opacity-60"
+                            className="rounded-pill min-h-[2.75rem] px-3 text-label text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:opacity-60"
                         >
                             {removing ? "Removing…" : "Remove"}
                         </button>
@@ -249,7 +238,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                             onClick={() => setConfirming(false)}
                             disabled={removing}
                             data-testid={IDS.documentCancelRemove(doc.id)}
-                            className="rounded-full px-3 py-1.5 text-label text-muted-foreground transition-colors duration-200 hover:text-foreground"
+                            className="rounded-pill min-h-[2.75rem] px-3 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground"
                         >
                             Keep
                         </button>
@@ -260,7 +249,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                         onClick={() => setConfirming(true)}
                         data-testid={IDS.documentRemove(doc.id)}
                         aria-label={`Remove ${doc.original_name}`}
-                        className="flex-none rounded-full p-2 text-muted-foreground transition-colors duration-200 hover:text-destructive"
+                        className="flex-none grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-destructive"
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -271,22 +260,11 @@ function StoredDocument({ doc, onRemoved, disabled }) {
 
 export function VerificationDocumentsSkeleton() {
     return (
-        <div aria-hidden="true" className="space-y-4">
-            <Skeleton className="h-3 w-40" />
-            <Skeleton className="h-11 w-full rounded-md" />
-            <div className="space-y-3">
-                {Array.from({ length: 2 }).map((_, i) => (
-                    <div
-                        key={i}
-                        className="flex items-start gap-3 rounded-md border border-border bg-background/60 p-4"
-                    >
-                        <Skeleton className="mt-0.5 h-4 w-4 flex-none rounded" />
-                        <div className="min-w-0 flex-1">
-                            <Skeleton className="h-4 w-1/2" />
-                            <Skeleton className="mt-2 h-3 w-1/3" />
-                        </div>
-                        <Skeleton className="h-8 w-8 flex-none rounded-full" />
-                    </div>
+        <div aria-hidden="true" className="space-y-4 rounded-xl border border-border bg-card p-5">
+            <Skeleton className="h-7 w-52" />
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[0, 1, 2, 3].map((n) => (
+                    <Skeleton key={n} className="h-28 rounded-lg" />
                 ))}
             </div>
         </div>
@@ -446,103 +424,84 @@ export default function VerificationDocuments({
     const inFlight = queue.filter((i) => i.status !== "error");
 
     return (
-        <section data-testid={IDS.documentsSection} className="space-y-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-label text-muted-foreground">
-                    Proof of business
-                </p>
-                {/* **A count, not a target.** "1 of 12 uploaded" reads as
-                  * eleven still to go, on a panel whose own copy says any one
-                  * of them is enough — the 12 is the point at which we stop
-                  * accepting more, which is only worth saying when somebody is
-                  * near it. */}
-                <span
-                    data-testid={IDS.documentCount}
-                    className="text-meta text-muted-foreground"
-                >
+        <section
+            data-testid={IDS.documentsSection}
+            className="space-y-4 rounded-xl border border-border bg-card p-5"
+        >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 className="text-h3 font-semibold">One paper is enough</h2>
+                {/* **A count, not a target.** "1 of 12" reads as eleven still to
+                    go, on a panel that says any one of them will do. */}
+                <span data-testid={IDS.documentCount} className="text-meta text-muted-foreground">
                     {documents.length === 0
-                        ? "None uploaded yet"
+                        ? "None yet"
                         : documents.length === 1
-                        ? "1 document uploaded"
-                        : `${documents.length} documents uploaded`}
+                          ? "1 paper sent"
+                          : `${documents.length} papers sent`}
                     {documents.length >= maxDocuments - 2 && documents.length > 0
-                        ? ` · ${maxDocuments} is the limit`
+                        ? `, ${maxDocuments} is the limit`
                         : ""}
                 </span>
             </div>
 
-            <p className="max-w-xl text-meta leading-relaxed text-muted-foreground">
-                Any one of these is enough — a GST certificate, business
-                registration, FSSAI licence or shop &amp; establishment licence.
-                Only the WeAre review team ever sees them. PDF or a photo, under{" "}
-                {formatBytes(maxBytes)}.
-            </p>
-
             {!readOnly && (
-                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                    <div>
-                        <Label className="text-label text-muted-foreground">
-                            What is this document?
-                        </Label>
-                        <Select value={docType} onValueChange={setDocType}>
-                            <SelectTrigger
-                                data-testid={IDS.docTypeTrigger}
-                                disabled={uploading || full}
-                                className="mt-2 h-11 border-border bg-card/60"
-                            >
-                                <SelectValue placeholder="Pick a document type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {accepted.map((a) => (
-                                    <SelectItem
-                                        key={a.value}
-                                        value={a.value}
-                                        data-testid={IDS.docTypeOption(a.value)}
-                                    >
+                <>
+                    {/* Each kind of paper is its own button: pressing it says what
+                        the file is and opens the picker, in one go. */}
+                    <div
+                        data-testid={IDS.docTypeTrigger}
+                        className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+                    >
+                        {accepted.map((a) => {
+                            const have = documents.some((d) => d.doc_type === a.value);
+                            return (
+                                <button
+                                    key={a.value}
+                                    type="button"
+                                    data-testid={IDS.docTypeOption(a.value)}
+                                    disabled={uploading || full}
+                                    onClick={() => {
+                                        setDocType(a.value);
+                                        inputRef.current?.click();
+                                    }}
+                                    className={
+                                        "flex min-h-[7rem] flex-col justify-between gap-3 rounded-lg p-4 text-left text-body font-semibold leading-tight transition-colors duration-150 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card " +
+                                        (have
+                                            ? "bg-foreground text-background"
+                                            : "bg-muted hover:bg-border")
+                                    }
+                                >
+                                    {have ? (
+                                        <Check aria-hidden="true" className="h-5 w-5" />
+                                    ) : (
+                                        <Upload aria-hidden="true" className="h-5 w-5" />
+                                    )}
+                                    <span>
                                         {a.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                                        {have && <span className="sr-only">, sent. Add another</span>}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
-
-                    <div>
-                        <input
-                            ref={inputRef}
-                            type="file"
-                            multiple
-                            className="sr-only"
-                            data-testid={IDS.fileInput}
-                            accept={
-                                acceptedMimes.length
-                                    ? acceptedMimes.join(",")
-                                    : undefined
-                            }
-                            onChange={onPick}
-                            disabled={uploading || full || !docType}
-                        />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            data-testid={IDS.chooseBtn}
-                            disabled={uploading || full || !docType}
-                            onClick={() => inputRef.current?.click()}
-                            className="h-11 w-full rounded-full border-input bg-transparent hover:bg-muted sm:w-auto"
-                        >
-                            {uploading ? (
-                                <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    Uploading {inFlight.length}…
-                                </>
-                            ) : (
-                                <>
-                                    <Upload className="mr-2 h-4 w-4" />
-                                    Choose file
-                                </>
-                            )}
-                        </Button>
-                    </div>
-                </div>
+                    <input
+                        ref={inputRef}
+                        type="file"
+                        multiple
+                        tabIndex={-1}
+                        aria-label={`Choose a file: ${docLabel}`}
+                        className="sr-only"
+                        data-testid={IDS.fileInput}
+                        accept={acceptedMimes.length ? acceptedMimes.join(",") : undefined}
+                        onChange={onPick}
+                        disabled={uploading || full || !docType}
+                    />
+                    <p className="text-meta text-muted-foreground">
+                        {uploading
+                            ? `Sending ${inFlight.length}. Hold on a moment.`
+                            : `A photo or a PDF, under ${formatBytes(maxBytes)}. Only our review team sees it.`}
+                    </p>
+                </>
             )}
 
             {full && !readOnly && (
@@ -567,17 +526,7 @@ export default function VerificationDocuments({
                 </ul>
             )}
 
-            {documents.length === 0 ? (
-                <EmptyState
-                    Icon={Paperclip}
-                    title="No documents yet"
-                    testid={IDS.documentsEmpty}
-                >
-                    We need at least one before we can check the business out.
-                    Upload the easiest one to hand — a photo of a licence is
-                    fine.
-                </EmptyState>
-            ) : (
+            {documents.length > 0 && (
                 <ul data-testid={IDS.documentList} className="space-y-3">
                     {documents.map((doc) => (
                         <StoredDocument
@@ -591,8 +540,7 @@ export default function VerificationDocuments({
             )}
 
             {readOnly && documents.length > 0 && (
-                <p className="flex items-center gap-2 text-meta text-muted-foreground">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-state-approved" />
+                <p className="text-meta text-muted-foreground">
                     Your documents are on file. Get in touch if one needs
                     changing.
                 </p>

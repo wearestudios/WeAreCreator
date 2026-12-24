@@ -1,22 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { notifyError, notifySuccess } from "@/lib/feedback";
-import {
-    ArrowLeft,
-    ArrowRight,
-    CalendarDays,
-    IndianRupee,
-    Loader2,
-    Save,
-    Send,
-    Users,
-} from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
-// Note what is imported: the brand list, never the full one. Barter is a WeAre
-// arrangement and the server refuses it on this route — the option is absent
-// from this form rather than present and disabled, so there is nothing here to
-// enable with a devtools attribute edit.
-import { BRAND_COMPENSATION_OPTIONS } from "@/lib/compensation";
+import { BRAND_COMPENSATION_OPTIONS, formatInr } from "@/lib/compensation";
 import { CATEGORY_OPTIONS } from "@/lib/categories";
 import {
     COMMISSION_TERMS,
@@ -24,7 +11,8 @@ import {
     REFUND_TERMS,
     weareRunReason,
 } from "@/lib/execution";
-import { dayKey, timeKey } from "@/lib/time";
+import { DELIVERABLE_TYPES, MAX_DELIVERABLE_QUANTITY } from "@/lib/deliverables";
+import { dayKey, formatDate, fromLocalInput, timeKey } from "@/lib/time";
 import { VISIBILITY_OPTIONS } from "@/lib/visibility";
 import {
     BUDGET,
@@ -45,7 +33,11 @@ import {
     REVISIONS_INCLUDED_MAX,
     REVISIONS_INCLUDED_MIN,
 } from "@/lib/revisions";
-import { Navbar } from "@/components/Navbar";
+import AppPage, { BackLink, ErrorNote, FOCUS } from "@/components/app/AppPage";
+import { ChoiceCard, More, PillChoice, StepCard, ToggleCard } from "@/components/app/Choices";
+import { CARD, FIELD, FieldCard } from "@/components/admin/console/FieldCard";
+import { SelectCard } from "@/components/admin/console/SelectCard";
+import BriefPhoto from "@/components/campaign/BriefPhoto";
 import CampaignTemplates from "@/components/brand/CampaignTemplates";
 import ShootPreferences from "@/components/campaign/ShootPreferences";
 import {
@@ -61,7 +53,7 @@ import BriefDetailsEditor, {
     fromBriefDetails,
     toBriefDetails,
 } from "@/components/campaign/BriefDetailsEditor";
-import DeliverablePicker, {
+import {
     emptyDeliverables,
     fromDeliverableItems,
     toDeliverableItems,
@@ -70,15 +62,8 @@ import ImageUploadField, {
     FALLBACK_IMAGE_MIMES,
     FALLBACK_MAX_IMAGE_BYTES,
 } from "@/components/ImageUploadField";
-import {
-    FormPageSkeleton,
-    LoadingAnnouncement,
-} from "@/components/data/PageSkeleton";
+import { LoadingAnnouncement } from "@/components/data/PageSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import PublishGate from "@/components/brand/PublishGate";
 import BriefTags from "@/components/brand/BriefTags";
 import BriefWriter, { AiMark } from "@/components/brand/BriefWriter";
@@ -93,13 +78,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 
 // An ISO timestamp back into the yyyy-mm-dd an <input type="date"> expects.
 //
@@ -107,6 +85,41 @@ import {
 // 00:30 on the 1st reads back as the 31st and the brand re-saves the wrong
 // day without touching the field.
 const toDateInput = (iso) => dayKey(iso);
+
+const KINDS = [
+    { value: "launch", label: "Launch", line: "One day, everyone together" },
+    { value: "group_event", label: "Group event", line: "One day, in timed sittings" },
+    { value: "personal_table", label: "Personal table", line: "Creators pick a time" },
+    { value: "delivery", label: "Delivery", line: "You send it, they shoot at home" },
+];
+
+const DELIVERABLE_NAMES = {
+    reel: "Reels",
+    story: "Stories",
+    static_post: "Posts",
+    youtube_short: "Shorts",
+    video: "Videos",
+};
+
+const LONG_FIELD =
+    "block w-full resize-y border-0 bg-transparent p-0 text-body-lg text-foreground outline-none focus-visible:!outline-none placeholder:text-muted-foreground";
+
+const asOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+/** A picked file as something an <img> can draw, let go of when it changes. */
+function useObjectUrl(file) {
+    const [url, setUrl] = useState(null);
+    useEffect(() => {
+        if (!file) {
+            setUrl(null);
+            return undefined;
+        }
+        const next = URL.createObjectURL(file);
+        setUrl(next);
+        return () => URL.revokeObjectURL(next);
+    }, [file]);
+    return url;
+}
 
 export default function PostCampaign() {
     const navigate = useNavigate();
@@ -203,6 +216,7 @@ export default function PostCampaign() {
     // campaign is created.
     const [coverUrl, setCoverUrl] = useState(null);
     const [pendingCover, setPendingCover] = useState(null);
+    const pendingPreview = useObjectUrl(pendingCover);
     // **Both default rather than starting blank.** Every brief here is a
     // material connection, so the undecided answer on disclosure is "disclose";
     // and a brief that never mentioned usage granted nothing beyond a repost,
@@ -280,6 +294,7 @@ export default function PostCampaign() {
     };
     const [savingDraft, setSavingDraft] = useState(false);
     const [error, setError] = useState("");
+    const [tried, setTried] = useState(false);
 
     // Preload the brand profile so we can pre-fill area + category and offer area suggestions.
     useEffect(() => {
@@ -623,10 +638,13 @@ export default function PostCampaign() {
         // alone" and an empty list as "clear it", so a payload carrying only
         // what was typed could add a hashtag and never remove one.
         ...toBriefDetails(briefDetails),
-        // Both omitted on a barter brief: the fields aren't rendered, so
-        // Number("") would silently write the fee down to zero.
+        // A barter brief has no cash figure. The server requires the key on a
+        // new one, so it gets a plain zero; on an edit it is left out, so the
+        // figure a brief carried before it became barter survives.
         ...(isBarter
-            ? {}
+            ? isEditing
+                ? {}
+                : { budget_per_creator: 0 }
             : {
                   budget_per_creator: Number(budget),
                   // **Explicitly `null` when cleared, never omitted.** The
@@ -704,7 +722,7 @@ export default function PostCampaign() {
                   sittings: sittings
                       .filter((r) => r.time)
                       .map((r) => ({
-                          starts_at: new Date(`${eventDate}T${r.time}`).toISOString(),
+                          starts_at: fromLocalInput(`${eventDate}T${r.time}`),
                           capacity: Math.max(1, Number(r.capacity) || 1),
                       })),
               }
@@ -721,15 +739,14 @@ export default function PostCampaign() {
         creators_needed: Math.max(1, Number(creatorsNeeded) || 1),
         campaign_type: campaignType,
         // A launch's `event_date` carries the start time, because the day and
-        // the hour are one arrangement. A group event's is the day; its
+        // the hour are one arrangement, read as Bengaluru time wherever the
+        // person typing it is. A group event's is the day; its
         // sittings carry the times.
         event_date:
             !usesWindow && eventDate
-                ? new Date(
-                      campaignType === "launch" && eventTime
-                          ? `${eventDate}T${eventTime}`
-                          : eventDate,
-                  ).toISOString()
+                ? campaignType === "launch" && eventTime
+                    ? fromLocalInput(`${eventDate}T${eventTime}`)
+                    : new Date(eventDate).toISOString()
                 : null,
         start_date: usesWindow && startDate ? new Date(startDate).toISOString() : null,
         end_date: usesWindow && endDate ? new Date(endDate).toISOString() : null,
@@ -745,12 +762,16 @@ export default function PostCampaign() {
         status,
     });
 
+    // What is still missing, read live once they have tried to send it, so the
+    // line moves on as each gap is filled instead of naming one already fixed.
+    const shownError = error || (tried ? validateBase() : "");
+
     const submit = async (e, status) => {
         if (e) e.preventDefault();
         setError("");
         const problem = validateBase();
         if (problem) {
-            setError(problem);
+            setTried(true);
             return;
         }
         const isDraft = status === "draft";
@@ -767,7 +788,7 @@ export default function PostCampaign() {
                 } else {
                     notifySuccess("Campaign updated");
                 }
-                navigate("/dashboard", { replace: true });
+                navigate("/brand/campaigns", { replace: true });
                 return;
             }
 
@@ -789,10 +810,10 @@ export default function PostCampaign() {
             }
             notifySuccess(
                 isDraft
-                    ? "Draft saved to your dashboard"
+                    ? "Draft saved"
                     : "Sent for review — we'll publish it once we've read it",
             );
-            navigate("/dashboard", { replace: true, state: { newCampaignId: data.id } });
+            navigate("/brand/campaigns", { replace: true, state: { newCampaignId: data.id } });
         } catch (err) {
             setError(formatApiError(err));
         } finally {
@@ -800,1306 +821,877 @@ export default function PostCampaign() {
         }
     };
 
+    const needed = Math.max(1, Number(creatorsNeeded) || 1);
+    const rate = Number(budget) || 0;
+    const people = `${needed} ${needed === 1 ? "creator" : "creators"}`;
+    const totalLine =
+        isBarter || rate <= 0
+            ? null
+            : compensationType === "negotiated"
+              ? `About ${formatInr(needed * rate)} for ${people}, once each fee is agreed. Our fee is on top.`
+              : `${formatInr(needed * rate)} for ${people}. Our fee is on top.`;
+    const day = usesWindow ? startDate : eventDate;
+    const pay = isBarter
+        ? "Barter"
+        : rate > 0
+          ? `${formatInr(rate)}${isTravel ? " for travel" : ""}`
+          : null;
+    const isDraftOrNew = !isEditing || existing?.status === "draft";
+    const blocked =
+        (brandProfile?.verification && brandProfile.verification.state !== "verified") ||
+        // A lapsed check or an overdue invoice stops a brief going out; editing
+        // a live one is not sending it, so that save stays open.
+        (Boolean(brandProfile?.publish_block) && isDraftOrNew);
+    const detailsDrafted = [
+        "brief_dos",
+        "brief_donts",
+        "mandatory_hashtags",
+        "mandatory_mentions",
+        "caption_guidance",
+    ].some(ai);
+
     if (loadingProfile) {
-        // The real page is Navbar + max-w-3xl main, so the skeleton is too. The
-        // old version centred a spinner in the whole viewport, which meant the
-        // form did not so much arrive as replace a different page.
+        // The same frame and the same two columns the form lands in, so it
+        // fills in rather than replacing a different page.
         return (
-            <div
-                data-testid="post-campaign-loading"
-                className="min-h-screen bg-background text-foreground grain-page"
-            >
-                <Navbar />
-                <main className="mx-auto max-w-3xl px-6 py-12 md:py-16">
-                    <LoadingAnnouncement>
-                        {isEditing ? "Loading campaign…" : "Loading the form…"}
-                    </LoadingAnnouncement>
-                    <Skeleton className="h-3 w-24" aria-hidden="true" />
-                    <div className="mt-6">
-                        <FormPageSkeleton
-                            testid="post-campaign-skeleton"
-                            sections={[
-                                // The type picker: three cards, then the dates.
-                                { fields: 1, columns: false },
-                                { fields: 3 },
-                                { fields: 2, columns: true },
-                                { fields: 2, columns: true },
-                            ]}
-                        />
+            <AppPage testid="post-campaign-loading">
+                <LoadingAnnouncement>
+                    {isEditing ? "Loading campaign…" : "Loading the form…"}
+                </LoadingAnnouncement>
+                <div
+                    data-testid="post-campaign-skeleton"
+                    aria-hidden="true"
+                    className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]"
+                >
+                    <div className="space-y-3.5">
+                        <Skeleton className="mb-5 h-11 w-64 rounded-md" />
+                        {[0, 1, 2, 3, 4].map((n) => (
+                            <Skeleton key={n} className="h-[4.75rem] w-full rounded-xl" />
+                        ))}
                     </div>
-                </main>
-            </div>
+                    <Skeleton className="hidden h-[27.5rem] w-full rounded-xl lg:mt-16 lg:block" />
+                </div>
+            </AppPage>
         );
     }
 
     return (
-        <div
-            data-testid="post-campaign-page"
-            className="min-h-screen bg-background text-foreground grain-page"
-        >
-            <Navbar />
-            <main className="mx-auto max-w-3xl px-6 py-12 md:py-16">
-                <button
-                    type="button"
-                    onClick={() => navigate("/dashboard")}
-                    data-testid="post-back-btn"
-                    className="inline-flex items-center gap-1.5 text-label text-muted-foreground transition-colors duration-200 hover:text-primary"
-                >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    Dashboard
-                </button>
-
-                {/* **Above the form, and only on a new brief.** A template
-                    picker below the fields is one somebody finds after they
-                    have filled them in, which is the one moment it is worth
-                    nothing; and offering "start from a template" on an edit
-                    would mean overwriting a live brief from a saved one. */}
+        <AppPage testid="post-campaign-page">
+            <div className="mb-5 flex flex-wrap items-center gap-4">
+                {isEditing && (
+                    <BackLink
+                        to="/brand/campaigns"
+                        label="Back to campaigns"
+                        testid="post-back-btn"
+                    />
+                )}
+                <h1 className="app-title min-w-0">
+                    {isEditing ? "Change the brief" : "Post a brief"}
+                </h1>
+                {/* **Above the form, and only on a new brief.** Below the
+                    fields it is found after they are filled in, and on an edit
+                    it would overwrite a live brief from a saved one. */}
                 {!isEditing && (
-                    <div className="mt-6">
+                    <div className="ml-auto">
                         <CampaignTemplates onUse={applyTemplate} />
                     </div>
                 )}
-                <AlertDialog open={Boolean(draftConflicts)} onOpenChange={(o) => !o && setDraftConflicts(null)}>
-                    <AlertDialogContent data-testid="brief-writer-conflicts">
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Replace what you changed?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                The new draft has different{" "}
-                                {(draftConflicts?.conflicts || []).map((k) => DRAFT_FIELDS[k]).join(", ")}.
-                                Everything else has been updated already.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel data-testid="brief-writer-keep">Keep mine</AlertDialogCancel>
-                            <AlertDialogAction data-testid="brief-writer-replace" onClick={replaceConflicts}>
-                                Use the draft
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-
-                <p className="mt-6 text-label text-primary">
-                    {isEditing ? "Edit campaign" : "New campaign"}
+            </div>
+            {isEditing && existing?.status !== "draft" && (
+                <p className="-mt-2 mb-5 text-body text-muted-foreground">
+                    This brief is live. Creators see your changes straight away.
                 </p>
-                <h1 className="app-title mt-3">
-                    {/* Not "a paid brief" any more: barter is postable here,
-                        and a header saying otherwise is the page arguing
-                        with the picker three sections down. */}
-                    {isEditing ? "Change the brief." : "Post a brief."}
-                </h1>
-                <p className="mt-6 max-w-xl text-body leading-relaxed text-muted-foreground">
-                    {isEditing
-                        ? existing?.status === "draft"
-                            ? "This is still a draft — nobody can see it yet. Send it for review when you're ready."
-                            : "This brief is live. Changes show up on the creator feed straight away."
-                        : "We read every brief before it goes out, usually the same day. Save as a draft if you want to polish it first."}
-                </p>
+            )}
 
-                {!isEditing && (
-                    <div className="mt-8">
+            <AlertDialog open={Boolean(draftConflicts)} onOpenChange={(o) => !o && setDraftConflicts(null)}>
+                <AlertDialogContent data-testid="brief-writer-conflicts">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Replace what you changed?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            The new draft has different{" "}
+                            {(draftConflicts?.conflicts || []).map((k) => DRAFT_FIELDS[k]).join(", ")}.
+                            Everything else has been updated already.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel data-testid="brief-writer-keep">Keep mine</AlertDialogCancel>
+                        <AlertDialogAction data-testid="brief-writer-replace" onClick={replaceConflicts}>
+                            Use the draft
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <form
+                onSubmit={(e) => submit(e, "pending_review")}
+                noValidate
+                className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]"
+            >
+                <div className="min-w-0 space-y-3.5">
+                    {!isEditing && (
                         <BriefWriter
                             status={brandProfile?.brief_writer}
                             hasDraft={Object.keys(aiValues).length > 0}
                             onDraft={onDraft}
                         />
+                    )}
+
+                    <FieldCard
+                        label={
+                            <>
+                                Name
+                                <AiMark on={ai("title")} testid="pc-ai-title" />
+                            </>
+                        }
+                    >
+                        <input
+                            data-testid="pc-title-input"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            maxLength={140}
+                            placeholder="What creators will see"
+                            className={FIELD}
+                        />
+                    </FieldCard>
+
+                    <div
+                        role="radiogroup"
+                        aria-label="Kind of campaign"
+                        data-testid="pc-type-picker"
+                        className="grid grid-cols-2 gap-3"
+                    >
+                        {KINDS.map((k) => (
+                            <ChoiceCard
+                                key={k.value}
+                                label={k.label}
+                                line={k.line}
+                                on={campaignType === k.value}
+                                // The type decides which dates a brief has, so it
+                                // is fixed once the campaign exists.
+                                disabled={isEditing}
+                                onPick={() => setCampaignType(k.value)}
+                                testid={`pc-type-${k.value}`}
+                            />
+                        ))}
                     </div>
-                )}
-                <form
-                    onSubmit={(e) => submit(e, "pending_review")}
-                    noValidate
-                    className="mt-12 space-y-8"
-                >
-                    <section className="space-y-5">
-                        <p className="text-label text-muted-foreground">
-                            What kind of campaign
-                            <AiMark on={ai("campaign_type")} testid="pc-ai-campaign_type" />
-                        </p>
-                        <div data-testid="pc-type-picker" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            {[
-                                {
-                                    value: "launch",
-                                    label: "Launch",
-                                    blurb: "One day. Everyone comes at once.",
-                                },
-                                {
-                                    value: "group_event",
-                                    label: "Group event",
-                                    blurb: "One day, in timed groups.",
-                                },
-                                {
-                                    value: "personal_table",
-                                    label: "Personal table",
-                                    blurb: "A window creators book into.",
-                                },
-                                {
-                                    value: "delivery",
-                                    label: "Delivery",
-                                    blurb: "You send it. They shoot it at home.",
-                                },
-                            ].map((opt) => {
-                                const on = campaignType === opt.value;
-                                return (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        aria-pressed={on}
-                                        disabled={isEditing}
-                                        data-testid={`pc-type-${opt.value}`}
-                                        onClick={() => setCampaignType(opt.value)}
-                                        className={
-                                            "rounded-md border p-5 text-left transition-colors duration-200 disabled:opacity-50 " +
-                                            (on
-                                                ? "border-primary bg-primary/10"
-                                                : "border-border bg-card/60 hover:border-tint/30")
+                    <AiMark on={ai("campaign_type")} testid="pc-ai-campaign_type" />
+
+                    {/* Only the dates this type actually has. */}
+                    {usesWindow ? (
+                        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+                            <FieldCard
+                                label={
+                                    <>
+                                        {isDelivery ? "Sending from" : "First day"}
+                                        <AiMark on={ai("start_date")} testid="pc-ai-start_date" />
+                                    </>
+                                }
+                            >
+                                <input
+                                    type="date"
+                                    data-testid="pc-start-input"
+                                    value={startDate}
+                                    onChange={(e) => setStartDate(e.target.value)}
+                                    className={FIELD}
+                                />
+                            </FieldCard>
+                            <FieldCard
+                                label={
+                                    <>
+                                        {isDelivery ? "Sent by" : "Last day"}
+                                        <AiMark on={ai("end_date")} testid="pc-ai-end_date" />
+                                    </>
+                                }
+                            >
+                                <input
+                                    type="date"
+                                    data-testid="pc-end-input"
+                                    min={startDate || undefined}
+                                    value={endDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                    className={FIELD}
+                                />
+                            </FieldCard>
+                        </div>
+                    ) : (
+                        <div
+                            className={
+                                "grid grid-cols-1 gap-3 " +
+                                (campaignType === "launch" ? "sm:grid-cols-3" : "")
+                            }
+                        >
+                            <FieldCard
+                                label={
+                                    <>
+                                        Day
+                                        <AiMark on={ai("event_date")} testid="pc-ai-event_date" />
+                                    </>
+                                }
+                            >
+                                <input
+                                    type="date"
+                                    data-testid="pc-event-input"
+                                    value={eventDate}
+                                    onChange={(e) => setEventDate(e.target.value)}
+                                    className={FIELD}
+                                />
+                            </FieldCard>
+                            {/* A launch is one moment, so the hour is part of the
+                                arrangement and not something for later. */}
+                            {campaignType === "launch" && (
+                                <>
+                                    <FieldCard
+                                        label={
+                                            <>
+                                                Starts
+                                                <AiMark on={ai("event_time")} testid="pc-ai-event_time" />
+                                            </>
                                         }
                                     >
-                                        <span
-                                            className={
-                                                "block text-meta " +
-                                                (on ? "text-primary" : "text-foreground")
-                                            }
-                                        >
-                                            {opt.label}
-                                        </span>
-                                        <span className="mt-1.5 block text-meta leading-relaxed text-muted-foreground">
-                                            {opt.blurb}
-                                        </span>
-                                    </button>
-                                );
-                            })}
+                                        <input
+                                            type="time"
+                                            data-testid="pc-event-time-input"
+                                            value={eventTime}
+                                            onChange={(e) => setEventTime(e.target.value)}
+                                            className={FIELD}
+                                        />
+                                    </FieldCard>
+                                    <FieldCard label="Minutes long (optional)">
+                                        <input
+                                            type="number"
+                                            inputMode="numeric"
+                                            min={15}
+                                            max={1440}
+                                            step={15}
+                                            data-testid="pc-duration-input"
+                                            value={durationMinutes}
+                                            onChange={(e) => setDurationMinutes(e.target.value)}
+                                            placeholder="120"
+                                            className={`${FIELD} stepper-input`}
+                                        />
+                                    </FieldCard>
+                                </>
+                            )}
                         </div>
-                        {isEditing && (
-                            <p className="text-meta text-muted-foreground">
-                                The type is fixed once a campaign exists — it decides which
-                                dates the brief carries.
-                            </p>
-                        )}
+                    )}
 
-                        {/* Only the dates this type actually has. */}
-                        {usesWindow ? (
-                            <div className="grid gap-5 md:grid-cols-2">
-                                <div>
-                                    <Label htmlFor="pc-start" className="text-label text-muted-foreground">
-                                        {/* Nothing is bookable on a delivery —
-                                            the window is when you post it. */}
-                                        {isDelivery ? "Sending from" : "Bookable from"}
-                                        <AiMark on={ai("start_date")} testid="pc-ai-start_date" />
-                                    </Label>
-                                    <div className="relative mt-2">
-                                        <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                        <Input
-                                            id="pc-start"
-                                            data-testid="pc-start-input"
-                                            type="date"
-                                            value={startDate}
-                                            onChange={(e) => setStartDate(e.target.value)}
-                                            className="h-11 border-border bg-card/60 pl-9 focus-visible:ring-primary"
+                    {/* **The timetable is the brief on this type**, so it is set
+                        here and not left to the manager after approval. */}
+                    {campaignType === "group_event" && (
+                        <div data-testid="pc-sittings" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            {sittings.map((row, i) => (
+                                <div key={i} className={`${CARD} flex items-center gap-3`}>
+                                    <label className="min-w-0 flex-1">
+                                        <span className="block text-meta text-muted-foreground">
+                                            Sitting {i + 1}
+                                        </span>
+                                        <input
+                                            type="time"
+                                            data-testid={`pc-sitting-time-${i}`}
+                                            value={row.time}
+                                            onChange={(e) => {
+                                                const next = [...sittings];
+                                                next[i] = { ...next[i], time: e.target.value };
+                                                setSittings(next);
+                                            }}
+                                            className={FIELD}
                                         />
-                                    </div>
-                                </div>
-                                <div>
-                                    <Label htmlFor="pc-end" className="text-label text-muted-foreground">
-                                        {isDelivery ? "Sent by" : "Until"}
-                                        <AiMark on={ai("end_date")} testid="pc-ai-end_date" />
-                                    </Label>
-                                    <div className="relative mt-2">
-                                        <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                        <Input
-                                            id="pc-end"
-                                            data-testid="pc-end-input"
-                                            type="date"
-                                            value={endDate}
-                                            onChange={(e) => setEndDate(e.target.value)}
-                                            className="h-11 border-border bg-card/60 pl-9 focus-visible:ring-primary"
+                                    </label>
+                                    <label className="w-16 flex-none">
+                                        <span className="block text-meta text-muted-foreground">
+                                            Places
+                                        </span>
+                                        <input
+                                            type="number"
+                                            inputMode="numeric"
+                                            min={1}
+                                            data-testid={`pc-sitting-capacity-${i}`}
+                                            value={row.capacity}
+                                            onChange={(e) => {
+                                                const next = [...sittings];
+                                                next[i] = { ...next[i], capacity: e.target.value };
+                                                setSittings(next);
+                                            }}
+                                            className={`${FIELD} stepper-input`}
                                         />
-                                    </div>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="space-y-5">
-                                <div className="grid gap-5 md:grid-cols-3">
-                                    <div>
-                                        <Label htmlFor="pc-event" className="text-label text-muted-foreground">
-                                            Which day
-                                            <AiMark on={ai("event_date")} testid="pc-ai-event_date" />
-                                        </Label>
-                                        <div className="relative mt-2">
-                                            <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                            <Input
-                                                id="pc-event"
-                                                data-testid="pc-event-input"
-                                                type="date"
-                                                value={eventDate}
-                                                onChange={(e) => setEventDate(e.target.value)}
-                                                className="h-11 border-border bg-card/60 pl-9 focus-visible:ring-primary"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* A launch is one moment, so the hour is
-                                        part of the arrangement rather than
-                                        something a manager fills in later. */}
-                                    {campaignType === "launch" && (
-                                        <>
-                                            <div>
-                                                <Label htmlFor="pc-event-time" className="text-label text-muted-foreground">
-                                                    Starts at
-                                                    <AiMark on={ai("event_time")} testid="pc-ai-event_time" />
-                                                </Label>
-                                                <Input
-                                                    id="pc-event-time"
-                                                    data-testid="pc-event-time-input"
-                                                    type="time"
-                                                    value={eventTime}
-                                                    onChange={(e) => setEventTime(e.target.value)}
-                                                    className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                                />
-                                            </div>
-                                            <div>
-                                                <Label htmlFor="pc-duration" className="text-label text-muted-foreground">
-                                                    Runs for (optional)
-                                                </Label>
-                                                <Input
-                                                    id="pc-duration"
-                                                    data-testid="pc-duration-input"
-                                                    type="number"
-                                                    min={15}
-                                                    max={1440}
-                                                    step={15}
-                                                    placeholder="Minutes"
-                                                    value={durationMinutes}
-                                                    onChange={(e) => setDurationMinutes(e.target.value)}
-                                                    className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                                />
-                                            </div>
-                                        </>
+                                    </label>
+                                    {sittings.length > 1 && (
+                                        <button
+                                            type="button"
+                                            aria-label={`Remove sitting ${i + 1}`}
+                                            data-testid={`pc-sitting-remove-${i}`}
+                                            onClick={() => setSittings(sittings.filter((_, j) => j !== i))}
+                                            className={`-mr-2 grid h-11 w-11 flex-none place-items-center rounded-pill hover:bg-muted ${FOCUS}`}
+                                        >
+                                            <X aria-hidden="true" className="h-4 w-4" />
+                                        </button>
                                     )}
                                 </div>
-
-                                {/* **The timetable is the brief on this
-                                    type.** "Three sittings, six creators
-                                    each" is what the brand is buying and what
-                                    a creator is deciding whether they can
-                                    make, so it is set here rather than left
-                                    to the manager after approval. */}
-                                {campaignType === "group_event" && (
-                                    <div data-testid="pc-sittings">
-                                        <Label className="text-label text-muted-foreground">
-                                            Sittings
-                                        </Label>
-                                        <div className="mt-2 space-y-2">
-                                            {sittings.map((row, i) => (
-                                                <div key={i} className="flex flex-wrap items-center gap-2">
-                                                    <Input
-                                                        type="time"
-                                                        aria-label={`Sitting ${i + 1} time`}
-                                                        data-testid={`pc-sitting-time-${i}`}
-                                                        value={row.time}
-                                                        onChange={(e) => {
-                                                            const next = [...sittings];
-                                                            next[i] = { ...next[i], time: e.target.value };
-                                                            setSittings(next);
-                                                        }}
-                                                        className="h-11 w-36 border-border bg-card/60 focus-visible:ring-primary"
-                                                    />
-                                                    <Input
-                                                        type="number"
-                                                        min={1}
-                                                        aria-label={`Sitting ${i + 1} places`}
-                                                        data-testid={`pc-sitting-capacity-${i}`}
-                                                        value={row.capacity}
-                                                        onChange={(e) => {
-                                                            const next = [...sittings];
-                                                            next[i] = { ...next[i], capacity: e.target.value };
-                                                            setSittings(next);
-                                                        }}
-                                                        className="h-11 w-24 border-border bg-card/60 focus-visible:ring-primary"
-                                                    />
-                                                    <span className="text-meta text-muted-foreground">places</span>
-                                                    {sittings.length > 1 && (
-                                                        <button
-                                                            type="button"
-                                                            data-testid={`pc-sitting-remove-${i}`}
-                                                            onClick={() =>
-                                                                setSittings(sittings.filter((_, j) => j !== i))
-                                                            }
-                                                            className="min-h-[2.75rem] text-label text-muted-foreground transition-colors duration-200 hover:text-foreground sm:min-h-0"
-                                                        >
-                                                            Remove
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <button
-                                            type="button"
-                                            data-testid="pc-sitting-add"
-                                            onClick={() =>
-                                                setSittings([...sittings, { time: "", capacity: "4" }])
-                                            }
-                                            className="mt-2 inline-flex min-h-[2.75rem] items-center text-label text-primary transition-colors duration-200 hover:text-primary-hover sm:min-h-0"
-                                        >
-                                            Add a sitting
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {/* **What the post has to say, and what happens to
-                            it afterwards.** Sits with the brief rather than in
-                            a settings drawer: these are two of the three
-                            things that decide whether a creator takes the job,
-                            and a usage grant discovered at delivery is a
-                            renegotiation nobody has leverage in. */}
-                        <div className="grid gap-5 md:grid-cols-2">
-                            <div>
-                                <Label
-                                    htmlFor="pc-disclosure"
-                                    className="text-label text-muted-foreground"
-                                >
-                                    Disclosure the post must carry
-                                    <AiMark on={ai("required_disclosure")} testid="pc-ai-required_disclosure" />
-                                </Label>
-                                <select
-                                    id="pc-disclosure"
-                                    data-testid="pc-disclosure"
-                                    value={requiredDisclosure}
-                                    onChange={(e) => setRequiredDisclosure(e.target.value)}
-                                    className="mt-2 h-11 w-full rounded-md border border-border bg-card/60 px-3 text-meta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                >
-                                    {Object.entries(DISCLOSURE_LABELS).map(([k, label]) => (
-                                        <option key={k} value={k}>
-                                            {label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <p className="mt-2 text-meta leading-relaxed text-muted-foreground">
-                                    Required on every brief — a gifted post is an ad too.
-                                    Confirmed again at review before anything is approved.
-                                </p>
-                            </div>
-
-                            <div>
-                                <Label
-                                    htmlFor="pc-usage"
-                                    className="text-label text-muted-foreground"
-                                >
-                                    What you may do with the content
-                                </Label>
-                                <select
-                                    id="pc-usage"
-                                    data-testid="pc-usage"
-                                    value={usageRights}
-                                    onChange={(e) => {
-                                        setUsageRights(e.target.value);
-                                        if (!needsDuration(e.target.value)) setUsageDuration("");
-                                    }}
-                                    className="mt-2 h-11 w-full rounded-md border border-border bg-card/60 px-3 text-meta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                >
-                                    {Object.entries(USAGE_RIGHTS).map(([k, label]) => (
-                                        <option key={k} value={k}>
-                                            {label}
-                                        </option>
-                                    ))}
-                                </select>
-                                {/* The period appears only where it means
-                                    something. Open-ended paid usage is a
-                                    buyout under a smaller name, so the server
-                                    refuses it and the form asks. */}
-                                {needsDuration(usageRights) && (
-                                    <div className="mt-3">
-                                        <Label
-                                            htmlFor="pc-usage-days"
-                                            className="text-label text-muted-foreground"
-                                        >
-                                            For how many days
-                                        </Label>
-                                        <Input
-                                            id="pc-usage-days"
-                                            data-testid="pc-usage-days"
-                                            type="number"
-                                            min={1}
-                                            max={3650}
-                                            placeholder="e.g. 90"
-                                            value={usageDuration}
-                                            onChange={(e) => setUsageDuration(e.target.value)}
-                                            className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                        />
-                                    </div>
-                                )}
-                            </div>
+                            ))}
+                            <button
+                                type="button"
+                                data-testid="pc-sitting-add"
+                                onClick={() => setSittings([...sittings, { time: "", capacity: "4" }])}
+                                className={`flex min-h-[4.75rem] items-center justify-center gap-2 rounded-xl bg-muted text-body font-semibold transition-colors duration-150 hover:bg-border ${FOCUS}`}
+                            >
+                                <Plus aria-hidden="true" className="h-4 w-4" /> Another sitting
+                            </button>
                         </div>
+                    )}
 
-                        {/* **Personal table only**, because it is the only
-                            type where the creator picks the time — and so the
-                            only one where "not Mondays" and "afternoons only"
-                            are answerable. The server refuses these two on the
-                            other types outright, so this is the form agreeing
-                            with the API rather than deciding on its own. */}
-                        {campaignType === "personal_table" && (
-                            <ShootPreferences
-                                days={restrictedDays}
-                                windows={shootWindows}
-                                onChange={({ days, windows }) => {
-                                    setRestrictedDays(days);
-                                    setShootWindows(windows);
-                                }}
-                            />
-                        )}
-                    </section>
-
-                    <section className="space-y-5">
-                        <p className="text-label text-muted-foreground">
-                            The brief
-                        </p>
-                        <div>
-                            <Label htmlFor="pc-title" className="text-label text-muted-foreground">
-                                Campaign title
-                                <AiMark on={ai("title")} testid="pc-ai-title" />
-                            </Label>
-                            <Input
-                                id="pc-title"
-                                data-testid="pc-title-input"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                maxLength={140}
-                                className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                placeholder="e.g. Two reels for the spring range"
-                            />
-                        </div>
-                        <div>
-                            <Label htmlFor="pc-brief" className="text-label text-muted-foreground">
-                                Brief
-                                <AiMark on={ai("brief")} testid="pc-ai-brief" />
-                            </Label>
-                            <Textarea
-                                id="pc-brief"
-                                data-testid="pc-brief-input"
-                                rows={5}
-                                maxLength={5000}
-                                value={brief}
-                                onChange={(e) => setBrief(e.target.value)}
-                                className="mt-2 min-h-[140px] border-border bg-card/60 focus-visible:ring-primary"
-                                placeholder="What the campaign is about, the vibe you're after, dates, and anything creators should know upfront."
-                            />
-                        </div>
-                        <div>
-                            <Label className="text-label text-muted-foreground">
-                                Deliverables
-                                <AiMark on={ai("deliverable_items")} testid="pc-ai-deliverable_items" />
-                            </Label>
-                            {/* Counted, not written. Anything about *how* —
-                                a hashtag, a handle to tag, a turnaround —
-                                belongs in the brief above, which is the field
-                                a creator reads before deciding. */}
-                            {/* The copy used to send tags to the brief box.
-                                They have their own fields now — a hashtag
-                                buried in a paragraph is one a creator reads
-                                once and a reviewer cannot check against. */}
-                            <p className="mt-1 text-meta text-muted-foreground">
-                                How many of each. Tags, do's and don'ts have
-                                their own fields below.
+                    {lockedBarter ? (
+                        // A brief that is *already* barter. The picker is absent
+                        // rather than disabled, because the server refuses the
+                        // change outright.
+                        <div data-testid="pc-compensation-barter-note" className={CARD}>
+                            <p className="text-body-lg font-semibold">Barter</p>
+                            <p className="mt-0.5 text-meta text-muted-foreground">
+                                This brief is set up as barter. Talk to us if you want it paid.
                             </p>
-                            <div className="mt-3">
-                                <DeliverablePicker
-                                    value={deliverables}
-                                    onChange={setDeliverables}
-                                    testid="pc-deliverables"
-                                />
-                            </div>
                         </div>
-                        {/* Directly under the deliverables, because it is the
-                            other half of "what are you asking for" — and
-                            collapsed, because a brief with none of it is a
-                            perfectly good brief and six empty boxes here read
-                            as six more things to do before posting. */}
-                        {["brief_dos", "brief_donts", "mandatory_hashtags", "mandatory_mentions", "caption_guidance"].some(ai) ? (
-                            <p data-testid="pc-ai-brief-details" className="text-meta text-muted-foreground">
-                                <AiMark on testid="pc-ai-brief-details-mark" />
-                                {" "}The do's, don'ts and tags below came from the draft — the
-                                disclosure line and #ad are always added.
-                            </p>
-                        ) : null}
-                        <BriefDetailsEditor
-                            value={briefDetails}
-                            onChange={setBriefDetails}
+                    ) : (
+                        <PillChoice
+                            label="How it pays"
+                            options={BRAND_COMPENSATION_OPTIONS}
+                            value={compensationType}
+                            onChange={setCompensationType}
+                            testid="pc-compensation-picker"
+                            optionTestid={(v) => `pc-compensation-${v}`}
                         />
-                        <div>
-                            {/* Optional, and said so: a brief with no picture
-                                still gets a generated cover, so this is never
-                                the thing standing between a brand and posting. */}
-                            <ImageUploadField
-                                label="Cover image (optional)"
-                                hint="Shown on the brief in the app and on the link when it's shared. Landscape, 16:9 — a photo of the place or the product works best."
-                                shape="cover"
-                                value={coverUrl}
-                                onChange={setCoverUrl}
-                                onFile={setPendingCover}
-                                endpoint={
-                                    isEditing
-                                        ? `/brand/campaigns/${editingId}/cover`
-                                        : undefined
-                                }
-                                responseKey="cover_image_url"
-                                maxBytes={
-                                    brandProfile?.uploads?.max_image_bytes ||
-                                    FALLBACK_MAX_IMAGE_BYTES
-                                }
-                                acceptedMimes={
-                                    brandProfile?.uploads?.accepted_image_mime_types ||
-                                    FALLBACK_IMAGE_MIMES
-                                }
-                                testids={{
-                                    input: COVER.input,
-                                    choose: COVER.choose,
-                                    remove: COVER.remove,
-                                    preview: COVER.preview,
-                                    error: COVER.error,
-                                }}
+                    )}
+                    <AiMark on={ai("compensation_type")} testid="pc-ai-compensation_type" />
+
+                    {/* A barter brief has no cash figure, so the field is gone
+                        rather than sitting there at zero. It has to name the
+                        thing instead: "a free meal" that turned out to be one
+                        dish is why creators walk away from barter. */}
+                    {isBarter ? (
+                        <>
+                            <FieldCard
+                                label="What each creator gets"
+                                hint="Name it, and roughly what it is worth."
+                            >
+                                <textarea
+                                    rows={2}
+                                    data-testid={PAYOUT_IDS.barterInput}
+                                    value={barterDescription}
+                                    onChange={(e) => setBarterDescription(e.target.value)}
+                                    maxLength={500}
+                                    placeholder="Two seats at the Saturday session, about ₹4,000 each. Extras not included."
+                                    className={LONG_FIELD}
+                                />
+                            </FieldCard>
+                            {/* Three answers, because "we have not said" and "no"
+                                read differently to somebody crossing the city. */}
+                            <PillChoice
+                                label="Is travel covered?"
+                                options={[
+                                    { value: null, label: "Not stated" },
+                                    { value: true, label: "Covered" },
+                                    { value: false, label: "Not covered" },
+                                ]}
+                                value={travelAllowance}
+                                onChange={setTravelAllowance}
+                                testid={PAYOUT_IDS.travelToggle}
                             />
-                        </div>
-                    </section>
-
-                    <section className="space-y-5">
-                        <p className="text-label text-muted-foreground">
-                            Money & scope
-                            <AiMark on={ai("compensation_type")} testid="pc-ai-compensation_type" />
-                        </p>
-
-                        {lockedBarter ? (
-                            // A brief that is *already* barter. The picker is
-                            // absent rather than disabled, because the server
-                            // refuses the change outright and a control that
-                            // posts a 422 is worse than no control.
-                            <div
-                                data-testid="pc-compensation-barter-note"
-                                className="rounded-md border border-border bg-card/60 p-5"
-                            >
-                                <p className="text-meta text-primary">Barter</p>
-                                <p className="mt-1.5 text-meta leading-relaxed text-muted-foreground">
-                                    This brief is set up as barter. The rest of it is yours
-                                    to edit — talk to us if you want it paid.
-                                </p>
-                            </div>
-                        ) : (
-                            <div
-                                data-testid="pc-compensation-picker"
-                                role="radiogroup"
-                                aria-label="How creators are paid"
-                                className="grid gap-3 sm:grid-cols-2"
-                            >
-                                {BRAND_COMPENSATION_OPTIONS.map((opt) => {
-                                    const on = compensationType === opt.value;
-                                    return (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={on}
-                                            data-testid={`pc-compensation-${opt.value}`}
-                                            onClick={() => setCompensationType(opt.value)}
-                                            className={
-                                                "min-h-[2.75rem] rounded-md border p-5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-                                                (on
-                                                    ? "border-primary bg-primary/10"
-                                                    : "border-border bg-card/60 hover:border-tint/30")
-                                            }
-                                        >
-                                            <span
-                                                className={
-                                                    "block text-meta " +
-                                                    (on ? "text-primary" : "text-foreground")
-                                                }
-                                            >
-                                                {opt.label}
-                                            </span>
-                                            <span className="mt-1.5 block text-meta leading-relaxed text-muted-foreground">
-                                                {opt.blurb}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-
-                        {/* **What a barter brief is actually offering.**
-                            Required, and the reason is the survey: barter is
-                            the single most-cited reason a creator walks away
-                            from a collaboration, and almost every account of
-                            it is the same shape — "a free meal" turned out
-                            to mean one dish, or the value was never said at
-                            all. A brief that has to name the thing is a
-                            brief somebody can decline before travelling to
-                            it rather than after. */}
-                        {isBarter && (
-                            <div className="space-y-5 rounded-md border border-border bg-card/60 p-5">
-                                <div className="space-y-2">
-                                    <Label htmlFor="barter-description">
-                                        What the creator gets
-                                    </Label>
-                                    <Textarea
-                                        id="barter-description"
-                                        data-testid={PAYOUT_IDS.barterInput}
-                                        value={barterDescription}
-                                        onChange={(e) =>
-                                            setBarterDescription(e.target.value)
-                                        }
-                                        maxLength={500}
-                                        rows={3}
-                                        // Neutral on purpose. A placeholder
-                                        // naming one sector tells everybody
-                                        // else they are in the wrong place
-                                        // before they have typed anything —
-                                        // the rule `test_form_neutrality.py`
-                                        // holds across these forms.
-                                        placeholder="Two seats at the Saturday session, about ₹4,000 each. Extras not included."
-                                    />
-                                    <p className="text-meta leading-relaxed text-muted-foreground">
-                                        Name the thing and roughly what it is worth. A
-                                        creator is deciding whether it covers their day.
-                                    </p>
-                                </div>
-
-                                {/* **Travel came straight off the survey
-                                    too**, raised unprompted by five
-                                    respondents — the complaint is never the
-                                    barter on its own, it is crossing the
-                                    city for it at their own cost. Three
-                                    answers, because "we have not said" and
-                                    "no" read differently on a brief and only
-                                    one of them is honest about silence. */}
-                                <div className="space-y-2">
-                                    <Label>Travel</Label>
-                                    <div
-                                        role="radiogroup"
-                                        aria-label="Is travel covered?"
-                                        data-testid={PAYOUT_IDS.travelToggle}
-                                        className="grid gap-2 sm:grid-cols-3"
-                                    >
-                                        {[
-                                            { value: null, label: "Not stated" },
-                                            { value: true, label: "Covered" },
-                                            { value: false, label: "Not covered" },
-                                        ].map((opt) => {
-                                            const on = travelAllowance === opt.value;
-                                            return (
-                                                <button
-                                                    key={String(opt.value)}
-                                                    type="button"
-                                                    role="radio"
-                                                    aria-checked={on}
-                                                    onClick={() =>
-                                                        setTravelAllowance(opt.value)
-                                                    }
-                                                    className={
-                                                        "min-h-[2.75rem] rounded-md border px-4 py-2 text-meta transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary " +
-                                                        (on
-                                                            ? "border-primary bg-primary/10 text-primary"
-                                                            : "border-border bg-background/60 text-muted-foreground hover:border-tint/30")
-                                                    }
-                                                >
-                                                    {opt.label}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                    {travelAllowance === true && (
-                                        <Input
+                            {travelAllowance === true && (
+                                <FieldCard label="Travel money for each creator (optional)">
+                                    <span className="flex items-baseline gap-0.5 text-[1.125rem] font-medium">
+                                        ₹
+                                        <input
                                             type="number"
+                                            inputMode="numeric"
                                             min="0"
                                             data-testid={PAYOUT_IDS.travelAmount}
                                             value={travelAmount}
                                             onChange={(e) => setTravelAmount(e.target.value)}
-                                            placeholder="Amount in ₹ (optional)"
+                                            className={`${FIELD} stepper-input`}
                                         />
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* **Who runs it is no longer a question, so this is
-                            no longer a picker.** It was two buttons — run it
-                            yourself, or hand it to us — and the product is
-                            managed-only now: our team runs every campaign
-                            posted here, end to end.
-
-                            Said as the offer rather than as a rule, because
-                            that is what it is. A brand is not losing a
-                            control; it is getting shortlisting, fee
-                            negotiation, booking and delivery chasing off its
-                            desk. The refund promise sits underneath for the
-                            same reason — both are what the brand is being
-                            asked to trust at exactly this moment, and the
-                            form is where they have to read them.
-
-                            The wording is the server's (`managed_note` and
-                            `refund_terms` come back on the create response
-                            from the same two constants), so what the brand
-                            reads before the button and what it is told after
-                            cannot drift. `weareRun` still carries the
-                            *specific* sentence on a launch or a large brief:
-                            both are ours, and only one of them has something
-                            particular to say about why. */}
-                        <div>
-                            <p className="text-label text-primary">
-                                Who runs it
-                            </p>
-                            <div
-                                data-testid={EXECUTION.weareRun}
-                                className="mt-3 rounded-md border border-primary/40 bg-primary/10 p-5"
-                            >
-                                <p className="text-meta text-primary">
-                                    {weareRun ? weareRun.title : "Our team runs this campaign"}
-                                </p>
-                                <p className="mt-1.5 text-meta leading-relaxed text-muted-foreground">
-                                    {weareRun ? weareRun.line : MANAGED_NOTE}
-                                </p>
-                                <p className="mt-3 border-t border-primary/20 pt-3 text-meta leading-relaxed text-muted-foreground">
-                                    {REFUND_TERMS}
-                                </p>
-                                {/* **The third promise, and the one that was
-                                    nowhere.** A brand reading "platform fee"
-                                    with no explanation assumes somebody's
-                                    rate is being clipped — and a squeezed
-                                    creator is one who takes the next brief
-                                    off-platform, which is the failure the
-                                    circumvention clause exists to name. It
-                                    sits here rather than on the money field
-                                    because it is a term of the arrangement,
-                                    not a note about one input. */}
-                                <p
-                                    data-testid={EXECUTION.commissionTerms}
-                                    className="mt-3 border-t border-primary/20 pt-3 text-meta leading-relaxed text-muted-foreground"
-                                >
-                                    {COMMISSION_TERMS}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div>
-                            <Label className="text-label text-muted-foreground">
-                                Who can find this brief
-                            </Label>
-                            <div
-                                data-testid={VISIBILITY.picker}
-                                role="radiogroup"
-                                aria-label="Who can find this brief"
-                                className="mt-3 grid gap-3 sm:grid-cols-2"
-                            >
-                                {VISIBILITY_OPTIONS.map((opt) => {
-                                    const on = visibility === opt.value;
-                                    return (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={on}
-                                            data-testid={VISIBILITY.option(opt.value)}
-                                            onClick={() => setVisibility(opt.value)}
-                                            className={
-                                                "min-h-[2.75rem] rounded-md border p-5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-                                                (on
-                                                    ? "border-primary bg-primary/10"
-                                                    : "border-border bg-card/60 hover:border-tint/30")
-                                            }
-                                        >
-                                            <span
-                                                className={
-                                                    "block text-meta " +
-                                                    (on ? "text-primary" : "text-foreground")
-                                                }
-                                            >
-                                                {opt.label}
-                                            </span>
-                                            <span className="mt-1.5 block text-meta leading-relaxed text-muted-foreground">
-                                                {opt.hint}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                            {visibility === "private" && (
-                                <p className="mt-2 text-meta leading-relaxed text-muted-foreground">
-                                    Invite creators from the campaign page once it's
-                                    live — nobody else will ever see it, and it won't
-                                    have a public share page.
-                                </p>
+                                    </span>
+                                </FieldCard>
                             )}
-                        </div>
-
-                        {/* The draft gate. A checkbox rather than a two-card
-                            picker: unlike execution owner and visibility this
-                            has an obvious default and no second story to
-                            tell. */}
-                        <div>
-                            <Label className="text-label text-muted-foreground">
-                                Before anything is published
-                            </Label>
-                            <label
-                                htmlFor="pc-requires-draft"
-                                className={
-                                    "mt-3 flex min-h-[2.75rem] cursor-pointer items-start gap-3 rounded-md border p-5 transition-colors duration-200 " +
-                                    (requiresDraft
-                                        ? "border-primary bg-primary/10"
-                                        : "border-border bg-card/60 hover:border-tint/30")
-                                }
-                            >
-                                <input
-                                    id="pc-requires-draft"
-                                    data-testid="pc-requires-draft"
-                                    type="checkbox"
-                                    checked={requiresDraft}
-                                    onChange={(e) => setRequiresDraft(e.target.checked)}
-                                    className="mt-0.5 h-4 w-4 flex-none accent-primary"
-                                />
-                                <span className="min-w-0">
-                                    <span
-                                        className={
-                                            "block text-meta " +
-                                            (requiresDraft ? "text-primary" : "text-foreground")
-                                        }
-                                    >
-                                        Review the draft first
-                                    </span>
-                                    <span className="mt-1.5 block text-meta leading-relaxed text-muted-foreground">
-                                        The creator sends the cut for approval after
-                                        the shoot. Nothing goes live until you've said
-                                        yes — or asked for a change. Leave it off and
-                                        they post, then send you the link.
-                                    </span>
-                                </span>
-                            </label>
-
-                            {requiresDraft && (
-                                <div className="mt-3 rounded-md border border-border bg-card/60 p-5">
-                                    <Label
-                                        htmlFor="pc-draft-review-days"
-                                        className="text-label text-muted-foreground"
-                                    >
-                                        Days to review a draft
-                                    </Label>
-                                    <Input
-                                        id="pc-draft-review-days"
-                                        data-testid={REVIEW_WINDOW.days}
-                                        type="number"
-                                        inputMode="numeric"
-                                        min={DRAFT_REVIEW_DAYS_MIN}
-                                        max={DRAFT_REVIEW_DAYS_MAX}
-                                        value={draftReviewDays}
-                                        onChange={(e) => setDraftReviewDays(e.target.value)}
-                                        className="mt-2 h-11 w-28 border-border bg-background/60 focus-visible:ring-primary"
-                                    />
-                                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                                        If nobody approves or asks for changes within this
-                                        many days, the draft is approved automatically.
-                                        Between {DRAFT_REVIEW_DAYS_MIN} and{" "}
-                                        {DRAFT_REVIEW_DAYS_MAX}; {DEFAULT_DRAFT_REVIEW_DAYS} unless
-                                        you change it.
-                                    </p>
-                                </div>
-                            )}
-
-                            {/* **How many rounds of changes the brief includes.**
-                                A term the creator reads before applying and
-                                that is frozen when they are taken on — so it
-                                is asked whether or not drafts are reviewed:
-                                sending live content back counts too. */}
-                            <div className="mt-3 rounded-md border border-border bg-card/60 p-5">
-                                <Label
-                                    htmlFor="pc-revisions-included"
-                                    className="text-label text-muted-foreground"
-                                >
-                                    Rounds of changes included
-                                    <AiMark on={ai("revisions_included")} testid="pc-ai-revisions_included" />
-                                </Label>
-                                <Input
-                                    id="pc-revisions-included"
-                                    data-testid={REVISIONS.briefField}
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={REVISIONS_INCLUDED_MIN}
-                                    max={REVISIONS_INCLUDED_MAX}
-                                    value={revisionsIncluded}
-                                    onChange={(e) => setRevisionsIncluded(e.target.value)}
-                                    className="mt-2 h-11 w-28 border-border bg-background/60 focus-visible:ring-primary"
-                                />
-                                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                                    How many times the work can be sent back for changes
-                                    — a draft or the live post. The creator sees this
-                                    before applying, and it is fixed once they're taken
-                                    on. Past it, you can ask for one extra round and they
-                                    decide. Between {REVISIONS_INCLUDED_MIN} and{" "}
-                                    {REVISIONS_INCLUDED_MAX}; {DEFAULT_REVISIONS_INCLUDED} unless you
-                                    change it.
-                                </p>
-                            </div>
-
-                            {/* And the booking handshake, which is the same
-                                shape of question one step earlier. Off unless
-                                the venue really does have to check the day —
-                                see `_requires_slot_confirmation`. */}
-                            <label
-                                htmlFor="pc-slot-confirmation"
-                                className={
-                                    "mt-3 flex min-h-[2.75rem] cursor-pointer items-start gap-3 rounded-md border p-5 transition-colors duration-200 " +
-                                    (requiresSlotConfirmation
-                                        ? "border-primary bg-primary/10"
-                                        : "border-border bg-card/60 hover:border-tint/30")
-                                }
-                            >
-                                <input
-                                    id="pc-slot-confirmation"
-                                    data-testid="pc-slot-confirmation"
-                                    type="checkbox"
-                                    checked={requiresSlotConfirmation}
-                                    onChange={(e) =>
-                                        setRequiresSlotConfirmation(e.target.checked)
-                                    }
-                                    className="mt-0.5 h-4 w-4 flex-none accent-primary"
-                                />
-                                <span className="min-w-0">
-                                    <span
-                                        className={
-                                            "block text-meta " +
-                                            (requiresSlotConfirmation
-                                                ? "text-primary"
-                                                : "text-foreground")
-                                        }
-                                    >
-                                        Confirm each booking yourself
-                                    </span>
-                                    <span className="mt-1.5 block text-meta leading-relaxed text-muted-foreground">
-                                        Leave this off and a creator who books a slot
-                                        is booked. Turn it on where the venue has to
-                                        check the day first — you'll answer each
-                                        request, and they're told it's pending until
-                                        you do.
-                                    </span>
-                                </span>
-                            </label>
-                        </div>
-
-                        <div className="grid gap-5 md:grid-cols-2">
-                            {/* A barter brief has no cash figure to set, so the
-                              * field is gone rather than sitting there at zero.
-                              * Whatever budget the campaign was posted with is
-                              * left untouched — see buildPayload. */}
-                            {!isBarter && (
-                                <div>
-                                    <Label htmlFor="pc-budget" className="text-label text-muted-foreground">
+                        </>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <FieldCard
+                                label={
+                                    <>
                                         {compensationType === "negotiated"
-                                            ? "Budget per creator (guide)"
+                                            ? "Guide fee for each creator"
                                             : isTravel
-                                              ? "Travel allowance per creator"
-                                              : "Budget per creator"}
-                                        <AiMark on={ai("budget_per_creator")} testid="pc-ai-budget_per_creator" />
-                                    </Label>
-                                    <div className="relative mt-2">
-                                        <IndianRupee className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                        <Input
-                                            id="pc-budget"
-                                            data-testid="pc-budget-input"
-                                            type="number"
-                                            inputMode="numeric"
-                                            min="0"
-                                            step="500"
-                                            value={budget}
-                                            onChange={(e) => setBudget(e.target.value)}
-                                            className="h-11 border-border bg-card/60 pl-9 focus-visible:ring-primary"
-                                            placeholder={isTravel ? "e.g. 500" : "e.g. 8000"}
+                                              ? "Travel allowance for each creator"
+                                              : "Fee for each creator"}
+                                        <AiMark
+                                            on={ai("budget_per_creator")}
+                                            testid="pc-ai-budget_per_creator"
                                         />
-                                    </div>
-                                    <p className="mt-2 text-meta leading-relaxed text-muted-foreground">
-                                        {compensationType === "negotiated"
-                                            ? "Shown to creators as a guide. You agree the actual fee with each one, and we record it against their application."
-                                            : isTravel
-                                              ? "Creators see this as a travel allowance, with no fee. They receive 100% of it. Platform fee is charged to you on top."
-                                              : "Creators receive 100% of this amount. Platform fee is charged to you on top."}
-                                    </p>
-                                </div>
-                            )}
-                            <div>
-                                <Label htmlFor="pc-needed" className="text-label text-muted-foreground">
-                                    Creators needed
-                                    <AiMark on={ai("creators_needed")} testid="pc-ai-creators_needed" />
-                                </Label>
-                                <div className="relative mt-2">
-                                    <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                    <Input
-                                        id="pc-needed"
-                                        data-testid="pc-needed-input"
-                                        type="number"
-                                        min="1"
-                                        max="100"
-                                        step="1"
-                                        value={creatorsNeeded}
-                                        onChange={(e) => setCreatorsNeeded(e.target.value)}
-                                        className="h-11 border-border bg-card/60 pl-9 focus-visible:ring-primary"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* **The cap on the whole brief, and it is optional.**
-                          * Deliberately not prefilled with fee × headcount:
-                          * that product is what the brief would cost if every
-                          * place filled at the list price, and on a negotiated
-                          * brief — the one this most exists for — it will not.
-                          * A number the form guessed is a number nobody chose.
-                          * Absent on a barter brief, where nothing draws down. */}
-                        {!isBarter && (
-                            <div className="max-w-sm">
-                                <Label
-                                    htmlFor="pc-total-budget"
-                                    className="text-label text-muted-foreground"
-                                >
-                                    Total campaign budget (optional)
-                                    <AiMark on={ai("total_budget")} testid="pc-ai-total_budget" />
-                                </Label>
-                                <div className="relative mt-2">
-                                    <IndianRupee className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                    <Input
-                                        id="pc-total-budget"
-                                        data-testid={BUDGET.input}
+                                    </>
+                                }
+                                hint="They receive 100% of it."
+                            >
+                                <span className="flex items-baseline gap-0.5 text-[1.125rem] font-medium">
+                                    ₹
+                                    <input
                                         type="number"
                                         inputMode="numeric"
                                         min="0"
-                                        step="1000"
+                                        data-testid="pc-budget-input"
+                                        value={budget}
+                                        onChange={(e) => setBudget(e.target.value)}
+                                        className={`${FIELD} stepper-input`}
+                                    />
+                                </span>
+                            </FieldCard>
+                            {/* Never prefilled with fee × headcount: a number the
+                                form guessed is a number nobody chose. */}
+                            <FieldCard
+                                label={
+                                    <>
+                                        Most to spend in all (optional)
+                                        <AiMark on={ai("total_budget")} testid="pc-ai-total_budget" />
+                                    </>
+                                }
+                                hint="We stop you going past it."
+                            >
+                                <span className="flex items-baseline gap-0.5 text-[1.125rem] font-medium">
+                                    ₹
+                                    <input
+                                        type="number"
+                                        inputMode="numeric"
+                                        min="0"
+                                        data-testid={BUDGET.input}
                                         value={totalBudget}
                                         onChange={(e) => setTotalBudget(e.target.value)}
-                                        className="h-11 border-border bg-card/60 pl-9 focus-visible:ring-primary"
-                                        placeholder="e.g. 80000"
+                                        className={`${FIELD} stepper-input`}
                                     />
-                                </div>
-                                <p className="mt-2 text-meta leading-relaxed text-muted-foreground">
-                                    Agreed fees draw down against this as creators are
-                                    taken on, and we stop you going past it. Somebody who
-                                    cancels or withdraws releases theirs. Leave it empty
-                                    for no cap.
-                                </p>
-                            </div>
-                        )}
-
-                        <div className="grid gap-5 md:grid-cols-2">
-                            <div>
-                                <Label className="text-label text-muted-foreground">
-                                    Category
-                                    <AiMark on={ai("category")} testid="pc-ai-category" />
-                                </Label>
-                                <Select value={category} onValueChange={setCategory}>
-                                    <SelectTrigger
-                                        data-testid="pc-category-trigger"
-                                        className="mt-2 h-11 border-border bg-card/60"
-                                    >
-                                        <SelectValue placeholder="Pick a category" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {CATEGORY_OPTIONS.map((c) => (
-                                            <SelectItem
-                                                key={c.value}
-                                                value={c.value}
-                                                data-testid={`pc-category-${c.value}`}
-                                            >
-                                                {c.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <Label className="text-label text-muted-foreground">
-                                    Area
-                                    <AiMark on={ai("area")} testid="pc-ai-area" />
-                                </Label>
-                                <Select value={area} onValueChange={setArea}>
-                                    <SelectTrigger
-                                        data-testid="pc-area-trigger"
-                                        className="mt-2 h-11 border-border bg-card/60"
-                                    >
-                                        <SelectValue placeholder="Pick an area" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {areaOptions.map((a) => (
-                                            <SelectItem
-                                                key={a}
-                                                value={a}
-                                                data-testid={`pc-area-${a.replace(/\s+/g, "-")}`}
-                                            >
-                                                {a}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                                </span>
+                            </FieldCard>
                         </div>
-
-                        {/* **Absent, not disabled, on a delivery.** There is
-                            no venue to give an address for, and three greyed
-                            boxes headed "The venue" read as fields somebody
-                            has not got to yet rather than as questions this
-                            kind of campaign does not have. The parcel goes to
-                            the address on the creator's own profile, which
-                            they confirm before anything is sent. */}
-                        {isDelivery ? (
-                            <div
-                                data-testid="pc-delivery-note"
-                                className="space-y-2 border-t border-border pt-6"
-                            >
-                                <p className="text-label text-muted-foreground">
-                                    Where it goes
-                                </p>
-                                <p className="text-body leading-relaxed text-muted-foreground">
-                                    Nowhere to set. Each creator confirms their own
-                                    delivery address before you send anything, and
-                                    you record the tracking reference when it goes.
-                                </p>
-                            </div>
-                        ) : (
-                        <div className="space-y-5 border-t border-border pt-6">
-                            <p className="text-label text-muted-foreground">
-                                The venue (optional for now)
-                            </p>
-                            <div>
-                                <Label htmlFor="pc-venue" className="text-label text-muted-foreground">
-                                    Address
-                                    <AiMark on={ai("venue_address")} testid="pc-ai-venue_address" />
-                                </Label>
-                                <Input
-                                    id="pc-venue"
-                                    data-testid="pc-venue-input"
-                                    value={venueAddress}
-                                    onChange={(e) => setVenueAddress(e.target.value)}
-                                    maxLength={500}
-                                    placeholder="Where creators should show up"
-                                    className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                />
-                            </div>
-                            <div className="grid gap-5 md:grid-cols-2">
-                                <div>
-                                    <Label htmlFor="pc-venue-notes" className="text-label text-muted-foreground">
-                                        Arrival instructions
-                                    </Label>
-                                    <Input
-                                        id="pc-venue-notes"
-                                        data-testid="pc-venue-instructions-input"
-                                        value={venueInstructions}
-                                        onChange={(e) => setVenueInstructions(e.target.value)}
-                                        maxLength={1000}
-                                        placeholder="e.g. Ask for the events desk"
-                                        className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                    />
-                                </div>
-                                <div>
-                                    <Label htmlFor="pc-onsite" className="text-label text-muted-foreground">
-                                        On-site contact
-                                    </Label>
-                                    <Input
-                                        id="pc-onsite"
-                                        data-testid="pc-onsite-contact-input"
-                                        value={onSiteContact}
-                                        onChange={(e) => setOnSiteContact(e.target.value)}
-                                        maxLength={200}
-                                        placeholder="Name and number at the venue"
-                                        className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                        )}
-                    </section>
-
-                    {error && (
-                        <p data-testid="pc-error" className="text-meta text-destructive">
-                            {error}
-                        </p>
                     )}
 
-                    {/* **Beside the button, not after it.** The refusal was
-                        always correct and always arrived as a toast, after the
-                        work, naming the state rather than the fix. */}
+                    <div
+                        data-testid="pc-deliverables"
+                        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    >
+                        <StepCard
+                            label="Creators"
+                            min={1}
+                            max={100}
+                            value={creatorsNeeded}
+                            onChange={setCreatorsNeeded}
+                            testid="pc-needed-input"
+                        />
+                        {Object.keys(DELIVERABLE_TYPES).map((k) => (
+                            <StepCard
+                                key={k}
+                                label={DELIVERABLE_NAMES[k] || DELIVERABLE_TYPES[k]}
+                                min={0}
+                                max={MAX_DELIVERABLE_QUANTITY}
+                                value={String(deliverables[k] || 0)}
+                                onChange={(v) => setDeliverables((d) => ({ ...d, [k]: Number(v) || 0 }))}
+                                testid={`pc-deliverable-${k}`}
+                            />
+                        ))}
+                    </div>
+                    <AiMark on={ai("creators_needed")} testid="pc-ai-creators_needed" />
+                    <AiMark on={ai("deliverable_items")} testid="pc-ai-deliverable_items" />
+
+                    <FieldCard
+                        label={
+                            <>
+                                The brief
+                                <AiMark on={ai("brief")} testid="pc-ai-brief" />
+                            </>
+                        }
+                    >
+                        <textarea
+                            rows={5}
+                            data-testid="pc-brief-input"
+                            maxLength={5000}
+                            value={brief}
+                            onChange={(e) => setBrief(e.target.value)}
+                            placeholder="What to shoot, the feel you want, and what matters most."
+                            className={LONG_FIELD}
+                        />
+                    </FieldCard>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <SelectCard
+                            label="Type of business"
+                            value={category}
+                            onChange={setCategory}
+                            options={CATEGORY_OPTIONS}
+                            placeholder="Choose"
+                            testid="pc-category-trigger"
+                            optionTestid={(v) => `pc-category-${v}`}
+                        />
+                        <SelectCard
+                            label="Area"
+                            value={area}
+                            onChange={setArea}
+                            options={areaOptions.map((a) => ({ value: a, label: a }))}
+                            placeholder="Choose"
+                            testid="pc-area-trigger"
+                            optionTestid={(v) => `pc-area-${v.replace(/\s+/g, "-")}`}
+                        />
+                    </div>
+                    <AiMark on={ai("category")} testid="pc-ai-category" />
+                    <AiMark on={ai("area")} testid="pc-ai-area" />
+
+                    {/* **Absent, not disabled, on a delivery.** There is no venue
+                        to give an address for: the parcel goes to the address on
+                        each creator's own profile. */}
+                    {isDelivery ? (
+                        <p
+                            data-testid="pc-delivery-note"
+                            className="px-5 text-body text-muted-foreground"
+                        >
+                            Each creator confirms their own address before you send anything.
+                        </p>
+                    ) : (
+                        <FieldCard
+                            label={
+                                <>
+                                    Address (optional)
+                                    <AiMark on={ai("venue_address")} testid="pc-ai-venue_address" />
+                                </>
+                            }
+                        >
+                            <input
+                                data-testid="pc-venue-input"
+                                value={venueAddress}
+                                onChange={(e) => setVenueAddress(e.target.value)}
+                                maxLength={500}
+                                placeholder="Where creators should come"
+                                className={FIELD}
+                            />
+                        </FieldCard>
+                    )}
+
+                    {/* Everything from here down already has a sensible answer,
+                        printed on the closed row. */}
+                    <div className="space-y-3 pt-4">
+                        <h2 className="px-1 text-h3 font-semibold">Already set for you</h2>
+
+                        {detailsDrafted ? (
+                            <p data-testid="pc-ai-brief-details" className="px-1 text-meta text-muted-foreground">
+                                <AiMark on testid="pc-ai-brief-details-mark" /> The do&apos;s, don&apos;ts
+                                and tags came from the draft. The disclosure line and #ad are always added.
+                            </p>
+                        ) : null}
+                        <BriefDetailsEditor value={briefDetails} onChange={setBriefDetails} />
+
+                        {/* **Personal table only**: the one type where the creator
+                            picks the time, so the one where "not Mondays" and
+                            "afternoons only" have an answer. */}
+                        {campaignType === "personal_table" && (
+                            <More
+                                title="Days and hours that work"
+                                now={
+                                    restrictedDays.length || shootWindows.length
+                                        ? "Only the times you picked"
+                                        : "Any day, any time"
+                                }
+                                testid="pc-more-hours"
+                            >
+                                <ShootPreferences
+                                    days={restrictedDays}
+                                    windows={shootWindows}
+                                    onChange={({ days, windows }) => {
+                                        setRestrictedDays(days);
+                                        setShootWindows(windows);
+                                    }}
+                                />
+                            </More>
+                        )}
+
+                        {!isDelivery && (
+                            <More
+                                title="When they arrive"
+                                now={
+                                    [
+                                        venueInstructions.trim() || onSiteContact.trim()
+                                            ? "Notes added"
+                                            : "No notes yet",
+                                        requiresSlotConfirmation
+                                            ? "you confirm each booking"
+                                            : "bookings confirm themselves",
+                                    ].join(", ")
+                                }
+                                testid="pc-more-venue"
+                            >
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <FieldCard label="What to do on arrival">
+                                        <input
+                                            data-testid="pc-venue-instructions-input"
+                                            value={venueInstructions}
+                                            onChange={(e) => setVenueInstructions(e.target.value)}
+                                            maxLength={1000}
+                                            placeholder="Ask for the events desk"
+                                            className={FIELD}
+                                        />
+                                    </FieldCard>
+                                    <FieldCard label="Who to ask for">
+                                        <input
+                                            data-testid="pc-onsite-contact-input"
+                                            value={onSiteContact}
+                                            onChange={(e) => setOnSiteContact(e.target.value)}
+                                            maxLength={200}
+                                            placeholder="Name and number"
+                                            className={FIELD}
+                                        />
+                                    </FieldCard>
+                                </div>
+                                <ToggleCard
+                                    id="pc-slot-confirmation"
+                                    testid="pc-slot-confirmation"
+                                    label="Confirm each booking yourself"
+                                    line="Leave this off and a creator who books a time is booked. Turn it on if the venue has to check the day first."
+                                    checked={requiresSlotConfirmation}
+                                    onChange={setRequiresSlotConfirmation}
+                                />
+                            </More>
+                        )}
+
+                        <More
+                            title="Checking the work"
+                            now={`${
+                                requiresDraft
+                                    ? `Drafts first, ${draftReviewDays || DEFAULT_DRAFT_REVIEW_DAYS} days to review`
+                                    : "No draft, they post and send the link"
+                            }, ${revisionsIncluded || 0} rounds of changes`}
+                            testid="pc-more-review"
+                        >
+                            <ToggleCard
+                                id="pc-requires-draft"
+                                testid="pc-requires-draft"
+                                label="Review the draft first"
+                                line="The creator sends the cut for approval. Nothing goes live until it is approved."
+                                checked={requiresDraft}
+                                onChange={setRequiresDraft}
+                            />
+                            {requiresDraft && (
+                                <div>
+                                    <StepCard
+                                        label="Days to review a draft"
+                                        min={DRAFT_REVIEW_DAYS_MIN}
+                                        max={DRAFT_REVIEW_DAYS_MAX}
+                                        value={draftReviewDays}
+                                        onChange={setDraftReviewDays}
+                                        testid={REVIEW_WINDOW.days}
+                                    />
+                                    <p className="mt-2 px-1 text-meta text-muted-foreground">
+                                        If nobody approves or asks for changes in that time, the draft
+                                        is approved automatically.
+                                    </p>
+                                </div>
+                            )}
+                            {/* Asked whether or not drafts are reviewed: sending
+                                live content back counts too. */}
+                            <div>
+                                <StepCard
+                                    label="Rounds of changes included"
+                                    min={REVISIONS_INCLUDED_MIN}
+                                    max={REVISIONS_INCLUDED_MAX}
+                                    value={revisionsIncluded}
+                                    onChange={setRevisionsIncluded}
+                                    testid={REVISIONS.briefField}
+                                />
+                                <AiMark on={ai("revisions_included")} testid="pc-ai-revisions_included" />
+                                <p className="mt-2 px-1 text-meta text-muted-foreground">
+                                    Creators see this before applying, and it is fixed once they are
+                                    taken on. After that you can ask for one more and they decide.
+                                </p>
+                            </div>
+                        </More>
+
+                        {/* Two of the three things that decide whether a creator
+                            takes the job, so both are printed on the closed row. */}
+                        <More
+                            title="Label and rights"
+                            now={`${DISCLOSURE_LABELS[requiredDisclosure]}, ${USAGE_RIGHTS[usageRights]}`}
+                            testid="pc-more-terms"
+                        >
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <SelectCard
+                                    label="Label the post must carry"
+                                    value={requiredDisclosure}
+                                    onChange={setRequiredDisclosure}
+                                    options={asOptions(DISCLOSURE_LABELS)}
+                                    testid="pc-disclosure"
+                                />
+                                <SelectCard
+                                    label="What you may do with it"
+                                    value={usageRights}
+                                    onChange={(v) => {
+                                        setUsageRights(v);
+                                        if (!needsDuration(v)) setUsageDuration("");
+                                    }}
+                                    options={asOptions(USAGE_RIGHTS)}
+                                    testid="pc-usage"
+                                />
+                            </div>
+                            <AiMark on={ai("required_disclosure")} testid="pc-ai-required_disclosure" />
+                            {/* Open-ended paid usage is a buyout under a smaller
+                                name, so the server refuses it and the form asks. */}
+                            {needsDuration(usageRights) && (
+                                <FieldCard label="For how many days">
+                                    <input
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={1}
+                                        max={3650}
+                                        data-testid="pc-usage-days"
+                                        value={usageDuration}
+                                        onChange={(e) => setUsageDuration(e.target.value)}
+                                        placeholder="90"
+                                        className={`${FIELD} stepper-input`}
+                                    />
+                                </FieldCard>
+                            )}
+                            <p className="px-1 text-meta text-muted-foreground">
+                                Every brief needs a label. A gifted post is an ad too.
+                            </p>
+                        </More>
+
+                        <More
+                            title="Who can see it"
+                            now={VISIBILITY_OPTIONS.find((o) => o.value === visibility)?.label}
+                            testid="pc-more-visibility"
+                        >
+                            <PillChoice
+                                label="Who can find this brief"
+                                options={VISIBILITY_OPTIONS}
+                                value={visibility}
+                                onChange={setVisibility}
+                                testid={VISIBILITY.picker}
+                                optionTestid={VISIBILITY.option}
+                            />
+                        </More>
+                    </div>
+
+                    {/* Tags exist once the brief does: suggested in the background
+                        after a save, confirmed here by the brand. */}
+                    {isEditing ? <BriefTags campaignId={editingId} /> : null}
+                </div>
+
+                <aside className="min-w-0 space-y-3.5 lg:sticky lg:top-5">
+                    <BriefPhoto
+                        campaign={{
+                            id: editingId || "new",
+                            title: title || "Brief",
+                            brand_name: brandProfile?.business_name,
+                            cover_image_url: pendingPreview || coverUrl,
+                        }}
+                        ratio="min-h-[17rem] lg:min-h-[25rem]"
+                    >
+                        <p className="truncate text-body">{brandProfile?.business_name}</p>
+                        <p className="app-name mt-1 line-clamp-3 break-words text-[2rem] leading-[1.05]">
+                            {title.trim() || "Its name"}
+                        </p>
+                        {(day || pay) && (
+                            <p className="mt-4 flex flex-wrap gap-2">
+                                {[day && formatDate(`${day}T12:00:00+05:30`), pay]
+                                    .filter(Boolean)
+                                    .map((t) => (
+                                        <span
+                                            key={t}
+                                            className="rounded-pill bg-card px-3 py-1 text-meta font-medium text-foreground"
+                                        >
+                                            {t}
+                                        </span>
+                                    ))}
+                            </p>
+                        )}
+                    </BriefPhoto>
+
+                    {/* Optional: a brief with no picture still gets a drawn one,
+                        so this never stands between a brand and posting. */}
+                    <ImageUploadField
+                        label="Cover image (optional)"
+                        shape="none"
+                        value={coverUrl}
+                        onChange={setCoverUrl}
+                        onFile={setPendingCover}
+                        endpoint={isEditing ? `/brand/campaigns/${editingId}/cover` : undefined}
+                        responseKey="cover_image_url"
+                        maxBytes={brandProfile?.uploads?.max_image_bytes || FALLBACK_MAX_IMAGE_BYTES}
+                        acceptedMimes={
+                            brandProfile?.uploads?.accepted_image_mime_types || FALLBACK_IMAGE_MIMES
+                        }
+                        testids={{
+                            input: COVER.input,
+                            choose: COVER.choose,
+                            remove: COVER.remove,
+                            preview: COVER.preview,
+                            error: COVER.error,
+                        }}
+                    />
+
+                    {/* **Beside the button, not after it.** As a toast it arrived
+                        after the work and named the state rather than the fix. */}
                     <PublishGate
                         verification={brandProfile?.verification}
                         trust={brandProfile?.trust}
                         block={brandProfile?.publish_block}
-                        reviewReason={
-                            existing?.status === "draft" ? existing?.review_reason : null
-                        }
+                        reviewReason={existing?.status === "draft" ? existing?.review_reason : null}
                     />
 
-                    <div className="flex flex-col-reverse items-stretch gap-3 border-t border-border pt-8 md:flex-row md:items-center md:justify-between">
-                        {/* On a live campaign there's no draft to save back to. */}
-                        {(!isEditing || existing?.status === "draft") && (
-                            <Button
+                    {shownError && <ErrorNote testid="pc-error">{shownError}</ErrorNote>}
+
+                    <div className="flex flex-wrap gap-2.5">
+                        {/* On a live campaign there is no draft to save back to. */}
+                        {isDraftOrNew && (
+                            <button
                                 type="button"
-                                variant="outline"
                                 data-testid="pc-save-draft-btn"
                                 onClick={(e) => submit(e, "draft")}
                                 disabled={submitting || savingDraft}
-                                className="rounded-full border-input bg-transparent hover:bg-muted"
+                                className={`h-[3.25rem] flex-1 whitespace-nowrap rounded-pill border border-border bg-card px-5 text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60 ${FOCUS}`}
                             >
-                                {savingDraft ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        Saving…
-                                    </>
-                                ) : (
-                                    <>
-                                        <Save className="mr-2 h-4 w-4" />
-                                        {isEditing ? "Save draft" : "Save as draft"}
-                                    </>
-                                )}
-                            </Button>
+                                {savingDraft ? "Saving…" : "Save draft"}
+                            </button>
                         )}
-                        <Button
+                        <button
                             type="submit"
                             data-testid="pc-publish-btn"
-                            // Disabled rather than allowed-and-refused: the
-                            // explanation is on screen directly above it, so a
-                            // greyed button here is a fact somebody can read
-                            // rather than a dead end.
-                            disabled={
-                                submitting ||
-                                savingDraft ||
-                                (brandProfile?.verification &&
-                                    brandProfile.verification.state !== "verified") ||
-                                // A lapsed check or an overdue invoice stops a
-                                // brief going out; editing a live one is not
-                                // sending it, so that save stays open.
-                                (Boolean(brandProfile?.publish_block) &&
-                                    (!isEditing || existing?.status === "draft"))
-                            }
-                            className="group h-12 rounded-full bg-primary px-7 text-primary-foreground hover:bg-primary-hover md:ml-auto"
+                            // Disabled rather than allowed and refused: the reason
+                            // is on screen directly above it.
+                            disabled={submitting || savingDraft || blocked}
+                            className={`h-[3.25rem] flex-[1.3] whitespace-nowrap rounded-pill bg-primary px-5 text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-50 ${FOCUS}`}
                         >
-                            {submitting ? (
-                                <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    {isEditing && existing?.status !== "draft"
-                                        ? "Saving…"
-                                        : "Sending…"}
-                                </>
-                            ) : (
-                                <>
-                                    <Send className="mr-2 h-4 w-4" />
-                                    {isEditing
-                                        ? existing?.status === "draft"
-                                            ? "Send for review"
-                                            : "Save changes"
-                                        : "Send for review"}
-                                    <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                                </>
-                            )}
-                        </Button>
+                            {submitting
+                                ? isDraftOrNew
+                                    ? "Sending…"
+                                    : "Saving…"
+                                : isDraftOrNew
+                                  ? "Send for review"
+                                  : "Save changes"}
+                        </button>
                     </div>
-                </form>
-                {/* Tags exist once the brief does: suggested in the
-                    background after a save, confirmed here by the brand. */}
-                {isEditing ? (
-                    <div className="mt-10">
-                        <BriefTags campaignId={editingId} />
+                    {totalLine && (
+                        <p data-testid="pc-total" className="text-center text-body text-muted-foreground">
+                            {totalLine}
+                        </p>
+                    )}
+
+                    {/* **Who runs it is not a question, so this is not a picker.**
+                        Our team runs every campaign posted here. The two promises
+                        under it are what a brand is asked to trust at exactly this
+                        moment, in the server's own words. */}
+                    <div
+                        data-testid={EXECUTION.weareRun}
+                        className="space-y-2.5 rounded-xl bg-muted p-5 text-meta text-muted-foreground"
+                    >
+                        <p className="text-body font-semibold text-foreground">
+                            {weareRun ? weareRun.title : "Our team runs this campaign"}
+                        </p>
+                        <p>{weareRun ? weareRun.line : MANAGED_NOTE}</p>
+                        <p>{REFUND_TERMS}</p>
+                        <p data-testid={EXECUTION.commissionTerms}>{COMMISSION_TERMS}</p>
                     </div>
-                ) : null}
-            </main>
-        </div>
+                </aside>
+            </form>
+        </AppPage>
     );
 }

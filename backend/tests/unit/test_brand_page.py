@@ -550,7 +550,7 @@ def test_the_form_offers_every_category_the_server_accepts():
     one."""
     form = frontend("pages", "BrandOnboarding.jsx")
     assert 'from "@/lib/categories"' in form
-    assert "CATEGORY_OPTIONS.map" in form
+    assert "options={CATEGORY_OPTIONS}" in form
 
     src = frontend("lib", "categories.js")
     for value in server.CATEGORY_LITERAL.__args__:

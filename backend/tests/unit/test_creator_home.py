@@ -85,7 +85,7 @@ def test_the_skeleton_is_the_shape_of_the_page():
                 "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"):
         assert cls in skeleton and cls in page, cls
     assert "min-h-[8.5rem]" in skeleton
-    assert "min-h-[8.5rem]" in read("components", "creator", "CreatorPage.jsx")
+    assert "min-h-[8.5rem]" in read("components", "app", "AppPage.jsx")
 
 
 # --- My work -----------------------------------------------------------------

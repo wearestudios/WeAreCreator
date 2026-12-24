@@ -103,7 +103,7 @@ function LineList({ field, rows, onChange }) {
                     {rows.map((line, i) => (
                         <li
                             key={line}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/60 py-1 pl-3 pr-1.5 text-meta"
+                            className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-muted py-1 pl-3 pr-1.5 text-meta"
                         >
                             {line}
                             <button
@@ -111,7 +111,7 @@ function LineList({ field, rows, onChange }) {
                                 aria-label={`Remove ${line}`}
                                 data-testid={IDS.remove(field, i)}
                                 onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                                className="rounded-full p-1.5 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                className="rounded-pill p-1.5 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                                 <X aria-hidden="true" className="h-3 w-3" />
                             </button>
@@ -137,7 +137,7 @@ function LineList({ field, rows, onChange }) {
                             add();
                         }
                     }}
-                    className="h-11 border-border bg-card/60 focus-visible:ring-primary"
+                    className="h-11 border-border bg-muted focus-visible:ring-ring"
                     placeholder={full ? "That's the maximum" : sigil ? `${sigil}…` : "Add one"}
                 />
                 <button
@@ -145,7 +145,7 @@ function LineList({ field, rows, onChange }) {
                     data-testid={IDS.add(field)}
                     onClick={add}
                     disabled={full || !draft.trim()}
-                    className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-primary/40 hover:text-primary disabled:opacity-40"
+                    className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-pill border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                 >
                     <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                     Add
@@ -171,10 +171,10 @@ export default function BriefDetailsEditor({ value, onChange }) {
                 type="button"
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
-                className="flex min-h-[2.75rem] w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3.5 text-left transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-[4.25rem] w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3.5 text-left transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <span>
-                    <span className="block text-label text-muted-foreground">
+                    <span className="block text-body-lg font-semibold">
                         Rules and tags (optional)
                     </span>
                     <span className="block text-meta text-muted-foreground">
@@ -192,7 +192,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
             </button>
 
             {open && (
-                <div className="mt-4 space-y-5 rounded-md border border-border bg-card/40 p-4 sm:p-5">
+                <div className="mt-4 space-y-5 rounded-lg bg-muted p-4 sm:p-5">
                     <p className="text-meta leading-relaxed text-muted-foreground">
                         Anything here shows on the brief as a checklist, before a
                         creator applies — and again on the screen where their draft
@@ -228,7 +228,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                             maxLength={2000}
                             value={v.caption_guidance || ""}
                             onChange={(e) => set({ caption_guidance: e.target.value })}
-                            className="mt-2 border-border bg-card/60 focus-visible:ring-primary"
+                            className="mt-2 border-border bg-muted focus-visible:ring-ring"
                             placeholder="Mention the offer runs to the end of the month, and keep it short."
                         />
                     </div>
@@ -255,7 +255,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                                                 ),
                                             })
                                         }
-                                        className="h-11 border-border bg-card/60 focus-visible:ring-primary sm:w-1/3"
+                                        className="h-11 border-border bg-muted focus-visible:ring-ring sm:w-1/3"
                                         placeholder="Logo pack"
                                     />
                                     <div className="flex flex-1 gap-2">
@@ -272,7 +272,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                                                     ),
                                                 })
                                             }
-                                            className="h-11 flex-1 border-border bg-card/60 focus-visible:ring-primary"
+                                            className="h-11 flex-1 border-border bg-muted focus-visible:ring-ring"
                                             placeholder="https://…"
                                         />
                                         <button
@@ -284,7 +284,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                                                     brand_assets: assets.filter((_, j) => j !== i),
                                                 })
                                             }
-                                            className="rounded-full p-3 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                            className="rounded-pill p-3 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             <X aria-hidden="true" className="h-4 w-4" />
                                         </button>
@@ -299,7 +299,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                             onClick={() =>
                                 set({ brand_assets: [...assets, { label: "", url: "" }] })
                             }
-                            className="mt-2 inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-primary/40 hover:text-primary disabled:opacity-40"
+                            className="mt-2 inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-pill border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                         >
                             <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                             Add a link

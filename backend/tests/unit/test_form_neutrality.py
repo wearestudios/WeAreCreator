@@ -209,10 +209,10 @@ class TestThePostFormAsksOnlyWhatTheTypeHas:
         body = no_comments(FRONTEND / "pages" / "PostCampaign.jsx")
         assert 'campaignType === "personal_table" && (' in body
         # And the control itself is inside that branch rather than beside it.
-        before = body.split("<ShootPreferences")[0]
-        assert 'campaignType === "personal_table" && (' in before.rsplit(
-            "\n", 12
-        )[-1] or 'campaignType === "personal_table"' in before[-400:]
+        inside = body[body.index('{campaignType === "personal_table" && ('):]
+        inside = inside[: inside.index("</More>")]
+        assert "<ShootPreferences" in inside
+        assert body.count("<ShootPreferences") == 1
 
     def test_a_launch_asks_for_a_start_time(self):
         body = no_comments(FRONTEND / "pages" / "PostCampaign.jsx")

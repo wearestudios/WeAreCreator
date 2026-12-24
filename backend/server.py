@@ -13823,7 +13823,7 @@ def _clean_web_url(raw: Optional[str], *, label: str) -> Optional[str]:
 # business exists; these say which business, and who is asking on its behalf.
 _BRAND_REQUIRED_FIELDS = (
     ("business_name", "Business name"),
-    ("legal_entity_name", "Legal entity name"),
+    ("legal_entity_name", "Registered name"),
     ("business_type", "Business type"),
     ("category", "Category"),
     ("registered_address", "Registered address"),
@@ -17904,6 +17904,120 @@ async def brand_request_changes(
     return {"id": collab_id, "state": back_to, "revision_note": payload.reason.strip()}
 
 
+async def _brand_home(campaigns: list, awaiting: dict, filled: dict) -> dict:
+    """The four cards on the brand's home: who is waiting for a yes, the next
+    shoot, what the last finished work did, and the next invoice.
+
+    Each one is `None` when there is nothing to say, so the screen drops the
+    card rather than drawing a nought. Collaborations are read through
+    `_brand_sees_collab`, the same line the applicant board draws: a booking on
+    a creator we have not shortlisted yet is not the brand's to know about.
+    """
+    by_id = {c["_id"]: c for c in campaigns}
+    if not by_id:
+        return {"shortlist": None, "next_shoot": None, "last_results": None, "next_invoice": None}
+    collabs = [
+        c
+        for c in await db.collaborations.find(
+            {"campaign_id": {"$in": list(by_id)}}
+        ).to_list(length=5000)
+        if _brand_sees_collab(by_id.get(c["campaign_id"]), c)
+    ]
+
+    waiting = [c for c in campaigns if awaiting.get(c["_id"])]
+    shortlist = None
+    if waiting:
+        first = max(waiting, key=lambda c: awaiting[c["_id"]])
+        shortlist = {
+            "campaign_id": str(first["_id"]),
+            "title": first.get("title"),
+            "count": awaiting[first["_id"]],
+            "campaigns": len(waiting),
+        }
+
+    # The day counts from midnight here, so a shoot at eleven is still today's
+    # shoot at noon.
+    today = _ist(datetime.now(timezone.utc)).replace(hour=0, minute=0, second=0, microsecond=0)
+    days = [
+        (_as_utc(c["scheduled_at"]), c["campaign_id"])
+        for c in collabs
+        if isinstance(c.get("scheduled_at"), datetime)
+        and c.get("state") not in TERMINAL_COLLAB_STATES
+    ] + [
+        (_as_utc(c["event_date"]), c["_id"])
+        for c in campaigns
+        if isinstance(c.get("event_date"), datetime)
+        and c.get("status") in ("upcoming", "open", "in_progress")
+    ]
+    days = [d for d in days if d[0] >= today]
+    next_shoot = None
+    if days:
+        when, cid = min(days, key=lambda d: d[0])
+        campaign = by_id[cid]
+        next_shoot = {
+            "campaign_id": str(cid),
+            "title": campaign.get("title"),
+            "category": campaign.get("category"),
+            "cover_image_url": campaign.get("cover_image_url"),
+            "starts_at": _iso(when),
+            "booked": sum(
+                1
+                for c in collabs
+                if c["campaign_id"] == cid
+                and c.get("scheduled_at")
+                and c.get("state") not in TERMINAL_COLLAB_STATES
+            ),
+            "filled_slots": filled.get(cid, 0),
+            "creators_needed": int(campaign.get("creators_needed") or 1),
+        }
+
+    # `campaigns` is newest first, so the first with a measured post is the
+    # last one that did anything. An unread post has no views rather than none.
+    posts = await db.post_performance.find(
+        {"campaign_id": {"$in": list(by_id)}}, {"campaign_id": 1, "views": 1, "reach": 1}
+    ).to_list(length=5000)
+    last_results = None
+    for campaign in campaigns:
+        mine = [p for p in posts if p["campaign_id"] == campaign["_id"]]
+        if mine:
+            last_results = {
+                "campaign_id": str(campaign["_id"]),
+                "title": campaign.get("title"),
+                "posts": len(mine),
+                "views": _sum_or_none(p.get("views") for p in mine),
+                "reach": _sum_or_none(p.get("reach") for p in mine),
+            }
+            break
+
+    # Everything issued and not settled, dated by whichever falls due first.
+    terms = await payment_terms_days()
+    blocks = []
+    if collabs:
+        issued = await db.payments.find(
+            {
+                "collaboration_id": {"$in": [c["_id"] for c in collabs]},
+                "brand_invoice_state": INVOICE_ISSUED,
+            }
+        ).to_list(length=2000)
+        blocks = [b for b in (_invoice_block(p, terms) for p in issued) if b]
+    next_invoice = None
+    if blocks:
+        first = min(blocks, key=lambda b: b["due_at"])
+        next_invoice = {
+            "amount": round(sum(float(b["amount"] or 0) for b in blocks), 2),
+            "count": len(blocks),
+            "due_at": first["due_at"],
+            "overdue": first["overdue"],
+        }
+
+    return {
+        "shortlist": shortlist,
+        "next_shoot": next_shoot,
+        "last_results": last_results,
+        "next_invoice": next_invoice,
+    }
+
+
 @brand_router.get("/dashboard")
 async def get_brand_dashboard(user: dict = Depends(require_roles(*BRAND_ROLES))):
     await _expire_stale_campaigns()
@@ -17959,6 +18073,7 @@ async def get_brand_dashboard(user: dict = Depends(require_roles(*BRAND_ROLES)))
             ),
         },
         "publish_block": await _brand_publish_block(profile),
+        "home": await _brand_home(campaigns, awaiting_map, filled_map),
         "campaigns": campaign_rows,
         "totals": {
             "total_campaigns": len(campaign_rows),
@@ -37883,7 +37998,7 @@ async def manager_summary(
     """
     now = datetime.now(timezone.utc)
     docs = await db.campaigns.find(
-        _managed_campaign_query(user), {"_id": 1, "status": 1}
+        _managed_campaign_query(user), {"_id": 1, "status": 1, "campaign_type": 1}
     ).to_list(length=1000)
     ids = [d["_id"] for d in docs]
     live = sum(1 for d in docs if d.get("status") in ACTIVE_CAMPAIGN_STATUSES)
@@ -38011,7 +38126,10 @@ async def manager_summary(
     without_ids = [
         d["_id"]
         for d in docs
-        if d.get("status") in ACTIVE_CAMPAIGN_STATUSES and d["_id"] not in with_slots
+        if d.get("status") in ACTIVE_CAMPAIGN_STATUSES
+        and d["_id"] not in with_slots
+        # Nobody books a time on a delivery.
+        and not _is_delivery(d)
     ]
     without = len(without_ids)
 
@@ -38084,6 +38202,23 @@ async def list_managed_campaigns(
     ):
         slot_totals[row["_id"]] = row
 
+    # The first sitting from today on, so a card can say "Today, 11:00 am"
+    # rather than only the day. The start of today and not the present moment:
+    # at half past eleven the 11:00 sitting is still today's work.
+    next_slots: dict = {}
+    async for row in db.campaign_slots.aggregate(
+        [
+            {
+                "$match": {
+                    "campaign_id": {"$in": [d["_id"] for d in docs]},
+                    "starts_at": {"$gte": _ist_day_start(datetime.now(timezone.utc))},
+                }
+            },
+            {"$group": {"_id": "$campaign_id", "first": {"$min": "$starts_at"}}},
+        ]
+    ):
+        next_slots[row["_id"]] = row["first"]
+
     out = []
     for d in docs:
         brand = brand_map.get(d["brand_id"]) or {}
@@ -38092,6 +38227,8 @@ async def list_managed_campaigns(
             {
                 "id": str(d["_id"]),
                 "title": d.get("title"),
+                "cover_image_url": d.get("cover_image_url"),
+                "next_slot_at": _iso(next_slots.get(d["_id"])),
                 "brand_name": brand.get("business_name") or brand.get("name"),
                 "brand_logo_url": brand.get("logo_url"),
                 "campaign_type": d.get("campaign_type"),
@@ -38312,7 +38449,13 @@ _ROSTER_STATES = (
     "accepted",
     "commercial_agreed",
     "slot_booked",
+    # A delivery has no door, but its people are still on the campaign.
+    "address_confirmed",
+    "dispatched",
+    "received",
     "attended",
+    # Somebody who turned up and sent a draft has not left it either.
+    *DRAFT_REVIEW_STATES,
     "content_submitted",
     "content_approved",
     "in_payment",
@@ -38376,6 +38519,9 @@ async def _roster_rows(campaign: dict, *, reveal_contact: bool = True) -> list:
             "creator_id": str(r["creator_id"]),
             "name": profile.get("name") or account.get("name"),
             "instagram_handle": profile.get("instagram_handle"),
+            # A face is how somebody is recognised at a door. Brand-visible
+            # already, so it is on both copies of the roster.
+            "profile_image_url": profile.get("profile_image_url"),
         }
         if reveal_contact:
             # A WeAre manager rings these on the day — that is the whole job.

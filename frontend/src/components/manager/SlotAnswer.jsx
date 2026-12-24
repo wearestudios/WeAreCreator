@@ -42,7 +42,7 @@ export default function SlotAnswer({ rows, onChanged }) {
             await api.post(
                 `/manager/collaborations/${row.collaboration_id}/slot/confirm`,
             );
-            notifySuccess(`${row.name || "They"} are confirmed — they've been told`);
+            notifySuccess(`${row.name || "The creator"} is confirmed and has been told`);
             await onChanged?.();
         } catch (err) {
             notifyError(err, { fallback: "That couldn't be confirmed." });
@@ -72,9 +72,9 @@ export default function SlotAnswer({ rows, onChanged }) {
     return (
         <section
             data-testid={IDS.band}
-            className="mt-6 rounded-md border border-primary/40 bg-primary/10 p-4"
+            className="mb-6 rounded-xl bg-state-pending-wash p-4 sm:p-5"
         >
-            <p className="flex items-center gap-2 text-label text-primary">
+            <p className="flex items-center gap-2 text-body font-semibold">
                 <CalendarClock aria-hidden="true" className="h-3.5 w-3.5" />
                 {waiting.length === 1
                     ? "A booking is waiting on you"
@@ -86,7 +86,7 @@ export default function SlotAnswer({ rows, onChanged }) {
                     <li
                         key={r.collaboration_id}
                         data-testid={IDS.row(r.collaboration_id)}
-                        className="rounded-md border border-border bg-card p-4"
+                        className="rounded-xl bg-card p-4 shadow-card"
                     >
                         <p className="text-meta">
                             {/* The name opens the whole application — the fast
@@ -94,18 +94,18 @@ export default function SlotAnswer({ rows, onChanged }) {
                                 there. */}
                             <Link
                                 to={`/manager/applications/${r.collaboration_id}`}
-                                className="underline decoration-border underline-offset-4 hover:text-primary"
+                                className="underline decoration-border underline-offset-4 hover:text-foreground"
                             >
                                 {r.name || "A creator"}
                             </Link>{" "}
                             asked for{" "}
-                            <span className="text-primary">
+                            <span className="text-foreground">
                                 {r.slot_time
                                     ? `${formatDay(r.slot_time)}, ${formatTime(r.slot_time)}`
                                     : "a time"}
                             </span>
                         </p>
-                        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <div className="mt-3 grid grid-cols-2 gap-2">
                             <BigButton
                                 type="button"
                                 busy={busyId === r.collaboration_id}
@@ -122,7 +122,7 @@ export default function SlotAnswer({ rows, onChanged }) {
                                 disabled={busyId === r.collaboration_id}
                                 onClick={() => setDecliningFor(r)}
                                 data-testid={IDS.decline(r.collaboration_id)}
-                                className="border-input bg-transparent sm:flex-1"
+                                className="border-0 bg-muted hover:bg-border sm:flex-1"
                             >
                                 <X className="mr-2 h-4 w-4" />
                                 Doesn't work
@@ -173,9 +173,9 @@ function DeclineSheet({ row, busy, onClose, onSubmit }) {
             <SheetContent
                 side="bottom"
                 data-testid={IDS.sheet}
-                className="rounded-t-md border-t border-border bg-card grain-surface"
+                className="rounded-t-xl border-t border-border bg-card"
             >
-                <SheetTitle className="font-bold text-h3 leading-tight">
+                <SheetTitle className="text-h3 font-bold leading-tight">
                     That time doesn't work?
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
@@ -190,7 +190,7 @@ function DeclineSheet({ row, busy, onClose, onSubmit }) {
                     maxLength={500}
                     data-testid={IDS.reason}
                     placeholder="e.g. Kitchen is closed Monday evenings — any lunchtime works"
-                    className="mt-5 rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                    className="mt-5 rounded-lg border-border text-body focus-visible:ring-ring"
                 />
                 {err && (
                     <p data-testid={IDS.error} className={`mt-3 text-meta text-destructive`}>
@@ -213,7 +213,7 @@ function DeclineSheet({ row, busy, onClose, onSubmit }) {
                         variant="outline"
                         onClick={onClose}
                         data-testid={IDS.cancel}
-                        className="border-input bg-transparent"
+                        className="border-0 bg-muted hover:bg-border"
                     >
                         Back
                     </BigButton>

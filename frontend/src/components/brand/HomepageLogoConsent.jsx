@@ -51,7 +51,7 @@ export default function HomepageLogoConsent({ block, checked, onChange }) {
     return (
         <div
             data-testid={IDS.consent}
-            className="rounded-lg border border-border bg-card p-5"
+            className="rounded-xl bg-card p-5 shadow-card"
         >
             <label className="flex cursor-pointer items-start gap-3">
                 <Checkbox

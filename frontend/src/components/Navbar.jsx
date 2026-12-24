@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu } from "lucide-react";
-import { useAuth, homePathFor, isBrandSide } from "@/context/AuthContext";
+import { useAuth, isBrandSide } from "@/context/AuthContext";
 import { isAllAccess, isConsoleRole } from "@/lib/consoleScope";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/NotificationBell";
+import BrandNav from "@/components/BrandNav";
 import CreatorNav from "@/components/CreatorNav";
+import ManagerNav from "@/components/ManagerNav";
 import AdminAccountMenu from "@/components/admin/AdminAccountMenu";
 import { EMAIL_AUTH } from "@/constants/testIds";
 import Logo from "@/components/brand/Logo";
@@ -55,26 +57,7 @@ const linksFor = (role) => {
             { to: "/admin", label: isAllAccess(role) ? "Admin" : "Console", testId: "nav-admin", accent: true },
         ];
     }
-    if (role === "campaign_manager") {
-        // The campaign list is home; the calendar is the same work seen by
-        // date, which is how a manager plans and how a brand asks.
-        return [
-            { to: "/calendar", label: "Calendar", testId: "nav-calendar" },
-            { to: "/manager", label: "My campaigns", testId: "nav-manager", accent: true },
-        ];
-    }
-    if (isBrandSide(role)) {
-        // No "Creators" link: there is no browsable roster for a brand. The
-        // creators a brand may see are the ones on its own briefs, so they are
-        // reached from a campaign — the applicant board and the suggestions
-        // panel — rather than from the navigation.
-        return [
-            { to: "/calendar", label: "Calendar", testId: "nav-calendar" },
-            { to: "/campaigns/new", label: "Post a campaign", testId: "nav-post-campaign" },
-            { to: homePathFor(role), label: "Dashboard", testId: "nav-dashboard" },
-        ];
-    }
-    // A creator never reaches here: `Navbar` hands them `CreatorNav`.
+    // Everybody else has a bar of their own, below.
     return [];
 };
 
@@ -83,11 +66,7 @@ const linksFor = (role) => {
 // queue is noise, and showing "For brands" to a brand is worse than noise.
 // The stored role is a wire value; `brand_manager` is not a word anybody says.
 const ROLE_LABEL = {
-    creator: "Creator",
-    brand: "Brand",
-    brand_manager: "Brand",
     admin: "WeAre admin",
-    campaign_manager: "WeAre manager",
 };
 
 // The marketing site's pages, in the order somebody reads them: which
@@ -156,6 +135,12 @@ export const Navbar = () => {
     // A creator has their own bar: four places, under the thumb on a phone.
     if (signedIn && user.role === "creator") {
         return <CreatorNav user={user} onLogout={handleLogout} />;
+    }
+    if (signedIn && isBrandSide(user.role)) {
+        return <BrandNav user={user} onLogout={handleLogout} />;
+    }
+    if (signedIn && user.role === "campaign_manager") {
+        return <ManagerNav user={user} onLogout={handleLogout} />;
     }
 
     // **The bar reads `--background`, not black.** It carried `bg-black/60`,

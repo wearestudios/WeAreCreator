@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { SafeSection } from "@/components/ErrorBoundary";
 import ActiveCampaigns from "@/components/creator/ActiveCampaigns";
 import Applications from "@/components/creator/Applications";
-import CreatorPage, { ErrorNote } from "@/components/creator/CreatorPage";
+import CreatorPage, { ErrorNote, PILL_TAB } from "@/components/creator/CreatorPage";
 import Finished from "@/components/creator/Finished";
 import HeldApplications from "@/components/creator/HeldApplications";
 import Invitations from "@/components/creator/Invitations";
@@ -81,7 +81,7 @@ export default function CreatorWork() {
                             key={t.value}
                             value={t.value}
                             data-testid={IDS.tab(t.value)}
-                            className="h-11 flex-none gap-2 rounded-pill border border-border bg-card px-5 text-body font-medium text-foreground shadow-none transition-colors duration-150 data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-none"
+                            className={PILL_TAB}
                         >
                             {t.label}
                             {data && <span className="opacity-70">{t.count}</span>}

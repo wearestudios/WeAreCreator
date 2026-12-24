@@ -12,8 +12,7 @@
 // the entrance classes go on the first render only, so the five-minute
 // background refresh updates the numbers in place and never replays it.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Download, Layers, Play } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Download, Layers, Play } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { notifyError } from "@/lib/feedback";
@@ -21,6 +20,7 @@ import { downloadCsv } from "@/lib/download";
 import { formatIN, formatPercent, shortIN } from "@/lib/indianNumber";
 import { formatDate, timeAgo } from "@/lib/time";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/app/AppPage";
 import { DASHBOARD as IDS } from "@/constants/testIds";
 
 import SummaryLine from "./SummaryLine";
@@ -374,12 +374,9 @@ export default function CampaignDashboard({ campaignId, backTo, backLabel = "Bac
             <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="min-w-0">
                     {backTo ? (
-                        <Link
-                            to={backTo}
-                            className="mb-3 inline-flex items-center gap-1.5 text-meta text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowLeft className="h-4 w-4" /> {backLabel}
-                        </Link>
+                        <div className="mb-3">
+                            <BackLink to={backTo} label={backLabel} />
+                        </div>
                     ) : null}
                     <h1 data-testid={IDS.title} className="app-title">
                         {campaign.title || "Campaign results"}

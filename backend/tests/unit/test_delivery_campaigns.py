@@ -625,7 +625,7 @@ class TestItIsActuallyReachable:
         assert "const isDelivery = campaignType ===" in src
         # ShootPreferences stays on the one type where those questions have an
         # answer, which is what it already did.
-        block = src[src.index("{campaignType === \"personal_table\" && (") :][:400]
+        block = src[src.index("{campaignType === \"personal_table\" && (") :][:700]
         assert "ShootPreferences" in block
         # And the venue section is branched away entirely.
         assert "pc-delivery-note" in src

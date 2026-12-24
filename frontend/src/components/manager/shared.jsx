@@ -4,7 +4,8 @@
 // touch targets are at least 56px, actions sit at the bottom of the screen
 // where a thumb reaches, and nothing important is behind a hover.
 import React from "react";
-import { Loader2, RotateCw } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 // Aliased on the way in because the wrapper below keeps the shorter name —
@@ -17,24 +18,18 @@ import { IST, startOfDay as istStartOfDay } from "@/lib/time";
 // mis-tap here marks the wrong person as a no-show.
 export const TOUCH = "min-h-[3.5rem]";
 
-export const CAMPAIGN_TYPE_META = {
-    launch: { label: "Launch", blurb: "One day, everyone at once" },
-    group_event: { label: "Group event", blurb: "One day, everyone at once" },
-    personal_table: { label: "Personal table", blurb: "Creators book a window" },
-};
-
 export const ATTENDANCE_META = {
     expected: {
         label: "Expected",
-        tone: "border-input bg-muted text-muted-foreground",
+        tone: "bg-muted text-muted-foreground",
     },
     attended: {
         label: "Checked in",
-        tone: "border-state-approved/30 bg-state-approved-wash text-state-approved",
+        tone: "bg-state-approved-wash text-state-approved",
     },
     no_show: {
         label: "No-show",
-        tone: "border-state-rejected/25 bg-state-rejected-wash text-state-rejected/80",
+        tone: "bg-state-rejected-wash text-state-rejected",
     },
 };
 
@@ -42,7 +37,7 @@ export const formatTime = (iso) => {
     if (!iso) return "—";
     try {
         return new Date(iso).toLocaleTimeString("en-IN", {
-            hour: "2-digit",
+            hour: "numeric",
             minute: "2-digit",
             timeZone: IST,
         });
@@ -68,7 +63,7 @@ export const formatDay = (iso) => {
 /** When a campaign happens, in the shape its type actually has. */
 export const whenText = (campaign) => {
     if (!campaign) return "—";
-    if (campaign.campaign_type === "personal_table") {
+    if (campaign.campaign_type === "personal_table" || isDelivery(campaign)) {
         const from = formatDay(campaign.start_date);
         const to = formatDay(campaign.end_date);
         if (from && to) return `${from} – ${to}`;
@@ -80,13 +75,13 @@ export const whenText = (campaign) => {
 export const Pill = ({ meta, value, testid, className = "" }) => {
     const m = meta[value] || {
         label: value || "—",
-        tone: "border-input bg-muted text-muted-foreground",
+        tone: "bg-muted text-muted-foreground",
     };
     return (
         <span
             data-testid={testid}
             className={
-                "inline-flex items-center rounded-full border px-2.5 py-1 text-label " +
+                "inline-flex items-center rounded-pill px-2.5 py-1 text-label " +
                 m.tone +
                 " " +
                 className
@@ -97,96 +92,37 @@ export const Pill = ({ meta, value, testid, className = "" }) => {
     );
 };
 
-/** A phone number you can actually ring, which is the point of it being here. */
-export const CallLink = ({ phone, testid, label, className = "" }) => {
-    if (!phone) {
-        return (
-            <span className="text-meta text-muted-foreground">No number on file</span>
-        );
-    }
-    return (
-        <a
-            href={`tel:${phone.replace(/\s+/g, "")}`}
-            data-testid={testid}
-            className={
-                "inline-flex items-center justify-center gap-2 rounded-md border border-input px-4 text-meta transition-colors duration-200 hover:border-primary/40 hover:text-primary " +
-                TOUCH +
-                " " +
-                className
-            }
-        >
-            {label || phone}
-        </a>
-    );
-};
-
-export const ManagerHeader = ({ kicker, title, sub, onRefresh, refreshTestId, children }) => (
-    <header className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-                <p className="text-label text-primary">
-                    {kicker}
-                </p>
-                <h1 className="app-title mt-2">
-                    {title}
-                </h1>
-                {sub && (
-                    <p className="mt-3 text-body leading-relaxed text-muted-foreground">
-                        {sub}
-                    </p>
-                )}
-            </div>
-            {onRefresh && (
-                <button
-                    type="button"
-                    onClick={onRefresh}
-                    aria-label="Refresh"
-                    data-testid={refreshTestId}
-                    className={
-                        "grid w-14 flex-none place-items-center rounded-md border border-border text-muted-foreground transition-colors duration-200 hover:text-primary " +
-                        TOUCH
-                    }
-                >
-                    <RotateCw className="h-4 w-4" />
-                </button>
-            )}
-        </div>
-        {children}
-    </header>
+/** A person's photo, or their first letter where there is none. */
+export const Face = ({ name, url, className = "h-12 w-12" }) => (
+    <span
+        aria-hidden="true"
+        className={`relative grid flex-none place-items-center overflow-hidden rounded-full bg-muted text-body font-semibold ${className}`}
+    >
+        {(name || "?").trim().charAt(0).toUpperCase()}
+        {url && (
+            <img
+                src={mediaUrl(url)}
+                alt=""
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover"
+            />
+        )}
+    </span>
 );
 
 export const EmptyState = ({ Icon, children, testid }) => (
     <div
         data-testid={testid}
-        className="flex flex-col items-center gap-4 rounded-md border border-border bg-card px-6 py-12 text-center text-meta text-muted-foreground grain-surface"
+        className="flex flex-col items-center gap-4 rounded-xl bg-card px-6 py-12 text-center text-meta text-muted-foreground shadow-card"
     >
-        {Icon && <Icon className="h-6 w-6 text-primary" />}
+        {Icon && <Icon className="h-6 w-6 text-foreground" />}
         <p className="max-w-xs leading-relaxed">{children}</p>
     </div>
 );
 
-export const CardSkeleton = () => (
-    <div className="rounded-md border border-border bg-card p-6 grain-surface">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="mt-4 h-5 w-3/4" />
-        <div className="mt-6 flex gap-3">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-3 w-20" />
-        </div>
-    </div>
-);
-
-export const CardListSkeleton = ({ cards = 3, testid }) => (
-    <div data-testid={testid} className="space-y-4">
-        {Array.from({ length: cards }).map((_, i) => (
-            <CardSkeleton key={i} />
-        ))}
-    </div>
-);
-
 export const RowSkeleton = () => (
-    <div className="flex items-center gap-4 rounded-md border border-border bg-card p-5 grain-surface">
-        <Skeleton className="h-10 w-16 flex-none rounded-md" />
+    <div className="flex items-center gap-4 rounded-xl bg-card p-5 shadow-card">
+        <Skeleton className="h-10 w-16 flex-none rounded-lg" />
         <div className="min-w-0 flex-1 space-y-2">
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-3 w-1/3" />
@@ -208,7 +144,7 @@ export const BigButton = ({ children, busy, className = "", ...props }) => (
     <Button
         {...props}
         disabled={busy || props.disabled}
-        className={`w-full rounded-md text-body ${TOUCH} ${className}`}
+        className={`w-full rounded-pill text-body font-semibold ${TOUCH} ${className}`}
     >
         {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         {children}
@@ -226,6 +162,9 @@ export const BigButton = ({ children, busy, className = "", ...props }) => (
 // one. `lib/time.js` owns the zone.
 const startOfDay = (d) => istStartOfDay(d) || new Date(d);
 
+/** Something sent rather than somewhere gone: no times, no venue, no door. */
+export const isDelivery = (campaign) => campaign?.campaign_type === "delivery";
+
 /**
  * Is this campaign happening today?
  *
@@ -236,6 +175,7 @@ const startOfDay = (d) => istStartOfDay(d) || new Date(d);
  * Greenwich, which is everybody using this.
  */
 export function isToday(campaign, now = new Date()) {
+    if (isDelivery(campaign)) return false;
     const today = startOfDay(now).getTime();
     const day = (iso) => (iso ? startOfDay(new Date(iso)).getTime() : null);
     const event = day(campaign?.event_date);
@@ -290,11 +230,13 @@ export function attentionFor(campaign, now = new Date()) {
     if (!soon) return out;
 
     // Nowhere for anybody to book. On the day, this is the whole shoot.
-    if ((campaign.slot_count || 0) === 0) {
+    if (isDelivery(campaign)) {
+        // Nobody books a time on a delivery.
+    } else if ((campaign.slot_count || 0) === 0) {
         out.push({
             key: "no-slots",
             severity: today ? "urgent" : "warn",
-            text: today ? "No slots — nobody can be checked in" : "No slots set up yet",
+            text: today ? "No times set up" : "No times set up yet",
         });
     } else if ((campaign.slot_booked || 0) < (campaign.slot_capacity || 0)) {
         const left = (campaign.slot_capacity || 0) - (campaign.slot_booked || 0);
@@ -328,7 +270,7 @@ export function attentionFor(campaign, now = new Date()) {
 }
 
 export const SEVERITY_TONE = {
-    urgent: "border-state-rejected/30 bg-state-rejected-wash text-state-rejected",
-    warn: "border-state-pending/30 bg-state-pending-wash text-state-pending",
+    urgent: "bg-state-rejected-wash text-state-rejected",
+    warn: "bg-state-pending-wash text-state-pending",
     info: "border-border bg-muted text-muted-foreground",
 };

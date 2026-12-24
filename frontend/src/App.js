@@ -114,9 +114,19 @@ const AdminCampaignResults = load(() =>
 const BrandCampaignApplicants = load(() =>
     import(/* webpackChunkName: "brand" */ "@/pages/BrandCampaignApplicants"),
 );
+const BrandCampaigns = load(() =>
+    import(/* webpackChunkName: "brand" */ "@/pages/BrandCampaigns"),
+);
+const BrandShortlist = load(() =>
+    import(/* webpackChunkName: "brand" */ "@/pages/BrandShortlist"),
+);
+const BrandResults = load(() => import(/* webpackChunkName: "brand" */ "@/pages/BrandResults"));
 
 // The person running the shoot.
 const ManagerHome = load(() => import(/* webpackChunkName: "manager" */ "@/pages/ManagerHome"));
+const ManagerCampaigns = load(() =>
+    import(/* webpackChunkName: "manager" */ "@/pages/ManagerCampaigns"),
+);
 const ManagerCampaign = load(() =>
     import(/* webpackChunkName: "manager" */ "@/pages/ManagerCampaign"),
 );
@@ -432,6 +442,31 @@ function App() {
                                 </ProtectedRoute>
                             }
                         />
+                        {/* The brand's three lists. `/dashboard` is its home. */}
+                        <Route
+                            path="/brand/campaigns"
+                            element={
+                                <ProtectedRoute roles={BRAND_ROLES}>
+                                    <BrandCampaigns />
+                                </ProtectedRoute>
+                            }
+                        />
+                        <Route
+                            path="/brand/shortlist"
+                            element={
+                                <ProtectedRoute roles={BRAND_ROLES}>
+                                    <BrandShortlist />
+                                </ProtectedRoute>
+                            }
+                        />
+                        <Route
+                            path="/brand/results"
+                            element={
+                                <ProtectedRoute roles={BRAND_ROLES}>
+                                    <BrandResults />
+                                </ProtectedRoute>
+                            }
+                        />
                         <Route
                             path="/brand/campaigns/:id/results"
                             element={
@@ -472,8 +507,8 @@ function App() {
                             element={
                                 <ProtectedRoute roles={[...BRAND_ROLES, "admin"]}>
                                     <ApplicationDetail
-                                        backTo="/brand/dashboard"
-                                        backLabel="Dashboard"
+                                        backTo="/brand/shortlist"
+                                        backLabel="Shortlist"
                                         standalone
                                     />
                                 </ProtectedRoute>
@@ -500,6 +535,14 @@ function App() {
                             element={
                                 <ProtectedRoute roles={["campaign_manager", "admin"]}>
                                     <ManagerHome />
+                                </ProtectedRoute>
+                            }
+                        />
+                        <Route
+                            path="/manager/campaigns"
+                            element={
+                                <ProtectedRoute roles={["campaign_manager", "admin"]}>
+                                    <ManagerCampaigns />
                                 </ProtectedRoute>
                             }
                         />
@@ -531,10 +574,10 @@ function App() {
                                     <ApplicationDetail
                                         standalone
                                         slotBase="/manager"
-                                        backTo="/manager"
-                                        backLabel="My campaigns"
+                                        backTo="/manager/campaigns"
+                                        backLabel="Campaigns"
                                         crumbs={[
-                                            { label: "My campaigns", to: "/manager" },
+                                            { label: "Campaigns", to: "/manager/campaigns" },
                                             { label: "Application" },
                                         ]}
                                     />

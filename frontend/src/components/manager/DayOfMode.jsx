@@ -1,26 +1,25 @@
 // Day-of mode: the checklist you work through while people are arriving.
 //
-// One column, one row per creator, three targets each — call, check in, or open
-// the rest. Everything is thumb-sized and nothing is behind a hover, because
-// this is used one-handed while holding a clipboard or a phone to your ear.
-// Actions that cost something (no-show, reschedule) open a sheet from the
-// bottom rather than firing on the tap that reached them.
+// One column, one row per creator, one red button each. This is used
+// one-handed at a door, so everything is thumb-sized and nothing is behind a
+// hover. Ringing somebody, moving them or reporting them missing is one tap on
+// their name; the two that cost something then open a sheet from the bottom.
 import React, { useEffect, useMemo, useState } from "react";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import {
     CalendarClock,
     Check,
     ChevronDown,
-    PartyPopper,
     Phone,
     UploadCloud,
-    UserX,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { FOCUS, SECOND_BUTTON } from "@/components/app/AppPage";
 import { enqueue, shouldRetry } from "@/lib/offlineQueue";
+import { dayKey, todayKey } from "@/lib/time";
 import QueueBanner from "@/components/manager/QueueBanner";
 import CheckInQr from "@/components/manager/CheckInQr";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -29,39 +28,47 @@ import {
     MANAGER_RESCHEDULE as RESCHEDULE_IDS,
 } from "@/constants/testIds";
 import {
-    ATTENDANCE_META,
     BigButton,
     EmptyState,
-    Pill,
+    Face,
     RowListSkeleton,
     TOUCH,
+    formatDay,
     formatTime,
 } from "./shared";
 
-const FILTERS = [
-    { key: "expected", label: "To check in" },
-    { key: "attended", label: "Checked in" },
-    { key: "all", label: "Everyone" },
-];
+const EXTRA = cn(
+    "inline-flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-pill bg-muted px-4 text-meta font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-60",
+    FOCUS,
+);
 
 export default function DayOfMode({ roster, slots, loading, onChanged }) {
-    // Which slot's code to show. The busiest one today, because that is the
-    // queue actually forming at the door; a single-slot shoot has exactly one
-    // answer and this picks it without asking.
-    const qrSlotId = useMemo(() => {
-        const counts = new Map();
+    // The codes on offer: today's sittings, or every sitting where none is
+    // today. A code only works around its own sitting, so another day's would
+    // be a scan that is refused.
+    const sittings = useMemo(() => {
+        const found = new Map();
         for (const r of roster || []) {
             if (!r.slot_id) continue;
-            counts.set(r.slot_id, (counts.get(r.slot_id) || 0) + 1);
+            const had = found.get(r.slot_id);
+            if (had) had.people += 1;
+            else found.set(r.slot_id, { id: r.slot_id, at: r.slot_time, people: 1 });
         }
-        let best = null;
-        for (const [id, n] of counts) {
-            if (!best || n > best[1]) best = [id, n];
-        }
-        return best ? best[0] : null;
+        const all = [...found.values()].sort((a, b) =>
+            String(a.at || "~").localeCompare(String(b.at || "~")),
+        );
+        const today = all.filter((s) => s.at && dayKey(s.at) === todayKey());
+        return today.length > 0 ? today : all;
     }, [roster]);
+    const [pickedSitting, setPickedSitting] = useState(null);
+    // The busiest one until somebody says otherwise: that is the queue
+    // actually forming at the door.
+    const qrSlotId = sittings.some((s) => s.id === pickedSitting)
+        ? pickedSitting
+        : [...sittings].sort((a, b) => b.people - a.people)[0]?.id || null;
 
-    const [filter, setFilter] = useState("expected");
+    const [everyone, setEveryone] = useState(false);
+    const [codeOpen, setCodeOpen] = useState(false);
     const [openId, setOpenId] = useState(null);
     const [busyId, setBusyId] = useState(null);
     const [noShowFor, setNoShowFor] = useState(null);
@@ -111,13 +118,27 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
         });
     }, [roster]);
 
-    const rows = useMemo(() => {
-        if (filter === "all") return shown;
-        return shown.filter((r) => r.attendance === filter);
-    }, [shown, filter]);
+    // In the order people are due, and it stays put: a row that jumped away
+    // when it was checked in would move the next name under the same thumb.
+    const rows = useMemo(
+        () =>
+            [...shown].sort((a, b) =>
+                String(a.slot_time || "~").localeCompare(String(b.slot_time || "~")),
+            ),
+        [shown],
+    );
 
-    const done = shown.filter((r) => r.attendance !== "expected").length;
-    const total = shown.length;
+    // A campaign can run for a month and this is one door on one day, so the
+    // list is today's people. Nobody due today shows everybody instead: a
+    // manager who opened this early is not looking at an empty room.
+    const todays = rows.filter((r) => r.slot_time && dayKey(r.slot_time) === todayKey());
+    const list = todays.length > 0 ? todays : rows;
+    const others = rows.length - list.length;
+    const visible = everyone ? rows : list;
+    const here = list.filter((r) => r.attendance === "attended").length;
+    const missing = list.filter((r) => r.attendance === "no_show").length;
+    const total = list.length;
+    const finished = total > 0 && here + missing === total;
 
     // No-show and reschedule, **queued on a network failure exactly like a
     // check-in**.
@@ -146,7 +167,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                 // Keyed on the action, so a second tap replaces rather than
                 // stacks — the same rule the check-in queue holds.
                 enqueue({ key: `${url}`, url, body, label: `${message} for ${row.name || "a creator"}` });
-                notifySuccess(`${message} — will sync`);
+                notifySuccess(`${message}. Saved, and sent when the signal is back`);
                 setNoShowFor(null);
                 setRescheduleFor(null);
                 setOpenId(null);
@@ -200,7 +221,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                 // The override stays until a refreshed roster shows `attended`,
                 // so the row reads as done for as long as the queue holds it.
                 setQueued((s) => ({ ...s, [id]: true }));
-                notifySuccess(`${row.name || "Creator"} checked in — will sync`);
+                notifySuccess(`${row.name || "Creator"} checked in. Saved, and sent when the signal is back`);
                 setOpenId(null);
             } else {
                 drop();
@@ -216,7 +237,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
     }
 
     return (
-        <section data-testid={IDS.section} className="space-y-5">
+        <section data-testid={IDS.section} className="space-y-4 pb-24 md:pb-0">
             {/* Above the progress figure, because a queued check-in is counted
                 in that figure and the manager should know why. */}
             <QueueBanner />
@@ -224,194 +245,223 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
             {/* Progress first: the only number that matters mid-shift. */}
             <div
                 data-testid={IDS.progress}
-                className="rounded-md border border-border bg-card p-5 grain-surface"
+                className="flex items-center justify-between gap-4 rounded-xl bg-card px-6 py-5 shadow-card"
             >
-                <div className="flex items-baseline justify-between">
-                    <p className="text-label text-muted-foreground">
-                        Checked in
-                    </p>
-                    <p className="app-figure text-h3 leading-none">
-                        {done}
-                        <span className="text-muted-foreground">/{total}</span>
-                    </p>
-                </div>
-                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div
-                        className="h-full rounded-full bg-primary transition-[width] duration-300"
-                        style={{ width: total ? `${(done / total) * 100}%` : "0%" }}
-                    />
-                </div>
+                <p className="app-figure text-h1 leading-none">
+                    {here} of {total}
+                </p>
+                <p className="text-right text-body text-muted-foreground">
+                    {finished ? "that's everyone" : "here now"}
+                    {missing > 0 && <span className="block">{missing} didn&apos;t come</span>}
+                </p>
             </div>
 
-            {/* The code, once, above the list — not per row. It names the
-                slot, so one screen serves everybody booked on it, which is
-                the whole reason it beats twenty taps. Shown for the slot
-                most people are on today; a shoot with several slots keeps a
-                code per slot, so the manager picks. */}
-            {qrSlotId && <CheckInQr slotId={qrSlotId} />}
-
-            <div className="flex gap-2">
-                {FILTERS.map((f) => {
-                    const on = filter === f.key;
-                    const count =
-                        f.key === "all"
-                            ? total
-                            : (roster || []).filter((r) => r.attendance === f.key).length;
-                    return (
-                        <button
-                            key={f.key}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => setFilter(f.key)}
-                            data-testid={IDS.filter(f.key)}
-                            className={
-                                "flex-1 rounded-md border px-3 py-3 text-label transition-colors duration-200 " +
-                                (on
-                                    ? "border-primary bg-primary/10 text-primary"
-                                    : "border-border text-muted-foreground")
-                            }
-                        >
-                            {f.label}
-                            <span className="ml-1.5 opacity-70">{count}</span>
-                        </button>
-                    );
-                })}
-            </div>
-
-            {rows.length === 0 ? (
-                <EmptyState
-                    testid={IDS.empty}
-                    Icon={filter === "expected" ? PartyPopper : CalendarClock}
-                >
-                    {filter === "expected"
-                        ? total === 0
-                            ? "Nobody is booked on this campaign yet."
-                            : "Everyone has been dealt with. That's the room done."
-                        : "Nobody in this list yet."}
+            {total === 0 ? (
+                <EmptyState testid={IDS.empty} Icon={CalendarClock}>
+                    Nobody is booked on this campaign yet.
                 </EmptyState>
             ) : (
-                <ul className="space-y-3">
-                    {rows.map((row) => {
-                        const open = openId === row.collaboration_id;
-                        const busy = busyId === row.collaboration_id;
+                <ul className="divide-y divide-divider rounded-xl bg-card px-4 shadow-card">
+                    {visible.map((row) => {
+                        const id = row.collaboration_id;
+                        const open = openId === id;
+                        const busy = busyId === id;
                         const settled = row.attendance !== "expected";
+                        // Only somebody holding a time can be checked in, moved
+                        // or reported; the server refuses the rest.
+                        const due = !settled && row.state === "slot_booked";
+                        const canOpen = Boolean(row.phone) || due;
                         return (
-                            <li
-                                key={row.collaboration_id}
-                                data-testid={IDS.row(row.collaboration_id)}
-                                className="overflow-hidden rounded-md border border-border bg-card grain-surface"
-                            >
-                                <div className="flex items-stretch gap-3 p-4">
-                                    <div className="flex min-w-0 flex-1 flex-col justify-center">
-                                        <div className="flex items-center gap-2">
-                                            <span className="app-figure text-body-lg leading-none">
-                                                {formatTime(row.slot_time)}
-                                            </span>
-                                            {settled && (
-                                                <Pill
-                                                    meta={ATTENDANCE_META}
-                                                    value={row.attendance}
-                                                    testid={IDS.done(row.collaboration_id)}
-                                                />
-                                            )}
-                                            {row._queued && (
-                                                <span
-                                                    data-testid={IDS.queued(row.collaboration_id)}
-                                                    className="inline-flex items-center gap-1 rounded-full border border-state-pending/30 bg-state-pending-wash px-2 py-0.5 text-label text-state-pending"
-                                                >
-                                                    <UploadCloud className="h-3 w-3" />
-                                                    Waiting
-                                                </span>
-                                            )}
-                                        </div>
-                                        <p className="mt-1.5 truncate text-meta">{row.name}</p>
-                                        {row.instagram_handle && (
-                                            <p className="truncate text-meta text-muted-foreground">
-                                                @{row.instagram_handle}
-                                            </p>
+                            <li key={id} data-testid={IDS.row(id)} className="py-3">
+                                <div className="flex items-center gap-3">
+                                    {/* The person is the way to everything that
+                                        is not checking them in, so the fast
+                                        path stays a single thumb press. */}
+                                    <button
+                                        type="button"
+                                        disabled={!canOpen}
+                                        aria-expanded={open}
+                                        onClick={() => setOpenId(open ? null : id)}
+                                        data-testid={IDS.more(id)}
+                                        className={cn(
+                                            "flex min-h-[3.5rem] min-w-0 flex-1 items-center gap-3 rounded-lg text-left",
+                                            FOCUS,
                                         )}
-                                    </div>
+                                    >
+                                        <Face name={row.name} url={row.profile_image_url} />
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-body-lg font-semibold">
+                                                {row.name}
+                                            </span>
+                                            <span className="flex items-center gap-1 text-meta tabular-nums text-muted-foreground">
+                                                {row.slot_time ? formatTime(row.slot_time) : "No time yet"}
+                                                {canOpen && (
+                                                    <ChevronDown
+                                                        aria-hidden="true"
+                                                        className={cn(
+                                                            "h-4 w-4 transition-transform duration-200",
+                                                            open && "rotate-180",
+                                                        )}
+                                                    />
+                                                )}
+                                            </span>
+                                        </span>
+                                    </button>
 
-                                    {row.phone && (
-                                        <a
-                                            href={`tel:${row.phone.replace(/\s+/g, "")}`}
-                                            aria-label={`Call ${row.name}`}
-                                            data-testid={IDS.call(row.collaboration_id)}
-                                            className={`grid w-14 flex-none place-items-center rounded-md border border-input text-muted-foreground transition-colors duration-200 hover:text-primary ${TOUCH}`}
+                                    {settled ? (
+                                        <span
+                                            data-testid={IDS.done(id)}
+                                            className={cn(
+                                                "inline-flex h-11 flex-none items-center gap-1.5 rounded-pill px-4 text-meta font-semibold",
+                                                row.attendance === "no_show"
+                                                    ? "bg-state-rejected-wash text-state-rejected"
+                                                    : "bg-muted",
+                                            )}
                                         >
-                                            <Phone className="h-5 w-5" />
-                                        </a>
-                                    )}
-
-                                    {row.attendance === "expected" ? (
+                                            {row._queued ? (
+                                                <span
+                                                    data-testid={IDS.queued(id)}
+                                                    className="inline-flex items-center gap-1.5"
+                                                >
+                                                    <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                                                    Saved
+                                                </span>
+                                            ) : row.attendance === "no_show" ? (
+                                                "Didn't come"
+                                            ) : (
+                                                <>
+                                                    <Check className="h-4 w-4" aria-hidden="true" />
+                                                    Here
+                                                </>
+                                            )}
+                                        </span>
+                                    ) : !due ? null : (
                                         <button
                                             type="button"
                                             disabled={busy}
                                             onClick={() => checkIn(row)}
                                             aria-label={`Check in ${row.name}`}
-                                            data-testid={IDS.checkIn(row.collaboration_id)}
-                                            className={`grid w-16 flex-none place-items-center rounded-md bg-primary text-primary-foreground transition-colors duration-200 hover:bg-primary-hover disabled:opacity-50 ${TOUCH}`}
+                                            data-testid={IDS.checkIn(id)}
+                                            className={cn(
+                                                "h-12 flex-none rounded-pill bg-primary px-6 text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover disabled:opacity-60",
+                                                FOCUS,
+                                            )}
                                         >
-                                            <Check className="h-6 w-6" />
+                                            Here
                                         </button>
-                                    ) : (
-                                        <div className="grid w-16 flex-none place-items-center rounded-md border border-border text-state-approved">
-                                            <Check className="h-5 w-5" />
-                                        </div>
                                     )}
                                 </div>
 
-                                {/* The costly actions live one tap deeper, so the
-                                    fast path stays a single thumb press. */}
-                                {!settled && (
-                                    <>
-                                        <button
-                                            type="button"
-                                            aria-expanded={open}
-                                            onClick={() => setOpenId(open ? null : row.collaboration_id)}
-                                            className="flex w-full items-center justify-center gap-1.5 border-t border-border py-3 text-label text-muted-foreground transition-colors duration-200 hover:text-foreground"
-                                        >
-                                            More
-                                            <ChevronDown
-                                                className={
-                                                    "h-3.5 w-3.5 transition-transform duration-200 " +
-                                                    (open ? "rotate-180" : "")
-                                                }
-                                            />
-                                        </button>
-                                        {open && (
-                                            <div className="grid gap-2 border-t border-border p-4 sm:grid-cols-2">
-                                                <Button
+                                {open && (
+                                    <div className="mt-3 flex flex-wrap gap-2 pb-1">
+                                        {row.phone && (
+                                            <a
+                                                href={`tel:${row.phone.replace(/\s+/g, "")}`}
+                                                aria-label={`Call ${row.name}`}
+                                                data-testid={IDS.call(id)}
+                                                className={EXTRA}
+                                            >
+                                                <Phone className="h-4 w-4" aria-hidden="true" />
+                                                Call
+                                            </a>
+                                        )}
+                                        {due && (
+                                            <>
+                                                <button
                                                     type="button"
-                                                    variant="outline"
                                                     disabled={busy}
                                                     onClick={() => setRescheduleFor(row)}
-                                                    data-testid={IDS.reschedule(row.collaboration_id)}
-                                                    className={`rounded-md border-input bg-transparent ${TOUCH}`}
+                                                    data-testid={IDS.reschedule(id)}
+                                                    className={EXTRA}
                                                 >
-                                                    <CalendarClock className="mr-2 h-4 w-4" />
-                                                    Move slot
-                                                </Button>
-                                                <Button
+                                                    Change time
+                                                </button>
+                                                <button
                                                     type="button"
-                                                    variant="outline"
                                                     disabled={busy}
                                                     onClick={() => setNoShowFor(row)}
-                                                    data-testid={IDS.noShow(row.collaboration_id)}
-                                                    className={`rounded-md border-state-rejected/30 bg-transparent text-state-rejected hover:bg-state-rejected-wash ${TOUCH}`}
+                                                    data-testid={IDS.noShow(id)}
+                                                    className={EXTRA}
                                                 >
-                                                    <UserX className="mr-2 h-4 w-4" />
-                                                    No-show
-                                                </Button>
-                                            </div>
+                                                    Didn&apos;t come
+                                                </button>
+                                            </>
                                         )}
-                                    </>
+                                    </div>
                                 )}
                             </li>
                         );
                     })}
                 </ul>
             )}
+
+            {others > 0 && (
+                <button
+                    type="button"
+                    data-testid={IDS.others}
+                    aria-expanded={everyone}
+                    onClick={() => setEveryone((v) => !v)}
+                    className={cn(
+                        "h-12 w-full rounded-pill text-body font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted",
+                        FOCUS,
+                    )}
+                >
+                    {everyone ? "Only today's people" : `${others} more, not booked for today`}
+                </button>
+            )}
+
+            {/* One code for the slot rather than one per person, so a single
+                screen serves the whole queue. It opens on its own because it
+                is held up to somebody, not read beside the list. */}
+            {qrSlotId && (
+                <div className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-background via-background to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 md:static md:bg-none md:p-0">
+                    <button
+                        type="button"
+                        onClick={() => setCodeOpen(true)}
+                        data-testid={IDS.showCode}
+                        className={cn(SECOND_BUTTON, "w-full", FOCUS)}
+                    >
+                        Show the code to scan
+                    </button>
+                </div>
+            )}
+            <Sheet open={codeOpen} onOpenChange={setCodeOpen}>
+                <SheetContent
+                    side="bottom"
+                    data-testid={IDS.codeSheet}
+                    className="max-h-[92vh] overflow-y-auto rounded-t-xl border-0 bg-card"
+                >
+                    <SheetTitle className="text-center text-h3 font-bold">
+                        Scan to check in
+                    </SheetTitle>
+                    <SheetDescription className="sr-only">
+                        Creators scan this with their own phone.
+                    </SheetDescription>
+                    {sittings.length > 1 && (
+                        <div className="mt-4 flex flex-wrap justify-center gap-2">
+                            {sittings.map((s) => (
+                                <button
+                                    key={s.id}
+                                    type="button"
+                                    aria-pressed={s.id === qrSlotId}
+                                    data-testid={IDS.codeFor(s.id)}
+                                    onClick={() => setPickedSitting(s.id)}
+                                    className={cn(
+                                        "h-11 rounded-pill border px-5 text-body font-medium transition-colors duration-150",
+                                        s.id === qrSlotId
+                                            ? "border-foreground bg-foreground text-background"
+                                            : "border-border bg-card hover:bg-muted",
+                                        FOCUS,
+                                    )}
+                                >
+                                    {formatTime(s.at)}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    {codeOpen && <CheckInQr key={qrSlotId} slotId={qrSlotId} />}
+                </SheetContent>
+            </Sheet>
 
             <NoShowSheet
                 row={noShowFor}
@@ -477,10 +527,10 @@ function NoShowSheet({ row, busy, onClose, onSubmit }) {
             <SheetContent
                 side="bottom"
                 data-testid={NO_SHOW_IDS.sheet}
-                className="rounded-t-md border-t border-border bg-card grain-surface"
+                className="rounded-t-xl border-t border-border bg-card"
             >
-                <SheetTitle className="font-bold text-h3 leading-tight">
-                    {row?.name} didn't turn up?
+                <SheetTitle className="text-h3 font-bold leading-tight">
+                    {row?.name} didn't come?
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
                     This flags it for the WeAre team. It doesn't cancel anything — they
@@ -494,7 +544,7 @@ function NoShowSheet({ row, busy, onClose, onSubmit }) {
                     maxLength={500}
                     data-testid={NO_SHOW_IDS.note}
                     placeholder="e.g. Waited an hour, no answer on the phone"
-                    className="mt-5 rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                    className="mt-5 rounded-lg border-border text-body focus-visible:ring-ring"
                 />
                 {err && (
                     <p data-testid={NO_SHOW_IDS.error} className="mt-3 text-meta text-destructive">
@@ -508,16 +558,16 @@ function NoShowSheet({ row, busy, onClose, onSubmit }) {
                         busy={busy}
                         onClick={submit}
                         data-testid={NO_SHOW_IDS.submit}
-                        className="border border-state-rejected/40 bg-transparent text-state-rejected hover:bg-state-rejected-wash"
+                        className="bg-primary text-primary-foreground hover:bg-primary-hover"
                     >
-                        Report no-show
+                        Report it
                     </BigButton>
                     <BigButton
                         type="button"
                         variant="outline"
                         onClick={onClose}
                         data-testid={NO_SHOW_IDS.cancel}
-                        className="border-input bg-transparent"
+                        className="border-0 bg-muted hover:bg-border"
                     >
                         Back
                     </BigButton>
@@ -548,20 +598,20 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
             <SheetContent
                 side="bottom"
                 data-testid={RESCHEDULE_IDS.sheet}
-                className="max-h-[85vh] overflow-y-auto rounded-t-md border-t border-border bg-card grain-surface"
+                className="max-h-[85vh] overflow-y-auto rounded-t-xl border-t border-border bg-card"
             >
-                <SheetTitle className="font-bold text-h3 leading-tight">
+                <SheetTitle className="text-h3 font-bold leading-tight">
                     Move {row?.name}
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-meta text-muted-foreground">
-                    Currently at {formatTime(row?.slot_time)}. Only slots with room are
+                    Currently at {formatTime(row?.slot_time)}. Only times with room are
                     listed.
                 </SheetDescription>
 
                 {options.length === 0 ? (
                     <p
                         data-testid={RESCHEDULE_IDS.empty}
-                        className="mt-6 rounded-md border border-border bg-background/40 px-5 py-8 text-center text-meta text-muted-foreground"
+                        className="mt-6 rounded-lg bg-muted px-5 py-8 text-center text-meta text-muted-foreground"
                     >
                         Every other slot is full. Add one, or free a place first.
                     </p>
@@ -577,18 +627,18 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
                                         onClick={() => setPicked(s.id)}
                                         data-testid={RESCHEDULE_IDS.option(s.id)}
                                         className={
-                                            "flex w-full items-center justify-between rounded-md border px-5 text-left transition-colors duration-200 " +
+                                            "flex w-full items-center justify-between rounded-pill border px-6 text-left transition-colors duration-150 " +
                                             TOUCH +
                                             " " +
                                             (on
-                                                ? "border-primary bg-primary/10"
-                                                : "border-border hover:border-tint/30")
+                                                ? "border-foreground bg-foreground text-background"
+                                                : "border-border hover:bg-muted")
                                         }
                                     >
-                                        <span className="font-bold text-body-lg">
-                                            {formatTime(s.starts_at)}
+                                        <span className="text-body-lg font-semibold">
+                                            {formatDay(s.starts_at)}, {formatTime(s.starts_at)}
                                         </span>
-                                        <span className="text-meta text-muted-foreground">
+                                        <span className="text-meta opacity-70">
                                             {s.spots_left} left
                                         </span>
                                     </button>
@@ -605,7 +655,7 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
                     maxLength={500}
                     data-testid={RESCHEDULE_IDS.reason}
                     placeholder="Why (optional) — e.g. stuck in traffic"
-                    className="mt-5 rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                    className="mt-5 rounded-lg border-border text-body focus-visible:ring-ring"
                 />
 
                 <div className="mt-6 flex flex-col gap-3">
@@ -624,7 +674,7 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
                         variant="outline"
                         onClick={onClose}
                         data-testid={RESCHEDULE_IDS.cancel}
-                        className="border-input bg-transparent"
+                        className="border-0 bg-muted hover:bg-border"
                     >
                         Back
                     </BigButton>

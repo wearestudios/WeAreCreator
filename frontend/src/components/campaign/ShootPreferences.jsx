@@ -35,12 +35,12 @@ import {
 } from "@/lib/shootWindows";
 
 const chip = (on) =>
-    "min-h-[2.75rem] rounded-full border px-4 text-meta transition-colors duration-200 " +
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary " +
+    "min-h-[2.75rem] rounded-pill border px-4 text-meta transition-colors duration-150 " +
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
     "focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
     (on
-        ? "border-primary bg-primary/15 text-primary"
-        : "border-border bg-card/60 text-muted-foreground hover:border-tint/30");
+        ? "border-foreground bg-foreground text-background"
+        : "border-border bg-card text-foreground hover:bg-muted");
 
 export default function ShootPreferences({ days, windows, onChange }) {
     const [customStart, setCustomStart] = useState("");
@@ -169,7 +169,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                             <li
                                 key={`${w.start}-${w.end}-${i}`}
                                 data-testid={IDS.customRow(i)}
-                                className="flex items-center justify-between gap-3 rounded-md border border-primary/25 bg-primary/10 px-4 py-2.5 text-meta text-primary"
+                                className="flex items-center justify-between gap-3 rounded-lg bg-state-pending-wash px-4 py-2.5 text-meta text-state-pending"
                             >
                                 <span>
                                     {readableTime(w.start)} – {readableTime(w.end)}
@@ -179,7 +179,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                                     aria-label="Remove this window"
                                     data-testid={IDS.customRemove(i)}
                                     onClick={() => removeCustom(i)}
-                                    className="rounded-full p-1.5 transition-colors duration-200 hover:bg-muted"
+                                    className="rounded-pill p-1.5 transition-colors duration-150 hover:bg-muted"
                                 >
                                     <X className="h-3.5 w-3.5" />
                                 </button>
@@ -202,7 +202,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                             type="time"
                             value={customStart}
                             onChange={(e) => setCustomStart(e.target.value)}
-                            className="mt-1 h-12 border-border bg-background/60 focus-visible:ring-primary"
+                            className="mt-1 h-12 border-border focus-visible:ring-ring"
                         />
                     </div>
                     <div className="flex-1">
@@ -218,7 +218,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                             type="time"
                             value={customEnd}
                             onChange={(e) => setCustomEnd(e.target.value)}
-                            className="mt-1 h-12 border-border bg-background/60 focus-visible:ring-primary"
+                            className="mt-1 h-12 border-border focus-visible:ring-ring"
                         />
                     </div>
                     <button
@@ -226,7 +226,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                         data-testid={IDS.customAdd}
                         onClick={addCustom}
                         disabled={full}
-                        className="inline-flex min-h-[3rem] items-center justify-center gap-1.5 rounded-full border border-border px-4 text-meta text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary disabled:opacity-40"
+                        className="inline-flex min-h-[3rem] items-center justify-center gap-1.5 rounded-pill border border-border px-4 text-meta text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                     >
                         <Plus className="h-4 w-4" />
                         Add

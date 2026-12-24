@@ -58,10 +58,10 @@ export default function QueueBanner({ className = "" }) {
     // tells the manager both that the network is down and what it cost.
     const queued = pending > 0;
     const tone = blocked
-        ? "border-state-rejected/30 bg-state-rejected-wash text-state-rejected"
+        ? "bg-state-rejected-wash text-state-rejected"
         : queued
-          ? "border-state-pending/30 bg-state-pending-wash text-state-pending"
-          : "border-input bg-muted text-muted-foreground";
+          ? "bg-state-pending-wash text-state-pending"
+          : "bg-muted text-muted-foreground";
     const Icon = blocked ? CloudOff : queued ? UploadCloud : WifiOff;
 
     return (
@@ -70,7 +70,7 @@ export default function QueueBanner({ className = "" }) {
             data-pending={pending}
             data-online={online ? "true" : "false"}
             role="status"
-            className={`flex items-start gap-3 rounded-md border p-4 ${tone} ${className}`}
+            className={`flex items-start gap-3 rounded-xl p-4 ${tone} ${className}`}
         >
             <Icon className="mt-0.5 h-4 w-4 flex-none" />
             <div className="min-w-0 flex-1">
@@ -78,8 +78,8 @@ export default function QueueBanner({ className = "" }) {
                     {blocked
                         ? `${pending} ${pending === 1 ? "action" : "actions"} still haven't gone through. They're saved — tell the WeAre team if this doesn't clear.`
                         : queued
-                          ? `${pending} ${pending === 1 ? "action is" : "actions are"} waiting to sync. They're saved on this phone and will go through on their own.`
-                          : "You're offline. Carry on — check-ins are saved and sent when you're back."}
+                          ? `${pending} saved on this phone. ${pending === 1 ? "It goes" : "They go"} through on ${pending === 1 ? "its" : "their"} own when the signal is back.`
+                          : "No signal. Carry on: check-ins are saved and sent when it is back."}
                 </p>
                 {queued && (
                     <button
@@ -87,7 +87,7 @@ export default function QueueBanner({ className = "" }) {
                         onClick={retry}
                         disabled={syncing}
                         data-testid={IDS.retry}
-                        className="mt-3 inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-current/30 px-4 text-label opacity-90 transition-opacity duration-200 hover:opacity-100 disabled:opacity-60"
+                        className="mt-3 inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill border border-current/30 px-4 text-label opacity-90 transition-opacity duration-200 hover:opacity-100 disabled:opacity-60"
                     >
                         <RefreshCw className={"h-3.5 w-3.5 " + (syncing ? "animate-spin" : "")} />
                         {syncing ? "Syncing…" : "Try now"}

@@ -2314,6 +2314,17 @@ class TestRosterAndDaysheet:
         assert "verified" not in server._ROSTER_STATES
         assert "accepted" in server._ROSTER_STATES
 
+    def test_nobody_drops_off_the_roster_part_way(self):
+        """Every rung from being taken on to being paid, on every ladder. A
+        delivery's creators were missing entirely, and so was anybody whose
+        draft was in."""
+        for ctype in ("personal_table", "delivery"):
+            ladder = server._collab_ladder(
+                {"campaign_type": ctype, "requires_draft_approval": True}
+            )
+            running = ladder[ladder.index("accepted"):]
+            assert set(running) <= set(server._ROSTER_STATES), ctype
+
     def test_it_carries_what_the_manager_needs_on_the_day(self):
         import inspect
 
@@ -4484,7 +4495,7 @@ class TestUnverifiedBrandsCannotReachCreators:
 
     def test_someone_who_never_submitted_is_told_what_is_missing(self):
         message = server._why_brand_is_blocked({"business_name": "Third Wave"})
-        assert "Legal entity name" in message
+        assert "Registered name" in message
         assert "document" in message
 
 

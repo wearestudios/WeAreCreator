@@ -70,7 +70,7 @@ export default function BriefTags({ campaignId }) {
     };
 
     return (
-        <section data-testid="brief-tags" className="rounded-lg border border-border bg-card p-card-sm md:p-card">
+        <section data-testid="brief-tags" className="rounded-xl bg-card p-card-sm md:p-card shadow-card">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 className="font-bold text-h3">Tags creators are matched on</h2>
@@ -105,7 +105,7 @@ export default function BriefTags({ campaignId }) {
                                         data-testid={`brief-tag-${key}-${k}`}
                                         className={`inline-flex items-center gap-1 rounded-pill border px-3 py-1 text-meta transition-colors duration-200 ${
                                             on
-                                                ? "border-primary bg-primary text-primary-foreground"
+                                                ? "border-foreground bg-foreground text-background"
                                                 : isSuggestion
                                                     ? "border-dashed border-foreground/40 bg-card"
                                                     : "border-border bg-card"

@@ -35,15 +35,15 @@ function Row({ q }) {
                     "max-w-[85%] rounded-lg border px-4 py-3 " +
                     (theirs
                         ? "border-border bg-muted"
-                        : "border-primary/25 bg-primary/10")
+                        : "border-transparent bg-foreground text-background")
                 }
             >
-                <p className="text-label text-muted-foreground">
+                <p className={`text-label ${theirs ? "text-muted-foreground" : "text-background/70"}`}>
                     {q.author_name || (theirs ? "Creator" : "Team")}
                     {" · "}
                     {formatWhen(q.created_at)}
                 </p>
-                <p className="mt-1.5 whitespace-pre-line text-body leading-relaxed text-foreground/90">
+                <p className="mt-1.5 whitespace-pre-line text-body leading-relaxed">
                     {q.body}
                 </p>
             </div>
@@ -146,7 +146,7 @@ export default function QuestionThread({
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
                         placeholder="Answer the creator — they'll see it here and on WhatsApp"
-                        className="min-h-[64px] border-border bg-card/60 focus-visible:ring-primary"
+                        className="min-h-[64px] border-border bg-muted focus-visible:ring-ring"
                     />
                     <div className="mt-3 flex justify-end">
                         <Button
@@ -154,7 +154,7 @@ export default function QuestionThread({
                             onClick={reply}
                             disabled={sending || !draft.trim()}
                             data-testid={QUESTIONS.replySend}
-                            className="h-11 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
+                            className="h-11 rounded-pill bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
                         >
                             {sending ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />

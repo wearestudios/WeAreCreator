@@ -135,7 +135,7 @@ class TestTheBrandHasNoRoster:
         strongest possible claim that browsing is a thing a brand does."""
         nav = (FRONTEND / "components" / "Navbar.jsx").read_text()
         assert "nav-brand-creators" not in nav
-        dash = (FRONTEND / "pages" / "BrandDashboardView.jsx").read_text()
+        dash = (FRONTEND / "pages" / "BrandCampaigns.jsx").read_text()
         assert "brand-header-browse-creators-btn" not in dash
 
     def test_the_curated_replacement_is_still_there_and_still_per_brief(self):
@@ -796,7 +796,7 @@ class TestWhoMayExportAndWhen:
         assert lines[0].get("campaign_id") is not None
 
     def test_the_button_is_absent_rather_than_present_and_refusing(self):
-        dash = (FRONTEND / "pages" / "BrandDashboardView.jsx").read_text()
+        dash = (FRONTEND / "pages" / "BrandCampaigns.jsx").read_text()
         assert "brand-campaign-export-" in dash
         # **The status check has to be the whole condition**, not one arm of
         # it: `{true || [...].includes(c.status)}` contains every string a
@@ -820,8 +820,8 @@ class TestWhoMayExportAndWhen:
         """The cookie is `SameSite=None`, so a bare `href` at the API rides
         along in production and silently does not on a plain-http laptop —
         the lesson `BrandDocuments` already learned."""
-        dash = (FRONTEND / "pages" / "BrandDashboardView.jsx").read_text()
+        dash = (FRONTEND / "pages" / "BrandCampaigns.jsx").read_text()
         block = dash[dash.index("const exportCampaign") :]
-        block = block[: block.index("const profileMissing")]
+        block = block[: block.index("\n    };")]
         assert 'responseType: "blob"' in block
         assert "API_BASE" not in block

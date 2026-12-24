@@ -44,8 +44,8 @@ export default function BriefPanel({ campaign }) {
         <section data-testid={IDS.section} className="space-y-4">
             {/* The ask first, because it is the thing being checked against on
                 the day. The paragraph is context; the counts are the job. */}
-            <div className="rounded-md border border-border bg-card p-5 grain-surface">
-                <p className="text-label text-muted-foreground">
+            <div className="rounded-xl bg-card p-5 shadow-card">
+                <p className="text-body font-semibold">
                     Each creator delivers
                 </p>
                 <div className="mt-3" data-testid={IDS.deliverables}>
@@ -76,7 +76,7 @@ export default function BriefPanel({ campaign }) {
                 question the brief already answers is how the promise stops
                 being read as one. One renderer with the brief and the share
                 page, so the three cannot word it differently. */}
-            <PayoutNote campaign={campaign} />
+            <PayoutNote campaign={campaign} title="When they are paid" />
 
             {/* The cap, because on a weare-run brief the manager is the runner
                 and therefore the one agreeing fees against it. Same component
@@ -90,8 +90,8 @@ export default function BriefPanel({ campaign }) {
             <BriefChecklist details={campaign.brief_details} />
 
             {brief && (
-                <div className="rounded-md border border-border bg-card p-5 grain-surface">
-                    <p className="text-label text-muted-foreground">
+                <div className="rounded-xl bg-card p-5 shadow-card">
+                    <p className="text-body font-semibold">
                         The brief
                     </p>
                     {/* `whitespace-pre-wrap`: a brand writes these with line

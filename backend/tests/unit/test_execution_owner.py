@@ -386,7 +386,7 @@ def test_the_creator_is_shown_who_runs_it():
 
 def test_both_lists_can_filter_on_it():
     admin = (FRONTEND / "components" / "admin" / "AdminCampaigns.jsx").read_text()
-    brand = (FRONTEND / "pages" / "BrandDashboardView.jsx").read_text()
+    brand = (FRONTEND / "pages" / "BrandCampaigns.jsx").read_text()
 
     assert "execution_owner: execution" in admin, "admin list does not send the filter"
     assert "EXECUTION_FILTERS" in brand, "brand list has no filter"

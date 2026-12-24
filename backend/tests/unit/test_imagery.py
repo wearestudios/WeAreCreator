@@ -559,7 +559,7 @@ def test_a_failed_cover_does_not_lose_the_brief():
 def test_editing_a_campaign_uploads_straight_away():
     src = component("pages", "PostCampaign.jsx")
 
-    assert "isEditing\n                                        ? `/brand/campaigns/${editingId}/cover`" in src
+    assert "endpoint={isEditing ? `/brand/campaigns/${editingId}/cover` : undefined}" in src
 
 
 def test_the_admin_uses_the_same_control_against_the_same_route():

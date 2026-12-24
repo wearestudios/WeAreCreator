@@ -17,6 +17,7 @@ import {
     Loader2,
     MapPin,
     Send,
+    SlidersHorizontal,
     Sparkles,
     Users,
 } from "lucide-react";
@@ -58,7 +59,9 @@ const formatCompact = (n) => {
     return String(n);
 };
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 6;
+const SMALL_PILL =
+    "inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill bg-card px-5 text-body font-medium text-foreground shadow-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 function ScoreBreakdown({ row }) {
     const [open, setOpen] = useState(false);
@@ -71,7 +74,7 @@ function ScoreBreakdown({ row }) {
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
-                className="-my-2 inline-flex min-h-[2.75rem] items-center gap-1 py-2 text-label text-muted-foreground transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background md:my-0 md:min-h-0 md:py-0"
+                className="-my-2 inline-flex min-h-[2.75rem] items-center gap-1 py-2 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:my-0 md:min-h-0 md:py-0"
             >
                 Why this score
                 <ChevronDown
@@ -132,6 +135,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
     // The tag filters, applied as they change: language, area, format and
     // reliability, answered from stored tags.
     const [tagFilters, setTagFilters] = useState({});
+    const [filtersOpen, setFiltersOpen] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -197,42 +201,49 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
     return (
         <section
             data-testid={T.section}
-            className="border-t border-border py-12 md:py-16"
+            className="py-6"
         >
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <div className="text-label text-muted-foreground">
-                        Go and ask
-                    </div>
                     <h2
                         data-testid={T.heading}
-                        className="mt-2 font-bold text-h2"
+                        className="text-h2 font-semibold"
                     >
-                        Suggested creators
+                        Others who fit
                     </h2>
                     <p
                         data-testid={T.explainer}
-                        className="mt-2 max-w-2xl text-body leading-relaxed text-muted-foreground"
+                        className="mt-1 max-w-2xl text-body text-muted-foreground"
                     >
-                        Verified creators ranked against this brief — what they cover, where
-                        they are, how their audience fits the budget, and whether they've
-                        delivered here before. Anyone who already applied or has been invited
-                        is left out.
+                        Checked creators who suit this brief and have not applied yet.
+                        Tell us who you like and we will ask them.
                     </p>
                 </div>
+                <button
+                    type="button"
+                    onClick={() => setFiltersOpen((v) => !v)}
+                    aria-expanded={filtersOpen}
+                    data-testid={T.filtersToggle}
+                    className={SMALL_PILL}
+                >
+                    <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                    Filter
+                </button>
+            </div>
+            <div className="mt-3">
                 {tier?.label && (
                     <div
                         data-testid={T.tier}
-                        className="rounded-md border border-border bg-background/40 px-4 py-3 text-meta text-muted-foreground"
+                        className="flex flex-wrap gap-x-2 text-meta text-muted-foreground"
                     >
-                        <div className="text-label">
+                        <div>
                             {/* Whether the brand told us, or we read it off
                                 the fee. One of those is worth arguing with;
                                 the other is worth correcting on the profile,
                                 and a brand can only tell if we say which. */}
                             {tier.stated ? "You're looking for" : "This budget suits"}
                         </div>
-                        <div className="mt-1 text-foreground/85">
+                        <div className="text-foreground">
                             {tierName(tier.label)} creators
                             {typeof tier.min_followers === "number" && (
                                 <>
@@ -249,6 +260,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                 )}
             </div>
 
+            <div hidden={!filtersOpen}>
             <TagFilterBar
                 value={tagFilters}
                 onChange={(next) => {
@@ -256,7 +268,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                     setTagFilters(next);
                 }}
                 only={["language", "area", "format", "reliability"]}
-                className="mb-4"
+                className="mt-5"
             />
             <form
                 data-testid={T.filters}
@@ -265,7 +277,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                     setLimit(PAGE_SIZE);
                     setApplied(filters);
                 }}
-                className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
+                className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-card p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4"
             >
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="sc-city" className="text-label">
@@ -354,23 +366,24 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                     </Button>
                 </div>
             </form>
+            </div>
 
             {error ? (
-                <p data-testid={T.error} className="mt-8 text-meta text-state-pending">
+                <p data-testid={T.error} className="mt-5 text-meta text-state-pending">
                     {error}
                 </p>
             ) : loading && !data ? (
                 <div
                     data-testid={T.loading}
-                    className="mt-8 flex items-center gap-2 text-meta text-muted-foreground"
+                    className="mt-5 flex items-center gap-2 text-meta text-muted-foreground"
                 >
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Ranking the roster…
+                    Finding people who fit…
                 </div>
             ) : rows.length === 0 ? (
                 <p
                     data-testid={T.empty}
-                    className="mt-8 max-w-xl text-body leading-relaxed text-muted-foreground"
+                    className="mt-5 max-w-xl text-body leading-relaxed text-muted-foreground"
                 >
                     Nobody left to suggest for this brief. Either everyone who fits has
                     already applied or been invited, or the filters are narrower than the
@@ -382,7 +395,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                         data-testid={T.list}
                         // items-start so opening one card's breakdown doesn't
                         // stretch its whole row into dead space.
-                        className="mt-8 grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3"
+                        className="mt-5 grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3"
                     >
                         {rows.map((row) => {
                             const busy = inviting.has(row.user_id);
@@ -391,7 +404,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                                 <li
                                     key={row.user_id}
                                     data-testid={T.card(row.user_id)}
-                                    className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 grain-surface"
+                                    className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-card"
                                 >
                                     <div className="flex items-start gap-3">
                                         {row.profile_image_url ? (
@@ -399,10 +412,10 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                                                 src={mediaUrl(row.profile_image_url)}
                                                 alt=""
                                                 loading="lazy"
-                                                className="aspect-square h-11 w-11 flex-none rounded-full border border-border object-cover"
+                                                className="aspect-square h-11 w-11 flex-none rounded-pill border border-border object-cover"
                                             />
                                         ) : (
-                                            <span className="h-11 w-11 flex-none rounded-full border border-border bg-muted" />
+                                            <span className="h-11 w-11 flex-none rounded-pill border border-border bg-muted" />
                                         )}
                                         <div className="min-w-0 flex-1">
                                             <div className="font-bold text-h3 leading-tight">
@@ -417,7 +430,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                                                         }
                                                         target="_blank"
                                                         rel="noreferrer"
-                                                        className="inline-flex items-center gap-1 transition-colors duration-200 hover:text-primary"
+                                                        className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-foreground"
                                                     >
                                                         <Instagram className="h-3 w-3" />@
                                                         {row.instagram_handle}
@@ -430,7 +443,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                                                         {formatCompact(row.follower_count)}
                                                         {row.follower_count_verified && (
                                                             <span
-                                                                className="text-primary"
+                                                                className="text-foreground"
                                                                 title="Verified via Instagram"
                                                             >
                                                                 ✓
@@ -451,7 +464,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                                             className="flex-none text-right"
                                             title="Match score out of 100"
                                         >
-                                            <div className="inline-flex items-baseline gap-0.5 font-bold text-h3 text-primary">
+                                            <div className="inline-flex items-baseline gap-0.5 font-bold text-h3 text-foreground">
                                                 <Sparkles className="h-3.5 w-3.5" />
                                                 {Math.round(row.match_score)}
                                             </div>
@@ -498,7 +511,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                     </ul>
 
                     {data?.has_more && (
-                        <div className="mt-8 flex justify-center">
+                        <div className="mt-5 flex justify-center">
                             <Button
                                 type="button"
                                 variant="outline"

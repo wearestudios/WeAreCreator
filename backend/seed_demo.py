@@ -515,12 +515,15 @@ async def seed_brands(now: datetime) -> dict:
         if b["state"] in ("pending_verification", "verified", "rejected"):
             await server.db.brand_documents.insert_one({
                 "brand_id": uid,
-                "kind": "gst_certificate",
+                "doc_type": "gst_certificate",
                 "original_name": f"{b['key']}-gst.pdf",
                 "stored_name": None,
-                "content_type": "application/pdf",
+                "mime": "application/pdf",
                 "size": 184_320,
-                "uploaded_at": ago(b.get("verified_days_ago", 6) + 2),
+                "status": "submitted",
+                "review_note": None,
+                "created_at": ago(b.get("verified_days_ago", 6) + 2),
+                "updated_at": ago(b.get("verified_days_ago", 6) + 2),
             })
         out[b["key"]] = {"user_id": uid, "profile_id": oid, **b}
     return out

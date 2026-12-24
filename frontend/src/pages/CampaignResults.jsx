@@ -6,22 +6,19 @@
 import React from "react";
 import { useParams } from "react-router-dom";
 
-import { Navbar } from "@/components/Navbar";
+import AppPage from "@/components/app/AppPage";
 import CampaignDashboard from "@/components/dashboard/CampaignDashboard";
 
 export default function CampaignResults() {
     const { id } = useParams();
     return (
-        <div className="min-h-screen bg-background grain-page">
-            <Navbar />
-            <main className="px-4 py-6 md:px-7">
-                <CampaignDashboard
-                    campaignId={id}
-                    backTo={`/brand/campaigns/${id}/applicants`}
-                    backLabel="Back to the campaign"
-                />
-            </main>
-        </div>
+        <AppPage testid="brand-campaign-results">
+            <CampaignDashboard
+                campaignId={id}
+                backTo={`/brand/campaigns/${id}/applicants`}
+                backLabel="Back to the campaign"
+            />
+        </AppPage>
     );
 }
 

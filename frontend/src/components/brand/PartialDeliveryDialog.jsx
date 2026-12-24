@@ -104,7 +104,7 @@ export default function PartialDeliveryDialog({
                                     setCounts((c) => ({ ...c, [item.type]: e.target.value }))
                                 }
                                 data-testid={IDS.count(item.type)}
-                                className="h-10 w-20 border-border bg-background/60 text-right tabular-nums"
+                                className="h-10 w-20 border-border bg-muted text-right tabular-nums"
                             />
                         </li>
                     ))}
@@ -123,7 +123,7 @@ export default function PartialDeliveryDialog({
                             onChange={(e) => setAmount(e.target.value)}
                             placeholder={suggestion != null ? String(suggestion) : ""}
                             data-testid={IDS.amount}
-                            className="mt-2 h-11 border-border bg-background/60 text-body tabular-nums"
+                            className="mt-2 h-11 border-border bg-muted text-body tabular-nums"
                         />
                         {suggestion != null && (
                             <span
@@ -155,7 +155,7 @@ export default function PartialDeliveryDialog({
                         onChange={(e) => setNote(e.target.value)}
                         placeholder="e.g. Two stories went up, the third clashed with their own launch."
                         data-testid={IDS.note}
-                        className="mt-2 rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                        className="mt-2 rounded-lg border-border text-body focus-visible:ring-ring"
                     />
                 </label>
 

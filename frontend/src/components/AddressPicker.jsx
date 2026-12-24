@@ -173,7 +173,7 @@ export default function AddressPicker({
                 rows={2}
                 maxLength={500}
                 autoComplete="street-address"
-                className="mt-2 border-border bg-card/60 focus-visible:ring-ring"
+                className="mt-2 border-border bg-muted focus-visible:ring-ring"
                 placeholder={
                     status === "ready"
                         ? "Start typing and pick your address"
@@ -210,7 +210,7 @@ export default function AddressPicker({
                         ref={mapNodeRef}
                         data-testid={ADDRESS.map}
                         aria-label="Drag the pin to the exact spot"
-                        className="h-48 w-full overflow-hidden rounded-md border border-border media-frame"
+                        className="h-48 w-full overflow-hidden rounded-lg border border-border media-frame"
                     />
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                         <p className="text-meta text-muted-foreground">
@@ -224,7 +224,7 @@ export default function AddressPicker({
                             type="button"
                             data-testid={ADDRESS.clearPin}
                             onClick={() => setPin({ lat: null, lng: null, placeId: null })}
-                            className="inline-flex min-h-[2.75rem] items-center gap-1 text-label text-muted-foreground transition-colors duration-200 hover:text-state-rejected md:min-h-0"
+                            className="inline-flex min-h-[2.75rem] items-center gap-1 text-label text-muted-foreground transition-colors duration-150 hover:text-state-rejected md:min-h-0"
                         >
                             <X className="h-3 w-3" />
                             Remove pin
@@ -244,7 +244,7 @@ export default function AddressPicker({
                             alt="Your saved location"
                             width={640}
                             height={160}
-                            className="w-full rounded-md border border-border media-frame"
+                            className="w-full rounded-lg border border-border media-frame"
                         />
                     ) : null}
                     <p className="mt-2 text-meta text-muted-foreground">
@@ -255,7 +255,7 @@ export default function AddressPicker({
                             target="_blank"
                             rel="noreferrer"
                             data-testid={ADDRESS.openInMaps}
-                            className="text-primary-ink transition-colors duration-200 hover:text-primary-ink"
+                            className="text-primary-ink transition-colors duration-150 hover:text-primary-ink"
                         >
                             Check it on Google Maps
                         </a>

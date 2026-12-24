@@ -155,11 +155,12 @@ export default function ImageUploadField({
 
     const frame =
         shape === "square"
-            ? "media-frame grid aspect-square h-20 w-20 flex-none place-items-center overflow-hidden rounded-md border border-border"
+            ? "media-frame grid aspect-square h-20 w-20 flex-none place-items-center overflow-hidden rounded-lg border border-border"
             : "media-frame relative w-full overflow-hidden rounded-lg border border-border aspect-[16/9] sm:max-w-sm";
 
     return (
         <div className={shape === "square" ? "flex flex-wrap items-center gap-5" : ""}>
+            {shape !== "none" && (
             <div className={frame} data-testid={testids.preview}>
                 {shown ? (
                     <img
@@ -183,8 +184,9 @@ export default function ImageUploadField({
                     />
                 )}
             </div>
+            )}
 
-            <div className={shape === "square" ? "min-w-0" : "mt-3"}>
+            <div className={shape === "square" ? "min-w-0" : shape === "none" ? "" : "mt-3"}>
                 {label && (
                     <Label className="text-label text-muted-foreground">
                         {label}
@@ -206,7 +208,7 @@ export default function ImageUploadField({
                         disabled={disabled || busy}
                         data-testid={testids.choose}
                         onClick={() => inputRef.current?.click()}
-                        className="h-11 rounded-full border-border bg-transparent hover:bg-tint/5"
+                        className="h-11 rounded-pill border-border bg-transparent hover:bg-tint/5"
                     >
                         {busy ? (
                             <>
@@ -226,7 +228,7 @@ export default function ImageUploadField({
                             disabled={disabled || busy}
                             onClick={remove}
                             data-testid={testids.remove}
-                            className="min-h-[2.75rem] px-2 text-label text-muted-foreground transition-colors duration-200 hover:text-state-rejected disabled:opacity-40"
+                            className="min-h-[2.75rem] px-2 text-label text-muted-foreground transition-colors duration-150 hover:text-state-rejected disabled:opacity-40"
                         >
                             Remove
                         </button>
