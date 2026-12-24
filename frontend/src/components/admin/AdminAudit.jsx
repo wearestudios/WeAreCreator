@@ -94,23 +94,40 @@ const SAID = {
     "manager.create": "Added manager",
 };
 
-const spelled = (action) => {
-    const [family, verb = ""] = (action || "").split(".");
-    const words = verb.replace(/_/g, " ");
-    return `${family.charAt(0).toUpperCase()}${family.slice(1).replace(/_/g, " ")}: ${words}`;
-};
-
-// Lines about nobody in particular.
-const ALONE = {
-    "contact.enquiry": "New website enquiry",
-    "contact.handled": "Answered a website enquiry",
-};
-
-const sentence = (r) => {
-    if (ALONE[r.action]) return ALONE[r.action];
-    const said = SAID[r.action];
-    if (!said) return [spelled(r.action), r.subject_name].filter(Boolean).join(", ");
-    return `${said} ${r.subject_name || "a record since removed"}`;
+const ACTION_LABEL = {
+    "creator.verified": "approved creator",
+    "creator.rejected": "rejected creator",
+    "manager.create": "created manager account",
+    "team.create": "created team account",
+    "staff.invite": "sent staff invite again",
+    "staff.switch_off": "switched off staff account",
+    "staff.switch_on": "switched on staff account",
+    "campaign.unassign_manager": "took manager off campaign",
+    "brand.verify": "verified brand",
+    "brand.reject": "rejected brand",
+    "brand.unverify": "un-verified brand",
+    "campaign.create": "created campaign",
+    "campaign.update": "edited campaign",
+    "campaign.submit_for_review": "submitted for review",
+    "campaign.approve": "approved campaign",
+    "campaign.reject": "sent campaign back",
+    "campaign.pause": "paused campaign",
+    "campaign.resume": "resumed campaign",
+    "campaign.publish": "published campaign",
+    "campaign.close": "closed campaign",
+    "campaign.delete": "deleted draft",
+    "campaign.invite": "invited creators",
+    "collaboration.accept": "accepted creator",
+    "collaboration.decline": "declined applicant",
+    "collaboration.advance": "advanced collaboration",
+    "collaboration.revert": "reverted collaboration",
+    "collaboration.cancel": "cancelled collaboration",
+    "collaboration.approve_content": "approved content",
+    "collaboration.request_changes": "requested changes",
+    "collaboration.submit_content": "submitted content",
+    "payment.mark_paid": "recorded payout",
+    "payment.refund": "refunded payout",
+    "payment.invoice_state": "updated invoice",
 };
 
 const FAMILY_OPTIONS = [

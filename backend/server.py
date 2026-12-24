@@ -201,6 +201,23 @@ BRAND_ROLES = ("brand", "brand_manager")
 # access by being written with the old string.
 CONSOLE_ROLES = ("admin", "weare_team")
 
+# The two accounts an admin makes for somebody else, and so the two an admin
+# may switch off. `admin` is not one: nobody locks the last admin out by
+# mistake, and a colleague's admin access is not another admin's to remove.
+STAFF_ACCOUNT_ROLES = ("weare_team", "campaign_manager")
+
+
+def _staff_is_off(user: Optional[dict]) -> bool:
+    """Whether this is a staff account somebody has switched off.
+
+    **The one reader, and it asks the role first.** A suspended creator still
+    signs in, because their history and their payments are theirs to read; a
+    staff account is a way into other people's phone numbers, so off means out.
+    """
+    return (user or {}).get("role") in STAFF_ACCOUNT_ROLES and (
+        user.get("status") == "suspended"
+    )
+
 
 def _pyobjectid_validator(v):
     if isinstance(v, ObjectId):
@@ -277,13 +294,20 @@ def _session_predates_password(claims: dict, user: dict) -> bool:
     account that existed before this and every WhatsApp one. A token with no
     `iat` predates the field, so on an account that *has* changed its password
     it is by definition an old one.
+
+    `sessions_ended_at` is the same line drawn by an admin switching a staff
+    account off. It outlives the switch, or turning the account back on would
+    revive a session left open on a laptop somebody no longer has.
     """
-    changed = user.get("password_changed_at")
-    if not changed:
-        return False
-    if changed.tzinfo is None:
-        changed = changed.replace(tzinfo=timezone.utc)
-    return float(claims.get("iat") or 0) < changed.timestamp()
+    issued = float(claims.get("iat") or 0)
+    for ended in (user.get("password_changed_at"), user.get("sessions_ended_at")):
+        if not ended:
+            continue
+        if ended.tzinfo is None:
+            ended = ended.replace(tzinfo=timezone.utc)
+        if issued < ended.timestamp():
+            return True
+    return False
 
 
 def _set_auth_cookies(response: Response, access: str, refresh: str) -> None:
@@ -2987,7 +3011,8 @@ class CreateTeamMemberPayload(BaseModel):
 
     name: str = Field(min_length=1, max_length=140)
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    # Left out, they are emailed a link and choose their own.
+    password: Optional[str] = Field(default=None, min_length=8, max_length=128)
     phone: Optional[str] = Field(default=None, max_length=20)
     brand_ids: list[str] = Field(default_factory=list)
 
@@ -3003,7 +3028,8 @@ class CreateManagerPayload(BaseModel):
 
     name: str = Field(min_length=1, max_length=140)
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    # Left out, they are emailed a link and choose their own.
+    password: Optional[str] = Field(default=None, min_length=8, max_length=128)
     phone: Optional[str] = Field(default=None, max_length=20)
 
 
@@ -4270,7 +4296,7 @@ async def get_current_user(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Invalid token")
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
-    if _session_predates_password(payload, user):
+    if _staff_is_off(user) or _session_predates_password(payload, user):
         raise HTTPException(status_code=401, detail="Please sign in again.")
     user["_id"] = str(user["_id"])
     # Whether, never what: the menu offers "Change password" only to somebody
@@ -6749,7 +6775,11 @@ def _password_refusal(password: str, *, email: str = "", name: str = "") -> Opti
 # offline attack against a stolen database — needs the token to be guessable to
 # begin with. What a fast hash buys is a direct lookup by hash, which is what
 # makes "consume this token" a single conditional update rather than a scan.
-EMAIL_TOKEN_PURPOSES = ("verify", "reset")
+EMAIL_TOKEN_PURPOSES = ("verify", "reset", "invite")
+
+# The two that end in somebody choosing a password. An invite is a first
+# password and a reset is another one; what the link has to prove is the same.
+PASSWORD_LINK_PURPOSES = ("reset", "invite")
 
 
 def _email_verify_ttl_hours() -> int:
@@ -6765,9 +6795,20 @@ def _password_reset_ttl_minutes() -> int:
     return max(5, int(os.environ.get("PASSWORD_RESET_TTL_MINUTES", "60")))
 
 
+def _staff_invite_ttl_hours() -> int:
+    """Days rather than minutes, because nobody is sitting waiting for it.
+
+    A reset is asked for by the person reading the email. An invite arrives on
+    somebody else's schedule, often the evening before they start.
+    """
+    return max(1, int(os.environ.get("STAFF_INVITE_TTL_HOURS", "72")))
+
+
 def _email_token_lifetime(purpose: str) -> timedelta:
     if purpose == "verify":
         return timedelta(hours=_email_verify_ttl_hours())
+    if purpose == "invite":
+        return timedelta(hours=_staff_invite_ttl_hours())
     return timedelta(minutes=_password_reset_ttl_minutes())
 
 
@@ -6894,6 +6935,23 @@ async def _send_verification_email(user: dict, now: datetime) -> str:
         hours=_email_verify_ttl_hours(),
     )
     return await _send_auth_email(email, message, "email confirmation")
+
+
+async def _send_staff_invite(member: dict, now: datetime) -> str:
+    """Email one of our staff a link to choose their own password.
+
+    Returns the delivery outcome and never raises: the account exists either
+    way, and the screen offers to send the link again.
+    """
+    token = await _issue_email_token(member["_id"], "invite", now)
+    await db.users.update_one({"_id": member["_id"]}, {"$set": {"invited_at": now}})
+    message = emailer.staff_invite_email(
+        name=member.get("name") or "",
+        # The page is the reset page. `invite` only changes what it says.
+        link=_auth_link(RESET_PASSWORD_PATH, token) + "&invite=1",
+        hours=_staff_invite_ttl_hours(),
+    )
+    return await _send_auth_email(member["email"], message, "staff invite")
 
 
 # --- Guessing at a password -------------------------------------------------
@@ -7415,6 +7473,16 @@ async def login(payload: LoginInput, response: Response):
             )
         raise _auth_error(401, "bad_credentials", "Invalid email or password")
 
+    # After the password, never before it: said to anybody who types the
+    # address, it would tell a stranger who has left the company.
+    if _staff_is_off(user):
+        raise _auth_error(
+            403,
+            "account_off",
+            "This account has been switched off. Ask whoever runs your team at "
+            "WeAre if you still need it.",
+        )
+
     await _clear_failed_logins(user)
     _start_session(response, user)
     return _account_payload(user)
@@ -7583,7 +7651,7 @@ _RESET_SENT_MESSAGE = (
 async def _send_reset_link(email: str) -> None:
     """The half of a reset request that depends on whether anybody is there."""
     user = await db.users.find_one({"email": email})
-    if not user:
+    if not user or _staff_is_off(user):
         return
     now = datetime.now(timezone.utc)
     sent_recently = await db.email_token_sends.count_documents(
@@ -7656,8 +7724,8 @@ async def _set_password(user: dict, password: str, now: datetime, *, via: str) -
     front of the screen. Any reset link still outstanding goes too, or the one
     an intruder asked for would outlive the change made to keep them out.
 
-    Only `via="reset_link"` proves the mailbox. Knowing the old password says
-    nothing about who reads the email.
+    A link proves the mailbox (`reset_link`, `invite`). Knowing the old
+    password says nothing about who reads the email.
     """
     await db.users.update_one(
         {"_id": user["_id"]},
@@ -7665,7 +7733,7 @@ async def _set_password(user: dict, password: str, now: datetime, *, via: str) -
             "$set": {
                 "password_hash": hash_password(password),
                 "password_changed_at": now,
-                **({"email_verified": True} if via == "reset_link" else {}),
+                **({"email_verified": True} if via != "account_settings" else {}),
             },
             "$unset": {
                 "failed_login_count": "",
@@ -7674,7 +7742,9 @@ async def _set_password(user: dict, password: str, now: datetime, *, via: str) -
             },
         },
     )
-    await db.email_tokens.delete_many({"user_id": user["_id"], "purpose": "reset"})
+    await db.email_tokens.delete_many(
+        {"user_id": user["_id"], "purpose": {"$in": list(PASSWORD_LINK_PURPOSES)}}
+    )
     await audit(
         user,
         "auth.password_changed",
@@ -7682,8 +7752,10 @@ async def _set_password(user: dict, password: str, now: datetime, *, via: str) -
         user["_id"],
         after={"via": via},
     )
+    # Not on a first password: "your password was changed" about one that never
+    # existed is the email that makes a new starter think they were hacked.
     email = (user.get("email") or "").strip()
-    if email:
+    if email and via != "invite":
         message = emailer.password_changed_email(
             name=user.get("name") or "", link=_auth_link(FORGOT_PASSWORD_PATH)
         )
@@ -7692,7 +7764,7 @@ async def _set_password(user: dict, password: str, now: datetime, *, via: str) -
 
 @auth_router.post("/password/reset")
 async def reset_password(payload: ResetPasswordPayload, response: Response):
-    """Spend a reset link and set a new password.
+    """Spend a reset link, or a staff invite, and set a new password.
 
     Signs them in afterwards. The alternative is a form that works and then
     asks for the password they typed thirty seconds ago, on the one screen
@@ -7704,8 +7776,11 @@ async def reset_password(payload: ResetPasswordPayload, response: Response):
         "That reset link has expired or has already been used. Ask for a new one.",
     )
     now = datetime.now(timezone.utc)
-    user = await _email_token_user(payload.token, "reset", now)
-    if not user:
+    for purpose in PASSWORD_LINK_PURPOSES:
+        user = await _email_token_user(payload.token, purpose, now)
+        if user:
+            break
+    if not user or _staff_is_off(user):
         raise expired
 
     # Checked before the link is spent, so a refused password can simply be
@@ -7718,10 +7793,11 @@ async def reset_password(payload: ResetPasswordPayload, response: Response):
     if refusal:
         raise _auth_error(400, "weak_password", refusal)
 
-    if not await _consume_email_token(payload.token, "reset", now):
+    if not await _consume_email_token(payload.token, purpose, now):
         raise expired
 
-    await _set_password(user, payload.password, now, via="reset_link")
+    await _set_password(user, payload.password, now,
+                        via="invite" if purpose == "invite" else "reset_link")
     fresh = await db.users.find_one({"_id": user["_id"]})
     _start_session(response, fresh)
     return _account_payload(fresh)
@@ -7991,7 +8067,7 @@ async def refresh_token(request: Request, response: Response):
     user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
-    if _session_predates_password(payload, user):
+    if _staff_is_off(user) or _session_predates_password(payload, user):
         raise HTTPException(status_code=401, detail="Please sign in again.")
     access = create_access_token(str(user["_id"]), user["email"], user["role"])
     response.set_cookie(
@@ -8676,7 +8752,7 @@ async def request_otp(payload: OtpRequestInput):
     # Purpose-specific pre-checks (so we don't spam OTPs to the wrong flow).
     existing_user = await db.users.find_one({"phone": phone})
     if payload.purpose == "login":
-        if not existing_user:
+        if not existing_user or _staff_is_off(existing_user):
             raise _otp_error(
                 404, "no_account",
                 "No account found for this number. Sign up first.",
@@ -8839,7 +8915,7 @@ async def verify_otp(payload: OtpVerifyInput, response: Response):
     # Login flow ----------------------------------------------------------
     if payload.purpose == "login":
         user = await db.users.find_one({"phone": phone})
-        if not user:
+        if not user or _staff_is_off(user):
             raise _otp_error(404, "no_account", "Account not found. Sign up first.")
         if user.get("phone_verified") is False:
             raise _unproven_number_error()
@@ -33235,6 +33311,27 @@ async def list_audit_log(
 # ---------------------------------------------------------------------------
 
 
+def _staff_access(u: dict) -> dict:
+    """Whether one of our staff can get in, in three words the console prints.
+
+    `invited` is an account with no password yet, which is not the same as a
+    new one: an admin who typed a password made an `active` account.
+    """
+    invited_at = u.get("invited_at")
+    state = "off" if _staff_is_off(u) else "active" if u.get("password_hash") else "invited"
+    lapsed = False
+    if state == "invited" and invited_at:
+        if invited_at.tzinfo is None:
+            invited_at = invited_at.replace(tzinfo=timezone.utc)
+        lapsed = invited_at + _email_token_lifetime("invite") <= datetime.now(timezone.utc)
+    return {
+        "status": u.get("status"),
+        "access": state,
+        "invited_at": _iso(invited_at),
+        "invite_lapsed": lapsed,
+    }
+
+
 def _serialize_team_member(u: dict, brand_names: Optional[dict] = None) -> dict:
     names = brand_names or {}
     ids = [_as_oid(b) for b in (u.get("assigned_brand_ids") or [])]
@@ -33244,7 +33341,7 @@ def _serialize_team_member(u: dict, brand_names: Optional[dict] = None) -> dict:
         "email": u.get("email"),
         "phone": u.get("phone"),
         "role": u.get("role"),
-        "status": u.get("status"),
+        **_staff_access(u),
         # Named, not just counted: "assigned to 3 brands" is a number somebody
         # then has to go and look up.
         "brands": [
@@ -33946,7 +34043,7 @@ async def create_team_member(
         "role": "weare_team",
         "phone": (payload.phone or "").strip() or None,
         "status": "active",
-        "password_hash": hash_password(payload.password),
+        "password_hash": hash_password(payload.password) if payload.password else None,
         "assigned_brand_ids": brand_ids,
         "created_at": now,
     }
@@ -33960,9 +34057,166 @@ async def create_team_member(
             "email": email,
             "role": "weare_team",
             "assigned_brand_ids": [str(b) for b in brand_ids],
+            "invited": not payload.password,
         },
     )
-    return _serialize_team_member({**doc, "_id": result.inserted_id})
+    return {
+        **_serialize_team_member({**doc, "_id": result.inserted_id}),
+        "invite_email": await _invite_if_no_password(doc, result.inserted_id, now),
+    }
+
+
+async def _invite_if_no_password(doc: dict, user_id: ObjectId, now: datetime) -> Optional[str]:
+    """The invite for an account just made, or None where a password was typed."""
+    if doc["password_hash"]:
+        return None
+    return await _send_staff_invite({**doc, "_id": user_id}, now)
+
+
+async def _staff_account_or_404(user_id: str) -> dict:
+    """A staff account an admin may send a link to or switch off."""
+    oid = _as_oid(user_id)
+    account = (
+        await db.users.find_one({"_id": oid, "role": {"$in": list(STAFF_ACCOUNT_ROLES)}})
+        if oid
+        else None
+    )
+    if not account:
+        raise HTTPException(status_code=404, detail="Staff account not found")
+    return account
+
+
+@admin_router.post("/staff/{user_id}/invite")
+async def resend_staff_invite(
+    user_id: str,
+    user: dict = Depends(require_roles("admin")),
+):
+    """Send the link again. The earlier one stops working."""
+    account = await _staff_account_or_404(user_id)
+    if _staff_is_off(account):
+        raise HTTPException(
+            status_code=409, detail="Switch the account back on before inviting them."
+        )
+    if account.get("password_hash"):
+        raise HTTPException(
+            status_code=409,
+            detail="They have already set a password. They can reset it from the "
+            "sign-in page.",
+        )
+    outcome = await _send_staff_invite(account, datetime.now(timezone.utc))
+    await audit(
+        user, "staff.invite", "user", account["_id"], after={"email_outcome": outcome}
+    )
+    return {"id": user_id, "invite_email": outcome}
+
+
+@admin_router.post("/staff/{user_id}/switch-off")
+async def switch_off_staff_account(
+    user_id: str,
+    payload: ReasonPayload,
+    user: dict = Depends(require_roles("admin")),
+):
+    """Close a staff account today, without deleting anything they did.
+
+    Never refused because they have work on: the day somebody leaves badly is
+    the day this is needed, and "reassign their campaigns first" is an hour in
+    which they still have the roster. **Their open campaigns are handed back
+    unassigned instead**, which is an arrangement the product already knows:
+    messages fall to every admin, and their name and number stop being the
+    contact a creator is told to ring. Brand assignments stay on the account,
+    where they reach nothing while it is off.
+    """
+    account = await _staff_account_or_404(user_id)
+    now = datetime.now(timezone.utc)
+    reason = payload.reason.strip()
+    claimed = await db.users.update_one(
+        {"_id": account["_id"], "status": {"$ne": "suspended"}},
+        {
+            "$set": {
+                "status": "suspended",
+                "suspended_at": now,
+                "suspension_reason": reason,
+                "sessions_ended_at": now,
+            }
+        },
+    )
+    if not claimed.matched_count:
+        raise HTTPException(status_code=409, detail="This account is already off.")
+    # A link sitting in their inbox is a way back in.
+    await db.email_tokens.delete_many({"user_id": account["_id"]})
+
+    running = await db.campaigns.find(
+        {
+            "manager_id": account["_id"],
+            "status": {"$nin": list(_CLOSED_CAMPAIGN_STATUSES)},
+        },
+        {"title": 1, "brand_id": 1},
+    ).to_list(length=1000)
+    for campaign in running:
+        await db.campaigns.update_one(
+            {"_id": campaign["_id"], "manager_id": account["_id"]},
+            {"$set": {**_NO_CAMPAIGN_MANAGER, "updated_at": now}},
+        )
+        await audit(
+            user,
+            "campaign.unassign_manager",
+            "campaign",
+            campaign["_id"],
+            before={"manager_name": account.get("name")},
+            after={"manager_name": None},
+            note="Their account was switched off.",
+            **_campaign_audit_context(campaign),
+        )
+
+    await audit(
+        user,
+        "staff.switch_off",
+        "user",
+        account["_id"],
+        before={"status": account.get("status")},
+        after={"status": "suspended", "campaigns_unassigned": len(running)},
+        note=reason,
+    )
+    return {
+        "id": user_id,
+        "access": "off",
+        "campaigns_unassigned": [
+            {"id": str(c["_id"]), "title": c.get("title")} for c in running
+        ],
+    }
+
+
+@admin_router.post("/staff/{user_id}/switch-on")
+async def switch_on_staff_account(
+    user_id: str,
+    payload: ReasonPayload,
+    user: dict = Depends(require_roles("admin")),
+):
+    """Let them back in with the password they had.
+
+    `sessions_ended_at` stays, so they sign in again rather than resuming. The
+    campaigns they ran are not handed back: somebody else may have them now.
+    """
+    account = await _staff_account_or_404(user_id)
+    claimed = await db.users.update_one(
+        {"_id": account["_id"], "status": "suspended"},
+        {
+            "$set": {"status": "active"},
+            "$unset": {"suspended_at": "", "suspension_reason": ""},
+        },
+    )
+    if not claimed.matched_count:
+        raise HTTPException(status_code=409, detail="This account is already on.")
+    await audit(
+        user,
+        "staff.switch_on",
+        "user",
+        account["_id"],
+        before={"status": "suspended"},
+        after={"status": "active"},
+        note=payload.reason.strip(),
+    )
+    return {"id": user_id, **_staff_access({**account, "status": "active"})}
 
 
 @admin_router.get("/team")
@@ -34022,7 +34276,7 @@ async def list_brand_team(
     rows = await db.users.find(
         {"role": "weare_team", "assigned_brand_ids": oid}
     ).sort("name", 1).to_list(length=200)
-    return [_serialize_team_member(r) for r in rows]
+    return [_serialize_team_member(r) for r in rows if not _staff_is_off(r)]
 
 
 @admin_router.post("/brands/{user_id}/team")
@@ -34041,6 +34295,10 @@ async def assign_brand_to_team_member(
     if oid is None or not await db.brand_profiles.find_one({"user_id": oid}):
         raise HTTPException(status_code=404, detail="Brand not found")
     member = await _team_member_or_404(payload.user_id)
+    if _staff_is_off(member):
+        raise HTTPException(
+            status_code=409, detail="That account is switched off. Switch it on first."
+        )
 
     await db.users.update_one(
         {"_id": member["_id"]}, {"$addToSet": {"assigned_brand_ids": oid}}
@@ -34120,7 +34378,7 @@ async def create_manager_account(
         "role": "campaign_manager",
         "phone": (payload.phone or "").strip() or None,
         "status": "active",
-        "password_hash": hash_password(payload.password),
+        "password_hash": hash_password(payload.password) if payload.password else None,
         "created_at": now,
     }
     result = await db.users.insert_one(doc)
@@ -34129,7 +34387,11 @@ async def create_manager_account(
         "manager.create",
         "user",
         result.inserted_id,
-        after={"email": email, "role": "campaign_manager"},
+        after={
+            "email": email,
+            "role": "campaign_manager",
+            "invited": not payload.password,
+        },
     )
     return {
         "id": str(result.inserted_id),
@@ -34137,6 +34399,7 @@ async def create_manager_account(
         "email": email,
         "phone": doc["phone"],
         "role": "campaign_manager",
+        "invite_email": await _invite_if_no_password(doc, result.inserted_id, now),
     }
 
 
@@ -34678,8 +34941,12 @@ async def list_managers(user: dict = Depends(require_roles(*CONSOLE_ROLES))):
                 else {}
             ),
             "active_campaigns": load.get(m["_id"], 0),
+            **(_staff_access(m) if full else {}),
         }
         for m in managers
+        # An admin sees the switched-off ones, to switch them back on. A team
+        # member is only here to pick somebody, and cannot pick those.
+        if full or not _staff_is_off(m)
     ]
 
 
@@ -34706,6 +34973,11 @@ async def assign_campaign_manager(
         raise HTTPException(
             status_code=404,
             detail="No campaign manager with that id. Create the account first.",
+        )
+    if _staff_is_off(manager):
+        raise HTTPException(
+            status_code=409,
+            detail="That manager's account is switched off. Pick somebody else.",
         )
 
     previous = campaign.get("manager_name")

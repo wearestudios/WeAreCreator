@@ -14,6 +14,9 @@ export default function ResetPassword() {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const token = params.get("token") || "";
+    // Somebody's first password rather than a new one. It changes the words and
+    // nothing else: the server decides what the link is.
+    const invited = params.get("invite") === "1";
     const [password, setPassword] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -28,8 +31,10 @@ export default function ResetPassword() {
         const res = await resetPassword(token, password);
         setBusy(false);
         if (res.ok) {
-            notifySuccess("Password changed. You're signed in.");
-            navigate(takeResetNext() || homePathFor(res.user.role), { replace: true });
+            notifySuccess(
+                invited ? "You're in. Welcome to the team." : "Password changed. You're signed in.",
+            );
+            navigate((!invited && takeResetNext()) || homePathFor(res.user.role), { replace: true });
             return;
         }
         // The link is what failed, so another password will not help.
@@ -43,7 +48,11 @@ export default function ResetPassword() {
                 testId={IDS.resetPage}
                 eyebrow="Your account"
                 title="This link has run out"
-                lead="Reset links work once and only for a short while. Ask for a new one and use the latest email."
+                lead={
+                    invited
+                        ? "Invites work once and only for a few days. If you've already chosen a password, log in with it. If not, ask for a new link with the same email address."
+                        : "Reset links work once and only for a short while. Ask for a new one and use the latest email."
+                }
             >
                 <div className="mt-6">
                     <Link to="/forgot-password" data-testid={IDS.resetAskAgain} className={AUTH_LINK}>
@@ -58,13 +67,17 @@ export default function ResetPassword() {
         <AuthCard
             testId={IDS.resetPage}
             eyebrow="Your account"
-            title="Choose a new password"
-            lead="This signs you in here and signs you out everywhere else."
+            title={invited ? "Choose your password" : "Choose a new password"}
+            lead={
+                invited
+                    ? "Your WeAre team account is ready. After this you log in with your email address and this password."
+                    : "This signs you in here and signs you out everywhere else."
+            }
         >
             <form onSubmit={submit} noValidate className="mt-8 space-y-5">
                 <PasswordField
                     id="reset-password"
-                    label="New password"
+                    label={invited ? "Password" : "New password"}
                     testId={IDS.resetPassword}
                     autoComplete="new-password"
                     value={password}

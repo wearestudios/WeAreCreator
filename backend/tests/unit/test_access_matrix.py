@@ -496,6 +496,9 @@ class TestWhatStaysAdminOnly:
             "assign_brand_to_team_member",
             "unassign_brand_from_team_member",
             "create_manager_account",
+            "resend_staff_invite",
+            "switch_off_staff_account",
+            "switch_on_staff_account",
             "impersonate_user",
         ],
     )
