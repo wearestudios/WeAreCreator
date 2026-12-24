@@ -6,6 +6,7 @@ export const NAV = {
 	avatarMenu: 'nav-avatar-menu',
 	myProfile: 'nav-my-profile',
 	avatarLogout: 'nav-avatar-logout',
+	bottomBar: 'nav-bottom-bar',
 };
 
 export const CREATOR_PROFILE = {
@@ -32,6 +33,10 @@ export const CREATOR_PROFILE = {
 	homepageOptIn: 'creator-profile-homepage-opt-in',
 	homepageOptInState: 'creator-profile-homepage-state',
 	upi: 'creator-profile-upi',
+	row: (key) => `creator-me-${key}`,
+	settings: 'creator-me-settings',
+	password: 'creator-me-password',
+	logout: 'creator-me-logout',
 };
 
 // Asking to be forgotten — the DPDP Act's right to erasure, on the creator's

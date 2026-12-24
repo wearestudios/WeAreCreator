@@ -43,7 +43,7 @@ export function BriefTerms({ disclosure, usage }) {
             className="grid gap-3 sm:grid-cols-2"
         >
             {disclosure && (
-                <div className="rounded-md border border-border bg-card/60 p-4">
+                <div className="rounded-lg bg-muted p-4">
                     <p className="flex items-center gap-2 text-label text-muted-foreground">
                         <Megaphone aria-hidden="true" className="h-3.5 w-3.5" />
                         Must carry
@@ -60,7 +60,7 @@ export function BriefTerms({ disclosure, usage }) {
                 </div>
             )}
             {usage && (
-                <div className="rounded-md border border-border bg-card/60 p-4">
+                <div className="rounded-lg bg-muted p-4">
                     <p className="flex items-center gap-2 text-label text-muted-foreground">
                         <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
                         Usage rights
@@ -132,7 +132,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted }) {
     return (
         <section
             data-testid={IDS.card}
-            className="rounded-md border border-border bg-card p-5 grain-surface sm:p-6"
+            className="rounded-xl bg-card p-5 shadow-card md:p-6"
         >
             <p className="flex items-center gap-2 text-label text-primary">
                 <FileText aria-hidden="true" className="h-4 w-4" />
@@ -284,7 +284,7 @@ export function DisclosureConfirmDialog({ open, onOpenChange, label, busy, onCon
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 data-testid="approve-content-dialog"
-                className="max-w-md rounded-md border border-border bg-card"
+                className="max-w-md"
             >
                 <DialogHeader className="text-left">
                     <p className="text-label text-primary">
@@ -300,7 +300,7 @@ export function DisclosureConfirmDialog({ open, onOpenChange, label, busy, onCon
                 </DialogHeader>
                 <label
                     data-testid="approve-content-disclosure-check"
-                    className="flex cursor-pointer items-start gap-3 rounded-md border border-border bg-background/60 p-4 text-body leading-relaxed"
+                    className="flex cursor-pointer items-start gap-3 rounded-lg bg-muted p-4 text-body leading-relaxed"
                 >
                     <input
                         type="checkbox"

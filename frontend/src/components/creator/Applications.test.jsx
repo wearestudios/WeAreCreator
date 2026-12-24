@@ -83,7 +83,7 @@ test("a paid row is unchanged: the agreed fee, or the quote before one", () => {
         { ...base, id: "p1", compensation_type: "fixed", agreed_amount: 12000 },
         { ...base, id: "p2", compensation_type: "negotiated" },
     ]);
-    expect(amount("p1").textContent).toBe("12,000");
+    expect(amount("p1").textContent).toBe("₹12,000");
     expect(amount("p1").getAttribute("data-barter")).toBeNull();
-    expect(amount("p2").textContent).toBe("9,000");
+    expect(amount("p2").textContent).toBe("₹9,000");
 });

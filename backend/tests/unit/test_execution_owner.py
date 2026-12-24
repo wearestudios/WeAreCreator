@@ -378,10 +378,10 @@ def test_the_post_form_offers_no_choice_and_sends_no_value():
 def test_the_creator_is_shown_who_runs_it():
     """Requirement in its own right: a creator should know before applying
     whether they will be dealing with us or the brand."""
-    for page in ("Campaigns.jsx", "CampaignDetail.jsx"):
-        source = (FRONTEND / "pages" / page).read_text()
-        assert "ExecutionBadge" in source, f"{page} does not show it"
-        assert 'audience="creator"' in source, f"{page} uses the wrong wording"
+    # On the brief, which is where the button to pitch is. The feed's cards
+    # carry a photograph, the money and the date, and nothing else.
+    source = (FRONTEND / "pages" / "CampaignDetail.jsx").read_text()
+    assert '<ExecutionNote campaign={campaign} audience="creator"' in source
 
 
 def test_both_lists_can_filter_on_it():

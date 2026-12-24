@@ -1,6 +1,16 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Loader2 } from "lucide-react";
+import {
+    Bell,
+    CalendarCheck,
+    Check,
+    CircleAlert,
+    Film,
+    Mail,
+    MessageCircle,
+    Package,
+    Wallet,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import {
     Popover,
@@ -22,6 +32,20 @@ const formatWhen = (iso) => {
         return "";
     }
 };
+
+/** First match wins, read off the event's own name. */
+const ICONS = [
+    [/invite/, Mail],
+    [/dispute|takedown|overdue|rejected|expiring|expired|cancel|no_show/, CircleAlert],
+    [/payment|fee|budget|commercial/, Wallet],
+    [/question|enquiry|broadcast/, MessageCircle],
+    [/deliver(y|ed)|dispatch|received|address/, Package],
+    [/slot|shoot/, CalendarCheck],
+    [/draft|content|revision/, Film],
+    [/verified|accepted|approved|closed|released|reinstated/, Check],
+];
+
+const iconFor = (event) => ICONS.find(([re]) => re.test(event || ""))?.[1] || Bell;
 
 /**
  * Every state change now writes a notification. This is where a creator finds
@@ -103,50 +127,63 @@ export const NotificationBell = ({ className }) => {
             </PopoverTrigger>
             <PopoverContent
                 align="end"
+                collisionPadding={12}
                 data-testid="nav-notifications-panel"
-                className="w-80 rounded-md border-border bg-card p-0 grain-surface"
+                className="w-[min(24rem,calc(100vw-1.5rem))] rounded-xl border-border bg-background p-3"
             >
-                <div className="border-b border-border px-4 py-3">
-                    <p className="text-eyebrow uppercase tracking-eyebrow text-primary-ink">
-                        Notifications
-                    </p>
-                </div>
+                <h2 className="px-2 pb-3 pt-1 text-body-lg font-semibold">What&apos;s new</h2>
                 {items === null ? (
-                    <div className="grid place-items-center py-10 text-muted-foreground">
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                    <div className="space-y-2" aria-hidden="true">
+                        {[0, 1, 2].map((i) => (
+                            <div key={i} className="h-20 rounded-lg bg-card" />
+                        ))}
                     </div>
                 ) : items.length === 0 ? (
                     <p
                         data-testid="nav-notifications-empty"
-                        className="px-4 py-8 text-center text-meta text-muted-foreground"
+                        className="rounded-lg bg-card px-4 py-8 text-center text-meta text-muted-foreground"
                     >
-                        Nothing yet. We'll tell you here — and on WhatsApp — as things
-                        move.
+                        Nothing yet. We tell you here when something moves.
                     </p>
                 ) : (
-                    <ul className="max-h-96 divide-y divide-divider overflow-y-auto">
-                        {items.map((n) => (
-                            <li key={n.id}>
-                                <button
-                                    type="button"
-                                    onClick={() => go(n)}
-                                    data-testid={`notification-${n.id}`}
-                                    className="w-full px-4 py-3 text-left transition-colors duration-200 hover:bg-tint/5"
-                                >
-                                    <div className="flex items-baseline justify-between gap-3">
-                                        <span className="text-meta font-medium text-foreground">
-                                            {n.title}
+                    <ul className="max-h-[min(28rem,65vh)] space-y-2 overflow-y-auto">
+                        {items.map((n) => {
+                            const Icon = iconFor(n.event);
+                            return (
+                                <li key={n.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => go(n)}
+                                        data-testid={`notification-${n.id}`}
+                                        className="flex w-full items-start gap-3 rounded-lg bg-card p-3 text-left transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                                    >
+                                        <span
+                                            className={`grid h-11 w-11 flex-none place-items-center rounded-md ${
+                                                n.read
+                                                    ? "bg-muted text-foreground"
+                                                    : "bg-primary text-primary-foreground"
+                                            }`}
+                                        >
+                                            <Icon aria-hidden="true" className="h-4 w-4" />
+                                            {!n.read && <span className="sr-only">New</span>}
                                         </span>
-                                        <span className="flex-none text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
-                                            {formatWhen(n.created_at)}
+                                        <span className="min-w-0 flex-1">
+                                            <span className="flex items-baseline justify-between gap-3">
+                                                <span className="text-body font-semibold">
+                                                    {n.title}
+                                                </span>
+                                                <span className="flex-none text-label text-muted-foreground">
+                                                    {formatWhen(n.created_at)}
+                                                </span>
+                                            </span>
+                                            <span className="mt-0.5 block text-meta text-muted-foreground">
+                                                {n.body}
+                                            </span>
                                         </span>
-                                    </div>
-                                    <p className="mt-1 text-meta leading-relaxed text-muted-foreground">
-                                        {n.body}
-                                    </p>
-                                </button>
-                            </li>
-                        ))}
+                                    </button>
+                                </li>
+                            );
+                        })}
                     </ul>
                 )}
             </PopoverContent>

@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 import { KeyRound, LogOut, User } from "lucide-react";
 
 import { EMAIL_AUTH, NAV } from "@/constants/testIds";
+import { cn } from "@/lib/utils";
 
 /** Initials, for a creator who hasn't uploaded a photo yet. */
 const initials = (name) =>
@@ -23,7 +24,7 @@ const initials = (name) =>
         .join("")
         .toUpperCase() || "?";
 
-export default function CreatorAvatarMenu({ user, profileImageUrl, onLogout }) {
+export default function CreatorAvatarMenu({ user, profileImageUrl, onLogout, className }) {
     const [open, setOpen] = useState(false);
     const wrapRef = useRef(null);
 
@@ -52,18 +53,18 @@ export default function CreatorAvatarMenu({ user, profileImageUrl, onLogout }) {
                 aria-expanded={open}
                 aria-label="Your account"
                 onClick={() => setOpen((v) => !v)}
-                className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-input bg-card transition-colors duration-200 hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className={cn("overflow-hidden", className)}
             >
                 {profileImageUrl ? (
                     <img
                         src={profileImageUrl}
                         alt=""
-                        width={40}
-                        height={40}
+                        width={52}
+                        height={52}
                         className="h-full w-full object-cover"
                     />
                 ) : (
-                    <span className="text-meta font-medium text-muted-foreground">
+                    <span className="text-meta font-semibold">
                         {initials(user?.name)}
                     </span>
                 )}
@@ -73,7 +74,7 @@ export default function CreatorAvatarMenu({ user, profileImageUrl, onLogout }) {
                 <div
                     role="menu"
                     data-testid={NAV.avatarMenu}
-                    className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-md border border-border bg-card shadow-lg"
+                    className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-lg border border-border bg-card shadow-lg"
                 >
                     {/* Whose account this is. Two accounts on one laptop is
                         common enough that the menu should say. */}

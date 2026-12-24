@@ -519,32 +519,42 @@ already has their answer.
   server-side and shipped with no caller at first; a test now names them, the
   same rule the manager's screens are held to.
 
-## The creator's home
+## The creator's screens
 
-`pages/Dashboard.jsx` + `components/creator/`. The rule the layout answers to:
-**status, active work and the next action are visible without scrolling.**
+Rebuilt December 2026 from the mockups WeAre approved. The old dashboard held
+everything on one page behind tabs. It is four places now, `CreatorNav.jsx`: a
+bar under the thumb on a phone, across the top on a laptop. `test_creator_home.py`
+holds what follows.
 
-- The header opens with the photo at portrait size (`h-28` → `md:h-40`, the
-  monogram holding the same box), the verification badge, the handle, and the
-  three headline stats — lifetime earned (a one-shot `CountUp`), campaigns
-  completed, pending. Status banners and the completeness nudge sit directly
-  under it, outside any tab: a blocked account is not a section, it is the
-  situation.
-- **The live work never goes behind a tab.** Each active card leads with a
-  16:5 slice of the campaign's cover (`md:max-h-44` — aspect-ratio yields to
-  max-height, which is what stops a full-width card growing a 350px wall of
-  tint), the animated lifecycle tracker, the next action in plain words with
-  whose move it is, and **one** primary button — every action variant fills
-  the same `IDS.primary` slot.
-- Everything a creator consults rather than acts on — suggestions, past
-  pitches, the ledger — lives in Radix tabs below, each drawer keeping its own
-  `SafeSection`, the strip `overflow-x-auto` so three labels don't wrap and
-  eat the fold at 390px.
-- Motion is entrance-only (`Reveal` staggers by index, the tracker fills as
-  one stroke, nothing loops) and everything checks `prefers-reduced-motion` —
-  verified by emulation: under `reduce` the money's first paint is its final
-  value. `HomeSkeleton` mirrors the new arrangement (photo box, cover strip,
-  tab strip); CLS measured 0.0000 at 390 and 1280 with the payload delayed.
+- **Home (`CreatorHome.jsx`) answers one question: what is next.** `focusFor`
+  picks one job and the card carries its one button. Two tiles, then only what
+  is waiting on this creator. Banners lead: a blocked account is the situation.
+- **My work (`/dashboard/work`) is Now, Waiting and Finished**, the list in the
+  URL. Each running job is one card with the shared `ProcessFlow`, one button in
+  the `IDS.primary` slot, and the rest under "More about this job".
+- **Payments (`/dashboard/payments`)** and **Me (`/profile`, `/profile/:section`)**,
+  which holds settings, terms and privacy. The feed and the brief are signed-in
+  screens in the same frame, so they carry no footer.
+- **Pending money is the whole agreed fee.** It used to have our commission
+  taken off until the payment was raised, which contradicted `COMMISSION_TERMS`.
+- **The feed is photographs** with the pay and the date on them; filters are one
+  strip plus a panel. The button to pitch is pinned to the foot of the brief on
+  a phone, and `CreatorNav` hides its own bar wherever a page has one.
+- `RouteFade` scrolls to the top on a new path, except going back or to a hash.
+- `CreatorPage.jsx` is the frame and the shared pieces (`Tile`, `RowLink`,
+  `BackLink`, `PRIMARY_BUTTON`). Entrances are the shared settle, nothing loops.
+
+### The profile builder asks one question at a time
+
+`CreatorOnboarding.jsx`, with the question in the URL (`?step=`). With no step
+it opens the first missing one, or the list of answers.
+
+- **A save sends only what changed.** The whole form used to go up, so one old
+  value the server now refuses blocked every question.
+- Pay, address and the homepage are extras, asked where they matter and never
+  counted. A link into one passes `state.back` and the button returns there.
+- A verified creator sees the list with no submit; a material change still
+  asks for another look (`MATERIAL_PROFILE_FIELDS`).
 
 ### An undefined name was not a lint error, and this page is where it bit
 

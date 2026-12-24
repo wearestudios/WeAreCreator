@@ -130,10 +130,10 @@ export default function InstagramConnect({ onChanged }) {
 
     if (!data) {
         return (
-            <div data-testid={IDS.skeleton} className="rounded-md border border-border bg-card p-6 grain-surface">
+            <div data-testid={IDS.skeleton} className="rounded-xl bg-card shadow-card p-6">
                 <Skeleton className="h-3 w-40" />
                 <Skeleton className="mt-4 h-6 w-2/3" />
-                <Skeleton className="mt-6 h-12 w-48 rounded-full" />
+                <Skeleton className="mt-6 h-12 w-48 rounded-pill" />
             </div>
         );
     }
@@ -143,7 +143,7 @@ export default function InstagramConnect({ onChanged }) {
     const stale = data.status === "stale";
 
     return (
-        <div data-testid={IDS.card} className="rounded-md border border-border bg-card p-6 grain-surface">
+        <div data-testid={IDS.card} className="rounded-xl bg-card shadow-card p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
                     <p className="inline-flex items-center gap-2 text-label text-muted-foreground">
@@ -161,7 +161,7 @@ export default function InstagramConnect({ onChanged }) {
                 {connected && (
                     <span
                         data-testid={IDS.badge}
-                        className="inline-flex flex-none items-center gap-1.5 rounded-full border border-state-approved/40 bg-state-approved-wash px-2.5 py-1 text-label text-state-approved"
+                        className="inline-flex flex-none items-center gap-1.5 rounded-pill border border-state-approved/40 bg-state-approved-wash px-2.5 py-1 text-label text-state-approved"
                     >
                         <BadgeCheck className="h-3.5 w-3.5" />
                         Verified
@@ -231,13 +231,13 @@ export default function InstagramConnect({ onChanged }) {
                         disabled={!data.configured || busy}
                         data-testid={stale ? IDS.reconnect : IDS.connect}
                         className={
-                            "h-12 rounded-full " +
+                            "h-12 rounded-pill " +
                             // A dimmed ember button still reads as tappable.
                             // While the app is in review this is genuinely
                             // inert, so it looks inert: no brand colour, no
                             // hover, and a cursor that says so.
                             (data.configured
-                                ? "bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+                                ? "bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                                 : "cursor-not-allowed border border-border bg-muted text-muted-foreground hover:bg-muted")
                         }
                     >
@@ -263,7 +263,7 @@ export default function InstagramConnect({ onChanged }) {
                             onClick={refresh}
                             disabled={busy}
                             data-testid={IDS.refresh}
-                            className="h-12 rounded-full border-input bg-transparent hover:bg-muted"
+                            className="h-12 rounded-pill border-input bg-transparent hover:bg-muted"
                         >
                             {busy ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -277,7 +277,7 @@ export default function InstagramConnect({ onChanged }) {
                             onClick={disconnect}
                             disabled={busy}
                             data-testid={IDS.disconnect}
-                            className="inline-flex min-h-[3rem] items-center gap-2 text-meta text-muted-foreground transition-colors duration-200 hover:text-state-rejected disabled:opacity-50"
+                            className="inline-flex min-h-[3rem] items-center gap-2 text-meta text-muted-foreground transition-colors duration-150 hover:text-state-rejected disabled:opacity-50"
                         >
                             <Unlink className="h-4 w-4" />
                             Disconnect

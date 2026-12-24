@@ -855,6 +855,14 @@
         letter-spacing: -0.015em;
         line-height: 1.2;
     }
+    /* The creator's menu floats over the foot of a phone. Whatever page it is
+     * on, the last thing on that page has to scroll clear of it. */
+    @media (max-width: 767px) {
+        body:has([data-bottom-bar]) {
+            padding-bottom: 6rem;
+        }
+    }
+
     /* The app's card, and the one shadow on a page rather than on something
      * floating: soft enough to lift white off near-white and no more. */
     .app-card {
@@ -1388,8 +1396,11 @@
 
 /* A route arriving. Same shape, its own duration so the two can be tuned
    apart — a whole screen and one row inside it are different distances. */
+/* `backwards`, not `both`: held at its end, the transform keeps the whole page a
+   containing block, and a button pinned to the foot of a phone is pinned to the
+   foot of the page instead. */
 .weare-route {
-    animation: weare-settle var(--weare-route) var(--weare-ease) both;
+    animation: weare-settle var(--weare-route) var(--weare-ease) backwards;
 }
 
 /* ---------------------------------------------------------------------------

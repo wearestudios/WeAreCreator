@@ -1434,7 +1434,7 @@ class TestItIsActuallyReachable:
             "CircumventionReport": (
                 ("components", "application", "ApplicationDetail.jsx"),
             ),
-            "PlatformProtections": (("pages", "CreatorHome.jsx"),),
+            "PlatformProtections": (("pages", "CreatorProfile.jsx"),),
             "CircumventionQueue": (("components", "admin", "routes.jsx"),),
         }
         for component, pages in mounts.items():

@@ -84,6 +84,10 @@ const CreatorOnboarding = load(() =>
 const CreatorProfile = load(() =>
     import(/* webpackChunkName: "creator" */ "@/pages/CreatorProfile"),
 );
+const CreatorWork = load(() => import(/* webpackChunkName: "creator" */ "@/pages/CreatorWork"));
+const CreatorPayments = load(() =>
+    import(/* webpackChunkName: "creator" */ "@/pages/CreatorPayments"),
+);
 const SelfCheckIn = load(() => import(/* webpackChunkName: "creator" */ "@/pages/SelfCheckIn"));
 const InstagramCallback = load(() =>
     import(/* webpackChunkName: "creator" */ "@/pages/InstagramCallback"),
@@ -346,6 +350,22 @@ function App() {
                                 </ProtectedRoute>
                             }
                         />
+                        <Route
+                            path="/dashboard/work"
+                            element={
+                                <ProtectedRoute roles={["creator"]}>
+                                    <CreatorWork />
+                                </ProtectedRoute>
+                            }
+                        />
+                        <Route
+                            path="/dashboard/payments"
+                            element={
+                                <ProtectedRoute roles={["creator"]}>
+                                    <CreatorPayments />
+                                </ProtectedRoute>
+                            }
+                        />
                         {/* The shoot calendar. One page, three scopes — the
                             endpoint decides what each role sees, so the route
                             takes the union of the three rather than three
@@ -428,11 +448,19 @@ function App() {
                                 </ProtectedRoute>
                             }
                         />
-                        {/* Your own profile, read-only. Editing lives at
-                            /onboarding/creator and is reached from here — it
-                            used to be the only way to see your own details. */}
+                        {/* Everything about the creator's own account: a short
+                            list, and one screen behind each line of it. Editing
+                            lives at /onboarding/creator. */}
                         <Route
                             path="/profile"
+                            element={
+                                <ProtectedRoute roles={["creator"]}>
+                                    <CreatorProfile />
+                                </ProtectedRoute>
+                            }
+                        />
+                        <Route
+                            path="/profile/:section"
                             element={
                                 <ProtectedRoute roles={["creator"]}>
                                     <CreatorProfile />

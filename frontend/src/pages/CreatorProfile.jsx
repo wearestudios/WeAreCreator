@@ -1,46 +1,51 @@
-// A creator's own profile, read-only, at /profile.
+// The creator's own page: who they are, what they have earned, and a short list
+// of everything about the account.
 //
-// Until this, the only route to your own details was the edit form — so
-// "what does my profile actually say" meant opening a builder and reading it
-// out of input boxes, and there was no way to check what a brand sees without
-// risking changing it. Editing is now a separate state you choose, reached
-// from here, rather than the only way to look.
+// `/profile` is the hub and `/profile/:section` is each thing it lists, so
+// checking an account number and checking what a brand sees are two pages
+// rather than two ends of one. All of it is read-only except the switches in
+// Settings and the tags: editing is the builder, reached from here.
 //
 // It also carries the re-check notice. A creator who changes their handle or
-// their UPI can no longer pitch on anything new until we have looked again,
-// and the one place they are certain to see that is the page about them.
+// their UPI can't pitch on anything new until we have looked again, and the
+// page about them is where they are certain to see that.
 import React, { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
     AlertTriangle,
+    ArrowRight,
+    BadgeCheck,
     Facebook,
     Instagram,
-    MapPin,
-    Pencil,
+    LogOut,
+    SlidersHorizontal,
     Youtube,
 } from "lucide-react";
 
-import { api, formatApiError } from "@/lib/api";
-import { notifyError, notifySuccess } from "@/lib/feedback";
-import { Switch } from "@/components/ui/switch";
-import { payoutMethodLabel } from "@/lib/payout";
 import DeleteAccount from "@/components/account/DeleteAccount";
+import { SafeSection } from "@/components/ErrorBoundary";
+import CreatorPage, { BackLink, ErrorNote, Tile } from "@/components/creator/CreatorPage";
+import PlatformProtections from "@/components/creator/PlatformProtections";
+import { Reveal, formatCompact } from "@/components/creator/shared";
+import useCreatorDashboard from "@/components/creator/useCreatorDashboard";
 import TagEditor from "@/components/tags/TagEditor";
-import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
-import { DetailPageSkeleton } from "@/components/data/PageSkeleton";
-import { StatePill } from "@/components/creator/shared";
-import { formatLatLng, googleMapsLink, staticMapUrl } from "@/lib/googleMaps";
-import { ADDRESS, CREATOR_PROFILE as IDS } from "@/constants/testIds";
-
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { ADDRESS, CREATOR_HERO as HERO_IDS, CREATOR_PROFILE as IDS } from "@/constants/testIds";
+import { useAuth } from "@/context/AuthContext";
+import { api, formatApiError, mediaUrl } from "@/lib/api";
+import { categoryLabel } from "@/lib/categories";
 import { formatInr } from "@/lib/compensation";
+import { notifyError, notifySuccess } from "@/lib/feedback";
+import { formatLatLng, googleMapsLink, staticMapUrl } from "@/lib/googleMaps";
+import { payoutMethodLabel } from "@/lib/payout";
+
 const Row = ({ label, children, testid }) => (
     <div>
-        <dt className="text-label text-muted-foreground">
-            {label}
-        </dt>
-        <dd data-testid={testid} className="mt-1.5 text-meta text-foreground/90">
-            {children || <span className="text-muted-foreground">—</span>}
+        <dt className="text-meta text-muted-foreground">{label}</dt>
+        <dd data-testid={testid} className="mt-1 text-body font-medium">
+            {children || <span className="text-muted-foreground">Not added</span>}
         </dd>
     </div>
 );
@@ -49,25 +54,37 @@ const Chips = ({ values, testid }) =>
     values?.length ? (
         <div data-testid={testid} className="flex flex-wrap gap-2">
             {values.map((v) => (
-                <span
-                    key={v}
-                    className="inline-flex items-center rounded-full border border-border px-3 py-1 text-label text-muted-foreground"
-                >
-                    {v}
+                <span key={v} className="rounded-pill bg-muted px-3.5 py-1.5 text-meta font-medium">
+                    {categoryLabel(v)}
                 </span>
             ))}
         </div>
-    ) : (
-        <span className="text-meta text-muted-foreground">—</span>
-    );
+    ) : null;
 
 const Section = ({ title, children, testid }) => (
-    <section data-testid={testid} className="mt-10">
-        <p className="text-label text-primary">{title}</p>
-        <div className="mt-4 rounded-md border border-border bg-card p-6 grain-surface">
-            {children}
-        </div>
+    <section data-testid={testid} className="rounded-xl bg-card p-5 shadow-card md:p-6">
+        <h2 className="text-h3">{title}</h2>
+        <div className="mt-4">{children}</div>
     </section>
+);
+
+/** One place to go, in the list on the hub. */
+const Place = ({ to, title, line, testid }) => (
+    <li>
+        <Link
+            to={to}
+            data-testid={testid}
+            className="flex min-h-[4.5rem] items-center gap-4 px-5 py-3 transition-colors duration-150 hover:bg-muted"
+        >
+            <span className="min-w-0 flex-1">
+                <span className="block text-body-lg font-semibold">{title}</span>
+                <span className="mt-0.5 block truncate text-meta text-muted-foreground">
+                    {line}
+                </span>
+            </span>
+            <ArrowRight aria-hidden="true" className="h-5 w-5 flex-none" />
+        </Link>
+    </li>
 );
 
 /**
@@ -95,11 +112,7 @@ function FeaturingToggle({ value, onSaved }) {
         try {
             await api.put("/creator/profile", { homepage_opt_in: next });
             onSaved?.(next);
-            notifySuccess(
-                next
-                    ? "You'll appear on the homepage"
-                    : "Taken off the homepage",
-            );
+            notifySuccess(next ? "You'll appear on the homepage" : "Taken off the homepage");
         } catch (err) {
             setOn(!next);
             notifyError(err, { fallback: "That didn't save." });
@@ -109,20 +122,17 @@ function FeaturingToggle({ value, onSaved }) {
     };
 
     return (
-        <label
-            htmlFor={IDS.homepageOptIn}
-            className="flex cursor-pointer items-start gap-4"
-        >
+        <label htmlFor={IDS.homepageOptIn} className="flex cursor-pointer items-start gap-4">
             <Switch
                 id={IDS.homepageOptIn}
                 data-testid={IDS.homepageOptIn}
                 checked={on}
                 disabled={saving}
                 onCheckedChange={change}
-                className="mt-0.5 data-[state=checked]:bg-primary"
+                className="mt-0.5"
             />
-            <span className="text-meta">
-                <span className="block text-foreground">
+            <span className="text-body">
+                <span className="block font-semibold">
                     Show my profile on the WeAre Creators homepage.
                 </span>
                 <span
@@ -138,7 +148,415 @@ function FeaturingToggle({ value, onSaved }) {
     );
 }
 
+/** Changed something worth checking again: what, and what it holds up. */
+const RecheckNotice = ({ profile }) => {
+    // Verified *and* waiting on us to look again: they keep their place, but
+    // new pitches wait. The server decides this; the page is reading it back.
+    if (profile.verification_status !== "verified" || !profile.pending_review) return null;
+    return (
+        <div data-testid={IDS.recheckNotice} className="rounded-xl bg-state-pending-wash p-5">
+            <p className="flex items-center gap-2 text-body-lg font-semibold">
+                <AlertTriangle aria-hidden="true" className="h-5 w-5 flex-none" />
+                We're taking another look
+            </p>
+            <p className="mt-2 text-body leading-relaxed">
+                You changed{" "}
+                <span data-testid={IDS.recheckFields}>
+                    {(profile.pending_review_fields || []).join(", ") ||
+                        "something on your profile"}
+                </span>
+                , so we're checking it before you pitch on anything new. Reviews usually finish
+                within 48 hours. Work you've already been accepted for carries on as normal.
+            </p>
+        </div>
+    );
+};
+
+const BADGE = {
+    verified: "Verified",
+    pending: "Waiting for our check",
+    rejected: "Not verified",
+};
+
+/** Pending means two things: ours to check, or theirs to finish and send. */
+const standing = (profile) => {
+    if (profile.verification_status === "pending" && !profile.submitted_for_review_at) {
+        return "Not sent for review yet";
+    }
+    return BADGE[profile.verification_status] || BADGE.pending;
+};
+
+/** Who they are, over their own photo when there is one. */
+const NameCard = ({ profile }) => {
+    const photo = profile.profile_image_url;
+    const about = [
+        profile.follower_count != null && `${formatCompact(profile.follower_count)} followers`,
+        profile.city,
+    ]
+        .filter(Boolean)
+        .join(", ");
+    return (
+        <section
+            data-testid={HERO_IDS.section}
+            className={
+                "relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 shadow-card md:p-7 " +
+                (photo ? "min-h-[22rem] bg-foreground text-brand-white" : "bg-card")
+            }
+        >
+            {photo && (
+                <>
+                    <img
+                        src={mediaUrl(photo)}
+                        alt=""
+                        data-testid={HERO_IDS.photo}
+                        className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div aria-hidden="true" className="shoot-shade absolute inset-0" />
+                </>
+            )}
+            <div className="relative flex items-center justify-between gap-3">
+                <span
+                    data-testid={IDS.status}
+                    className="inline-flex items-center gap-1.5 rounded-pill bg-muted px-3.5 py-2 text-meta font-semibold text-foreground"
+                >
+                    {profile.verification_status === "verified" && (
+                        <BadgeCheck aria-hidden="true" className="h-4 w-4" />
+                    )}
+                    {standing(profile)}
+                </span>
+                <Link
+                    to="/profile/settings"
+                    data-testid={IDS.settings}
+                    aria-label="Settings"
+                    className="grid h-11 w-11 place-items-center rounded-pill bg-muted text-foreground transition-colors duration-150 hover:bg-card"
+                >
+                    <SlidersHorizontal aria-hidden="true" className="h-5 w-5" />
+                </Link>
+            </div>
+            <div className="relative">
+                <h1 className={"app-title" + (photo ? " !text-brand-white" : "")}>
+                    <span data-testid={IDS.name}>{profile.name || "Your name"}</span>
+                </h1>
+                {about && <p className="mt-1.5 text-body-lg">{about}</p>}
+            </div>
+        </section>
+    );
+};
+
+const Hub = ({ profile }) => {
+    const { user } = useAuth();
+    const { data } = useCreatorDashboard(user);
+    const paid = (data?.payments || []).filter((p) => p.state === "paid").length;
+    const niches = (profile.niches || []).slice(0, 3).map(categoryLabel).join(", ");
+
+    return (
+        <Reveal className="space-y-4">
+            <RecheckNotice profile={profile} />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+                <div className="space-y-4">
+                    <NameCard profile={profile} />
+                    <div className="grid grid-cols-2 gap-4">
+                        <Tile
+                            to="/dashboard/payments"
+                            label="On its way"
+                            value={formatInr(data?.earnings?.pending_earnings ?? 0)}
+                            testid={HERO_IDS.pending}
+                        />
+                        <Tile
+                            to="/dashboard/payments"
+                            label="Earned"
+                            value={formatInr(data?.earnings?.lifetime_earned ?? 0)}
+                            testid={HERO_IDS.lifetime}
+                        />
+                    </div>
+                </div>
+                <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
+                    <Place
+                        to="/profile/about"
+                        title="Your profile"
+                        line={niches ? `What a brand sees: ${niches}` : "What a brand sees"}
+                        testid={IDS.row("about")}
+                    />
+                    <Place
+                        to="/profile/pay"
+                        title="How you get paid"
+                        line={payoutMethodLabel(profile.payout_method) || "Not set up yet"}
+                        testid={IDS.row("pay")}
+                    />
+                    <Place
+                        to="/profile/address"
+                        title="Address"
+                        line="Only for our team, never a brand"
+                        testid={IDS.row("address")}
+                    />
+                    <Place
+                        to="/dashboard/payments"
+                        title="Payments"
+                        line={paid === 0 ? "None yet" : `${paid} so far`}
+                        testid={IDS.row("payments")}
+                    />
+                    <Place
+                        to="/profile/settings"
+                        title="Settings"
+                        line="Password, homepage, log out"
+                        testid={IDS.row("settings")}
+                    />
+                </ul>
+            </div>
+            <SafeSection name="protections">
+                <PlatformProtections protections={data?.platform_protections} />
+            </SafeSection>
+        </Reveal>
+    );
+};
+
+const About = ({ profile }) => (
+    <>
+        {profile.about && (
+            <Section title="About you" testid={IDS.about}>
+                <p className="whitespace-pre-line text-body leading-relaxed">{profile.about}</p>
+            </Section>
+        )}
+
+        <Section title="Where you post" testid={IDS.channels}>
+            <dl className="grid gap-5 sm:grid-cols-2">
+                <Row label="Instagram" testid={IDS.instagram}>
+                    {profile.instagram_handle && (
+                        <a
+                            href={
+                                profile.instagram_profile_url ||
+                                `https://instagram.com/${profile.instagram_handle}`
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 transition-colors duration-150 hover:underline"
+                        >
+                            <Instagram className="h-3.5 w-3.5" />@{profile.instagram_handle}
+                        </a>
+                    )}
+                </Row>
+                <Row label="Followers" testid={IDS.followers}>
+                    {profile.follower_count != null
+                        ? profile.follower_count.toLocaleString("en-IN")
+                        : null}
+                </Row>
+                <Row label="YouTube" testid={IDS.youtube}>
+                    {profile.youtube_url && (
+                        <a
+                            href={profile.youtube_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 break-all transition-colors duration-150 hover:underline"
+                        >
+                            <Youtube className="h-3.5 w-3.5 flex-none" />
+                            {profile.youtube_url}
+                        </a>
+                    )}
+                </Row>
+                <Row label="Facebook" testid={IDS.facebook}>
+                    {profile.facebook_url && (
+                        <a
+                            href={profile.facebook_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 break-all transition-colors duration-150 hover:underline"
+                        >
+                            <Facebook className="h-3.5 w-3.5 flex-none" />
+                            {profile.facebook_url}
+                        </a>
+                    )}
+                </Row>
+            </dl>
+        </Section>
+
+        <Section title="What you make" testid={IDS.work}>
+            <dl className="space-y-5">
+                <Row label="Genres">
+                    <Chips values={profile.genres} testid={IDS.genres} />
+                </Row>
+                <Row label="What you cover for brands">
+                    <Chips values={profile.niches} testid={IDS.niches} />
+                </Row>
+                <Row label="Platforms">
+                    <Chips values={profile.platforms} />
+                </Row>
+                <Row label="Your usual rate" testid={IDS.rate}>
+                    {profile.base_rate != null ? formatInr(profile.base_rate) : null}
+                </Row>
+            </dl>
+        </Section>
+
+        {/* The tags briefs are matched on, editable here because suggestions
+            from Instagram arrive after onboarding, and this is where they are
+            kept or removed. */}
+        <TagEditor endpoint="/creator/tags" decide title="Tags briefs are matched on" />
+    </>
+);
+
+const Pay = ({ profile }) => (
+    <>
+        <Section
+            title={payoutMethodLabel(profile.payout_method) || "Not set up yet"}
+            testid={IDS.payout}
+        >
+            <dl className="grid gap-5 sm:grid-cols-2">
+                {/* The creator's own screen, so these are the
+                    real values — they are theirs, and checking
+                    a digit against a passbook is the reason
+                    this page exists. Everywhere else they are
+                    masked. */}
+                {profile.payout_upi && (
+                    <Row label="UPI ID" testid={IDS.upi}>
+                        {profile.payout_upi}
+                    </Row>
+                )}
+                {profile.payout_account_name && (
+                    <Row label="Account name">{profile.payout_account_name}</Row>
+                )}
+                {profile.payout_account_number && (
+                    <>
+                        <Row label="Account number">{profile.payout_account_number}</Row>
+                        <Row label="IFSC">{profile.payout_ifsc}</Row>
+                    </>
+                )}
+                <Row label="PAN">{profile.pan}</Row>
+                <Row label="GSTIN">{profile.gstin}</Row>
+            </dl>
+            <p className="mt-4 text-meta text-muted-foreground">
+                Changing any of these means we'll re-check your profile before you can pitch on
+                something new.
+            </p>
+        </Section>
+    </>
+);
+
+const Address = ({ profile }) => {
+    const mapsHref = googleMapsLink({
+        lat: profile.location_lat,
+        lng: profile.location_lng,
+        placeId: profile.location_place_id,
+        address: profile.full_address,
+    });
+    const staticMap = staticMapUrl({
+        lat: profile.location_lat,
+        lng: profile.location_lng,
+        height: 180,
+    });
+    return (
+        <>
+            <Section title="Where things reach you" testid={IDS.location}>
+                <dl className="grid gap-5 sm:grid-cols-2">
+                    <Row label="City">{profile.city}</Row>
+                    <Row label="Neighbourhood">{profile.address}</Row>
+                    <Row label="Email">{profile.email}</Row>
+                </dl>
+                <div className="mt-5 border-t border-border pt-5">
+                    <Row label="Full address" testid={IDS.address}>
+                        <span className="whitespace-pre-line">{profile.full_address}</span>
+                    </Row>
+                    <p className="mt-2 text-meta text-muted-foreground">
+                        Only the WeAre team sees this. We use it for physical invites and delivery
+                        campaigns.
+                    </p>
+                    {/* The saved pin, read-only — a static image, so
+                        this page never loads a map script. */}
+                    {staticMap && (
+                        <img
+                            src={staticMap}
+                            alt="Your saved location"
+                            width={640}
+                            height={180}
+                            data-testid={ADDRESS.miniMap}
+                            className="mt-4 w-full rounded-md border border-border media-frame"
+                        />
+                    )}
+                    {profile.location_lat != null && (
+                        <p className="mt-2 text-meta text-muted-foreground">
+                            Pin at{" "}
+                            <span className="text-foreground/70">
+                                {formatLatLng(profile.location_lat, profile.location_lng)}
+                            </span>
+                            {mapsHref && (
+                                <>
+                                    {" · "}
+                                    <a
+                                        href={mapsHref}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        data-testid={ADDRESS.openInMaps}
+                                        className="font-semibold underline underline-offset-4 transition-colors duration-150 hover:underline"
+                                    >
+                                        Open in Google Maps
+                                    </a>
+                                </>
+                            )}
+                        </p>
+                    )}
+                </div>
+            </Section>
+        </>
+    );
+};
+
+const Settings = ({ profile, onProfile }) => {
+    const { logout } = useAuth();
+    const navigate = useNavigate();
+    const leave = async () => {
+        navigate("/", { replace: true });
+        await logout();
+    };
+    return (
+        <>
+            {/* **Consent, one tap and saved on the switch.** Somebody who wants
+                off the homepage wants off it now; opening a form, finding the
+                section and pressing Save is three chances to give up. */}
+            <Section title="Being featured" testid={IDS.featuring}>
+                <FeaturingToggle
+                    value={profile.homepage_opt_in}
+                    onSaved={(next) => onProfile((p) => ({ ...p, homepage_opt_in: next }))}
+                />
+            </Section>
+
+            <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
+                <Place
+                    to="/account/password"
+                    title="Password"
+                    line="Change the one you log in with"
+                    testid={IDS.password}
+                />
+                <Place to="/terms" title="Terms" line="What you and we agreed to" />
+                <Place to="/privacy" title="Privacy" line="What we keep, and for how long" />
+            </ul>
+
+            <Button
+                type="button"
+                variant="outline"
+                onClick={leave}
+                data-testid={IDS.logout}
+                className="h-[3.25rem] w-full rounded-pill text-body-lg font-semibold"
+            >
+                <LogOut className="mr-2 h-5 w-5" />
+                Log out
+            </Button>
+
+            {/* Last, deliberately: a right that has to be reachable, not a thing
+                to put in front of somebody who came to change a password. */}
+            <DeleteAccount />
+        </>
+    );
+};
+
+// Each opened from the hub. `edit` is what the button beside the title says,
+// and `step` the builder screen it opens.
+const PAGES = {
+    about: { title: "Your profile", edit: "Edit", step: "review", Body: About },
+    pay: { title: "How you get paid", edit: "Change", step: "pay", Body: Pay },
+    address: { title: "Address", edit: "Change", step: "address", Body: Address },
+    settings: { title: "Settings", Body: Settings },
+};
+
 export default function CreatorProfile() {
+    const { section } = useParams();
     const [profile, setProfile] = useState(null);
     const [error, setError] = useState("");
 
@@ -156,320 +574,49 @@ export default function CreatorProfile() {
         load();
     }, [load]);
 
-    const mapsHref = profile
-        ? googleMapsLink({
-              lat: profile.location_lat,
-              lng: profile.location_lng,
-              placeId: profile.location_place_id,
-              address: profile.full_address,
-          })
-        : null;
-    const staticMap = profile
-        ? staticMapUrl({ lat: profile.location_lat, lng: profile.location_lng, height: 180 })
-        : null;
-
-    // Verified *and* waiting on us to look again: they keep their place in the
-    // directory, but new pitches wait. The server decides this; the page is
-    // reading it back, not computing it.
-    const rechecking =
-        profile?.verification_status === "verified" && profile?.pending_review;
+    const page = section ? PAGES[section] : null;
+    if (section && !page) return <Navigate to="/profile" replace />;
 
     return (
-        <div className="min-h-screen bg-background text-foreground grain-page">
-            <Navbar />
-            <main
-                data-testid={IDS.page}
-                className="mx-auto max-w-4xl px-6 py-12 md:py-16"
-            >
-                {!profile && !error ? (
-                    <DetailPageSkeleton />
-                ) : error ? (
-                    <p className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground grain-surface">
-                        {error}
-                    </p>
-                ) : (
-                    <>
-                        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-                            <div className="flex min-w-0 items-start gap-5">
-                                <div className="h-20 w-20 flex-none overflow-hidden rounded-full border border-border media-frame">
-                                    {profile.profile_image_url && (
-                                        <img
-                                            src={profile.profile_image_url}
-                                            alt=""
-                                            width={80}
-                                            height={80}
-                                            className="h-full w-full object-cover"
-                                        />
-                                    )}
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="text-label text-muted-foreground">
-                                        Your profile
-                                    </p>
-                                    <h1
-                                        data-testid={IDS.name}
-                                        className="app-title mt-2"
-                                    >
-                                        {profile.name || "Your name"}
-                                    </h1>
-                                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                                        <StatePill
-                                            state={profile.verification_status}
-                                            testid={IDS.status}
-                                        />
-                                        {profile.city && (
-                                            <span className="inline-flex items-center gap-1.5 text-meta text-muted-foreground">
-                                                <MapPin className="h-3 w-3" />
-                                                {profile.city}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                            {/* Editing is a state you choose, not the only way
-                                to look at your own details. */}
-                            <Link to="/onboarding/creator" className="flex-none">
-                                <Button
-                                    data-testid={IDS.edit}
-                                    variant="outline"
-                                    className="min-h-[2.75rem] w-full border-input bg-transparent sm:w-auto"
-                                >
-                                    <Pencil className="mr-2 h-4 w-4" />
-                                    Edit profile
-                                </Button>
-                            </Link>
-                        </div>
-
-                        {rechecking && (
-                            <div
-                                data-testid={IDS.recheckNotice}
-                                className="mt-8 flex items-start gap-3 rounded-md border border-state-pending/30 bg-state-pending-wash p-5"
+        <CreatorPage testid={IDS.page} narrow={Boolean(page)}>
+            {page && (
+                <header className="mb-5 flex items-center gap-4">
+                    <BackLink to="/profile" label="Back to your account" />
+                    <h1 className="app-title min-w-0 flex-1">{page.title}</h1>
+                    {page.edit && (
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="h-11 flex-none rounded-pill px-5 text-body font-semibold"
+                        >
+                            <Link
+                                to={`/onboarding/creator?step=${page.step}`}
+                                state={page.step === "review" ? undefined : { back: `/profile/${section}` }}
+                                data-testid={IDS.edit}
                             >
-                                <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-state-pending" />
-                                <div className="min-w-0 text-body leading-relaxed text-state-pending/90">
-                                    <p className="font-medium text-state-pending">
-                                        We're taking another look
-                                    </p>
-                                    <p className="mt-1">
-                                        You changed{" "}
-                                        <span data-testid={IDS.recheckFields}>
-                                            {(profile.pending_review_fields || []).join(", ") ||
-                                                "something on your profile"}
-                                        </span>
-                                        , so we're checking it before you pitch on anything
-                                        new. Reviews usually finish within 48 hours.
-                                    </p>
-                                    <p className="mt-1 text-state-pending/70">
-                                        Work you've already been accepted for carries on as
-                                        normal.
-                                    </p>
-                                </div>
-                            </div>
-                        )}
+                                {page.edit}
+                            </Link>
+                        </Button>
+                    )}
+                </header>
+            )}
 
-                        {profile.about && (
-                            <Section title="About you" testid={IDS.about}>
-                                <p className="whitespace-pre-line text-body leading-relaxed text-foreground/90">
-                                    {profile.about}
-                                </p>
-                            </Section>
-                        )}
-
-                        <Section title="Where you post" testid={IDS.channels}>
-                            <dl className="grid gap-5 sm:grid-cols-2">
-                                <Row label="Instagram" testid={IDS.instagram}>
-                                    {profile.instagram_handle && (
-                                        <a
-                                            href={
-                                                profile.instagram_profile_url ||
-                                                `https://instagram.com/${profile.instagram_handle}`
-                                            }
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="inline-flex items-center gap-1.5 transition-colors duration-200 hover:text-primary"
-                                        >
-                                            <Instagram className="h-3.5 w-3.5" />@
-                                            {profile.instagram_handle}
-                                        </a>
-                                    )}
-                                </Row>
-                                <Row label="Followers" testid={IDS.followers}>
-                                    {profile.follower_count != null
-                                        ? profile.follower_count.toLocaleString("en-IN")
-                                        : null}
-                                </Row>
-                                <Row label="YouTube" testid={IDS.youtube}>
-                                    {profile.youtube_url && (
-                                        <a
-                                            href={profile.youtube_url}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="inline-flex items-center gap-1.5 break-all transition-colors duration-200 hover:text-primary"
-                                        >
-                                            <Youtube className="h-3.5 w-3.5 flex-none" />
-                                            {profile.youtube_url}
-                                        </a>
-                                    )}
-                                </Row>
-                                <Row label="Facebook" testid={IDS.facebook}>
-                                    {profile.facebook_url && (
-                                        <a
-                                            href={profile.facebook_url}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="inline-flex items-center gap-1.5 break-all transition-colors duration-200 hover:text-primary"
-                                        >
-                                            <Facebook className="h-3.5 w-3.5 flex-none" />
-                                            {profile.facebook_url}
-                                        </a>
-                                    )}
-                                </Row>
-                            </dl>
-                        </Section>
-
-                        <Section title="What you make" testid={IDS.work}>
-                            <dl className="space-y-5">
-                                <Row label="Genres">
-                                    <Chips values={profile.genres} testid={IDS.genres} />
-                                </Row>
-                                <Row label="What you cover for brands">
-                                    <Chips values={profile.niches} testid={IDS.niches} />
-                                </Row>
-                                <Row label="Platforms">
-                                    <Chips values={profile.platforms} />
-                                </Row>
-                                <Row label="Your usual rate" testid={IDS.rate}>
-                                    {profile.base_rate != null
-                                        ? formatInr(profile.base_rate)
-                                        : null}
-                                </Row>
-                            </dl>
-                        </Section>
-
-                        <Section title="Where you are" testid={IDS.location}>
-                            <dl className="grid gap-5 sm:grid-cols-2">
-                                <Row label="City">{profile.city}</Row>
-                                <Row label="Neighbourhood">{profile.address}</Row>
-                                <Row label="Email">{profile.email}</Row>
-                            </dl>
-                            <div className="mt-5 border-t border-border pt-5">
-                                <Row label="Full address" testid={IDS.address}>
-                                    <span className="whitespace-pre-line">
-                                        {profile.full_address}
-                                    </span>
-                                </Row>
-                                <p className="mt-2 text-meta text-muted-foreground">
-                                    Only the WeAre team sees this. We use it for physical
-                                    invites and delivery campaigns.
-                                </p>
-                                {/* The saved pin, read-only — a static image, so
-                                    this page never loads a map script. */}
-                                {staticMap && (
-                                    <img
-                                        src={staticMap}
-                                        alt="Your saved location"
-                                        width={640}
-                                        height={180}
-                                        data-testid={ADDRESS.miniMap}
-                                        className="mt-4 w-full rounded-md border border-border media-frame"
-                                    />
-                                )}
-                                {profile.location_lat != null && (
-                                    <p className="mt-2 text-meta text-muted-foreground">
-                                        Pin at{" "}
-                                        <span className="text-foreground/70">
-                                            {formatLatLng(
-                                                profile.location_lat,
-                                                profile.location_lng,
-                                            )}
-                                        </span>
-                                        {mapsHref && (
-                                            <>
-                                                {" · "}
-                                                <a
-                                                    href={mapsHref}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    data-testid={ADDRESS.openInMaps}
-                                                    className="text-primary transition-colors duration-200 hover:text-primary-hover"
-                                                >
-                                                    Open in Google Maps
-                                                </a>
-                                            </>
-                                        )}
-                                    </p>
-                                )}
-                            </div>
-                        </Section>
-
-                        <Section title="Getting paid" testid={IDS.payout}>
-                            <dl className="grid gap-5 sm:grid-cols-2">
-                                {/* The creator's own screen, so these are the
-                                    real values — they are theirs, and checking
-                                    a digit against a passbook is the reason
-                                    this page exists. Everywhere else they are
-                                    masked. */}
-                                <Row label="Paid by">
-                                    {payoutMethodLabel(profile.payout_method)}
-                                </Row>
-                                {profile.payout_upi && (
-                                    <Row label="UPI ID" testid={IDS.upi}>
-                                        {profile.payout_upi}
-                                    </Row>
-                                )}
-                                <Row label="Account name">
-                                    {profile.payout_account_name}
-                                </Row>
-                                {profile.payout_account_number && (
-                                    <>
-                                        <Row label="Account number">
-                                            {profile.payout_account_number}
-                                        </Row>
-                                        <Row label="IFSC">{profile.payout_ifsc}</Row>
-                                    </>
-                                )}
-                                <Row label="PAN">{profile.pan}</Row>
-                                <Row label="GSTIN">{profile.gstin}</Row>
-                            </dl>
-                            <p className="mt-4 text-meta text-muted-foreground">
-                                Changing any of these means we'll re-check your profile
-                                before you can pitch on something new.
-                            </p>
-                        </Section>
-
-                        {/* **The one control on an otherwise read-only page,
-                            and consent is why.** Everything else here is shown
-                            and edited in the builder, because editing a bio is
-                            a sitting. Withdrawing permission to be published
-                            is not: somebody who wants off the homepage wants
-                            off it now, and making them open a builder, scroll
-                            to a section and press Save is three chances to
-                            give up on a decision they already made. It saves
-                            on the switch. */}
-                        {/* The tags briefs are matched on, editable here
-                            because suggestions from Instagram arrive after
-                            onboarding — this is where they are kept or
-                            removed. */}
-                        <TagEditor endpoint="/creator/tags" decide title="Tags briefs are matched on" className="mt-10" />
-
-                        <Section title="Being featured" testid={IDS.featuring}>
-                            <FeaturingToggle
-                                value={profile.homepage_opt_in}
-                                onSaved={(next) =>
-                                    setProfile((p) => ({ ...p, homepage_opt_in: next }))
-                                }
-                            />
-                        </Section>
-
-                        {/* Last on the page, deliberately: it is a right that
-                            has to be reachable, not a thing to put in front of
-                            somebody who came here to check their handle. */}
-                        <div className="mt-10">
-                            <DeleteAccount />
-                        </div>
-                    </>
-                )}
-            </main>
-        </div>
+            {error && !profile ? (
+                <ErrorNote>{error}</ErrorNote>
+            ) : !profile ? (
+                <div aria-hidden="true" className="space-y-4">
+                    <Skeleton className="h-[15rem] rounded-[1.75rem]" />
+                    <Skeleton className="h-[8.5rem] rounded-xl" />
+                    <Skeleton className="h-[18rem] rounded-xl" />
+                </div>
+            ) : page ? (
+                <Reveal className="space-y-4">
+                    <RecheckNotice profile={profile} />
+                    <page.Body profile={profile} onProfile={setProfile} />
+                </Reveal>
+            ) : (
+                <Hub profile={profile} />
+            )}
+        </CreatorPage>
     );
 }

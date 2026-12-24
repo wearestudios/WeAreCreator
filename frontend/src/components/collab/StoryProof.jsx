@@ -13,8 +13,9 @@
 // needed, how many are attached — arrives in the server's `proof` block, so
 // neither view works anything out for itself.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Image as ImageIcon, Loader2, Trash2, X } from "lucide-react";
+import { Camera, Loader2, Trash2, X } from "lucide-react";
 
+import { DropBox } from "./SendWork";
 import { api, formatApiError } from "@/lib/api";
 import { notifyError } from "@/lib/feedback";
 import { PROOF as IDS } from "@/constants/testIds";
@@ -66,7 +67,7 @@ function ProofThumb({ path, proof, onRemove, removing }) {
     return (
         <li
             data-testid={IDS.item(proof.id)}
-            className="relative overflow-hidden rounded-md border border-border bg-background/60"
+            className="relative overflow-hidden rounded-lg bg-card shadow-card"
         >
             {/* The ratio is on the container, never on the image, so a
                 screenshot that never arrives still occupies the space it
@@ -172,23 +173,6 @@ export function StoryProofUpload({ collabId, proof, onChanged }) {
 
     return (
         <div data-testid={IDS.panel} className="space-y-3">
-            <div>
-                <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-                    <Camera aria-hidden="true" className="h-3 w-3" />
-                    Story screenshots
-                </p>
-                <p
-                    data-testid={IDS.required}
-                    className="mt-1 text-body leading-relaxed text-muted-foreground"
-                >
-                    A story link is dead within a day, so a screenshot is what
-                    gets reviewed.{" "}
-                    {short > 0
-                        ? `${short} still to add.`
-                        : "That's all of them — thank you."}
-                </p>
-            </div>
-
             {items.length > 0 && (
                 <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                     {items.map((p) => (
@@ -208,30 +192,22 @@ export function StoryProofUpload({ collabId, proof, onChanged }) {
                 type="file"
                 accept="image/*"
                 onChange={pick}
-                className="sr-only"
+                className="peer sr-only"
                 id={`proof-${collabId}`}
             />
-            <label
+            <DropBox
                 htmlFor={`proof-${collabId}`}
                 data-testid={IDS.pick}
-                aria-disabled={busy || full}
-                className={`inline-flex min-h-[2.75rem] cursor-pointer items-center gap-1.5 rounded-full border border-border px-4 text-label transition-colors duration-150 ${
-                    busy || full
-                        ? "pointer-events-none opacity-40"
-                        : "text-muted-foreground hover:border-primary/40 hover:text-primary"
-                }`}
-            >
-                {busy ? (
-                    <Loader2
-                        aria-hidden="true"
-                        data-testid={IDS.busy}
-                        className="h-3.5 w-3.5 animate-spin"
-                    />
-                ) : (
-                    <ImageIcon aria-hidden="true" className="h-3.5 w-3.5" />
-                )}
-                {full ? "That's the maximum" : "Add a screenshot"}
-            </label>
+                busy={busy}
+                disabled={full}
+                title={full ? "That's the most we can take" : "Add story screenshots"}
+                line={
+                    <span data-testid={IDS.required}>
+                        A story link is dead within a day, so a screenshot is what gets reviewed.{" "}
+                        {short > 0 ? `${short} still to add.` : "That's all of them, thank you."}
+                    </span>
+                }
+            />
 
             {err && (
                 <p data-testid={IDS.error} className="text-meta text-destructive">

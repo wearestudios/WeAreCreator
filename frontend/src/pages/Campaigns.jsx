@@ -1,37 +1,17 @@
+// The brief feed: a photograph each, what it pays and when on the picture.
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-    MapPin,
-    IndianRupee,
-    ArrowRight,
-    Filter,
-    Lock,
-    Sparkles,
-    Search,
-    ArrowDownUp,
-} from "lucide-react";
-import { DeliverableSummary } from "@/components/Deliverables";
-import { deliverablesText } from "@/lib/deliverables";
-import { Navbar } from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import {
-    CardGridSkeleton,
-    FilterChips,
-    ListEmptyState,
-    ResultCount,
-    StickyBar,
-} from "@/components/data/DenseView";
-import { STICKY_BAR, VISIBILITY } from "@/constants/testIds";
-import { api, formatApiError } from "@/lib/api";
-import Settle from "@/components/motion/Settle";
-import { formatCompensation, isBarter, isTravelOnly } from "@/lib/compensation";
-import { isPrivate } from "@/lib/visibility";
-import ExecutionBadge from "@/components/ExecutionBadge";
-import { shareCode } from "@/lib/shareLink";
-import ShareButton from "@/components/ShareButton";
+import { Lock, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+
+import BarterLabel from "@/components/BarterLabel";
 import BrandName from "@/components/BrandName";
-import { categoryLabel } from "@/lib/categories";
-import CampaignCover from "@/components/CampaignCover";
+import { DeliverableSummary } from "@/components/Deliverables";
+import ShareButton from "@/components/ShareButton";
+import BriefPhoto from "@/components/campaign/BriefPhoto";
+import BarterFeedToggle from "@/components/creator/BarterFeedToggle";
+import CreatorPage, { ErrorNote } from "@/components/creator/CreatorPage";
+import { FilterChips, ListEmptyState, ResultCount } from "@/components/data/DenseView";
+import Settle from "@/components/motion/Settle";
 import { Input } from "@/components/ui/input";
 import {
     Select,
@@ -40,10 +20,18 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-
+import { Skeleton } from "@/components/ui/skeleton";
+import { VISIBILITY } from "@/constants/testIds";
 import { useAuth } from "@/context/AuthContext";
-import BarterLabel from "@/components/BarterLabel";
-import BarterFeedToggle from "@/components/creator/BarterFeedToggle";
+import { api, formatApiError } from "@/lib/api";
+import { categoryLabel } from "@/lib/categories";
+import { formatCompensation } from "@/lib/compensation";
+import { deliverablesText } from "@/lib/deliverables";
+import { shareCode } from "@/lib/shareLink";
+import { formatDate } from "@/lib/time";
+import { cn } from "@/lib/utils";
+import { isPrivate } from "@/lib/visibility";
+
 const ANY = "__any__";
 
 // Editorial budget buckets — always relevant regardless of live data.
@@ -81,195 +69,123 @@ const SORT_OPTIONS = [
     { value: "budget_asc", label: "Budget: low to high" },
 ];
 
-const TagBadge = ({ status }) => {
-    const isLive = status === "open";
-    return (
-        <span
-            data-testid={`status-tag-${status}`}
-            className={
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-label " +
-                (isLive
-                    ? "bg-primary/15 text-primary"
-                    : "border border-input bg-muted text-muted-foreground")
-            }
-        >
-            <span
-                className={
-                    "inline-block h-1.5 w-1.5 rounded-full " +
-                    (isLive ? "bg-primary animate-pulse" : "bg-muted-foreground")
-                }
-            />
-            {isLive ? "Live" : "Upcoming"}
-        </span>
-    );
+const DAY = { day: "numeric", month: "short", year: undefined };
+
+/** The day it happens, or how long there is. */
+const whenOf = (c) => {
+    if (c.event_date) return formatDate(c.event_date, DAY);
+    if (c.end_date) return `Until ${formatDate(c.end_date, DAY)}`;
+    return null;
 };
 
-// Told only to people who can already see the brief — for a creator that
-// means they were invited, which is worth saying out loud on the card.
-const InviteOnlyPill = ({ campaign }) =>
-    isPrivate(campaign) ? (
-        <span
-            data-testid={VISIBILITY.badge(campaign.id)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-label text-primary"
-        >
-            <Lock className="h-3 w-3" />
-            Invite-only
-        </span>
-    ) : null;
-
-/**
- * **The shared CSS settle, not this file's own framer-motion one.**
- *
- * It used to run 500ms with a 40ms stagger, which is outside the band the rest
- * of the product now uses and long enough that the feed assembles rather than
- * arrives. Worse, it never replayed: the wrapper was keyed on the campaign id,
- * so React reused the node and a filter change swapped the contents of cards
- * that never moved — the one moment a reader most needs to be told the set in
- * front of them is different.
- *
- * `Settle` takes `settleKey` for exactly that, and being CSS it also takes
- * framer-motion off the path for the brief feed, which is the screen most
- * likely to be opened on mobile data.
- */
 const CampaignCard = ({ c, index, settleKey }) => (
     <Settle index={index} settleKey={settleKey}>
         {/* An <article>, not a <Link>. The brand's name inside it is a link of
-            its own now, and an anchor inside an anchor is invalid markup that
-            browsers resolve however they like. The card stays clickable
-            edge-to-edge through the stretched overlay on the title below —
-            one hit area, two destinations, and valid HTML. */}
-        <article
-            data-testid={`campaign-card-${c.id}`}
-            className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card/60 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card-elevated"
-        >
-            {/* editorial accent line */}
-            <span className="absolute inset-x-0 top-0 z-10 h-px origin-left scale-x-0 bg-gradient-to-r from-primary via-primary-hover to-transparent transition-transform duration-500 group-hover:scale-x-100" />
-
-            {/* The box is reserved, so a list of twenty briefs does not reflow
-                as their covers arrive. **16:7 on a phone, not 16:9.** At 390px
-                a 16:9 strip is 200px of tint with a monogram in it, which put
-                the title of the first brief at the fold and the second brief
-                two screens down — the card is a brief to read, and the picture
-                is the setting rather than the point. The work card made the
-                same trade at 16:5. Three columns from `md`, where the cards are
-                a third as wide, so 16:9 costs ~130px and the photograph is
-                worth having. */}
-            <CampaignCover
+            its own, and an anchor inside an anchor is invalid markup. The card
+            stays clickable edge to edge through the stretched overlay on the
+            title: one hit area, two destinations. */}
+        <article data-testid={`campaign-card-${c.id}`} className="group">
+            <BriefPhoto
                 campaign={c}
-                ratio="aspect-[16/7] md:aspect-[16/9]"
-                rounded="rounded-none"
-                className="border-0 border-b"
-            />
-
-            <div className="flex flex-1 flex-col p-7">
-                <div className="flex items-start justify-between gap-3">
-                    <BrandName
-                        brand={c}
-                        avatarSize="h-7 w-7"
-                        lift
-                        className="text-label text-muted-foreground"
-                    />
-                    <span className="flex flex-none items-center gap-1.5">
-                        <BarterLabel campaign={c} />
-                        <InviteOnlyPill campaign={c} />
-                        <TagBadge status={c.status} />
-                    </span>
+                fee={formatCompensation(c).text}
+                when={whenOf(c)}
+                className="shadow-card"
+            >
+                <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                    <BarterLabel campaign={c} />
+                    {/* Told only to people who can already see the brief: for a
+                        creator that means they were invited. */}
+                    {isPrivate(c) && (
+                        <span
+                            data-testid={VISIBILITY.badge(c.id)}
+                            className="inline-flex items-center gap-1.5 rounded-pill bg-card px-2.5 py-1 text-label text-foreground"
+                        >
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            Invite-only
+                        </span>
+                    )}
+                    {c.status === "upcoming" && (
+                        <span
+                            data-testid={`status-tag-${c.status}`}
+                            className="rounded-pill bg-card px-2.5 py-1 text-label text-foreground"
+                        >
+                            Opens soon
+                        </span>
+                    )}
                 </div>
-
-                {/* One line about the brand, under its name. A card carrying
-                    only a name makes every unfamiliar business look the same,
-                    which is most of them to most creators. Absent when the
-                    brand hasn't written one — a blank line would be worse
-                    than none. */}
-                {c.brand_tagline && (
-                    <p
-                        data-testid={`campaign-card-tagline-${c.id}`}
-                        className="mt-2 line-clamp-1 text-xs leading-relaxed text-muted-foreground/80"
-                    >
-                        {c.brand_tagline}
-                    </p>
-                )}
-
-                <h3 className="mt-5 text-h3 font-bold leading-tight text-foreground">
-                    {/* The stretched link: this is the card's click target, and
-                        `after:absolute after:inset-0` is what makes it cover
-                        the whole card without wrapping anything. */}
+                <h2 className="app-name mt-2 !text-brand-white">
                     <Link
                         to={`/campaigns/${c.id}`}
                         data-testid={`campaign-card-open-${c.id}`}
-                        className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                        className="after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:rounded-[1.75rem] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
                     >
                         {c.title}
                     </Link>
-                </h3>
-
-                <DeliverableSummary
-                    campaign={c}
-                    className="mt-3 line-clamp-2 block text-sm leading-relaxed text-muted-foreground"
-                />
-
-                <div className="mt-6 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {c.area && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1">
-                            <MapPin className="h-3 w-3" />
-                            {c.area}
-                        </span>
+                </h2>
+                <DeliverableSummary campaign={c} className="mt-1 line-clamp-1 block text-meta" />
+                <div className="mt-3 flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-1.5 text-meta font-medium">
+                        <BrandName brand={c} avatar={false} lift />
+                        {c.area && <span className="min-w-0 truncate">in {c.area}</span>}
+                    </span>
+                    {/* A private brief has no public page, so a share button on
+                        it would copy a dead link. Absent, not disabled. */}
+                    {!isPrivate(c) && (
+                        <ShareButton
+                            code={shareCode(c)}
+                            title={c.title}
+                            summary={deliverablesText(c)}
+                            variant="icon"
+                            className="relative z-10"
+                        />
                     )}
-                    {c.category && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-label">
-                            {categoryLabel(c.category)}
-                        </span>
-                    )}
-                    {/* Who you'd be dealing with, on the card — it changes whose
-                        WhatsApp answers on the day, which is worth knowing before
-                        you open the brief, not after you apply. */}
-                    <ExecutionBadge campaign={c} audience="creator" />
                 </div>
-
-                <div className="mt-auto flex items-end justify-between border-t border-border pt-6">
-                    <div>
-                        <div className="text-label text-muted-foreground">
-                            {isBarter(c) || isTravelOnly(c) ? "What you get" : "Budget / creator"}
-                        </div>
-                        {/* A barter brief carries whatever budget it was posted
-                          * with, so the rupee figure has to be suppressed rather
-                          * than trusted — see lib/compensation.js. */}
-                        <div className="app-figure mt-1 flex items-baseline gap-1 text-[32px] leading-none text-foreground">
-                            {isBarter(c) ? (
-                                "Barter"
-                            ) : (
-                                <>
-                                    <IndianRupee className="h-5 w-5 text-primary" />
-                                    {formatCompensation(c).amount ?? "—"}
-                                </>
-                            )}
-                        </div>
-                        {formatCompensation(c).suffix && (
-                            <div className="mt-1 text-label text-primary">
-                                {formatCompensation(c).suffix}
-                            </div>
-                        )}
-                    </div>
-                    <div className="flex flex-none items-center gap-2">
-                        {/* A private brief has no public page — /c/{id} 404s
-                            by design — so a share button on it would copy a
-                            dead link. Absent, not disabled. */}
-                        {!isPrivate(c) && (
-                            <ShareButton
-                                code={shareCode(c)}
-                                title={c.title}
-                                summary={deliverablesText(c)}
-                                variant="icon"
-                                className="relative z-10"
-                            />
-                        )}
-                        <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1 group-hover:text-primary" />
-                    </div>
-                </div>
-            </div>
+            </BriefPhoto>
         </article>
     </Settle>
 );
+
+/** One tap, one filter. Black is on. */
+const Pill = ({ on, onClick, testid, children }) => (
+    <button
+        type="button"
+        aria-pressed={on}
+        onClick={onClick}
+        data-testid={testid}
+        className={cn(
+            "h-11 flex-none whitespace-nowrap rounded-pill first-letter:uppercase px-5 text-body font-semibold transition-colors duration-150",
+            on ? "bg-foreground text-background" : "bg-card shadow-card hover:bg-muted",
+        )}
+    >
+        {children}
+    </button>
+);
+
+/** One of the filters behind the button. */
+const Choice = ({ name, value, onChange, any, options }) => (
+    <Select value={value} onValueChange={onChange}>
+        <SelectTrigger
+            data-testid={`filter-${name}-trigger`}
+            className="h-12 w-full rounded-pill border-0 bg-muted px-5"
+        >
+            <SelectValue placeholder={any} />
+        </SelectTrigger>
+        <SelectContent>
+            {any && (
+                <SelectItem value={ANY} data-testid={`filter-${name}-any`}>
+                    {any}
+                </SelectItem>
+            )}
+            {options.map((o) => (
+                <SelectItem value={o.value} key={o.value} data-testid={`filter-${name}-${o.value}`}>
+                    {o.label}
+                </SelectItem>
+            ))}
+        </SelectContent>
+    </Select>
+);
+
+const plain = (values) => (values || []).map((v) => ({ value: v, label: v }));
 
 export default function Campaigns() {
     const { user } = useAuth();
@@ -291,11 +207,8 @@ export default function Campaigns() {
     // Only briefs whose confirmed niche is one of yours. The barter setting
     // below still applies on top — this narrows, it never widens.
     const [nicheOnly, setNicheOnly] = useState(false);
-    // **Four controls in the bar, six behind a button.** Eleven filters across
-    // the top of a feed is a form standing between a creator and the briefs,
-    // and the four left out are what a creator opens the page with: what,
-    // where, what kind, and in what order. The other six are real and stay one
-    // tap away — a filter removed is not a filter simplified.
+    // What to make is a row of pills; everything else is behind one button. A
+    // filter removed is not a filter simplified, so all of them are there.
     const [showMore, setShowMore] = useState(false);
     const [q, setQ] = useState("");
     const [debouncedQ, setDebouncedQ] = useState("");
@@ -307,15 +220,6 @@ export default function Campaigns() {
         compensation_types: [],
     });
     const [total, setTotal] = useState(null);
-    // Open on arrival whenever one of the six is already on, so a chip never
-    // names a control that is not on the screen.
-    const hiddenActive =
-        area !== ANY ||
-        campaignType !== ANY ||
-        compensation !== ANY ||
-        budget !== ANY ||
-        nicheOnly;
-
     // Debounce keyword search input.
     useEffect(() => {
         const t = setTimeout(() => setDebouncedQ(q.trim()), 250);
@@ -372,7 +276,18 @@ export default function Campaigns() {
         return () => {
             cancelled = true;
         };
-    }, [city, area, category, campaignType, compensation, budget, sort, debouncedQ, feedKey, nicheOnly]);
+    }, [
+        city,
+        area,
+        category,
+        campaignType,
+        compensation,
+        budget,
+        sort,
+        debouncedQ,
+        feedKey,
+        nicheOnly,
+    ]);
 
     const hasFilters =
         city !== ANY ||
@@ -381,15 +296,23 @@ export default function Campaigns() {
         area !== ANY ||
         category !== ANY ||
         budget !== ANY ||
-        debouncedQ.length > 0 ||
-        sort !== "relevant";
+        nicheOnly ||
+        debouncedQ.length > 0;
 
     // **What "the set was replaced" means on this screen.** Every filter plus
     // the order, so the feed settles again when any of them moves. The
     // *debounced* query rather than the live one: a settle per keystroke is
     // the flicker this layer exists to remove.
     const settleStamp = [
-        city, area, category, campaignType, compensation, budget, sort, debouncedQ,
+        city,
+        area,
+        category,
+        campaignType,
+        compensation,
+        budget,
+        sort,
+        debouncedQ,
+        nicheOnly,
     ].join("|");
 
     // One chip per filter that is actually doing something. `sort` is left out
@@ -423,10 +346,7 @@ export default function Campaigns() {
         {
             key: "compensation",
             label: "Pays",
-            value:
-                compensation === ANY
-                    ? ""
-                    : COMPENSATION_LABEL[compensation] || compensation,
+            value: compensation === ANY ? "" : COMPENSATION_LABEL[compensation] || compensation,
             onRemove: () => setCompensation(ANY),
         },
         {
@@ -453,344 +373,215 @@ export default function Campaigns() {
         setArea(ANY);
         setCategory(ANY);
         setBudget(ANY);
-        setSort("newest");
+        setSort("relevant");
+        setNicheOnly(false);
         setQ("");
     };
 
+    const isCreator = user?.role === "creator";
+    // The pills already say which category is on, so it gets no chip.
+    const behind = chips.filter((c) => c.value && !["search", "category"].includes(c.key));
+
     return (
-        <div
-            data-testid="campaigns-page"
-            className="min-h-screen bg-background text-foreground grain-page"
-        >
-            <Navbar />
-            <main
-                className={
-                    "mx-auto max-w-7xl px-6 py-8 md:py-12"
-                }
-            >
-                {/* Masthead */}
-                <div className="grid gap-8 md:grid-cols-12 md:items-end">
-                    <div className="md:col-span-8">
-                        {/* **No pitch on a page you have to sign in to
-                            read.** The eyebrow and the lead argued that the
-                            briefs are real and paid — the argument the public
-                            site makes — and this route is
-                            `ProtectedRoute roles={["creator", "admin"]}`, so
-                            the only people who ever read it already knew. On a
-                            390px phone that was a screenful of copy between a
-                            creator and the list they came for. The heading
-                            stays: a page with no name is not a tidier page. */}
-                        <h1 data-testid="campaigns-heading" className="app-title">
-                            Paid briefs, <span className="italic">open</span> to apply.
-                        </h1>
-                    </div>
-                </div>
+        <CreatorPage testid="campaigns-page">
+            <h1 data-testid="campaigns-heading" className="app-title">
+                {isCreator ? "Briefs for you" : "Open briefs"}
+            </h1>
 
-                {/* Filters bar. Sticky, so the thing you filtered by is still
-                    on screen thirty cards down the list. */}
-                <StickyBar level="headerFromMd"
-                    testid={STICKY_BAR.campaigns}
-                    bleed="-mx-6 px-6"
-                    className="mt-12"
-                >
-                <div
-                    data-testid="campaigns-filters"
-                    className="flex flex-wrap items-center gap-3"
-                >
-                    <div className="flex items-center gap-2 pl-2 text-label text-muted-foreground">
-                        <Filter className="h-3.5 w-3.5" />
-                        Filter
-                    </div>
-
-                    {/* Keyword search */}
-                    <div className="relative w-full flex-1 md:min-w-[220px] md:max-w-[280px]">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <div data-testid="campaigns-filters" className="mt-5 space-y-4">
+                <div className="flex gap-3">
+                    <div className="relative min-w-0 flex-1 md:max-w-md">
+                        <Search
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+                        />
                         <Input
                             data-testid="filter-search-input"
+                            aria-label="Search briefs"
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
-                            placeholder="Search briefs…"
-                            className="h-11 md:h-10 border-border bg-background pl-8 focus-visible:ring-primary"
+                            placeholder="Search briefs"
+                            className="h-[3.25rem] rounded-pill border-0 bg-card pl-12 text-body shadow-card"
                         />
                     </div>
-
-                    <Select value={city} onValueChange={setCity}>
-                        <SelectTrigger
-                            data-testid="filter-city-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
-                        >
-                            <SelectValue placeholder="Any city" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-city-any">
-                                Any city
-                            </SelectItem>
-                            {(filters.cities || []).map((c) => (
-                                <SelectItem value={c} key={c} data-testid={`filter-city-${c}`}>
-                                    {c}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-
-
-
-                    <Select value={category} onValueChange={setCategory}>
-                        <SelectTrigger
-                            data-testid="filter-category-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
-                        >
-                            <SelectValue placeholder="Any category" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-category-any">
-                                Any category
-                            </SelectItem>
-                            {filters.categories.map((c) => (
-                                <SelectItem
-                                    value={c}
-                                    key={c}
-                                    data-testid={`filter-category-${c}`}
-                                >
-                                    {categoryLabel(c)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-
-                    <Select value={sort} onValueChange={setSort}>
-                        <SelectTrigger
-                            data-testid="filter-sort-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-52"
-                        >
-                            <ArrowDownUp className="mr-1 h-3.5 w-3.5 text-muted-foreground" />
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {SORT_OPTIONS.map((s) => (
-                                <SelectItem
-                                    value={s.value}
-                                    key={s.value}
-                                    data-testid={`filter-sort-${s.value}`}
-                                >
-                                    {s.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
                     <button
                         type="button"
                         data-testid="filter-more-toggle"
-                        aria-expanded={showMore || hiddenActive}
+                        aria-expanded={showMore}
+                        aria-label={showMore ? "Hide filters" : "More filters"}
                         onClick={() => setShowMore((v) => !v)}
-                        className="h-11 rounded-md border border-border bg-background px-3 text-meta text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary md:h-10"
+                        className={cn(
+                            "grid h-[3.25rem] w-[3.25rem] flex-none place-items-center rounded-pill transition-colors duration-150",
+                            showMore || behind.length > 0
+                                ? "bg-foreground text-background"
+                                : "bg-card shadow-card hover:bg-muted",
+                        )}
                     >
-                        {showMore || hiddenActive ? "Fewer filters" : "More filters"}
+                        <SlidersHorizontal aria-hidden="true" className="h-5 w-5" />
                     </button>
-
-                    {hasFilters && (
-                        <button
-                            type="button"
-                            onClick={resetAll}
-                            data-testid="clear-filters-btn"
-                            className="ml-auto rounded-full border border-border bg-transparent px-3 py-1 text-label text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:text-primary"
-                        >
-                            Clear all
-                        </button>
-                    )}
                 </div>
 
-                {(showMore || hiddenActive) && (
+                {/* Bleeds to the screen's edge on a phone, so a pill cut in half
+                    says there are more of them. */}
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+                    <Pill
+                        on={category === ANY && !nicheOnly}
+                        testid="filter-category-any"
+                        onClick={() => {
+                            setCategory(ANY);
+                            setNicheOnly(false);
+                        }}
+                    >
+                        All
+                    </Pill>
+                    {isCreator && (
+                        <Pill
+                            on={nicheOnly}
+                            testid="feed-niche-only"
+                            onClick={() => setNicheOnly((v) => !v)}
+                        >
+                            Fits what you make
+                        </Pill>
+                    )}
+                    {filters.categories.map((c) => (
+                        <Pill
+                            key={c}
+                            on={category === c}
+                            testid={`filter-category-${c}`}
+                            onClick={() => setCategory(category === c ? ANY : c)}
+                        >
+                            {categoryLabel(c)}
+                        </Pill>
+                    ))}
+                </div>
+
+                {showMore && (
                     <div
                         data-testid="campaigns-filters-more"
-                        className="mt-3 flex flex-wrap items-center gap-3"
+                        className="rounded-xl bg-card p-5 shadow-card"
                     >
-                    <Select value={area} onValueChange={setArea}>
-                        <SelectTrigger
-                            data-testid="filter-area-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
-                        >
-                            <SelectValue placeholder="Any area" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-area-any">
-                                Any area
-                            </SelectItem>
-                            {filters.areas.map((a) => (
-                                <SelectItem
-                                    value={a}
-                                    key={a}
-                                    data-testid={`filter-area-${a}`}
-                                >
-                                    {a}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Select value={campaignType} onValueChange={setCampaignType}>
-                        <SelectTrigger
-                            data-testid="filter-type-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
-                        >
-                            <SelectValue placeholder="Any format" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-type-any">
-                                Any format
-                            </SelectItem>
-                            {(filters.campaign_types || []).map((t) => (
-                                <SelectItem value={t} key={t} data-testid={`filter-type-${t}`}>
-                                    {TYPE_LABEL[t] || t}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Select value={compensation} onValueChange={setCompensation}>
-                        <SelectTrigger
-                            data-testid="filter-compensation-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-40"
-                        >
-                            <SelectValue placeholder="Any pay" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY} data-testid="filter-compensation-any">
-                                Any pay
-                            </SelectItem>
-                            {(filters.compensation_types || []).map((t) => (
-                                <SelectItem
-                                    value={t}
-                                    key={t}
-                                    data-testid={`filter-compensation-${t}`}
-                                >
-                                    {COMPENSATION_LABEL[t] || t}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Select value={budget} onValueChange={setBudget}>
-                        <SelectTrigger
-                            data-testid="filter-budget-trigger"
-                            className="h-11 md:h-10 w-full border-border bg-background md:w-44"
-                        >
-                            <SelectValue placeholder="Any budget" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {BUDGET_BUCKETS.map((b) => (
-                                <SelectItem
-                                    value={b.value}
-                                    key={b.value}
-                                    data-testid={`filter-budget-${b.value}`}
-                                >
-                                    {b.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-{/* **Barter is opt-in for a creator's feed.** The switch is
-                    here because this is where the choice is made; the rule is
-                    the server's. Creators only — an admin browsing the feed
-                    sees everything. */}
-                {user?.role === "creator" && (
-                    <BarterFeedToggle
-                        className="mt-3 pl-2"
-                        onChanged={() => {
-                            setCompensation(ANY);
-                            setFeedKey((k) => k + 1);
-                        }}
-                    />
-                )}
-
-{user?.role === "creator" && (
-                    <label className="mt-2 inline-flex items-center gap-2 pl-2 text-meta">
-                        <input
-                            type="checkbox"
-                            checked={nicheOnly}
-                            onChange={(e) => setNicheOnly(e.target.checked)}
-                            data-testid="feed-niche-only"
-                            className="h-4 w-4 rounded border-input"
-                        />
-                        Only briefs that match your niche
-                    </label>
-                )}
-
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <Choice
+                                name="city"
+                                value={city}
+                                onChange={setCity}
+                                any="Any city"
+                                options={plain(filters.cities)}
+                            />
+                            <Choice
+                                name="area"
+                                value={area}
+                                onChange={setArea}
+                                any="Any area"
+                                options={plain(filters.areas)}
+                            />
+                            <Choice
+                                name="type"
+                                value={campaignType}
+                                onChange={setCampaignType}
+                                any="Any kind of shoot"
+                                options={(filters.campaign_types || []).map((t) => ({
+                                    value: t,
+                                    label: TYPE_LABEL[t] || t,
+                                }))}
+                            />
+                            <Choice
+                                name="compensation"
+                                value={compensation}
+                                onChange={setCompensation}
+                                any="Any pay"
+                                options={(filters.compensation_types || []).map((t) => ({
+                                    value: t,
+                                    label: COMPENSATION_LABEL[t] || t,
+                                }))}
+                            />
+                            <Choice
+                                name="budget"
+                                value={budget}
+                                onChange={setBudget}
+                                options={BUDGET_BUCKETS}
+                            />
+                            <Choice
+                                name="sort"
+                                value={sort}
+                                onChange={setSort}
+                                options={SORT_OPTIONS}
+                            />
+                        </div>
+                        {/* **Barter is opt-in for a creator's feed.** The switch
+                            is here because this is where the choice is made; the
+                            rule is the server's. Creators only: an admin
+                            browsing the feed sees everything. */}
+                        {isCreator && (
+                            <BarterFeedToggle
+                                className="mt-5"
+                                onChanged={() => {
+                                    setCompensation(ANY);
+                                    setFeedKey((k) => k + 1);
+                                }}
+                            />
+                        )}
                     </div>
                 )}
 
-                                
-                {/* What you are looking at, and why. Both stay in the sticky
-                    bar: a count you have to scroll up to read is a count you
-                    stop reading. */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <FilterChips chips={chips} onClearAll={resetAll} />
-                    {Array.isArray(items) && (
-                        <ResultCount
-                            shown={items.length}
-                            // The server's count of what matched, which is not
-                            // the same as what came back — the list is capped,
-                            // and "40 of 137" is the honest way to say so.
-                            total={total ?? undefined}
-                            noun="campaign"
-                            testid="campaigns-count"
-                            className="ml-auto"
-                        />
-                    )}
-                </div>
-                </StickyBar>
-
-                {/* Grid */}
-                <section
-                    data-testid="campaigns-grid"
-                    className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3"
-                >
-                    {items === null && (
-                        <div className="col-span-full">
-                            <CardGridSkeleton
-                                cards={6}
-                                columns="md:grid-cols-2 lg:grid-cols-3"
-                                // The cards carry covers now, and a skeleton
-                                // without one shifts the whole grid by the
-                                // height of a 16:9 box when they arrive.
-                                cover
-                                testid="campaigns-skeleton"
+                {hasFilters && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <FilterChips chips={behind} onClearAll={resetAll} />
+                        {Array.isArray(items) && (
+                            <ResultCount
+                                shown={items.length}
+                                // The server's count of what matched, which is
+                                // not the same as what came back: the list is
+                                // capped, and "40 of 137" is the honest way to
+                                // say so.
+                                total={total ?? undefined}
+                                noun="brief"
+                                testid="campaigns-count"
+                                className="ml-auto"
                             />
-                        </div>
-                    )}
-                    {Array.isArray(items) && items.length === 0 && (
-                        <div className="col-span-full">
-                            <ListEmptyState
-                                Icon={Sparkles}
-                                testid="campaigns-empty"
-                                filtered={hasFilters}
-                                onClearFilters={resetAll}
-                                emptyTitle="No briefs are open right now."
-                                emptyBody="Live campaigns from verified brands appear here the moment they are approved. We are onboarding brands now — check back in a day or two."
-                                filteredTitle="Nothing matches those filters."
-                                filteredBody="Try a wider area, category or budget. New briefs go live every week."
-                            />
-                        </div>
-                    )}
-                    {Array.isArray(items) &&
-                        items.map((c, i) => (
-                            <CampaignCard
-                                c={c}
-                                key={c.id}
-                                index={i}
-                                settleKey={settleStamp}
-                            />
-                        ))}
-                </section>
-
-                {error && (
-                    <p data-testid="campaigns-error" className="mt-6 text-sm text-destructive">
-                        {error}
-                    </p>
+                        )}
+                    </div>
                 )}
-            </main>
+            </div>
 
-            <Footer />
-        </div>
+            <section
+                data-testid="campaigns-grid"
+                className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+            >
+                {items === null &&
+                    Array.from({ length: 6 }, (_, i) => (
+                        <Skeleton
+                            key={i}
+                            aria-hidden="true"
+                            data-testid="campaigns-skeleton"
+                            className="aspect-[5/4] rounded-[1.75rem]"
+                        />
+                    ))}
+                {Array.isArray(items) && items.length === 0 && !error && (
+                    <div className="col-span-full">
+                        <ListEmptyState
+                            Icon={Sparkles}
+                            testid="campaigns-empty"
+                            filtered={hasFilters}
+                            onClearFilters={resetAll}
+                            emptyTitle="No briefs are open right now."
+                            emptyBody="They appear here the moment they go live. Check back in a day or two."
+                            filteredTitle="Nothing matches."
+                            filteredBody="Try a wider area, another kind of brief, or clear the filters."
+                        />
+                    </div>
+                )}
+                {Array.isArray(items) &&
+                    items.map((c, i) => (
+                        <CampaignCard c={c} key={c.id} index={i} settleKey={settleStamp} />
+                    ))}
+            </section>
+
+            {error && (
+                <div data-testid="campaigns-error" className="mt-4">
+                    <ErrorNote>{error}</ErrorNote>
+                </div>
+            )}
+        </CreatorPage>
     );
 }

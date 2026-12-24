@@ -3081,13 +3081,6 @@ class TestCreatorDashboardEarnings:
         assert 'p.get("state") == "paid"' in src
         assert 'p.get("state") == "pending"' in src
 
-    def test_both_figures_are_net_of_the_platform_fee(self):
-        import inspect
-
-        src = inspect.getsource(server.get_creator_dashboard)
-        assert "creator_payout" in src
-        assert "compute_fee(float(agreed))" in src
-
     def test_an_agreed_fee_with_no_payment_row_yet_still_counts_as_pending(self):
         import inspect
 

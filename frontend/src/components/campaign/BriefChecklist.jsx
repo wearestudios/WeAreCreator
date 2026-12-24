@@ -84,7 +84,7 @@ export default function BriefChecklist({
     const body = (
         <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-label text-primary">
+                <p className="text-h3">
                     {title}
                 </p>
                 {count > 0 && (
@@ -138,7 +138,7 @@ export default function BriefChecklist({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     data-testid={IDS.asset(i)}
-                                    className="inline-flex min-h-[2.25rem] items-center gap-1.5 text-meta text-primary transition-colors duration-150 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                    className="inline-flex min-h-[2.25rem] items-center gap-1.5 text-meta font-semibold underline transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                 >
                                     <Link2 aria-hidden="true" className="h-3.5 w-3.5" />
                                     {asset.label}
@@ -161,7 +161,7 @@ export default function BriefChecklist({
     return (
         <section
             data-testid={IDS.checklist}
-            className={`rounded-md border border-border bg-card p-5 grain-surface sm:p-6 ${className}`}
+            className={`rounded-xl bg-card p-5 shadow-card md:p-6 ${className}`}
         >
             {body}
         </section>

@@ -41,20 +41,16 @@ export function QuestionBubble({ q }) {
         >
             <div
                 className={
-                    "max-w-[85%] rounded-lg border px-4 py-3 " +
-                    (mine
-                        ? "border-primary/25 bg-primary/10"
-                        : "border-border bg-muted")
+                    "max-w-[85%] rounded-lg px-4 py-3 " +
+                    (mine ? "bg-foreground text-background" : "bg-muted")
                 }
             >
-                <p className="text-label text-muted-foreground">
+                <p className={mine ? "text-label" : "text-label text-muted-foreground"}>
                     {mine ? "You" : sideLabel(q.author_side)}
-                    {" · "}
+                    {", "}
                     {formatWhen(q.created_at)}
                 </p>
-                <p className="mt-1.5 whitespace-pre-line text-body leading-relaxed text-foreground/90">
-                    {q.body}
-                </p>
+                <p className="mt-1.5 whitespace-pre-line text-body leading-relaxed">{q.body}</p>
             </div>
         </li>
     );
@@ -104,12 +100,12 @@ export default function CampaignQuestions({ campaignId }) {
     return (
         <section
             data-testid={QUESTIONS.section}
-            className="mt-12 rounded-md border border-border bg-card p-6 md:p-8 grain-surface"
+            className="rounded-xl bg-card p-5 shadow-card md:p-6"
         >
-            <p className="flex items-center gap-2 text-label text-primary">
-                <MessageCircleQuestion className="h-4 w-4" />
+            <h2 className="flex items-center gap-2 text-h3">
+                <MessageCircleQuestion className="h-5 w-5" aria-hidden="true" />
                 Questions
-            </p>
+            </h2>
 
             {thread === null ? (
                 <div className="mt-5 space-y-3" aria-hidden="true">
@@ -123,9 +119,8 @@ export default function CampaignQuestions({ campaignId }) {
                             data-testid={QUESTIONS.empty}
                             className="mt-4 text-body leading-relaxed text-muted-foreground"
                         >
-                            Wondering about timings, parking, a plus-one? Ask here —
-                            only you and {sideInline(thread.answered_by)} can see
-                            this thread.
+                            Wondering about timings, parking, a plus-one? Ask here. Only you and{" "}
+                            {sideInline(thread.answered_by)} can see this thread.
                         </p>
                     ) : (
                         <ul data-testid={QUESTIONS.list} className="mt-5 space-y-3">
@@ -144,7 +139,7 @@ export default function CampaignQuestions({ campaignId }) {
                                 value={draft}
                                 onChange={(e) => setDraft(e.target.value)}
                                 placeholder={`Ask ${sideInline(thread.answered_by)} anything about this brief…`}
-                                className="min-h-[72px] border-border bg-card/60 focus-visible:ring-primary"
+                                className="min-h-[4.5rem] rounded-lg bg-card p-4"
                             />
                             <div className="mt-3 flex items-center justify-between gap-3">
                                 <p className="text-meta text-muted-foreground">
@@ -155,7 +150,7 @@ export default function CampaignQuestions({ campaignId }) {
                                     onClick={send}
                                     disabled={sending || !draft.trim()}
                                     data-testid={QUESTIONS.send}
-                                    className="h-11 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
+                                    className="h-11 rounded-pill bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
                                 >
                                     {sending ? (
                                         <Loader2 className="h-4 w-4 animate-spin" />

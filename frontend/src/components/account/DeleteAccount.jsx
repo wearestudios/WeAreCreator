@@ -118,12 +118,12 @@ export default function DeleteAccount() {
         return (
             <section
                 data-testid={IDS.deletionPending}
-                className="rounded-md border border-state-pending/30 bg-state-pending-wash p-5"
+                className="rounded-xl bg-state-pending-wash p-5"
             >
                 <p className="text-label text-state-pending">
                     Deletion requested
                 </p>
-                <p className="mt-3 text-body leading-relaxed text-state-pending/90">
+                <p className="mt-3 text-body leading-relaxed text-foreground">
                     You asked on {formatDateTime(request.requested_at)}. We'll come back
                     to you once somebody has been through your account. You can change
                     your mind until then.
@@ -144,7 +144,7 @@ export default function DeleteAccount() {
     return (
         <section
             data-testid={IDS.deletionSection}
-            className="rounded-md border border-border bg-card p-5 grain-surface"
+            className="rounded-xl bg-card p-5 shadow-card"
         >
             <p className="text-label text-muted-foreground">
                 Delete your account
@@ -167,7 +167,7 @@ export default function DeleteAccount() {
                         <AlertTriangle aria-hidden="true" className="h-4 w-4 flex-none" />
                         {blocked.message}
                     </p>
-                    <ul className="mt-3 space-y-1.5 text-meta text-state-pending/90">
+                    <ul className="mt-3 space-y-1.5 text-meta text-foreground">
                         {blocked.blocking.map((b) => (
                             <li key={b.collaboration_id}>
                                 <Link
@@ -205,7 +205,7 @@ export default function DeleteAccount() {
                     <ul className="space-y-2 text-body leading-relaxed text-muted-foreground">
                         {WHAT_HAPPENS.map((line) => (
                             <li key={line} className="flex gap-2">
-                                <span aria-hidden="true" className="text-primary">
+                                <span aria-hidden="true" className="text-accent-ink">
                                     ·
                                 </span>
                                 {line}

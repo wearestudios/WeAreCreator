@@ -404,7 +404,6 @@ def test_the_display_falls_back_to_the_sentence():
     [
         "src/pages/CampaignDetail.jsx",
         "src/pages/Campaigns.jsx",
-        "src/components/creator/Suggested.jsx",
         "src/components/admin/Reviews.jsx",
         "src/components/admin/CampaignDetailPage.jsx",
     ],

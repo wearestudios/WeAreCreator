@@ -11210,11 +11210,10 @@ async def get_creator_dashboard(
 
     # --- Earnings ----------------------------------------------------------
     #
-    # Both figures are what actually reaches the creator — net of the platform
-    # fee — because a dashboard that quotes the gross and then pays less is a
-    # dashboard nobody trusts twice. Where a payment row exists it is the
-    # authority; where one doesn't yet, the fee is computed the same way the
-    # payment row will compute it.
+    # Both figures are what actually reaches the creator. Where a payment row
+    # exists it is the authority; where one doesn't yet, that is the whole
+    # agreed fee, because ours is charged to the brand on top and never taken
+    # out of theirs.
     payment_by_collab = {p["collaboration_id"]: p for p in payment_docs}
     lifetime_earned = 0.0
     pending_earnings = 0.0
@@ -11234,7 +11233,7 @@ async def get_creator_dashboard(
             continue
         agreed = c.get("agreed_amount")
         if agreed:
-            pending_earnings += float(agreed) - compute_fee(float(agreed))
+            pending_earnings += float(agreed)
 
     campaigns_completed = sum(
         1 for c in collabs if c.get("state") in COLLAB_GROUP_COMPLETED
@@ -12611,6 +12610,7 @@ def _serialize_invitation(invite: dict, campaign: Optional[dict], brand_name=Non
         "campaign_id": str(invite["campaign_id"]),
         "campaign_title": campaign.get("title"),
         "brand_name": brand_name,
+        "cover_image_url": campaign.get("cover_image_url"),
         "area": campaign.get("area"),
         "city": campaign.get("city"),
         "campaign_status": campaign.get("status"),

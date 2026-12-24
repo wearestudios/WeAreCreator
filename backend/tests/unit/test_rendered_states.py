@@ -162,6 +162,23 @@ class TestDeclinedSlotReason:
         assert "Your last time was declined: {collab.slot_declined_reason}" in picker
 
 
+class TestMoneyOnItsWay:
+    def test_our_fee_never_comes_out_of_a_creators_figure(self, db):
+        """The commission is charged to the brand on top. This figure used to
+        take it off an agreed fee until the payment was raised, so a creator
+        saw less than they had agreed to and then watched it go up."""
+        user = run(_creator(db))
+        camp = run(_campaign(db))
+        for state in ("accepted", "content_approved"):
+            run(db.collaborations.insert_one({
+                "campaign_id": camp["_id"], "creator_id": user["_id"], "state": state,
+                "agreed_amount": 8000.0, "created_at": now(),
+            }))
+        data = run(server.get_creator_dashboard(user=user))
+        assert server.compute_fee(16000.0) > 0
+        assert data["earnings"]["pending_earnings"] == 16000
+
+
 class TestFinishedWork:
     def test_completed_rows_are_rendered_with_the_takedown_panel(self, db):
         user = run(_creator(db))
@@ -174,8 +191,8 @@ class TestFinishedWork:
         assert len(data["collaborations"]["completed"]) == 1
         assert data["collaborations"]["completed"][0]["compensation_type"] == "barter"
 
-        home = src("pages/CreatorHome.jsx")
-        assert "rows={groups.completed}" in home
+        work = src("pages/CreatorWork.jsx")
+        assert "rows={groups.completed}" in work
         finished = src("components/creator/Finished.jsx")
         assert "<TakedownPanel" in finished and "canRespond" in finished
         # Barter closes without a payment; "Paid" would be false.
@@ -210,7 +227,7 @@ class TestHeldReason:
             "The brief filled while we checked you."
         ]
         assert "{row.reason}" in src("components/creator/HeldApplications.jsx")
-        assert "resolved={data.held_resolved}" in src("pages/CreatorHome.jsx")
+        assert "resolved={data.held_resolved}" in src("pages/CreatorWork.jsx")
 
 
 class TestStateMeta:

@@ -36,16 +36,18 @@ function ResolvedHeld({ rows }) {
     if (!rows?.length) return null;
     return (
         <div data-testid={RESOLVED_IDS.panel} className="mt-6">
-            <p className="text-label text-muted-foreground">
-                Pitches that didn&apos;t go in
-            </p>
-            <ul className="mt-3 divide-y divide-divider overflow-hidden rounded-md border border-border bg-card">
+            <p className="text-label text-muted-foreground">Pitches that didn&apos;t go in</p>
+            <ul className="mt-3 divide-y divide-divider overflow-hidden rounded-xl bg-card shadow-card">
                 {rows.map((row) => (
-                    <li key={row.id} data-testid={RESOLVED_IDS.row(row.id)} className="px-5 py-4 sm:px-6">
+                    <li
+                        key={row.id}
+                        data-testid={RESOLVED_IDS.row(row.id)}
+                        className="px-5 py-4 sm:px-6"
+                    >
                         <span className="flex flex-wrap items-baseline justify-between gap-2">
                             <Link
                                 to={`/campaigns/${row.campaign_id}`}
-                                className="min-w-0 truncate text-meta transition-colors duration-200 hover:text-primary"
+                                className="min-w-0 truncate text-meta transition-colors duration-150 hover:underline"
                             >
                                 {row.campaign_title || "A campaign"}
                             </Link>
@@ -89,7 +91,6 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
     return (
         <section data-testid={IDS.panel}>
             <SectionHead
-                kicker="Waiting on your verification"
                 title={`${held.length} pitch${held.length === 1 ? "" : "es"} ready to go in`}
             />
 
@@ -99,7 +100,7 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
                 rows. */}
             <p
                 data-testid={IDS.outstanding}
-                className="mt-4 rounded-md border border-primary/30 bg-primary/10 p-4 text-body leading-relaxed text-primary/90"
+                className="mt-4 rounded-lg bg-muted p-4 text-body leading-relaxed text-foreground"
             >
                 {outstanding?.message}
                 {outstanding?.waiting_on === "you" && outstanding?.missing?.length > 0 && (
@@ -120,23 +121,23 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
                 )}
             </p>
 
-            <ul className="mt-4 divide-y divide-divider overflow-hidden rounded-md border border-border bg-card grain-surface">
+            <ul className="mt-4 space-y-3">
                 {held.map((row) => (
                     <li
                         key={row.id}
                         data-testid={IDS.row(row.id)}
-                        className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 sm:px-6"
+                        className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-card px-5 py-4 shadow-card"
                     >
                         <span className="min-w-0 flex-1">
                             <Link
                                 to={`/campaigns/${row.campaign_id}`}
-                                className="block truncate text-meta transition-colors duration-200 hover:text-primary"
+                                className="block truncate text-body-lg font-semibold hover:underline"
                             >
                                 {row.campaign_title || "A campaign"}
                             </Link>
                             <span className="mt-0.5 block text-meta text-muted-foreground">
                                 {row.brand_name}
-                                {row.created_at ? ` · pitched ${formatDate(row.created_at)}` : ""}
+                                {row.created_at ? `, pitched ${formatDate(row.created_at)}` : ""}
                             </span>
                         </span>
 
@@ -154,7 +155,7 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
                             onClick={() => cancel(row)}
                             disabled={busy === row.id}
                             data-testid={IDS.cancel(row.id)}
-                            className="inline-flex min-h-[2.75rem] flex-none items-center gap-1.5 text-label text-muted-foreground transition-colors duration-200 hover:text-foreground disabled:opacity-50 sm:min-h-0"
+                            className="inline-flex min-h-[2.75rem] flex-none items-center gap-1.5 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:opacity-50 sm:min-h-0"
                         >
                             {busy === row.id ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

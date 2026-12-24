@@ -5,10 +5,9 @@ import { useAuth, homePathFor, isBrandSide } from "@/context/AuthContext";
 import { isAllAccess, isConsoleRole } from "@/lib/consoleScope";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/NotificationBell";
-import CreatorAvatarMenu from "@/components/CreatorAvatarMenu";
+import CreatorNav from "@/components/CreatorNav";
 import AdminAccountMenu from "@/components/admin/AdminAccountMenu";
 import { EMAIL_AUTH } from "@/constants/testIds";
-import { api } from "@/lib/api";
 import Logo from "@/components/brand/Logo";
 import {
     Sheet,
@@ -75,10 +74,8 @@ const linksFor = (role) => {
             { to: homePathFor(role), label: "Dashboard", testId: "nav-dashboard" },
         ];
     }
-    return [
-        { to: "/campaigns", label: "Campaigns", testId: "nav-campaigns" },
-        { to: homePathFor(role), label: "Dashboard", testId: "nav-dashboard" },
-    ];
+    // A creator never reaches here: `Navbar` hands them `CreatorNav`.
+    return [];
 };
 
 // The pitch, for people who have not signed up. "How it works" and "For brands"
@@ -109,22 +106,6 @@ const MARKETING_LINKS = [
 
 export const Navbar = () => {
     const { user, logout } = useAuth();
-    // The creator's own photo, for the avatar. Fetched here rather than
-    // threaded down because the navbar is on every page and nothing else on
-    // most of them knows it.
-    const [avatar, setAvatar] = useState(null);
-    useEffect(() => {
-        if (user?.role !== "creator") return;
-        let cancelled = false;
-        api.get("/creator/profile")
-            .then(({ data }) => !cancelled && setAvatar(data?.profile_image_url || null))
-            // A missing photo is the ordinary case, not a failure: the menu
-            // falls back to initials and the navbar says nothing about it.
-            .catch(() => {});
-        return () => {
-            cancelled = true;
-        };
-    }, [user?.role]);
     const navigate = useNavigate();
     const [menuOpen, setMenuOpen] = useState(false);
 
@@ -171,6 +152,11 @@ export const Navbar = () => {
               (l) => !(inConsole && l.secondary && l.to.startsWith("/admin")),
           )
         : [];
+
+    // A creator has their own bar: four places, under the thumb on a phone.
+    if (signedIn && user.role === "creator") {
+        return <CreatorNav user={user} onLogout={handleLogout} />;
+    }
 
     // **The bar reads `--background`, not black.** It carried `bg-black/60`,
     // which on a light console is a mid-grey band with mid-grey text on it —
@@ -240,17 +226,7 @@ export const Navbar = () => {
                                 </Link>
                             ))}
                             <NotificationBell />
-                            {/* Creators get a face and a menu; everyone else
-                                keeps the plain button. An admin's navigation
-                                is the console and a brand's is its dashboard —
-                                neither has a profile this would open onto. */}
-                            {user.role === "creator" ? (
-                                <CreatorAvatarMenu
-                                    user={user}
-                                    profileImageUrl={avatar}
-                                    onLogout={handleLogout}
-                                />
-                            ) : isConsoleRole(user.role) ? (
+                            {isConsoleRole(user.role) ? (
                                 /* **The theme control lives here, not in the
                                    console layout.** A toggle floating over a
                                    dense working surface is a control somebody

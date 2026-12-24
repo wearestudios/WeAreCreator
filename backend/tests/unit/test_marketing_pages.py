@@ -2127,7 +2127,11 @@ def test_the_shared_navbar_and_footer_are_untouched_by_marketing():
     shared_nav = read("src", "components", "Navbar.jsx")
     assert "useAuth" in shared_nav          # still the session-aware one
     assert "NotificationBell" in shared_nav
-    assert "CreatorAvatarMenu" in shared_nav
+    # The creator's half of it is its own file now: four places and the menu.
+    assert "<CreatorNav" in shared_nav
+    creator_nav = read("src", "components", "CreatorNav.jsx")
+    assert "NotificationBell" in creator_nav
+    assert "CreatorAvatarMenu" in creator_nav
     shared_footer = read("src", "components", "Footer.jsx")
     assert "FOOTER_COLUMNS" in shared_footer
 

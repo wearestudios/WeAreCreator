@@ -70,7 +70,107 @@ const Stage = ({ stage, index, wide }) => (
     </li>
 );
 
-export default function ProcessFlow({ process, className = "" }) {
+/**
+ * The creator's own reading of the same stages: down the card, not across it.
+ *
+ * Four at a time — the one behind, the one they are on, the two ahead — since
+ * on a phone the other four answer a question nobody asked. All eight are one
+ * tap away. The current step carries the next line, in the creator's voice.
+ */
+const Steps = ({ stages, next, className }) => {
+    const [all, setAll] = useState(false);
+    const at = Math.max(0, stages.findIndex((s) => s.current));
+    const from = all ? 0 : Math.min(Math.max(0, at - 1), Math.max(0, stages.length - 4));
+    const shown = all ? stages : stages.slice(from, from + 4);
+    return (
+        <div data-testid={APPLICATION.process} className={"min-w-0 " + className}>
+            <ol aria-label="Application process">
+                {shown.map((stage, i) => (
+                    <li
+                        key={stage.key}
+                        data-testid={APPLICATION.processStage(stage.key)}
+                        data-state={stage.current ? "current" : stage.done ? "done" : "todo"}
+                        aria-current={stage.current ? "step" : undefined}
+                        className="relative flex gap-4 pb-4 last:pb-0"
+                    >
+                        {i < shown.length - 1 && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute bottom-0 left-[1.0625rem] top-9 w-px bg-border"
+                            />
+                        )}
+                        <span
+                            aria-hidden="true"
+                            className={
+                                "grid h-9 w-9 flex-none place-items-center rounded-pill text-meta font-semibold " +
+                                (stage.current
+                                    ? "bg-primary text-primary-foreground"
+                                    : stage.done
+                                    ? "bg-foreground text-background"
+                                    : "border border-border text-muted-foreground")
+                            }
+                        >
+                            {stage.done ? <Check className="h-4 w-4" /> : from + i + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 pt-1.5">
+                            <span
+                                className={
+                                    "block text-body leading-tight " +
+                                    (stage.current ? "font-semibold" : "text-muted-foreground")
+                                }
+                            >
+                                {stage.label}
+                            </span>
+                            {stage.current && next?.label && (
+                                <span
+                                    data-testid={APPLICATION.processNext}
+                                    className="mt-1 block text-body"
+                                >
+                                    {next.label}
+                                </span>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ol>
+            {stages.length > 4 && (
+                <button
+                    type="button"
+                    aria-expanded={all}
+                    onClick={() => setAll((v) => !v)}
+                    data-testid={APPLICATION.processToggle}
+                    className="mt-1 inline-flex min-h-[2.75rem] items-center text-meta font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                >
+                    {all ? "Show fewer" : `See all ${stages.length} steps`}
+                </button>
+            )}
+        </div>
+    );
+};
+
+const Banner = ({ banner }) => {
+    const tone = BANNER_TONE[banner.tone] || BANNER_TONE.attention;
+    const BannerIcon = tone.icon;
+    return (
+        <div
+            data-testid={APPLICATION.processBanner}
+            className={"mt-4 flex items-start gap-3 rounded-lg border px-5 py-4 " + tone.className}
+        >
+            <BannerIcon
+                aria-hidden="true"
+                className={"mt-0.5 h-4 w-4 flex-none " + tone.iconClass}
+            />
+            <span className="min-w-0 text-meta">
+                <span className="font-medium">{banner.title}</span>
+                {banner.detail ? (
+                    <span className="mt-0.5 block text-meta opacity-80">{banner.detail}</span>
+                ) : null}
+            </span>
+        </div>
+    );
+};
+
+export default function ProcessFlow({ process, layout = "line", className = "" }) {
     // **Read synchronously**, so a phone never mounts the eight-across form
     // even for a frame — the other way round, a row of eight boxes appears and
     // vanishes on the device least able to lay it out.
@@ -88,8 +188,15 @@ export default function ProcessFlow({ process, className = "" }) {
     } = process;
     const owner = OWNER[next?.owner];
     const current = stages.find((s) => s.current);
-    const tone = banner ? BANNER_TONE[banner.tone] || BANNER_TONE.attention : null;
-    const BannerIcon = tone?.icon;
+
+    if (layout === "steps") {
+        return (
+            <div className={className}>
+                <Steps stages={stages} next={banner ? null : next} className="" />
+                {banner && <Banner banner={banner} />}
+            </div>
+        );
+    }
 
     return (
         <div data-testid={APPLICATION.process} className={"min-w-0 " + className}>
@@ -145,25 +252,7 @@ export default function ProcessFlow({ process, className = "" }) {
                 the work still has a position on it, and an exit that erased
                 the stepper would lose the record of how far it got. */}
             {banner ? (
-                <div
-                    data-testid={APPLICATION.processBanner}
-                    className={
-                        "mt-4 flex items-start gap-3 rounded-lg border px-5 py-4 " + tone.className
-                    }
-                >
-                    <BannerIcon
-                        aria-hidden="true"
-                        className={"mt-0.5 h-4 w-4 flex-none " + tone.iconClass}
-                    />
-                    <span className="min-w-0 text-meta">
-                        <span className="font-medium">{banner.title}</span>
-                        {banner.detail ? (
-                            <span className="mt-0.5 block text-meta opacity-80">
-                                {banner.detail}
-                            </span>
-                        ) : null}
-                    </span>
-                </div>
+                <Banner banner={banner} />
             ) : next ? (
                 <p data-testid={APPLICATION.processNext} className="mt-4 text-body-lg">
                     {owner && (

@@ -287,7 +287,7 @@ def test_there_is_a_read_only_profile_page():
 def test_the_profile_page_links_to_editing_rather_than_being_the_editor():
     source = (FRONTEND / "pages" / "CreatorProfile.jsx").read_text()
 
-    assert '"/onboarding/creator"' in source
+    assert "/onboarding/creator?step=" in source
     assert "<Input" not in source, "a read-only view has no inputs"
 
 
@@ -311,8 +311,11 @@ def test_the_avatar_menu_is_creator_only():
     Neither has a profile this would open onto."""
     source = (FRONTEND / "components" / "Navbar.jsx").read_text()
 
-    assert 'user.role === "creator" ? (' in source
-    assert "CreatorAvatarMenu" in source
+    # The shared bar hands a creator their own, and holds no menu itself.
+    gate = source.index('if (signedIn && user.role === "creator") {')
+    assert "<CreatorNav" in source[gate:][:200]
+    assert "CreatorAvatarMenu" not in source
+    assert "<CreatorAvatarMenu" in (FRONTEND / "components" / "CreatorNav.jsx").read_text()
 
 
 def test_the_menu_offers_exactly_the_two_things_asked_for():

@@ -3,18 +3,50 @@
 // Paid and pending in one list rather than two, because the question a creator
 // arrives with is "what happened to the Blue Tokai one?" — a question that has
 // to be answerable without first knowing which of two tables to look in. Both
-// figures are the payout, net of our fee, which is what actually lands.
+// figures are what actually lands: our fee is the brand's to pay.
 import React from "react";
 import { Wallet } from "lucide-react";
 import { CREATOR_EARNINGS as IDS } from "@/constants/testIds";
-import {
-    EmptyState,
-    Money,
-    SectionHead,
-    StatePill,
-    formatDate,
-    formatRupees,
-} from "./shared";
+import { formatInr } from "@/lib/compensation";
+import { EmptyState, StatePill, formatDate } from "./shared";
+
+const Group = ({ title, rows }) =>
+    rows.length === 0 ? null : (
+        <section>
+            <h2 className="text-h2">{title}</h2>
+            <ul className="mt-3 space-y-3">
+                {rows.map((p) => (
+                    <li
+                        key={p.id}
+                        data-testid={IDS.row(p.id)}
+                        className="flex items-center gap-4 rounded-xl bg-card px-5 py-4 shadow-card"
+                    >
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-body-lg font-semibold">
+                                {p.campaign_title || "Untitled campaign"}
+                            </p>
+                            <p className="mt-0.5 truncate text-meta text-muted-foreground">
+                                {p.brand_name || "Brand"}
+                                {p.paid_at ? `, paid ${formatDate(p.paid_at)}` : ""}
+                            </p>
+                        </div>
+                        <div className="flex flex-none flex-col items-end gap-1.5">
+                            <span
+                                data-testid={IDS.rowAmount(p.id)}
+                                className="app-figure text-h3 leading-none"
+                            >
+                                {formatInr(p.amount)}
+                            </span>
+                            {/* A paid row sits under a heading that says so. */}
+                            {p.state !== "paid" && (
+                                <StatePill state={p.state} testid={IDS.rowState(p.id)} />
+                            )}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
 
 export default function Earnings({ payments, inPaymentCollabs, earnings }) {
     const rows = [
@@ -38,91 +70,46 @@ export default function Earnings({ payments, inPaymentCollabs, earnings }) {
         })),
     ];
 
-    return (
-        <>
-            <SectionHead
-                kicker="Earnings"
-                title="Where your money is."
-                aside={
-                    rows.length > 0 && (
-                        <div className="flex gap-6 text-right">
-                            <div>
-                                <p className="text-label text-muted-foreground">
-                                    Paid
-                                </p>
-                                <Money
-                                    symbolClass="h-3.5 w-3.5"
-                                    className="mt-1 app-figure text-h3 leading-none"
-                                >
-                                    <span data-testid={IDS.paidTotal}>
-                                        {formatRupees(earnings?.lifetime_earned ?? 0)}
-                                    </span>
-                                </Money>
-                            </div>
-                            <div>
-                                <p className="text-label text-muted-foreground">
-                                    Pending
-                                </p>
-                                <Money
-                                    symbolClass="h-3.5 w-3.5"
-                                    className="mt-1 app-figure text-h3 leading-none"
-                                >
-                                    <span data-testid={IDS.pendingTotal}>
-                                        {formatRupees(earnings?.pending_earnings ?? 0)}
-                                    </span>
-                                </Money>
-                            </div>
-                        </div>
-                    )
-                }
-            />
+    const coming = rows.filter((r) => r.state !== "paid" && r.state !== "refunded");
+    const done = rows.filter((r) => r.state === "paid" || r.state === "refunded");
 
-            <div className="mt-8">
-                {rows.length === 0 ? (
-                    <EmptyState testid={IDS.empty} Icon={Wallet} title="No payouts yet.">
-                        Once a brand approves your content, the payment shows up here
-                        with the date it went out.
-                    </EmptyState>
-                ) : (
-                    <ul
-                        data-testid={IDS.list}
-                        className="divide-y divide-divider overflow-hidden rounded-md border border-border bg-card grain-surface"
-                    >
-                        {rows.map((p) => (
-                            <li
-                                key={p.id}
-                                data-testid={IDS.row(p.id)}
-                                className="flex flex-col gap-3 px-5 py-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6"
-                            >
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-label text-muted-foreground">
-                                        {p.brand_name || "Brand"}
-                                    </p>
-                                    <p className="mt-1 truncate font-bold text-body-lg leading-tight">
-                                        {p.campaign_title || "—"}
-                                    </p>
-                                    {p.paid_at && (
-                                        <p className="mt-1 text-meta text-muted-foreground">
-                                            Paid {formatDate(p.paid_at)}
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                                    <Money
-                                        symbolClass="h-3.5 w-3.5"
-                                        className="app-figure text-h3 leading-none"
-                                    >
-                                        <span data-testid={IDS.rowAmount(p.id)}>
-                                            {formatRupees(p.amount)}
-                                        </span>
-                                    </Money>
-                                    <StatePill state={p.state} testid={IDS.rowState(p.id)} />
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
-        </>
+    return (
+        <div className="space-y-6">
+            <section className="rounded-[1.75rem] bg-card p-6 shadow-card md:p-8">
+                <p className="text-body font-medium text-muted-foreground">On its way</p>
+                <p
+                    data-testid={IDS.pendingTotal}
+                    className="app-figure mt-2 text-[2.75rem] leading-none md:text-[3.5rem]"
+                >
+                    {formatInr(earnings?.pending_earnings ?? 0)}
+                </p>
+                <p className="mt-3 text-meta text-muted-foreground">
+                    Everything agreed and not paid yet, including work you still have to send.
+                </p>
+                <p className="mt-4 text-body">
+                    <span data-testid={IDS.paidTotal} className="font-semibold">
+                        {formatInr(earnings?.lifetime_earned ?? 0)}
+                    </span>{" "}
+                    paid to you so far, from {earnings?.campaigns_completed ?? 0}{" "}
+                    {earnings?.campaigns_completed === 1 ? "campaign" : "campaigns"}. Our fee is
+                    charged to the brand, never taken out of yours.
+                </p>
+            </section>
+
+            {rows.length === 0 ? (
+                <EmptyState testid={IDS.empty} Icon={Wallet} title="No payments yet">
+                    Once your content is approved, the payment shows up here with the date it went
+                    out.
+                </EmptyState>
+            ) : (
+                <div
+                    data-testid={IDS.list}
+                    className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start"
+                >
+                    <Group title="Coming" rows={coming} />
+                    <Group title="Paid" rows={done} />
+                </div>
+            )}
+        </div>
     );
 }

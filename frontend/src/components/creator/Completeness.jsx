@@ -62,7 +62,7 @@ export default function Completeness({ completeness }) {
     if (!completeness || completeness.complete || missing.length === 0) return null;
 
     return (
-        <div className="rounded-md border border-border bg-card p-6 md:p-7 grain-surface">
+        <div className="rounded-xl bg-card shadow-card p-6 md:p-7">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
                 <Ring percent={completeness.percent ?? 0} />
 
@@ -83,7 +83,7 @@ export default function Completeness({ completeness }) {
                             <li
                                 key={row.field}
                                 data-testid={IDS.item(row.field)}
-                                className="rounded-full border border-border bg-background/60 px-3 py-1 text-meta text-muted-foreground"
+                                className="rounded-pill border border-border bg-card px-3 py-1 text-meta text-muted-foreground"
                             >
                                 {row.label}
                             </li>
@@ -93,10 +93,10 @@ export default function Completeness({ completeness }) {
                     <Link
                         to="/onboarding/creator"
                         data-testid={IDS.cta}
-                        className="group mt-6 inline-flex items-center gap-2 text-meta text-primary transition-colors duration-200 hover:text-primary-hover"
+                        className="group mt-6 inline-flex items-center gap-2 text-meta text-foreground transition-colors duration-150 hover:underline"
                     >
                         Finish your profile
-                        <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                        <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" />
                     </Link>
                 </div>
             </div>

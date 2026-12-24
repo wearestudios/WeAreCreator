@@ -185,7 +185,7 @@ class TestASurfaceThatKnowsTheCityUsesIt:
     @pytest.mark.parametrize(
         "rel,reader",
         [
-            ("components/creator/Hero.jsx", "profile?.city"),
+            ("pages/CreatorProfile.jsx", "profile.city"),
             ("pages/BrandDashboardView.jsx", "data?.profile?.city"),
         ],
     )
