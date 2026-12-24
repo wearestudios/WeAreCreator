@@ -78,7 +78,6 @@ UNREAD_ALLOWED = {
     ("get_creator_detail", "verified_at"),
     ("get_admin_campaign_detail", "closed_at"),
     ("get_admin_campaign_detail", "paused_at"),
-    ("get_admin_campaign_detail", "paused_from_status"),
 }
 
 

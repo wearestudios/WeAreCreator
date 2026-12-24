@@ -14,6 +14,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
     CalendarDays,
     Copy,
+    Download,
     IndianRupee,
     MapPin,
     Pause,
@@ -27,7 +28,9 @@ import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { formatCompensation, isBarter, compensationLabel } from "@/lib/compensation";
 import BudgetMeter from "@/components/campaign/BudgetMeter";
+import CampaignStatusBar from "@/components/campaign/CampaignStatusBar";
 import ShareLink from "@/components/campaign/ShareLink";
+import { isFinished } from "@/lib/campaignStage";
 import CreatorLists from "@/components/CreatorLists";
 import CommercialTerms from "@/components/admin/CommercialTerms";
 import { budgetApplies } from "@/lib/budget";
@@ -79,7 +82,11 @@ import {
 import { ConfirmDialog, CampaignEditDialog } from "@/components/admin/dialogs";
 import InviteCreatorsDialog from "@/components/admin/InviteCreatorsDialog";
 import { CollaborationLink, CreatorLink } from "@/components/admin/links";
-import { PerformanceRollup, ReportActions } from "@/components/admin/Performance";
+import {
+    PerformanceRollup,
+    ReportActions,
+    downloadPostsReport,
+} from "@/components/admin/Performance";
 import { useAdminConsole } from "@/pages/AdminConsole";
 
 // The applicant board's columns, in pipeline order. The server groups them;
@@ -242,6 +249,22 @@ export default function CampaignDetailPage() {
     const canReview = status === "pending_review";
     const canClose = !["closed", "completed"].includes(status);
     const canInvite = INVITABLE_STATUSES.includes(status);
+    const postsIn = detail?.totals?.posts_in || 0;
+    const canReport = isFinished(campaign) || postsIn > 0;
+
+    const publish = () =>
+        act("publish", () => api.post(`/admin/campaigns/${id}/publish`), "Campaign is live");
+
+    const downloadReport = async () => {
+        setBusy("report");
+        try {
+            await downloadPostsReport(campaign);
+        } catch (err) {
+            notifyError(err, { fallback: "The report couldn't be downloaded." });
+        } finally {
+            setBusy(null);
+        }
+    };
 
     const groups = useMemo(() => {
         if (!applicants) return null;
@@ -317,6 +340,18 @@ export default function CampaignDetailPage() {
             aside={
                 campaign && (
                     <>
+                        {canReport && (
+                            <Button
+                                data-testid={DIDS.action("report")}
+                                disabled={busy === "report" || postsIn === 0}
+                                title={postsIn === 0 ? "No creator has sent a post yet" : undefined}
+                                onClick={downloadReport}
+                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            >
+                                <Download className="mr-2 h-4 w-4" />
+                                Download report
+                            </Button>
+                        )}
                         {canReview && (
                             <>
                                 <Button
@@ -434,7 +469,23 @@ export default function CampaignDetailPage() {
         >
             {detail && (
                 <>
-                    <ShareLink campaign={campaign} />
+                    <CampaignStatusBar campaign={campaign} />
+
+                    <ShareLink
+                        campaign={campaign}
+                        action={
+                            campaign.staff_can_publish && (
+                                <Button
+                                    data-testid={DIDS.action("publish")}
+                                    disabled={busy === "publish"}
+                                    onClick={publish}
+                                    className="h-11 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
+                                >
+                                    Publish
+                                </Button>
+                            )
+                        }
+                    />
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <Stat

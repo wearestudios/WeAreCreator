@@ -2358,6 +2358,10 @@ so what the preview promised is what opens.
   the brand's rows and the console's peek. `lib/shareLink.js` mirrors the
   route's conditions, so a link is only offered while the page answers, and
   says why otherwise. `test_share_link.py` holds both halves.
+- **The panel is on every campaign, whatever its state.** It used to be one grey
+  line on a draft and nothing on a finished one, and WeAre read that as the
+  feature missing. A link that does not open yet shows with Copy off, the
+  reason, and the button that fixes it.
 - `ShareButton` uses `navigator.share` where it exists — on a phone that is
   WhatsApp and Instagram in one tap — and copies otherwise. Dismissing the sheet
   rejects with `AbortError` and must not raise a toast: that is a decision, not
@@ -6065,6 +6069,18 @@ with no phone, email or password.
 - The dialog opens on typing a name. "Who runs it" is gone from it, barter asks
   what is on offer, and a group event sends its one sitting; the last two were
   422s before, because the dialog never sent what the route requires.
+
+**`POST /admin/campaigns/{id}/publish` is how our own draft goes live.**
+`approve` takes only a brief a brand submitted and a client with no account
+cannot submit one, so an admin's draft or duplicate was stuck for good.
+`_posted_by_weare` decides whose draft it is; a brand's own is still theirs to
+send. It wants dates that have not passed, because a duplicate has none.
+
+**`CampaignStatusBar` is where a campaign has got to**, off `lib/campaignStage.js`:
+Draft, In review (brand briefs only), Live, In progress, Completed. A paused
+one stands on the step it was paused from. The list draws the same thing
+without words. **`report?format=posts` is the download WeAre asked for**: one
+row per post, influencer, handle and link, with no contact details.
 
 We are the operator as well as the platform. Some campaigns are ours to run,
 some briefs are barter, and some brands and creators arrive through a

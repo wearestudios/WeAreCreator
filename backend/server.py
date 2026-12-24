@@ -16880,6 +16880,8 @@ async def list_campaign_applicants(
             "share_code": _share_code(campaign),
             "title": campaign.get("title"),
             "status": campaign.get("status"),
+            "paused_from_status": campaign.get("paused_from_status"),
+            "posted_by_weare": bool(campaign.get("posted_by_weare")),
             # The board draws the share link, and a private brief has none.
             "visibility": _campaign_visibility(campaign),
             "budget_per_creator": campaign.get("budget_per_creator"),
@@ -23606,6 +23608,28 @@ def _report_csv(report: dict) -> str:
     return buf.getvalue()
 
 
+def _posts_csv(report: dict) -> str:
+    """Who posted, and where: one row per post, so every link can be clicked.
+
+    A creator whose work is in with no link (a story that has gone) still gets
+    a row, or the sheet would read as though they never delivered.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Influencer", "Instagram", "Post link"])
+    for r in sorted(report["creators"], key=lambda r: (r["creator_name"] or "").lower()):
+        handle = f"@{r['instagram_handle'].lstrip('@')}" if r.get("instagram_handle") else ""
+        for url in r["content_urls"] or [""]:
+            w.writerow([_sheet_safe(r["creator_name"]), handle, _sheet_safe(url)])
+    return buf.getvalue()
+
+
+def _sheet_safe(value: Optional[str]) -> str:
+    """A cell a spreadsheet will not run: creators type their own names."""
+    text = str(value or "")
+    return f"'{text}" if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 def _report_html(report: dict) -> str:
     """A page to print, or to save as a PDF and send.
 
@@ -25903,7 +25927,7 @@ async def campaign_report(
 ):
     """The close-of-campaign summary, in whichever shape is being asked for.
 
-    Three formats off one builder, so the spreadsheet and the printable page
+    Every format off one builder, so the spreadsheets and the printable page
     cannot come to different totals. `json` feeds the console's own preview.
 
     Authenticated, deliberately. "Shareable" here means an admin opens it,
@@ -25928,6 +25952,15 @@ async def campaign_report(
                 "Cache-Control": "no-store",
             },
         )
+    if format == "posts":
+        return Response(
+            content=_posts_csv(report),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{slug or "campaign"}-posts.csv"',
+                "Cache-Control": "no-store",
+            },
+        )
     if format == "html":
         return Response(
             content=_report_html(report),
@@ -25937,7 +25970,7 @@ async def campaign_report(
             headers={"Cache-Control": "no-store"},
         )
     if format != "json":
-        raise HTTPException(status_code=422, detail="format must be json, csv or html.")
+        raise HTTPException(status_code=422, detail="format must be json, csv, posts or html.")
     return report
 
 
@@ -26313,6 +26346,9 @@ async def list_all_campaigns(
                 "manager_id": str(d["manager_id"]) if d.get("manager_id") else None,
                 "manager_name": d.get("manager_name"),
                 "status": d.get("status"),
+                "paused_from_status": d.get("paused_from_status"),
+                "posted_by_weare": _posted_by_weare(d, brand),
+                "staff_can_publish": _staff_can_publish(d, brand),
                 "creators_needed": needed,
                 "filled_slots": filled,
                 "applicant_count": len(creators),
@@ -26573,6 +26609,8 @@ async def get_admin_campaign_detail(
             "paused_from_status": campaign.get("paused_from_status"),
             "closed_at": _iso(campaign.get("closed_at")),
             "reviewed_at": _iso(campaign.get("reviewed_at")),
+            "posted_by_weare": _posted_by_weare(campaign, brand),
+            "staff_can_publish": _staff_can_publish(campaign, brand),
         },
         "brand": {
             "user_id": str(campaign["brand_id"]),
@@ -26597,6 +26635,10 @@ async def get_admin_campaign_detail(
             "creators_needed": needed,
             "filled_slots": filled,
             "spots_left": max(0, needed - filled),
+            # Creators whose post is in, which is what the report lists.
+            "posts_in": await db.collaborations.count_documents(
+                {"campaign_id": cid, "state": {"$in": list(DELIVERED_COLLAB_STATES)}}
+            ),
             "paid_out": round(paid_total, 2),
             # Agreed but not yet released — what this brief still owes.
             "committed": round(committed_total, 2),
@@ -26692,6 +26734,105 @@ async def approve_campaign(
         link=f"/brand/campaigns/{campaign_id}",
     )
     return {"id": campaign_id, "status": status, "notification": delivery}
+
+
+def _posted_by_weare(campaign: dict, brand_profile: Optional[dict]) -> bool:
+    """Whether this campaign is one we wrote, rather than one a brand sent us.
+
+    A client we posted for by name has no login, so its campaigns are always
+    ours. The last clause reads drafts saved before `posted_by_weare` existed:
+    creating one stamped who made it and left `reviewed_at` empty, which no
+    brand's draft and no sent-back brief ever has.
+    """
+    return bool(
+        campaign.get("posted_by_weare")
+        or (brand_profile or {}).get("managed_by_weare")
+        or (campaign.get("reviewed_by") and not campaign.get("reviewed_at"))
+    )
+
+
+def _staff_can_publish(campaign: dict, brand_profile: Optional[dict]) -> bool:
+    return campaign.get("status") == "draft" and _posted_by_weare(campaign, brand_profile)
+
+
+@admin_router.post("/campaigns/{campaign_id}/publish")
+async def admin_publish_campaign(
+    campaign_id: str,
+    user: dict = Depends(require_roles(*CONSOLE_ROLES)),
+):
+    """Put a draft we wrote in front of creators.
+
+    A draft posted from the console had no way out: `approve` takes only a brief
+    a brand sent for review, and a client with no account cannot send one. A
+    brand's own draft is still theirs to send, so this refuses it.
+    """
+    campaign = await _admin_campaign_or_404(campaign_id, user)
+    brand_profile = await db.brand_profiles.find_one({"user_id": campaign["brand_id"]})
+    if campaign.get("status") != "draft":
+        raise HTTPException(status_code=409, detail="Only a draft can be published.")
+    if not _posted_by_weare(campaign, brand_profile):
+        raise HTTPException(
+            status_code=409,
+            detail="This is the brand's own draft. It goes live once they send it for review.",
+        )
+    if not (brand_profile or {}).get("verified", False):
+        raise HTTPException(
+            status_code=409, detail="Verify the brand before publishing its campaigns."
+        )
+
+    missing = [
+        field
+        for field in ("title", "brief", "deliverables", "category", "area")
+        if not campaign.get(field)
+    ]
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Finish the brief before publishing. Missing: {', '.join(missing)}.",
+        )
+    _refuse_unstated_barter(campaign, {})
+
+    # A duplicate arrives with no dates, and a draft can outlive the ones it had.
+    now = datetime.now(timezone.utc)
+    ends = "end_date" if campaign.get("campaign_type") == "personal_table" else "event_date"
+    needed = ("start_date", "end_date") if ends == "end_date" else ("event_date",)
+    if campaign.get("campaign_type") and any(not campaign.get(f) for f in needed):
+        raise HTTPException(status_code=422, detail="Set the dates before publishing.")
+    last = campaign.get(ends)
+    if last and _ist(last).date() < _ist(now).date():
+        raise HTTPException(
+            status_code=422, detail="Its dates have passed. Set new ones before publishing."
+        )
+
+    start = campaign.get("start_date")
+    if start is not None and start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    status = "upcoming" if start and start > now else "open"
+    updated = await db.campaigns.find_one_and_update(
+        {"_id": campaign["_id"], "status": "draft"},
+        {
+            "$set": {
+                **_state_stamp(status, now, field="status"),
+                "reviewed_at": now,
+                "reviewed_by": ObjectId(user["_id"]) if user.get("_id") else None,
+                "updated_at": now,
+            },
+            "$unset": {"review_reason": ""},
+        },
+        return_document=True,
+    )
+    if not updated:
+        raise HTTPException(status_code=409, detail="This just moved. Reload and try again.")
+    await audit(
+        user,
+        "campaign.publish",
+        "campaign",
+        campaign["_id"],
+        before={"status": "draft"},
+        after={"status": status},
+        **_campaign_audit_context(updated),
+    )
+    return {"id": campaign_id, "status": status}
 
 
 class TrustPayload(BaseModel):
@@ -27204,6 +27345,7 @@ async def _duplicate_campaign(source: dict, user: dict, *, title: Optional[str] 
         **_state_stamp("draft", now, field="status"),
         "created_at": now,
         "duplicated_from": source["_id"],
+        **({} if is_brand_side(user) else {"posted_by_weare": True}),
         "reference": await _next_reference("campaign"),
     }
     if title:
@@ -33367,6 +33509,9 @@ async def admin_create_campaign(
         ),
         "status": status,
         "reviewed_at": now if status != "draft" else None,
+        # Ours to publish later when it is saved as a draft: the brand never sent
+        # it for review, so nobody else is going to.
+        "posted_by_weare": True,
         "reviewed_by": ObjectId(user["_id"]) if user.get("_id") else None,
         "created_at": now,
         "updated_at": now,
