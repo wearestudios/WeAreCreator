@@ -11,6 +11,13 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let container;
 let root;
 
+// Radix positions the window with an observer jsdom does not have.
+globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+};
+
 beforeEach(() => {
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -22,7 +29,11 @@ afterEach(() => {
 });
 
 const show = (el) => act(() => root.render(el));
-const find = (id) => container.querySelector(`[data-testid="${id}"]`);
+const find = (id) => document.querySelector(`[data-testid="${id}"]`);
+const openShare = (c) => {
+    show(<ShareLink campaign={c} />);
+    act(() => find("share-link-open").click());
+};
 const campaign = (status, over = {}) => ({
     id: "a1",
     reference: "CM12345678",
@@ -37,16 +48,22 @@ const STATUSES = [
 
 describe("ShareLink", () => {
     test.each(STATUSES)("shows the link on a %s campaign", (status) => {
-        show(<ShareLink campaign={campaign(status)} />);
+        openShare(campaign(status));
         const live = ["open", "upcoming"].includes(status);
-        expect(find("share-link-url").textContent).toMatch(/\/c\/CM12345678$/);
+        expect(find("share-link-url").value).toMatch(/\/c\/CM12345678$/);
         expect(find("share-link-copy").disabled).toBe(!live);
         expect(Boolean(find("share-link-unavailable"))).toBe(!live);
         if (!live) expect(find("share-link-unavailable").textContent).not.toBe("");
     });
 
+    test("is only a button until it is pressed", () => {
+        show(<ShareLink campaign={campaign("open")} />);
+        expect(find("share-link-open")).not.toBeNull();
+        expect(find("share-link-url")).toBeNull();
+    });
+
     test("an invite-only campaign says so and shows no address", () => {
-        show(<ShareLink campaign={campaign("open", { visibility: "private" })} />);
+        openShare(campaign("open", { visibility: "private" }));
         expect(find("share-link-url")).toBeNull();
         expect(find("share-link-unavailable").textContent).toMatch(/invite-only/);
     });

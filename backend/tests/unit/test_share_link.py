@@ -136,7 +136,7 @@ def test_a_link_is_offered_exactly_when_the_page_answers(status):
 
 
 @pytest.mark.parametrize("path,component", [
-    ("components/admin/CampaignDetailPage.jsx", "<ShareLink\n                        campaign={campaign}"),
+    ("components/admin/CampaignDetailPage.jsx", "<ShareLink campaign={campaign} />"),
     ("pages/BrandCampaignApplicants.jsx", "<ShareLink campaign={campaign}"),
     ("components/admin/AdminCampaigns.jsx", "{canShare(peek) && ("),
     ("components/admin/AdminCampaigns.jsx", "{canShare(c) && <CopyLinkRowButton campaign={c} />}"),

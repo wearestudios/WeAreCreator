@@ -1151,9 +1151,9 @@ export default function BrandCampaignApplicants() {
                     )}
                 </div>
 
-                <CampaignStatusBar campaign={campaign} className="mt-8 max-w-3xl" />
+                <ShareLink campaign={campaign} className="mt-5 min-h-[2.75rem]" />
 
-                <ShareLink campaign={campaign} className="mt-4 max-w-3xl" />
+                <CampaignStatusBar campaign={campaign} className="mt-6 max-w-3xl" />
 
                 {/* **Above the decision, not beside it.** This is the board
                     with the Accept button on it, so what is left has to be
