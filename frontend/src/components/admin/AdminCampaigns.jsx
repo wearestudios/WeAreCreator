@@ -75,6 +75,7 @@ import {
     endOfDay,
     formatRupees,
 } from "./shared";
+import { useLatest } from "@/lib/useLatest";
 
 const PAGE_SIZE = 50;
 
@@ -290,7 +291,9 @@ export default function AdminCampaigns({
         patch({ page: 1 });
     }, [brandFilter, patch]);
 
+    const ask = useLatest();
     const load = useCallback(async () => {
+        const current = ask();
         setData(null);
         try {
             const { data: d } = await api.get("/admin/campaigns", {
@@ -308,12 +311,14 @@ export default function AdminCampaigns({
                     ...(to ? { date_to: endOfDay(new Date(to)).toISOString() } : {}),
                 },
             });
+            if (!current()) return;
             setData(d);
         } catch (e) {
+            if (!current()) return;
             notifyError(e);
             setData({ campaigns: [], total: 0, pages: 0 });
         }
-    }, [page, q, status, category, city, showcase, execution, brandFilter, from, to]);
+    }, [page, q, status, category, city, showcase, execution, brandFilter, from, to, ask]);
 
     useEffect(() => {
         load();

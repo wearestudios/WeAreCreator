@@ -37,6 +37,7 @@ import { CARD_GRID, FOCUS } from "./console/tokens";
 import useListState from "./console/useListState";
 import useTableKeys from "./console/useTableKeys";
 import { FilterSelect, PageHead, SortSelect } from "./shared";
+import { useLatest } from "@/lib/useLatest";
 
 const PAGE_SIZE = 50;
 
@@ -151,7 +152,9 @@ export default function AdminCreators() {
         return () => clearTimeout(t);
     }, [typed, q, patch]);
 
+    const ask = useLatest();
     const load = useCallback(async () => {
+        const current = ask();
         setData(null);
         try {
             const { data: d } = await api.get("/admin/creators", {
@@ -167,12 +170,14 @@ export default function AdminCreators() {
                     ...(locality ? { locality } : {}),
                 },
             });
+            if (!current()) return;
             setData(d);
         } catch (e) {
+            if (!current()) return;
             notifyError(e);
             setData({ creators: [], total: 0, pages: 0 });
         }
-    }, [page, q, status, niche, category, area, language, locality]);
+    }, [page, q, status, niche, category, area, language, locality, ask]);
 
     useEffect(() => {
         load();

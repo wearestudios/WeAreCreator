@@ -21,6 +21,7 @@ import { ListEmptyState } from "@/components/data/DenseView";
 import { CALM, FOCUS } from "./console/tokens";
 import useListState from "./console/useListState";
 import { DateFilter, FilterSelect, PageHead, endOfDay } from "./shared";
+import { useLatest } from "@/lib/useLatest";
 
 // Written to be followed by a name. A line with no entry here is still shown,
 // spelled out from the key itself, so a new action is never a blank row.
@@ -157,18 +158,22 @@ export default function AdminAudit() {
         [family, from, to],
     );
 
+    const ask = useLatest();
     const load = useCallback(async () => {
+        const current = ask();
         setData(null);
         try {
             const { data: d } = await api.get("/admin/audit", {
                 params: { limit: 200, ...params },
             });
+            if (!current()) return;
             setData(d);
         } catch (e) {
+            if (!current()) return;
             notifyError(e);
             setData([]);
         }
-    }, [params]);
+    }, [params, ask]);
 
     useEffect(() => {
         load();

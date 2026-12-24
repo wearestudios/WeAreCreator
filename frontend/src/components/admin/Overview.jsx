@@ -23,6 +23,7 @@ import {
 import { useAdminConsole } from "@/pages/AdminConsole";
 import BrandFilter, { CampaignFilter, usePicked } from "./console/BrandFilter";
 import { PageHead } from "./shared";
+import { useLatest } from "@/lib/useLatest";
 
 /** From the first of this month, far enough on to find the next shoot. */
 const calendarWindow = () => {
@@ -49,7 +50,9 @@ export default function Overview() {
     const [data, setData] = useState(null);
     const { brand, campaign } = usePicked();
 
+    const ask = useLatest();
     const load = useCallback(async () => {
+        const current = ask();
         const picked = {
             ...(brand ? { brand_id: brand } : {}),
             ...(campaign ? { campaign_id: campaign } : {}),
@@ -71,11 +74,13 @@ export default function Overview() {
                     })
                     .catch(() => ({ data: { entries: [] } })),
             ]);
+            if (!current()) return;
             setData({ dash, payments, shoots: shootsOf(calendar.data.entries) });
         } catch (e) {
+            if (!current()) return;
             notifyError(e);
         }
-    }, [brand, campaign]);
+    }, [brand, campaign, ask]);
 
     useEffect(() => {
         load();

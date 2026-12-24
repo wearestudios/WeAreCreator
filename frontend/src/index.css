@@ -465,7 +465,7 @@
      * keeps the tokens above untouched.
      *
      *   - **Red is a fill or a mark, with ink on it.** #17171A on #FF2731 is
-     *     4.77:1; white on it is 3.76:1 and fails. A red *word* is
+     *     4.76:1; white on it is 3.76:1 and fails. A red *word* is
      *     `--accent-ink`, as on the public site.
      *   - **Selected is black, never red**: `bg-foreground text-background`.
      *     Red means "do this" or "look here", and a selected tab is neither.
@@ -485,12 +485,12 @@
         --border: 240 6.4% 90.8%; /* #E6E6E9 */
         --divider: 240 6.7% 94.1%;
         --input: 240 5% 84%;
-        --heading: 240 6.1% 9.6%; /* #17171A, 17.9:1 on white */
+        --heading: 240 6.1% 9.6%; /* #17171A, 17.89:1 on white */
         --foreground: 240 6.1% 9.6%;
         --card-foreground: 240 6.1% 9.6%;
         --popover-foreground: 240 6.1% 9.6%;
         --secondary-foreground: 240 6.1% 9.6%;
-        --muted-foreground: 240 3.9% 40.4%; /* #63636B, 5.96:1 on white */
+        --muted-foreground: 240 3.9% 40.4%; /* #63636B, 5.95:1 on white */
         --faint-foreground: 240 4% 58%;
         --accent-foreground: 240 6.1% 9.6%;
         --primary: 357.2 100% 57.6%; /* #FF2731 */

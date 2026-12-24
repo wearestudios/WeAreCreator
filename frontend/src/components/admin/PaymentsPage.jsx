@@ -20,6 +20,7 @@ import { CreatorAvatar, PageHead, PillTabs } from "./shared";
 import BrandFilter, { CampaignFilter, usePicked } from "./console/BrandFilter";
 import { DueLine } from "./console/OverviewBands";
 import { CALM, FOCUS } from "./console/tokens";
+import { useLatest } from "@/lib/useLatest";
 
 const TABS = ["due", "paid", "from_brands"];
 const shortDate = (iso) => formatDate(iso, { day: "numeric", year: undefined });
@@ -95,7 +96,9 @@ export default function PaymentsPage({ onChanged }) {
     const [busy, setBusy] = useState(false);
     const [saving, setSaving] = useState(false);
 
+    const ask = useLatest();
     const load = useCallback(async () => {
+        const current = ask();
         try {
             const { data: d } = await api.get("/admin/payments", {
                 params: {
@@ -103,13 +106,15 @@ export default function PaymentsPage({ onChanged }) {
                     ...(campaign ? { campaign_id: campaign } : {}),
                 },
             });
+            if (!current()) return d;
             setData(d);
             return d;
         } catch (e) {
+            if (!current()) return null;
             notifyError(e);
             return null;
         }
-    }, [brand, campaign]);
+    }, [brand, campaign, ask]);
 
     useEffect(() => {
         load();

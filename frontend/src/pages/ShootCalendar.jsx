@@ -20,6 +20,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
+import { useLatest } from "@/lib/useLatest";
 import { useAuth } from "@/context/AuthContext";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
@@ -139,7 +140,9 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
 
+    const ask = useLatest();
     const load = useCallback(async () => {
+        const current = ask();
         setData(null);
         setError("");
         try {
@@ -151,11 +154,11 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                     ...(brand ? { brand } : {}),
                 },
             });
-            setData(res);
+            if (current()) setData(res);
         } catch (e) {
-            setError(formatApiError(e));
+            if (current()) setError(formatApiError(e));
         }
-    }, [month, campaign, brand]);
+    }, [month, campaign, brand, ask]);
 
     useEffect(() => {
         load();

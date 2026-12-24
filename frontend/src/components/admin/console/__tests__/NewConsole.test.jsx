@@ -257,6 +257,27 @@ describe("Results", () => {
     });
 });
 
+describe("a filter changed before the last answer came", () => {
+    test("the slower, older answer is dropped", async () => {
+        const { useLatest } = require("@/lib/useLatest");
+        const answers = {};
+        function List({ tab }) {
+            const [said, setSaid] = useState("");
+            const ask = useLatest();
+            React.useEffect(() => {
+                const current = ask();
+                new Promise((r) => (answers[tab] = r)).then(() => current() && setSaid(tab));
+            }, [tab, ask]);
+            return <p data-testid="said">{said}</p>;
+        }
+        await draw(<List tab="live" />);
+        await draw(<List tab="draft" />);
+        await act(async () => answers.draft());
+        await act(async () => answers.live());
+        expect(byId("said").textContent).toBe("draft");
+    });
+});
+
 describe("NewCampaign", () => {
     let where;
     function Where() {

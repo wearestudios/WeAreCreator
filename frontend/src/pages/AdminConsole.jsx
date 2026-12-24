@@ -16,8 +16,8 @@
 // Every rejection anywhere in here still opens a dialog and requires a reason,
 // because the person on the other end is told what it said, including when it
 // is reached with the R key. Approvals are still optimistic.
-import React, { useCallback, useEffect, useState } from "react";
-import { Link, Outlet, useLocation, useOutletContext } from "react-router-dom";
+import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { Link, Outlet, useLocation, useNavigationType, useOutletContext } from "react-router-dom";
 
 import Settle from "@/components/motion/Settle";
 import { ArrowLeft } from "lucide-react";
@@ -70,6 +70,15 @@ export default function AdminConsole() {
     const [feePercent, setFeePercent] = useState(null);
     const [showKeys, setShowKeys] = useState(false);
     const { pathname } = useLocation();
+
+    // The page scrolls, so a record opened from half way down a list would
+    // open half way down itself. Going back is the list's own to restore.
+    const travel = useNavigationType();
+    useLayoutEffect(() => {
+        if (travel !== "POP") window.scrollTo(0, 0);
+        // The path is the trigger; how it was reached only decides.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pathname]);
 
     // **The theme is applied here and cleared on the way out, and that is the
     // whole of the scoping.** `data-theme` has to sit on `<html>` rather than
