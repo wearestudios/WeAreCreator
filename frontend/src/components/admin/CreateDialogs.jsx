@@ -3,16 +3,13 @@
 // **We are the operator as well as the platform.** Some campaigns are ours to
 // run for our own clients, some briefs are barter, and some brands and
 // creators arrive through a conversation rather than a signup form. Until
-// these three dialogs existed there was no way in: an admin could review,
+// these existed there was no way in: an admin could review,
 // edit, publish and close, but the record itself had to be created by the
 // person it belonged to — so an internal client had to be walked through a
 // signup screen for an account nobody would ever log into.
 //
-// Three dialogs rather than three pages, because each is opened from the list
-// the new row lands in, and a full-page form would lose that list. The
-// campaign one carries what the payload requires and no more: an admin can
-// edit everything else on the campaign's own page a moment later, and a
-// twenty-field dialog is a form somebody abandons.
+// Dialogs rather than pages, because each is opened from the list the new row
+// lands in. Posting a campaign is a page of its own, in `NewCampaign.jsx`.
 //
 // Admin-only, and the server holds it: minting a *verified* brand or creator
 // is a statement about a check that happened, and a scoped console could
@@ -24,7 +21,6 @@ import { api, formatApiError } from "@/lib/api";
 import { notifySuccess } from "@/lib/feedback";
 import { CATEGORY_OPTIONS } from "@/lib/categories";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
     Dialog,
     DialogContent,
@@ -34,24 +30,11 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { ADMIN_CREATE as IDS } from "@/constants/testIds";
-import { TEXT } from "@/components/admin/console/tokens";
-
-/** A labelled control. The console's density, not the marketing form's. */
-const Row = ({ label, hint, children, className = "" }) => (
-    <label className={"block min-w-0 " + className}>
-        <span className={`${TEXT.meta} text-label block text-muted-foreground`}>{label}</span>
-        {hint ? (
-            <span className={`${TEXT.meta} mt-0.5 block text-muted-foreground/70`}>{hint}</span>
-        ) : null}
-        <span className="mt-1 block">{children}</span>
-    </label>
-);
-
-const select =
-    "h-9 w-full rounded border border-border bg-background px-2 text-meta transition-colors duration-150";
+import { FIELD, FieldCard } from "@/components/admin/console/FieldCard";
+import { SelectCard } from "@/components/admin/console/SelectCard";
 
 /**
- * The shell all three share: a title, a body, one primary action, and the
+ * The shell both share: a title, a body, one primary action, and the
  * server's own refusal rendered where it can be read rather than as a toast
  * that has scrolled away by the time somebody looks up.
  */
@@ -93,12 +76,12 @@ function CreateShell({
                 order does not decide it — measured, the plain form lost. */}
             <DialogContent
                 data-testid={testid}
-                className="max-h-[90vh] overflow-y-auto rounded-md border border-border bg-card ![background-image:none] sm:max-w-xl"
+                className="max-h-[90vh] overflow-y-auto rounded-[1.875rem] border border-border bg-card p-6 ![background-image:none] sm:max-w-2xl md:p-8"
             >
                 <DialogHeader className="text-left">
-                    <DialogTitle>{title}</DialogTitle>
+                    <DialogTitle className="app-name text-[1.75rem]">{title}</DialogTitle>
                     {blurb ? (
-                        <DialogDescription className="text-meta text-muted-foreground">
+                        <DialogDescription className="text-body text-muted-foreground">
                             {blurb}
                         </DialogDescription>
                     ) : null}
@@ -109,7 +92,7 @@ function CreateShell({
                     {error ? (
                         <p
                             data-testid={IDS.error}
-                            className="rounded border border-state-rejected/30 bg-state-rejected-wash px-3 py-2 text-meta text-state-rejected"
+                            className="rounded-md bg-state-rejected-wash px-4 py-3 text-body text-state-rejected"
                         >
                             {error}
                         </p>
@@ -117,14 +100,20 @@ function CreateShell({
                     <DialogFooter className="gap-2">
                         <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
+                            className="h-12 rounded-pill px-6 text-body"
                             data-testid={IDS.cancel}
                             onClick={() => onOpenChange(false)}
                         >
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={busy} data-testid={IDS.submit}>
-                            {busy ? "Creating…" : submitLabel}
+                        <Button
+                            type="submit"
+                            disabled={busy}
+                            data-testid={IDS.submit}
+                            className="h-12 rounded-pill px-6 text-body font-semibold"
+                        >
+                            {busy ? "Adding…" : submitLabel}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -164,83 +153,82 @@ export function CreateBrandDialog({ open, onOpenChange, onCreated }) {
             title="New brand"
             // Said plainly, because it is the consequential part: this is not a
             // way around verification, it is the record of one.
-            blurb="Enters verified — only create one you have actually checked. The WhatsApp number is their login."
-            submitLabel="Create brand"
+            blurb="This marks the brand as checked, so only add one you have checked yourself."
+            submitLabel="Add brand"
             onSubmit={async () => {
                 const body = Object.fromEntries(
                     Object.entries(form).map(([k, v]) => [k, v.trim() || null]),
                 );
                 const { data } = await api.post("/admin/brands", body);
-                notifySuccess(`${data.business_name} created`);
+                notifySuccess(`${data.business_name} added`);
                 onOpenChange(false);
                 onCreated?.(data);
                 navigate(`/admin/brands/${data.user_id}`);
             }}
         >
-            <Row label="Business name">
-                <Input
+            <FieldCard label="Business name">
+                <input
                     required
                     data-testid={IDS.brandName}
                     value={form.business_name}
                     onChange={set("business_name")}
+                    className={FIELD}
                 />
-            </Row>
+            </FieldCard>
             <div className="grid gap-3 sm:grid-cols-2">
-                <Row label="Contact person">
-                    <Input
+                <FieldCard label="Contact person">
+                    <input
                         required
                         data-testid={IDS.brandManager}
                         value={form.manager_name}
                         onChange={set("manager_name")}
+                        className={FIELD}
                     />
-                </Row>
-                <Row label="Their designation">
-                    <Input
+                </FieldCard>
+                <FieldCard label="Their job title">
+                    <input
                         data-testid={IDS.brandDesignation}
                         value={form.manager_designation}
                         onChange={set("manager_designation")}
+                        className={FIELD}
                     />
-                </Row>
-                <Row label="WhatsApp" hint="Their login. In full, with +91.">
-                    <Input
+                </FieldCard>
+                <FieldCard label="WhatsApp" hint="They sign in with this.">
+                    <input
                         required
                         placeholder="+919876543210"
                         data-testid={IDS.brandPhone}
                         value={form.manager_phone}
                         onChange={set("manager_phone")}
+                        className={FIELD}
                     />
-                </Row>
-                <Row label="Work email">
-                    <Input
+                </FieldCard>
+                <FieldCard label="Work email">
+                    <input
                         type="email"
                         data-testid={IDS.brandEmail}
                         value={form.manager_email}
                         onChange={set("manager_email")}
+                        className={FIELD}
                     />
-                </Row>
-                <Row label="Category">
-                    <select
-                        className={select}
-                        data-testid={IDS.brandCategory}
-                        value={form.category}
-                        onChange={set("category")}
-                    >
-                        <option value="">—</option>
-                        {CATEGORY_OPTIONS.map((c) => (
-                            <option key={c.value} value={c.value}>
-                                {c.label}
-                            </option>
-                        ))}
-                    </select>
-                </Row>
-                <Row label="City">
-                    <Input
+                </FieldCard>
+                <SelectCard
+                    label="Type of business"
+                    placeholder="Choose"
+                    value={form.category}
+                    onChange={(category) => setForm((f) => ({ ...f, category }))}
+                    options={CATEGORY_OPTIONS}
+                    testid={IDS.brandCategory}
+                />
+                <FieldCard label="City">
+                    <input
                         placeholder="Bengaluru"
                         data-testid={IDS.brandCity}
                         value={form.city}
                         onChange={set("city")}
+                        className={FIELD}
                     />
-                </Row>
+                </FieldCard>
             </div>
         </CreateShell>
     );
@@ -269,53 +257,57 @@ export function CreateCreatorDialog({ open, onOpenChange, onCreated }) {
             title="New creator"
             // The rest of the profile is theirs to fill in. Saying so here is
             // what stops somebody typing a follower count they half-remember.
-            blurb="Enters verified. A name and a number is all we take — the rest of the profile is built in the builder, by them."
-            submitLabel="Create creator"
+            blurb="This marks them as checked. They fill in the rest of their profile themselves."
+            submitLabel="Add creator"
             onSubmit={async () => {
                 const body = Object.fromEntries(
                     Object.entries(form).map(([k, v]) => [k, v.trim() || null]),
                 );
                 const { data } = await api.post("/admin/creators", body);
-                notifySuccess(`${data.name} created`);
+                notifySuccess(`${data.name} added`);
                 onOpenChange(false);
                 onCreated?.(data);
                 navigate(`/admin/creators/${data.user_id}`);
             }}
         >
             <div className="grid gap-3 sm:grid-cols-2">
-                <Row label="Name">
-                    <Input
+                <FieldCard label="Name">
+                    <input
                         required
                         data-testid={IDS.creatorName}
                         value={form.name}
                         onChange={set("name")}
+                        className={FIELD}
                     />
-                </Row>
-                <Row label="WhatsApp" hint="Their login. In full, with +91.">
-                    <Input
+                </FieldCard>
+                <FieldCard label="WhatsApp" hint="They sign in with this.">
+                    <input
                         required
                         placeholder="+919876543210"
                         data-testid={IDS.creatorPhone}
                         value={form.phone}
                         onChange={set("phone")}
+                        className={FIELD}
                     />
-                </Row>
-                <Row label="Instagram handle">
-                    <Input
+                </FieldCard>
+                <FieldCard label="Instagram handle">
+                    <input
                         placeholder="asha.eats"
                         data-testid={IDS.creatorHandle}
                         value={form.instagram_handle}
                         onChange={set("instagram_handle")}
+                        className={FIELD}
                     />
-                </Row>
-                <Row label="City">
-                    <Input
+                </FieldCard>
+                <FieldCard label="City">
+                    <input
                         placeholder="Bengaluru"
                         data-testid={IDS.creatorCity}
                         value={form.city}
                         onChange={set("city")}
+                        className={FIELD}
                     />
-                </Row>
+                </FieldCard>
             </div>
         </CreateShell>
     );

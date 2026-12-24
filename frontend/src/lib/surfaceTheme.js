@@ -160,9 +160,9 @@ export function rememberTheme(theme) {
 }
 
 /**
- * **The signed-in app, as opposed to the light surface.** Every product path
- * is light, but the console's own sign-in screen is an auth screen and keeps
- * the public site's type, so it is the one product path outside the app.
+ * **The signed-in app, as opposed to the light surface.** Every product path,
+ * the console's own sign-in screen included: it is the front door to the app
+ * and looks like it.
  * Inside it Geist is the one sans and Bricolage Grotesque is reachable only through
  * `.app-title` — see "The app's type" in index.css.
  *
@@ -170,14 +170,8 @@ export function rememberTheme(theme) {
  * same arrangement `isProductPath` keeps; `test_app_type.py` holds both.
  */
 export const APP_SURFACE = "app";
-export const APP_EXCLUDED_PATHS = ["/admin/login"];
 
-export function isAppPath(pathname) {
-    const path = String(pathname || "/");
-    const bare = path.length > 1 ? path.replace(/\/+$/, "") : path;
-    if (APP_EXCLUDED_PATHS.includes(bare)) return false;
-    return isProductPath(path);
-}
+export const isAppPath = (pathname) => isProductPath(String(pathname || "/"));
 
 /** Write the app scope onto the document — on `<html>`, so a dialog Radix
  * portals into `<body>` is inside it too. The only writer besides the

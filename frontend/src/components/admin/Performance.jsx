@@ -13,6 +13,7 @@ import { BarChart3, Download, Loader2, Printer, RefreshCw, Star } from "lucide-r
 import { api, API_BASE } from "@/lib/api";
 import { downloadCsv } from "@/lib/download";
 import { notifyError, notifyInfo, notifySuccess } from "@/lib/feedback";
+import { CARD, FIELD } from "@/components/admin/console/FieldCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,7 +60,7 @@ export function PerformanceRollup({ performance: p, scope = "campaign", action }
             {nothing ? (
                 <p
                     data-testid={IDS.empty}
-                    className="rounded-md border border-border bg-card px-6 py-8 text-body leading-relaxed text-muted-foreground"
+                    className="app-card p-5 text-body text-muted-foreground md:p-7"
                 >
                     Nothing measured yet. Once a creator submits content, record what the
                     post did — from Instagram where they've connected it, or by hand from
@@ -167,10 +168,10 @@ export function PerformancePanel({ collaborationId, performance, delivered, onSa
                         <dl className="grid gap-5 sm:grid-cols-3 lg:grid-cols-6">
                             {METRICS.map((m) => (
                                 <div key={m.key}>
-                                    <dt className="text-label text-muted-foreground">
+                                    <dt className="text-meta text-muted-foreground">
                                         {m.label}
                                     </dt>
-                                    <dd className="mt-1.5 font-bold text-h3">
+                                    <dd className="mt-1 app-figure text-h2">
                                         {num(performance[m.key])}
                                     </dd>
                                 </div>
@@ -201,7 +202,7 @@ export function PerformancePanel({ collaborationId, performance, delivered, onSa
                         onClick={tryInstagram}
                         disabled={fetching}
                         data-testid={IDS.fetch}
-                        className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                        className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
                     >
                         {fetching ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -214,7 +215,7 @@ export function PerformancePanel({ collaborationId, performance, delivered, onSa
                         variant="outline"
                         onClick={() => setOpen(true)}
                         data-testid={IDS.edit}
-                        className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                        className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
                     >
                         <BarChart3 className="mr-2 h-4 w-4" />
                         {performance ? "Correct by hand" : "Enter by hand"}
@@ -294,29 +295,29 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 data-testid={IDS.dialog}
-                className="max-w-lg rounded-md border border-border bg-card"
+                className="max-w-xl gap-5 border border-border bg-card p-6 ![background-image:none] sm:rounded-[1.875rem] sm:p-8"
             >
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary-ink">
+                    <p className="text-meta text-muted-foreground">
                         Performance
                     </p>
-                    <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
+                    <DialogTitle className="app-name text-[1.75rem] leading-tight">
                         What did the post do?
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                        Fill in whatever you can see. Leave anything you can't blank —
-                        blank means "not known", which is different from zero and is
-                        reported differently.
+                        Fill in what you can see and leave the rest blank.
+                        
+
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={submit} noValidate className="mt-4 space-y-5">
-                    <div className="grid gap-4 sm:grid-cols-3">
+                <form onSubmit={submit} noValidate className="mt-1 space-y-3">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                         {METRICS.map((m) => (
-                            <div key={m.key}>
+                            <div key={m.key} className={CARD}>
                                 <Label
                                     htmlFor={`perf-${m.key}`}
-                                    className="text-label text-muted-foreground"
+                                    className="text-meta font-normal text-muted-foreground"
                                 >
                                     {m.label}
                                 </Label>
@@ -331,7 +332,7 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
                                         setValues((v) => ({ ...v, [m.key]: e.target.value }))
                                     }
                                     placeholder="—"
-                                    className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                    className={`${FIELD} mt-0.5 h-auto rounded-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:h-auto md:text-[1.125rem]`}
                                 />
                             </div>
                         ))}
@@ -350,7 +351,7 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                                className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -359,7 +360,7 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
                             type="submit"
                             disabled={busy}
                             data-testid={IDS.submit}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                             {busy ? "Saving…" : "Save"}
                         </Button>
@@ -388,7 +389,7 @@ export function ReportActions({ campaignId, showcase, onToggleShowcase, busy }) 
             <a href={href("csv")} data-testid={IDS.reportCsv}>
                 <Button
                     variant="outline"
-                    className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                    className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
                 >
                     <Download className="mr-2 h-4 w-4" />
                     CSV
@@ -402,7 +403,7 @@ export function ReportActions({ campaignId, showcase, onToggleShowcase, busy }) 
             >
                 <Button
                     variant="outline"
-                    className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                    className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
                 >
                     <Printer className="mr-2 h-4 w-4" />
                     Printable report
@@ -414,7 +415,7 @@ export function ReportActions({ campaignId, showcase, onToggleShowcase, busy }) 
                 disabled={busy}
                 data-testid={IDS.showcase}
                 className={
-                    "rounded-full bg-transparent " +
+                    "h-12 rounded-pill bg-card px-5 " +
                     (showcase
                         ? "border-primary/50 text-primary-ink hover:bg-primary/10"
                         : "border-border hover:bg-tint/5")

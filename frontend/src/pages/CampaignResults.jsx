@@ -14,7 +14,7 @@ export default function CampaignResults() {
     return (
         <div className="min-h-screen bg-background grain-page">
             <Navbar />
-            <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+            <main className="px-4 py-6 md:px-7">
                 <CampaignDashboard
                     campaignId={id}
                     backTo={`/brand/campaigns/${id}/applicants`}

@@ -12,7 +12,7 @@ import { formatIN, shortIN } from "@/lib/indianNumber";
 import { formatDate } from "@/lib/time";
 import { DASHBOARD as IDS } from "@/constants/testIds";
 
-function TableToggle({ chart, shown, onToggle }) {
+export function TableToggle({ chart, shown, onToggle }) {
     return (
         <button
             type="button"
@@ -30,11 +30,11 @@ export function ChartCard({ title, chart, table, children, className = "", style
     const [asTable, setAsTable] = useState(false);
     return (
         <section
-            className={`rounded-lg border border-border bg-card p-card-sm md:p-card ${className}`}
+            className={`app-card min-w-0 p-5 md:p-7 ${className}`}
             style={style}
         >
             <div className="mb-4 flex items-baseline justify-between gap-3">
-                <h2 className="font-bold text-h3">{title}</h2>
+                <h2 className="app-name text-[1.5rem]">{title}</h2>
                 <TableToggle chart={chart} shown={asTable} onToggle={() => setAsTable((v) => !v)} />
             </div>
             {asTable ? table : children}
@@ -129,12 +129,12 @@ export function ViewsOverTime({ series, markers, animate }) {
                 ))}
                 {/* `fillOpacity`, not `opacity`: the fade-in animates `opacity` to 1,
                     which would otherwise turn a 7% tint into solid navy. */}
-                <path d={area} fill="currentColor" fillOpacity="0.08" className={animate ? "dash-after-line" : undefined} />
+                <path d={area} fill="currentColor" fillOpacity="0.14" className={animate ? "dash-after-line" : undefined} />
                 <path
                     d={line}
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2.5"
+                    strokeWidth="4"
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     pathLength="1000"
@@ -228,7 +228,7 @@ export function ViewsByCreator({ rows, animate }) {
                         <span className="truncate text-meta text-foreground">{r.name}</span>
                         <span className="relative flex h-7 items-center">
                             <span
-                                className={`block h-full rounded-r-sm bg-current ${animate ? "dash-grow" : ""} ${focused === r.name ? "opacity-80" : ""}`}
+                                className={`block h-full rounded-md bg-current ${animate ? "dash-grow" : ""} ${focused === r.name ? "opacity-80" : ""}`}
                                 style={{ width: `${Math.max(pct, 0.5)}%`, "--i": i }}
                             />
                             <span className="ml-2 shrink-0 text-meta font-semibold tabular-nums text-foreground">

@@ -37,18 +37,23 @@ import DeliverablePicker, {
     fromDeliverableItems,
     toDeliverableItems,
 } from "@/components/DeliverablePicker";
+import { CARD, FIELD } from "@/components/admin/console/FieldCard";
 import { formatDateTime, formatRupees } from "./shared";
 import { fromLocalInput, localInputValue } from "@/lib/time";
 import { api, formatApiError } from "@/lib/api";
-import {
-    SCHEDULING_DATE_LABELS,
-    schedulingDateFields,
-} from "@/lib/schedulingShape";
+import { SCHEDULING_DATE_LABELS, schedulingDateFields } from "@/lib/schedulingShape";
 import { DRAFT_REVIEW_DAYS_MAX, DRAFT_REVIEW_DAYS_MIN } from "@/lib/reviewWindow";
 
 // The server's ReasonPayload floor. Enforced here too so a three-character
 // "no" is refused before it becomes a round trip.
 const MIN_REASON = 3;
+
+// One shell and one box for all four windows, so none of them drifts. The
+// box borrows the look of `FieldCard`; it is a Label and an Input rather than
+// that component because a note can sit between the two here.
+const SHELL =
+    "max-w-xl gap-5 rounded-t-[1.875rem] border border-border bg-card p-6 ![background-image:none] sm:rounded-[1.875rem] sm:p-8";
+const BOX = `${FIELD} mt-0.5 h-auto rounded-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:h-auto md:text-[1.125rem]`;
 
 /**
  * Confirm an action, collecting the reason it required.
@@ -99,7 +104,9 @@ export function ConfirmDialog({
     const submit = (e) => {
         e.preventDefault();
         if (requireReason && reason.trim().length < MIN_REASON) {
-            setErr("Give a reason — it's shown in the audit log and to the person affected.");
+            setErr(
+                "Write a reason. The person affected can read it, and it stays in the activity log.",
+            );
             return;
         }
         const missing = fields.find((f) => f.required && !String(values[f.name] || "").trim());
@@ -124,24 +131,12 @@ export function ConfirmDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                data-testid={ADMIN_CONFIRM.dialog}
-                // The shared dialog primitive grains itself, and it is on
-                // nineteen other surfaces — so the grain is turned off here
-                // rather than there. `!` because the two utilities sit in the
-                // same layer and the class order does not decide it: measured,
-                // the plain form lost.
-                className="max-w-md rounded-md border border-border bg-card ![background-image:none]"
-            >
+            <DialogContent data-testid={ADMIN_CONFIRM.dialog} className={SHELL}>
                 <DialogHeader className="text-left">
-                    {kicker && (
-                        <p className="text-label text-primary-ink">
-                            {kicker}
-                        </p>
-                    )}
+                    {kicker && <p className="text-meta text-muted-foreground">{kicker}</p>}
                     <DialogTitle
                         data-testid={ADMIN_CONFIRM.title}
-                        className="mt-3 font-bold text-h3 leading-tight"
+                        className="app-name text-[1.75rem] leading-tight"
                     >
                         {title}
                     </DialogTitle>
@@ -152,19 +147,17 @@ export function ConfirmDialog({
                     )}
                 </DialogHeader>
 
-                <form onSubmit={submit} noValidate className="mt-4 space-y-5">
+                <form onSubmit={submit} noValidate className="mt-1 space-y-3">
                     {fields.map((f, i) => (
-                        <div key={f.name}>
+                        <div key={f.name} className={CARD}>
                             <Label
                                 htmlFor={`admin-confirm-extra-${f.name}`}
-                                className="text-label text-muted-foreground"
+                                className="text-meta font-normal text-muted-foreground"
                             >
                                 {f.label}
                             </Label>
                             {f.hint && (
-                                <p className="mt-1 text-label leading-snug text-muted-foreground/70">
-                                    {f.hint}
-                                </p>
+                                <p className="mt-1 text-meta text-muted-foreground">{f.hint}</p>
                             )}
                             <Input
                                 id={`admin-confirm-extra-${f.name}`}
@@ -181,17 +174,17 @@ export function ConfirmDialog({
                                 }
                                 maxLength={f.type === "number" ? undefined : 140}
                                 placeholder={f.placeholder}
-                                className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                className={BOX}
                             />
                         </div>
                     ))}
 
                     {/* `reasonLabel={null}`: a form with nothing to explain. */}
                     {reasonLabel && (
-                        <div>
+                        <div className={CARD}>
                             <Label
                                 htmlFor="admin-confirm-reason"
-                                className="text-label text-muted-foreground"
+                                className="text-meta font-normal text-muted-foreground"
                             >
                                 {reasonLabel}
                             </Label>
@@ -203,7 +196,7 @@ export function ConfirmDialog({
                                 maxLength={500}
                                 rows={3}
                                 placeholder={placeholder}
-                                className="mt-2 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                className={`${BOX} min-h-[5rem] resize-none`}
                             />
                         </div>
                     )}
@@ -220,7 +213,7 @@ export function ConfirmDialog({
                                 type="button"
                                 variant="outline"
                                 data-testid={ADMIN_CONFIRM.cancel}
-                                className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                                className="h-12 rounded-pill border-border bg-card px-6 hover:bg-muted"
                             >
                                 Back
                             </Button>
@@ -231,8 +224,8 @@ export function ConfirmDialog({
                             data-testid={ADMIN_CONFIRM.submit}
                             className={
                                 destructive
-                                    ? "rounded-full border border-state-rejected/40 bg-transparent text-state-rejected hover:bg-state-rejected-wash"
-                                    : "rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                                    ? "h-12 rounded-pill bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
+                                    : "h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                             }
                         >
                             {submitting ? (
@@ -289,8 +282,8 @@ export function AdvanceDialog({
                 collab?.quoted_rate != null
                     ? String(collab.quoted_rate)
                     : collab?.campaign?.budget_per_creator != null
-                    ? String(collab.campaign.budget_per_creator)
-                    : "",
+                      ? String(collab.campaign.budget_per_creator)
+                      : "",
             );
         } else if (mode === "in_payment") {
             // The fee comes from central config — this is a preview unless
@@ -349,27 +342,17 @@ export function AdvanceDialog({
         mode === "commercial_agreed"
             ? "Agree the commercials"
             : mode === "in_payment"
-            ? "Move to payment"
-            : mode === "slot_booked"
-            ? "Book the slot"
-            : "";
+              ? "Move to payment"
+              : mode === "slot_booked"
+                ? "Book the slot"
+                : "";
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                data-testid={ADMIN_ADVANCE.dialog}
-                // The shared dialog primitive grains itself, and it is on
-                // nineteen other surfaces — so the grain is turned off here
-                // rather than there. `!` because the two utilities sit in the
-                // same layer and the class order does not decide it: measured,
-                // the plain form lost.
-                className="max-w-md rounded-md border border-border bg-card ![background-image:none]"
-            >
+            <DialogContent data-testid={ADMIN_ADVANCE.dialog} className={SHELL}>
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary-ink">
-                        Collaboration transition
-                    </p>
-                    <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
+                    <p className="text-meta text-muted-foreground">Next step</p>
+                    <DialogTitle className="app-name text-[1.75rem] leading-tight">
                         {title}
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
@@ -377,12 +360,12 @@ export function AdvanceDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={submit} noValidate className="mt-4 space-y-5">
+                <form onSubmit={submit} noValidate className="mt-1 space-y-3">
                     {mode === "commercial_agreed" && (
-                        <div>
+                        <div className={CARD}>
                             <Label
                                 htmlFor="ad-amt"
-                                className="text-label text-muted-foreground"
+                                className="text-meta font-normal text-muted-foreground"
                             >
                                 Final agreed amount
                             </Label>
@@ -394,7 +377,7 @@ export function AdvanceDialog({
                                 step="500"
                                 value={amount}
                                 onChange={(e) => setAmount(e.target.value)}
-                                className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                className={BOX}
                                 placeholder="e.g. 8000"
                             />
                             <p className="mt-2 text-meta text-muted-foreground">
@@ -406,10 +389,10 @@ export function AdvanceDialog({
 
                     {mode === "slot_booked" && (
                         <>
-                            <div>
+                            <div className={CARD}>
                                 <Label
                                     htmlFor="ad-slot"
-                                    className="text-label text-muted-foreground"
+                                    className="text-meta font-normal text-muted-foreground"
                                 >
                                     Date and time of the shoot
                                 </Label>
@@ -419,13 +402,13 @@ export function AdvanceDialog({
                                     type="datetime-local"
                                     value={slot}
                                     onChange={(e) => setSlot(e.target.value)}
-                                    className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                    className={BOX}
                                 />
                             </div>
-                            <div>
+                            <div className={CARD}>
                                 <Label
                                     htmlFor="ad-loc"
-                                    className="text-label text-muted-foreground"
+                                    className="text-meta font-normal text-muted-foreground"
                                 >
                                     Where (optional)
                                 </Label>
@@ -436,7 +419,7 @@ export function AdvanceDialog({
                                     onChange={(e) => setLocation(e.target.value)}
                                     maxLength={200}
                                     placeholder="e.g. Ask for Priya at the counter"
-                                    className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                    className={BOX}
                                 />
                             </div>
                         </>
@@ -446,7 +429,8 @@ export function AdvanceDialog({
                         <div className="space-y-3">
                             <p className="text-meta text-muted-foreground">
                                 Creator is paid ₹{formatRupees(collab?.agreed_amount)} in full. Our
-                                margin of {feePercent ?? 15}% is added on top of the brand's invoice.
+                                margin of {feePercent ?? 15}% is added on top of the brand's
+                                invoice.
                             </p>
                             <label className="flex items-center gap-2 text-meta text-muted-foreground">
                                 <input
@@ -466,7 +450,7 @@ export function AdvanceDialog({
                                     step="100"
                                     value={fee}
                                     onChange={(e) => setFee(e.target.value)}
-                                    className="h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                    className={`${CARD} h-14 text-body-lg`}
                                 />
                             )}
                         </div>
@@ -484,7 +468,7 @@ export function AdvanceDialog({
                                 type="button"
                                 variant="outline"
                                 data-testid={ADMIN_ADVANCE.cancel}
-                                className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                                className="h-12 rounded-pill border-border bg-card px-6 hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -493,7 +477,7 @@ export function AdvanceDialog({
                             type="submit"
                             disabled={submitting}
                             data-testid={ADMIN_ADVANCE.submit}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                             {submitting ? (
                                 <>
@@ -624,7 +608,11 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
             changes[field] = iso;
         }
         const d = Number(reviewDays);
-        if (campaign.requires_draft_approval && reviewDays !== "" && d !== campaign.draft_review_days) {
+        if (
+            campaign.requires_draft_approval &&
+            reviewDays !== "" &&
+            d !== campaign.draft_review_days
+        ) {
             if (!Number.isInteger(d) || d < DRAFT_REVIEW_DAYS_MIN || d > DRAFT_REVIEW_DAYS_MAX) {
                 setErr(
                     `Days to review a draft has to be ${DRAFT_REVIEW_DAYS_MIN} to ${DRAFT_REVIEW_DAYS_MAX}.`,
@@ -645,31 +633,23 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                data-testid={ADMIN_CAMPAIGN_EDIT.dialog}
-                // The shared dialog primitive grains itself, and it is on
-                // nineteen other surfaces — so the grain is turned off here
-                // rather than there. `!` because the two utilities sit in the
-                // same layer and the class order does not decide it: measured,
-                // the plain form lost.
-                className="max-w-md rounded-md border border-border bg-card ![background-image:none]"
-            >
+            <DialogContent data-testid={ADMIN_CAMPAIGN_EDIT.dialog} className={SHELL}>
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary-ink">
-                        Edit campaign
-                    </p>
-                    <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
+                    <p className="text-meta text-muted-foreground">Edit campaign</p>
+                    <DialogTitle className="app-name text-[1.75rem] leading-tight">
                         {campaign?.title}
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
-                        {campaign?.brand_name || "Unknown brand"} · changes show on the creator
-                        feed straight away.
+                        Creators see changes straight away.
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={submit} noValidate className="mt-4 space-y-5">
-                    <div>
-                        <Label htmlFor="ce-title" className="text-label text-muted-foreground">
+                <form onSubmit={submit} noValidate className="mt-1 space-y-3">
+                    <div className={CARD}>
+                        <Label
+                            htmlFor="ce-title"
+                            className="text-meta font-normal text-muted-foreground"
+                        >
                             Title
                         </Label>
                         <Input
@@ -678,11 +658,11 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             maxLength={140}
-                            className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                            className={BOX}
                         />
                     </div>
                     <div>
-                        <Label className="text-label text-muted-foreground">
+                        <Label className="text-meta font-normal text-muted-foreground">
                             Deliverables
                         </Label>
                         <div className="mt-2">
@@ -694,14 +674,14 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                         </div>
                     </div>
                     <div>
-                        <Label className="text-label text-muted-foreground">
+                        <Label className="text-meta font-normal text-muted-foreground">
                             What it pays
                         </Label>
                         <div
                             data-testid={ADMIN_CAMPAIGN_EDIT.compensation}
                             role="radiogroup"
                             aria-label="What the campaign pays"
-                            className="mt-2 grid gap-2 sm:grid-cols-3"
+                            className="mt-2 grid grid-cols-2 gap-2"
                         >
                             {ALL_COMPENSATION_OPTIONS.map((opt) => {
                                 const on = compensation === opt.value;
@@ -712,13 +692,15 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                         role="radio"
                                         aria-checked={on}
                                         title={opt.blurb}
-                                        data-testid={ADMIN_CAMPAIGN_EDIT.compensationOption(opt.value)}
+                                        data-testid={ADMIN_CAMPAIGN_EDIT.compensationOption(
+                                            opt.value,
+                                        )}
                                         onClick={() => setCompensation(opt.value)}
                                         className={
-                                            "min-h-[2.75rem] rounded-md border px-3 py-2 text-meta transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card " +
+                                            "min-h-[3rem] rounded-pill border px-3 py-2 text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card " +
                                             (on
-                                                ? "border-primary bg-primary/10 text-primary-ink"
-                                                : "border-border bg-background/60 hover:border-tint/25")
+                                                ? "border-foreground bg-foreground text-background"
+                                                : "border-border bg-card hover:bg-muted")
                                         }
                                     >
                                         {opt.label}
@@ -733,18 +715,20 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                         )}
                         {compensation === "barter" && (
                             <p className="mt-2 text-body leading-relaxed text-muted-foreground">
-                                Creators will see this as barter, with no fee shown. The brand
-                                can't set or undo this — only we can.
+                                Creators see this as barter, with no fee shown.
                             </p>
                         )}
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                         {/* No cash figure on a barter brief. The stored budget
-                          * is left as it was so switching back isn't lossy. */}
+                         * is left as it was so switching back isn't lossy. */}
                         {compensation !== "barter" && (
-                            <div>
-                                <Label htmlFor="ce-budget" className="text-label text-muted-foreground">
+                            <div className={CARD}>
+                                <Label
+                                    htmlFor="ce-budget"
+                                    className="text-meta font-normal text-muted-foreground"
+                                >
                                     {compensation === "negotiated"
                                         ? "Budget per creator (guide)"
                                         : compensation === "travel"
@@ -760,12 +744,15 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                     step="500"
                                     value={budget}
                                     onChange={(e) => setBudget(e.target.value)}
-                                    className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                    className={BOX}
                                 />
                             </div>
                         )}
-                        <div>
-                            <Label htmlFor="ce-needed" className="text-label text-muted-foreground">
+                        <div className={CARD}>
+                            <Label
+                                htmlFor="ce-needed"
+                                className="text-meta font-normal text-muted-foreground"
+                            >
                                 Creators needed
                             </Label>
                             <Input
@@ -775,11 +762,11 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 min="1"
                                 value={needed}
                                 onChange={(e) => setNeeded(e.target.value)}
-                                className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                className={BOX}
                             />
                             {filled > 0 && (
                                 <p className="mt-2 text-meta text-muted-foreground">
-                                    {filled} already confirmed — it can't go below that.
+                                    {filled} already confirmed, so it can't go below that.
                                 </p>
                             )}
                         </div>
@@ -788,8 +775,11 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                     {/* Only where drafts are reviewed — a window on a brief
                         with no draft stage is a setting nothing reads. */}
                     {campaign?.requires_draft_approval && (
-                        <div>
-                            <Label htmlFor="ce-review-days" className="text-label text-muted-foreground">
+                        <div className={CARD}>
+                            <Label
+                                htmlFor="ce-review-days"
+                                className="text-meta font-normal text-muted-foreground"
+                            >
                                 Days to review a draft
                             </Label>
                             <Input
@@ -800,11 +790,11 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 max={DRAFT_REVIEW_DAYS_MAX}
                                 value={reviewDays}
                                 onChange={(e) => setReviewDays(e.target.value)}
-                                className="mt-2 h-11 w-28 rounded-md border-tint/10 bg-background/60 focus-visible:ring-ring"
+                                className={BOX}
                             />
-                            <p className="mt-2 text-sm text-muted-foreground">
-                                An unanswered draft approves itself after this many days. Applies
-                                to drafts sent from now on.
+                            <p className="mt-2 text-meta text-muted-foreground">
+                                An unanswered draft approves itself after this many days. Applies to
+                                drafts sent from now on.
                             </p>
                         </div>
                     )}
@@ -817,10 +807,10 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                         purpose: that is a brand discovering it has overspent,
                         and refusing the edit would only hide it. */}
                     {compensation !== "barter" && (
-                        <div className="max-w-xs">
+                        <div className={CARD}>
                             <Label
                                 htmlFor="ce-total-budget"
-                                className="text-label text-muted-foreground"
+                                className="text-meta font-normal text-muted-foreground"
                             >
                                 Total campaign budget
                             </Label>
@@ -834,7 +824,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 value={totalBudget}
                                 onChange={(e) => setTotalBudget(e.target.value)}
                                 placeholder="No cap"
-                                className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                className={BOX}
                             />
                             <p className="mt-2 text-meta text-muted-foreground">
                                 Agreed fees draw down against this. Empty means no cap.
@@ -848,10 +838,10 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                         filling it in could do nothing about. */}
                     <div className="grid gap-4 sm:grid-cols-2">
                         {schedulingDateFields(campaign).map((field) => (
-                            <div key={field}>
+                            <div key={field} className={CARD}>
                                 <Label
                                     htmlFor={`ce-${field}`}
-                                    className="text-label text-muted-foreground"
+                                    className="text-meta font-normal text-muted-foreground"
                                 >
                                     {SCHEDULING_DATE_LABELS[field]}
                                 </Label>
@@ -863,14 +853,17 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                     onChange={(e) =>
                                         setDates((d) => ({ ...d, [field]: e.target.value }))
                                     }
-                                    className="mt-2 h-11 rounded-md border-border bg-background/60 focus-visible:ring-ring"
+                                    className={BOX}
                                 />
                             </div>
                         ))}
                     </div>
 
                     {err && (
-                        <p data-testid={ADMIN_CAMPAIGN_EDIT.error} className="text-meta text-destructive">
+                        <p
+                            data-testid={ADMIN_CAMPAIGN_EDIT.error}
+                            className="text-meta text-destructive"
+                        >
                             {err}
                         </p>
                     )}
@@ -881,7 +874,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 type="button"
                                 variant="outline"
                                 data-testid={ADMIN_CAMPAIGN_EDIT.cancel}
-                                className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                                className="h-12 rounded-pill border-border bg-card px-6 hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -890,7 +883,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                             type="submit"
                             disabled={submitting}
                             data-testid={ADMIN_CAMPAIGN_EDIT.submit}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                             {submitting ? (
                                 <>
@@ -924,13 +917,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
  * way the creator's own picker does — the server refuses a time on any
  * other type, so the field is absent there rather than present and 422ing.
  */
-export function OnBehalfSlotDialog({
-    open,
-    onOpenChange,
-    collab,
-    onSubmit,
-    submitting,
-}) {
+export function OnBehalfSlotDialog({ open, onOpenChange, collab, onSubmit, submitting }) {
     const [slots, setSlots] = useState(null);
     const [campaignType, setCampaignType] = useState(null);
     const [slotId, setSlotId] = useState("");
@@ -986,38 +973,29 @@ export function OnBehalfSlotDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                data-testid={ADMIN_ON_BEHALF.dialog}
-                className="max-w-md rounded-md border border-tint/10 bg-card ![background-image:none]"
-            >
+            <DialogContent data-testid={ADMIN_ON_BEHALF.dialog} className={SHELL}>
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary-ink">
-                        On the creator's behalf
-                    </p>
-                    <DialogTitle className="mt-3 font-bold text-2xl leading-tight">
+                    <p className="text-meta text-muted-foreground">On the creator's behalf</p>
+                    <DialogTitle className="app-name text-[1.75rem] leading-tight">
                         Book a slot for {collab?.creator?.name || "the creator"}
                     </DialogTitle>
-                    <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                        Booking is theirs to do. This records that WeAre did it for
-                        them — on their card, in the audit log, and in a message to
-                        them with your reason in it. They can still release it.
+                    <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
+                        The creator gets a message with your reason, and can still hand the slot back.
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={submit} noValidate className="mt-4 space-y-5">
+                <form onSubmit={submit} noValidate className="mt-1 space-y-3">
                     <div>
-                        <Label className="text-label text-muted-foreground">
-                            Slot
-                        </Label>
+                        <Label className="text-meta font-normal text-muted-foreground">Slot</Label>
                         {slots === null && !err ? (
-                            <p className="mt-2 text-sm text-muted-foreground">Loading slots…</p>
+                            <p className="mt-2 text-meta text-muted-foreground">Loading slots…</p>
                         ) : (slots || []).length === 0 ? (
                             <p
                                 data-testid={ADMIN_ON_BEHALF.slotsEmpty}
-                                className="mt-2 text-sm text-muted-foreground"
+                                className="mt-2 text-meta text-muted-foreground"
                             >
-                                This campaign has no slots yet. The manager sets them
-                                on the campaign page.
+                                This campaign has no slots yet. The manager sets them on the
+                                campaign page.
                             </p>
                         ) : (
                             <ul data-testid={ADMIN_ON_BEHALF.slots} className="mt-2 space-y-2">
@@ -1026,10 +1004,10 @@ export function OnBehalfSlotDialog({
                                     return (
                                         <li key={s.id}>
                                             <label
-                                                className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors duration-150 ${
+                                                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-5 py-3.5 text-body transition-colors duration-150 ${
                                                     slotId === s.id
-                                                        ? "border-primary/50 bg-primary/10"
-                                                        : "border-tint/10 hover:border-tint/25"
+                                                        ? "border-foreground ring-1 ring-foreground"
+                                                        : "border-border hover:bg-muted"
                                                 } ${full ? "opacity-50" : ""}`}
                                             >
                                                 <input
@@ -1043,9 +1021,11 @@ export function OnBehalfSlotDialog({
                                                 />
                                                 <span className="min-w-0 flex-1">
                                                     {formatDateTime(s.starts_at)}
-                                                    {s.ends_at ? ` – ${formatDateTime(s.ends_at)}` : ""}
+                                                    {s.ends_at
+                                                        ? ` – ${formatDateTime(s.ends_at)}`
+                                                        : ""}
                                                 </span>
-                                                <span className="text-sm text-muted-foreground">
+                                                <span className="text-meta text-muted-foreground">
                                                     {full ? "Full" : `${s.spots_left} left`}
                                                 </span>
                                             </label>
@@ -1057,10 +1037,10 @@ export function OnBehalfSlotDialog({
                     </div>
 
                     {personalTable && chosen && (
-                        <div>
+                        <div className={CARD}>
                             <Label
                                 htmlFor="on-behalf-time"
-                                className="text-label text-muted-foreground"
+                                className="text-meta font-normal text-muted-foreground"
                             >
                                 Time inside the window (IST)
                             </Label>
@@ -1072,17 +1052,17 @@ export function OnBehalfSlotDialog({
                                 max={localInputValue(chosen.ends_at)}
                                 value={time}
                                 onChange={(e) => setTime(e.target.value)}
-                                className="mt-2 h-11 rounded-md border-tint/10 bg-background/60 focus-visible:ring-ring"
+                                className={BOX}
                             />
                         </div>
                     )}
 
-                    <div>
+                    <div className={CARD}>
                         <Label
                             htmlFor="on-behalf-reason"
-                            className="text-label text-muted-foreground"
+                            className="text-meta font-normal text-muted-foreground"
                         >
-                            Why — the creator reads this
+                            Why (the creator reads this)
                         </Label>
                         <Textarea
                             id="on-behalf-reason"
@@ -1091,14 +1071,14 @@ export function OnBehalfSlotDialog({
                             onChange={(e) => setReason(e.target.value)}
                             rows={3}
                             placeholder="e.g. You asked us on the phone to put you down for Saturday"
-                            className="mt-2 rounded-md border-tint/10 bg-background/60 focus-visible:ring-ring"
+                            className={`${BOX} min-h-[5rem] resize-none`}
                         />
                     </div>
 
                     {err && (
                         <p
                             data-testid={ADMIN_ON_BEHALF.error}
-                            className="text-sm text-destructive"
+                            className="text-meta text-destructive"
                         >
                             {err}
                         </p>
@@ -1110,7 +1090,7 @@ export function OnBehalfSlotDialog({
                                 type="button"
                                 variant="outline"
                                 data-testid={ADMIN_ON_BEHALF.cancel}
-                                className="rounded-full border-tint/15 bg-transparent hover:bg-tint/5"
+                                className="h-12 rounded-pill border-border bg-card px-6 hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -1119,7 +1099,7 @@ export function OnBehalfSlotDialog({
                             type="submit"
                             disabled={submitting || !slots || slots.length === 0}
                             data-testid={ADMIN_ON_BEHALF.submit}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                             {submitting ? (
                                 <>

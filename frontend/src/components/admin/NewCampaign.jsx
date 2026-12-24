@@ -27,13 +27,8 @@ import BriefDetailsEditor, {
     toBriefDetails,
 } from "@/components/campaign/BriefDetailsEditor";
 import { fromDeliverableItems, toDeliverableItems } from "@/components/DeliverablePicker";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+import { CARD, FIELD, FieldCard } from "@/components/admin/console/FieldCard";
+import { SelectCard } from "@/components/admin/console/SelectCard";
 import Stepper from "@/components/admin/console/Stepper";
 import { FOCUS } from "@/components/admin/console/tokens";
 import { FilterSelect, PageHead } from "@/components/admin/shared";
@@ -89,44 +84,6 @@ const CARRIED = [
     "draft_review_days",
     "revisions_included",
 ];
-
-const FIELD =
-    "w-full min-w-0 border-0 bg-transparent p-0 text-body-lg font-medium text-foreground outline-none focus-visible:!outline-none sm:text-[1.125rem] placeholder:font-normal placeholder:text-muted-foreground";
-const CARD =
-    "block min-w-0 rounded-xl border border-border bg-card px-4 py-3.5 sm:px-5 transition-colors duration-150 focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground";
-
-/** A small label over its value, on a card that is one big target. */
-const FieldCard = ({ label, className = "", children }) => (
-    <label className={`${CARD} ${className}`}>
-        <span className="block text-meta text-muted-foreground">{label}</span>
-        <span className="mt-0.5 block">{children}</span>
-    </label>
-);
-
-/** The same card around a Radix select, which is a button and not an input. */
-const SelectCard = ({ label, value, onChange, options, placeholder, testid, className = "" }) => (
-    <div className={`${CARD} ${className}`}>
-        <span aria-hidden className="block text-meta text-muted-foreground">
-            {label}
-        </span>
-        <Select value={value} onValueChange={onChange}>
-            <SelectTrigger
-                aria-label={label}
-                data-testid={testid}
-                className="mt-0.5 h-auto border-0 bg-transparent p-0 text-[1.125rem] font-medium md:text-[1.125rem] focus:ring-0 focus:ring-offset-0"
-            >
-                <SelectValue placeholder={placeholder} />
-            </SelectTrigger>
-            <SelectContent className="max-h-72 rounded-md border-border bg-card">
-                {options.map((o) => (
-                    <SelectItem key={o.value} value={o.value} className="text-body">
-                        {o.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    </div>
-);
 
 const StepCard = ({ label, children }) => (
     <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-border bg-card py-2.5 pl-5 pr-3">

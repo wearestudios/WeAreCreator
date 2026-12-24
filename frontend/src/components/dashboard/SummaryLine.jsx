@@ -69,7 +69,7 @@ export default function SummaryLine({ campaignId, refreshKey, className = "" }) 
     return (
         <section
             data-testid={IDS.summary}
-            className={`rounded-lg border border-border bg-card px-card-sm py-4 md:px-card ${className}`}
+            className={`app-card px-5 py-4 md:px-7 ${className}`}
         >
             <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
                 <Sparkles className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
