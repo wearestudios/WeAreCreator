@@ -39404,10 +39404,8 @@ def _serialize_campaign(
         # brand look the same, which is most of them to most creators.
         "brand_logo_url": (brand or {}).get("logo_url"),
         "brand_tagline": (brand or {}).get("tagline"),
-        # A creator deciding whether to give up a day wants to know whose
-        # WhatsApp they will be on. Carries no contact detail — just which of
-        # us they will be dealing with.
-        "execution_owner": _execution_owner(doc),
+        # Who runs it is internal and never sent to a creator (WeAre, December
+        # 2026). It still decides who their questions and drafts go to.
         "event_date": _iso(doc.get("event_date")),
         "start_date": _iso(doc.get("start_date")),
         "end_date": _iso(doc.get("end_date")),

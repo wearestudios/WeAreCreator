@@ -3073,6 +3073,9 @@ privately stored upload the draft gate uses.
 
 ## Who runs a campaign
 
+**Never shown to a creator, and not in their payload** (WeAre, December 2026):
+it is internal. Brands, managers and staff keep it.
+
 `execution_owner` on a campaign, `brand` or `weare`. It is what applications
 are **routed on**, which is the job it exists to do: before it, every new
 application went to the brand's manager whether or not the brand had asked us
@@ -3147,10 +3150,10 @@ applicant and no WeAre manager was told at all.
   spelling it out. The backfill still derives `weare` from a WeAre
   `manager_id` before falling back to `brand`.
 
-`lib/execution.js` is the frontend half — the two words, the three audiences'
+`lib/execution.js` is the frontend half — the two words, the two audiences'
 wording, and the reader with the same default. `ExecutionBadge` / `ExecutionNote`
 are one component rather than a pill per console, because the point of the field
-is that the admin, the brand and the creator agree about it.
+is that the admin and the brand agree about it.
 
 ### The two shapes that are ours whatever the brand picks
 

@@ -9,7 +9,6 @@ import { Check, Info, Lock, RotateCcw } from "lucide-react";
 
 import BrandName from "@/components/BrandName";
 import { DeliverableList } from "@/components/Deliverables";
-import { ExecutionNote } from "@/components/ExecutionBadge";
 import ShareButton from "@/components/ShareButton";
 import BriefChecklist from "@/components/campaign/BriefChecklist";
 import BriefPhoto from "@/components/campaign/BriefPhoto";
@@ -382,9 +381,6 @@ export default function CampaignDetail() {
                                     : ", one creator."}
                             </p>
                         )}
-                        {/* Who they will be dealing with when something goes
-                            wrong is part of deciding whether to give up a day. */}
-                        <ExecutionNote campaign={campaign} audience="creator" className="mt-2" />
                     </Card>
 
                     {/* **Above the terms, and before the button.** The checkable
