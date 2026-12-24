@@ -31666,6 +31666,7 @@ async def _window_money(match: dict, start: datetime, end: datetime) -> dict:
 
 @admin_router.get("/dashboard")
 async def admin_dashboard(
+    brand_id: Optional[str] = None,
     campaign_id: Optional[str] = None,
     limit: int = 50,
     window_days: int = DASHBOARD_WINDOW_DAYS,
@@ -31679,8 +31680,12 @@ async def admin_dashboard(
     several questions, `$group` where it answers one — so this is a fixed
     number of round trips whatever the data looks like.
 
-    `campaign_id` scopes every number to one campaign, for the same screen
-    zoomed in on a single brief.
+    `brand_id` and `campaign_id` scope every number on the page, which is what
+    makes it a dashboard somebody narrows rather than a fixed report: the same
+    screen for one brand, or zoomed in on a single brief. The narrower wins
+    where both arrive, because a campaign belongs to exactly one brand and
+    answering with their intersection would need a second rule nobody asked
+    for.
     """
     await _expire_stale_campaigns()
 
@@ -31695,12 +31700,36 @@ async def admin_dashboard(
         # caller's scope 404s rather than answering with its numbers.
         await _admin_campaign_or_404(str(scoped_oid), user)
 
-    campaign_match = {"_id": scoped_oid} if scoped_oid else _console_brand_query(user)
-    collab_match = (
-        {"campaign_id": scoped_oid}
-        if scoped_oid
-        else await _console_campaign_query(user)
-    )
+    brand_oid = None
+    if brand_id and not scoped_oid:
+        brand_oid = _as_oid(brand_id)
+        if brand_oid is None:
+            raise HTTPException(status_code=422, detail="brand_id is not a valid id.")
+
+    # **The scope is resolved once and read twice.** The campaign filter and
+    # the collaboration filter used to be built separately a hundred lines
+    # apart, so a new way of narrowing the page had to be added to both — and
+    # the one that got missed would be a money figure describing a different
+    # set of briefs from the counts above it, which is precisely the fault
+    # `_managed_campaign_query` exists to prevent on the manager's side.
+    if scoped_oid:
+        campaign_match = {"_id": scoped_oid}
+        collab_match = {"campaign_id": scoped_oid}
+    elif brand_oid is not None:
+        # **The empty set rather than a refusal**, the rule `list_all_campaigns`
+        # already holds: answering "no such brand for you" differently from "no
+        # campaigns match" is how a scoped console enumerates the brands it is
+        # not assigned to.
+        scope = _console_brand_ids(user)
+        allowed = [brand_oid] if scope is None or brand_oid in scope else []
+        campaign_match = {"brand_id": {"$in": allowed}}
+        ids = (
+            await db.campaigns.distinct("_id", campaign_match) if allowed else []
+        )
+        collab_match = {"campaign_id": {"$in": ids}}
+    else:
+        campaign_match = _console_brand_query(user)
+        collab_match = await _console_campaign_query(user)
 
     # --- campaigns: statuses, the summary rows, and the active-brand count ---
     campaign_facet = await db.campaigns.aggregate(
@@ -31807,9 +31836,7 @@ async def admin_dashboard(
     # Payments hang off collaborations, so scoping to a campaign — or to a
     # console user's brands — means naming those collaborations first.
     payment_match: dict = {}
-    collab_scope = (
-        {"campaign_id": scoped_oid} if scoped_oid else await _console_campaign_query(user)
-    )
+    collab_scope = collab_match
     # Slots hang off a campaign, so the same scope answers for both. Named
     # rather than rebuilt: two copies is how a figure and the money beside it
     # come to describe different sets of briefs.
@@ -36815,6 +36842,13 @@ async def manager_summary(
             "content_overdue": 0,
             "campaigns_without_slots": 0,
         },
+        "awaiting_campaigns": {
+            "slots_to_answer": [],
+            "drafts_to_review": [],
+            "questions_unanswered": [],
+            "content_overdue": [],
+            "campaigns_without_slots": [],
+        },
         "campaigns": {"live": live, "total": len(docs)},
     }
     if not ids:
@@ -36867,36 +36901,58 @@ async def manager_summary(
 
     # --- what is waiting on this manager -----------------------------------
     pending = await _pending_slot_counts_for(ids)
-    drafts = await db.collaborations.count_documents(
+
+    async def _by_campaign(match: dict) -> dict:
+        """How many, and on which briefs, in one pass.
+
+        **The rows have to name their campaigns, not just be counted.** Every
+        row of "waiting on you" used to link to `/manager` — the page it is
+        drawn on — so the one control a manager had on the thing they were
+        told about did nothing, which is the health panel's dead-link fault in
+        another file. A `$group` answers both questions at once rather than a
+        `count_documents` beside a `distinct`, which would be two passes that
+        can disagree under a write landing between them.
+        """
+        rows = await db.collaborations.aggregate(
+            [{"$match": match}, {"$group": {"_id": "$campaign_id", "n": {"$sum": 1}}}]
+        ).to_list(length=1000)
+        return {r["_id"]: int(r.get("n") or 0) for r in rows if r.get("_id") is not None}
+
+    draft_by = await _by_campaign(
         {
             "campaign_id": {"$in": ids},
             "state": "draft_submitted",
             "dispute.state": {"$ne": "open"},
         }
     )
-    overdue = await db.collaborations.count_documents(
+    overdue_by = await _by_campaign(
         {
             "campaign_id": {"$in": ids},
             "content_overdue": True,
             "state": {"$in": ["attended", *DRAFT_REVIEW_STATES]},
         }
     )
+    drafts = sum(draft_by.values())
+    overdue = sum(overdue_by.values())
     # The one definition, not a cheaper second opinion: "unanswered" is a
     # reduction over each thread's last message, which no `count_documents`
     # filter can express — the reason `_unanswered_question_threads` exists.
-    questions = len(
-        await _unanswered_question_threads({"campaign_id": {"$in": ids}})
-    )
+    question_threads = await _unanswered_question_threads({"campaign_id": {"$in": ids}})
+    questions = len(question_threads)
+    question_ids = {
+        t.get("campaign_id") for t in question_threads if t.get("campaign_id") is not None
+    }
     with_slots = set(
         await db.campaign_slots.distinct("campaign_id", {"campaign_id": {"$in": ids}})
     )
     # Only the live ones: a draft brief with no slots yet is a brief nobody has
     # finished writing, not a shoot nobody can be checked in to.
-    without = sum(
-        1
+    without_ids = [
+        d["_id"]
         for d in docs
         if d.get("status") in ACTIVE_CAMPAIGN_STATUSES and d["_id"] not in with_slots
-    )
+    ]
+    without = len(without_ids)
 
     return {
         "today": {
@@ -36912,6 +36968,18 @@ async def manager_summary(
             "questions_unanswered": questions,
             "content_overdue": overdue,
             "campaigns_without_slots": without,
+        },
+        # Which briefs each of those rows falls on, so the row is a way through
+        # to them rather than a number with nowhere to go. Ids as strings, like
+        # every other id this API emits, and a key is present even when its
+        # count is nought — an absent key and an empty one read the same to a
+        # screen, and only one of them is a promise it can rely on.
+        "awaiting_campaigns": {
+            "slots_to_answer": [str(k) for k, n in pending.items() if n],
+            "drafts_to_review": [str(k) for k in draft_by],
+            "questions_unanswered": [str(k) for k in question_ids],
+            "content_overdue": [str(k) for k in overdue_by],
+            "campaigns_without_slots": [str(k) for k in without_ids],
         },
         "campaigns": {"live": live, "total": len(docs)},
     }

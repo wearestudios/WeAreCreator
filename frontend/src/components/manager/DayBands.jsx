@@ -92,11 +92,19 @@ export function AwaitingBand({ awaiting }) {
                 </p>
             ) : (
                 <ul className="divide-y divide-divider">
+                    {/* **Each row now goes to the briefs it counts.** Every
+                        one of these used to link to `/manager` — the page they
+                        are drawn on — so the single control a manager had on
+                        the thing they had just been told about did nothing,
+                        which is the health panel's dead-link fault in another
+                        file. The summary names the campaigns behind each
+                        count, so the row narrows the list below to exactly
+                        them. */}
                     {rows.map((r) => (
                         <li key={r.key} data-testid={IDS.awaitingRow(r.key)}>
                             <Link
-                                to="/manager"
-                                className="flex items-center justify-between px-inner py-row text-meta text-foreground transition-colors duration-150 hover:text-primary"
+                                to={`/manager?waiting=${r.key}`}
+                                className="flex items-center justify-between px-inner py-row text-meta text-foreground transition-colors duration-150 hover:bg-muted hover:text-primary"
                             >
                                 <span>{r.label}</span>
                                 <span className="app-figure tabular-nums">{a[r.key]}</span>

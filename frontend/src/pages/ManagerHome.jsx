@@ -10,7 +10,7 @@
 // the top and makes it look exactly like the one in three weeks — the manager
 // has to read a date to find out which is which, standing up, one-handed.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
     AlertTriangle,
     CalendarClock,
@@ -26,6 +26,7 @@ import { api, formatApiError } from "@/lib/api";
 import { MANAGER_HOME as IDS } from "@/constants/testIds";
 import QueueBanner from "@/components/manager/QueueBanner";
 import {
+    AWAITING_ROWS,
     AwaitingBand,
     BandsSkeleton,
     TodayBand,
@@ -247,6 +248,12 @@ export default function ManagerHome() {
     const [summary, setSummary] = useState(null);
     const [error, setError] = useState("");
     const [showPast, setShowPast] = useState(false);
+    // **Which of the "waiting on you" rows was pressed.** It lives in the URL
+    // rather than in state because the row that sets it is a link — and
+    // because a narrowed desk is then something a manager can send to whoever
+    // asked them about it.
+    const [params, setParams] = useSearchParams();
+    const waiting = params.get("waiting") || "";
 
     const load = useCallback(async () => {
         setRows(null);
@@ -274,7 +281,29 @@ export default function ManagerHome() {
         load();
     }, [load]);
 
-    const groups = useMemo(() => bucket(rows || []), [rows]);
+    // The row names its own briefs (`awaiting_campaigns`), so the filter is
+    // the server's answer rather than the page working out for itself which
+    // card is waiting on a draft — no card carries a draft, which is the whole
+    // reason the summary exists.
+    const waitingRow = AWAITING_ROWS.find((r) => r.key === waiting) || null;
+    const waitingIds = useMemo(() => {
+        if (!waitingRow) return null;
+        const ids = summary?.awaiting_campaigns?.[waitingRow.key];
+        return Array.isArray(ids) ? new Set(ids) : new Set();
+    }, [waitingRow, summary]);
+
+    const visible = useMemo(
+        () => (waitingIds ? (rows || []).filter((c) => waitingIds.has(c.id)) : rows || []),
+        [rows, waitingIds],
+    );
+
+    const clearWaiting = () => {
+        const next = new URLSearchParams(params);
+        next.delete("waiting");
+        setParams(next, { replace: true });
+    };
+
+    const groups = useMemo(() => bucket(visible), [visible]);
 
     // Attention is drawn from today and the next two days only, and flattened
     // across campaigns — the question is "what needs me", not "what is wrong
@@ -339,9 +368,45 @@ export default function ManagerHome() {
                     </p>
                 )}
 
+                {/* **The narrowing, said on screen.** A list that quietly
+                    holds three of a manager's eleven briefs, because a row
+                    above was pressed, is a list that reads as the whole of
+                    their work — so the chip names the filter and carries the
+                    way out of it, which is the `FilterChips` rule the console
+                    holds for every other list. */}
+                {!loading && waitingRow && (
+                    <div
+                        data-testid={IDS.waitingChip}
+                        className="mt-6 flex flex-wrap items-center gap-2 text-meta"
+                    >
+                        <span className="text-muted-foreground">Showing</span>
+                        <span className="rounded-pill border border-border bg-card px-3 py-1">
+                            {waitingRow.label}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={clearWaiting}
+                            data-testid={IDS.waitingClear}
+                            className="text-label text-muted-foreground transition-colors duration-150 hover:text-primary"
+                        >
+                            Show everything
+                        </button>
+                    </div>
+                )}
+
                 {loading ? (
                     <div className="mt-8">
                         <CardListSkeleton cards={3} testid={IDS.skeleton} />
+                    </div>
+                ) : waitingRow && visible.length === 0 ? (
+                    // Narrowed to nothing is a different fact from having
+                    // nothing assigned, and the way out of it is the filter
+                    // rather than waiting for the WeAre team to assign a brief.
+                    <div className="mt-8">
+                        <EmptyState testid={IDS.waitingNone} Icon={CalendarClock}>
+                            Nothing is waiting on you under “{waitingRow.label}” any
+                            more.
+                        </EmptyState>
                     </div>
                 ) : rows.length === 0 ? (
                     <div className="mt-8">

@@ -191,8 +191,12 @@ class TestTheFigureLeadsSomewhereBothReadersCanGo:
         asked this page to lead with would have had, for a team member, one
         next step that answers 403."""
         src = BANDS.read_text()
-        assert '"/admin/health"' in src and '"/admin/queue"' in src
-        assert "allAccess ?" in src
+        # The queue destination carries its own filter now ("₹2.4L owed across
+        # 9 approvals" is a count of exactly those rows), so this matches the
+        # path rather than an exact literal — and
+        # `test_dashboard_interactive.py` drives both hrefs in a browser.
+        assert '"/admin/health"' in src and "/admin/queue?kind=payment" in src
+        assert "allAccess" in src
 
     def test_health_is_still_admin_only(self):
         """If this ever changes, the fork above is the thing to delete —

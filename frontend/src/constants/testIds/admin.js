@@ -245,6 +245,7 @@ export const ADMIN_OVERVIEW = {
 	empty: 'admin-overview-empty',
 	count: 'admin-overview-count',
 	filterBrand: 'admin-overview-filter-brand',
+	filterCampaign: 'admin-overview-filter-campaign',
 	filterStatus: 'admin-overview-filter-status',
 	filterType: 'admin-overview-filter-type',
 	filterDateFrom: 'admin-overview-filter-date-from',

@@ -229,3 +229,77 @@ class TestItIsThisManagersWork:
         text = json.dumps(summary(day))
         for word in ("paid", "payout", "owed", "stuck", "fee", "budget"):
             assert word not in text, word
+
+
+class TestEachRowNamesTheBriefsBehindIt:
+    """WeAre: *"when manager from my team login he see things based on where
+    he is campaign manager"*. Every row of "waiting on you" linked to
+    `/manager` — the page it is drawn on — so the one control a manager had
+    on the thing they had just been told about did nothing, which is the
+    health panel's dead-link fault in another file. The count is now also a
+    list of campaign ids, and the page narrows to them.
+    """
+
+    def test_a_waiting_row_carries_the_campaign_it_falls_on(self, day):
+        run(day.campaign("mine"))
+        slot = run(day.slot("mine"))
+        run(day.booking("mine", slot, confirmed=False))
+        out = summary(day)
+        assert out["awaiting"]["slots_to_answer"] == 1
+        assert out["awaiting_campaigns"]["slots_to_answer"] == [
+            str(day.campaigns["mine"])
+        ]
+
+    def test_the_ids_are_exactly_what_the_count_counted(self, day):
+        """Two briefs, one of them waiting. A row naming both would narrow
+        the page to a brief that is not waiting on anything, which is the
+        filter telling the reader something the figure did not."""
+        run(day.campaign("waiting"))
+        run(day.campaign("quiet"))
+        run(day.db.collaborations.insert_one({
+            "campaign_id": day.campaigns["waiting"],
+            "state": "draft_submitted",
+        }))
+        out = summary(day)
+        assert out["awaiting"]["drafts_to_review"] == 1
+        assert out["awaiting_campaigns"]["drafts_to_review"] == [
+            str(day.campaigns["waiting"])
+        ]
+
+    def test_two_rows_on_one_brief_name_it_once(self, day):
+        """The count is rows and the list is briefs, deliberately: the page
+        filters by campaign, so a repeated id would be the same card twice."""
+        run(day.campaign("mine"))
+        run(day.db.collaborations.insert_many([
+            {"campaign_id": day.campaigns["mine"], "state": "draft_submitted"},
+            {"campaign_id": day.campaigns["mine"], "state": "draft_submitted"},
+        ]))
+        out = summary(day)
+        assert out["awaiting"]["drafts_to_review"] == 2
+        assert out["awaiting_campaigns"]["drafts_to_review"] == [
+            str(day.campaigns["mine"])
+        ]
+
+    def test_every_count_has_a_list_beside_it_even_at_nought(self, day):
+        """An absent key and an empty one read the same to a screen, and only
+        one of them is a promise it can rely on. A manager with nothing
+        assigned takes the same early return as everybody else."""
+        empty = summary(day)
+        run(day.campaign("mine"))
+        run(day.db.collaborations.insert_one({
+            "campaign_id": day.campaigns["mine"],
+            "state": "draft_submitted",
+        }))
+        for out in (empty, summary(day)):
+            assert set(out["awaiting_campaigns"]) == set(out["awaiting"])
+            for key, ids in out["awaiting_campaigns"].items():
+                assert isinstance(ids, list)
+                assert len(ids) <= out["awaiting"][key]
+
+    def test_a_brief_outside_this_manager_is_named_to_nobody(self, day):
+        run(day.campaign("theirs", mine=False))
+        run(day.db.collaborations.insert_one({
+            "campaign_id": day.campaigns["theirs"],
+            "state": "draft_submitted",
+        }))
+        assert summary(day)["awaiting_campaigns"]["drafts_to_review"] == []
