@@ -104,6 +104,7 @@ export const CAMPAIGN_STATUS_META = {
         label: "In review",
         tone: "bg-state-pending-wash text-state-pending border-state-pending/30",
     },
+    rejected: { label: "Sent back", tone: "bg-muted text-foreground border-border" },
     upcoming: { label: "Upcoming", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
     open: { label: "Open", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
     in_progress: { label: "In progress", tone: "bg-primary/15 text-primary-ink border-primary/30" },

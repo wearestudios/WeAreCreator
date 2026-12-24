@@ -7,6 +7,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Globe, Instagram } from "lucide-react";
 
+import { categoryLabel } from "@/lib/categories";
+import { businessTypeLabel } from "@/lib/businessTypes";
 import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { isBarter } from "@/lib/compensation";
@@ -136,7 +138,7 @@ export default function BrandDetailPage() {
                         {STATE_LABEL[brand.verification_state] || brand.verification_state}
                     </span>
                 ),
-                line: brand && [brand.category, brand.areas?.join(", ")].filter(Boolean).join(", "),
+                line: brand && [brand.category && categoryLabel(brand.category), brand.areas?.join(", ")].filter(Boolean).join(", "),
             }}
             tiles={
                 data && (
@@ -315,7 +317,7 @@ export default function BrandDetailPage() {
                                                         {brand.legal_entity_name}
                                                     </Field>
                                                     <Field label="Business type">
-                                                        {brand.business_type}
+                                                        {businessTypeLabel(brand.business_type)}
                                                     </Field>
                                                     <Field label="GST number">
                                                         {brand.gst_number}

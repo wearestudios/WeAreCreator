@@ -265,9 +265,8 @@ export const ADMIN_REVIEWS = {
 	skeleton: (kind) => `admin-reviews-${kind}-skeleton`,
 	empty: (kind) => `admin-reviews-${kind}-empty`,
 	list: (kind) => `admin-reviews-${kind}-list`,
-	count: (kind) => `admin-reviews-${kind}-count`,
+	sort: (kind) => `admin-reviews-${kind}-sort`,
 	row: (id) => `admin-review-row-${id}`,
-	expand: (id) => `admin-review-expand-${id}`,
 	detail: (id) => `admin-review-detail-${id}`,
 	// The way to the whole record. A queue row is a summary and a peek is a
 	// preview; the decision needs the page.
@@ -275,7 +274,6 @@ export const ADMIN_REVIEWS = {
 	approve: (id) => `admin-review-approve-${id}`,
 	reject: (id) => `admin-review-reject-${id}`,
 	instagram: (id) => `admin-review-instagram-${id}`,
-	blockedNote: 'admin-reviews-blocked-note',
 };
 
 export const ADMIN_QUEUE = {
@@ -285,7 +283,7 @@ export const ADMIN_QUEUE = {
 	empty: 'admin-queue-empty',
 	list: 'admin-queue-list',
 	count: 'admin-queue-count',
-	stats: 'admin-queue-stats',
+	sort: 'admin-queue-sort',
 	filter: (kind) => `admin-queue-filter-${kind}`,
 	showWaiting: 'admin-queue-show-waiting',
 	waitingList: 'admin-queue-waiting-list',

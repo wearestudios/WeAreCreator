@@ -180,7 +180,7 @@ export function StatBlock({ value, label, loud = false, testid }) {
                 loud ? "bg-primary text-primary-foreground" : "bg-muted"
             }`}
         >
-            <div className="app-figure truncate text-h3 leading-tight">{value}</div>
+            <div className="app-figure truncate text-[1.625rem] leading-tight">{value}</div>
             <div className="mt-0.5 truncate text-body">{label}</div>
         </div>
     );

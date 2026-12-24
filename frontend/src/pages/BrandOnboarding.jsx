@@ -75,22 +75,11 @@ import { IST } from "@/lib/time";
 // real-estate brand had to file itself as "Lifestyle" — and that is the word
 // its public page then prints.
 import { CATEGORY_OPTIONS } from "@/lib/categories";
+import { BUSINESS_TYPE_OPTIONS } from "@/lib/businessTypes";
 import DeleteAccount from "@/components/account/DeleteAccount";
 import HomepageLogoConsent from "@/components/brand/HomepageLogoConsent";
 
 const FOLLOWER_TIER_OPTIONS = [...FOLLOWER_TIERS, ANY_TIER];
-
-// Mirrors the server's `BusinessType`. A value not in this list is a 422.
-const BUSINESS_TYPE_OPTIONS = [
-    { value: "sole_proprietorship", label: "Sole proprietorship" },
-    { value: "partnership", label: "Partnership" },
-    { value: "llp", label: "LLP" },
-    { value: "private_limited", label: "Private limited" },
-    { value: "public_limited", label: "Public limited" },
-    { value: "trust", label: "Trust" },
-    { value: "society", label: "Society" },
-    { value: "other", label: "Other" },
-];
 
 const SUGGESTED_AREAS = [
     "Bengaluru",
