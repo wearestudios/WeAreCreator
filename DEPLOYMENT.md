@@ -211,6 +211,23 @@ off that, a confirmation link and a password reset, and both go through Resend.
 (or `PUBLIC_SHARE_BASE_URL` if set), so put the address people actually use
 first.
 
+### Continue with Google
+
+Off until both variables are set on the backend.
+
+1. In Google Cloud, set up the OAuth consent screen: **External** audience,
+   scopes `openid`, `email` and `profile` only, then **publish** it. Left in
+   testing, only the listed test users can sign in.
+2. Create an OAuth client of type **Web application**. Its one authorised
+   redirect URI is the public site address followed by `/auth/google`, matched
+   character for character. No JavaScript origin is needed.
+3. Put the two values on the backend and redeploy.
+
+| Variable | Production value |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | The client id. |
+| `GOOGLE_CLIENT_SECRET` | The client secret. Backend only, never on Vercel. |
+
 ---
 
 ## The OTP front door

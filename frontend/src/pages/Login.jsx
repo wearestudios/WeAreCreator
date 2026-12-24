@@ -11,7 +11,8 @@ import {
     SubmitButton,
 } from "@/components/auth/Fields";
 import { LOGIN as IDS } from "@/constants/testIds";
-import useWhatsappSignIn from "@/lib/useWhatsappSignIn";
+import GoogleButton from "@/components/auth/GoogleButton";
+import useSignInMethods from "@/lib/useSignInMethods";
 import { HERO_EYEBROW } from "@/lib/siteNav";
 import PlaceholderImage from "@/components/marketing/PlaceholderImage";
 import useWide from "@/lib/useWide";
@@ -29,7 +30,7 @@ export default function Login() {
     const [error, setError] = useState("");
     // Email first; WhatsApp is offered only where a code can be sent.
     const [method, setMethod] = useState("email");
-    const whatsapp = useWhatsappSignIn();
+    const { whatsapp, google } = useSignInMethods();
     const wide = useWide();
 
     // The query first, because a sign-in is usually a fresh page load and
@@ -193,6 +194,7 @@ export default function Login() {
                             hint="Use the WhatsApp number linked to your account."
                         />
                     )}
+                    <GoogleButton available={google} next={next} or="above" />
                     <MethodSwitch available={whatsapp} method={method} setMethod={setMethod} />
 
                     <p className="mt-8 text-xs text-muted-foreground">

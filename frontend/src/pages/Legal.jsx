@@ -285,7 +285,10 @@ export function Privacy() {
                     <span className="text-foreground">Everyone:</span> name, WhatsApp
                     number, the email address you sign in with if you signed up
                     with one, and the time you accepted these terms. A password is
-                    stored only in scrambled form, which nobody here can read.
+                    stored only in scrambled form, which nobody here can read. If you
+                    use Google to sign in, Google tells us your name, email address
+                    and an account number we use to recognise you. We never see your
+                    Google password or anything else in your Google account.
                 </p>
                 <p>
                     <span className="text-foreground">Creators:</span> email, profile

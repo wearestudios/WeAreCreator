@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { CIRCUMVENTION, SIGNUP } from "@/constants/testIds";
+import { CIRCUMVENTION, EMAIL_AUTH, SIGNUP } from "@/constants/testIds";
 import { CIRCUMVENTION_TERMS } from "@/lib/platformTerms";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { notifySuccess } from "@/lib/feedback";
 import { Camera, Building2 } from "lucide-react";
 import { useAuth, isBrandSide } from "@/context/AuthContext";
@@ -17,7 +17,8 @@ import {
     SubmitButton,
 } from "@/components/auth/Fields";
 import { emailProblem, passwordProblem } from "@/lib/passwords";
-import useWhatsappSignIn from "@/lib/useWhatsappSignIn";
+import GoogleButton from "@/components/auth/GoogleButton";
+import useSignInMethods from "@/lib/useSignInMethods";
 import PlaceholderImage from "@/components/marketing/PlaceholderImage";
 import useWide from "@/lib/useWide";
 import {
@@ -47,7 +48,7 @@ const ROLE_OPTIONS = [
 ];
 
 export default function Signup() {
-    const { register, requestOtp, verifyOtp } = useAuth();
+    const { register, registerWithGoogle, requestOtp, verifyOtp } = useAuth();
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const initialRole = useMemo(() => {
@@ -64,8 +65,14 @@ export default function Signup() {
     const next = useMemo(() => safeNext(params.get(NEXT_PARAM)), [params]);
 
     const [role, setRole] = useState(initialRole);
+    // Somebody Google has just introduced: the address is settled and there is
+    // no password to choose. Router state, so a reload asks Google again.
+    const location = useLocation();
+    const [google, setGoogle] = useState(location.state?.google || null);
     const wide = useWide();
-    const [name, setName] = useState("");
+    const [name, setName] = useState(
+        initialRole === "creator" ? google?.name || "" : "",
+    );
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -74,11 +81,11 @@ export default function Signup() {
     // Email first; WhatsApp is offered only where a code can be sent.
     const [method, setMethod] = useState("email");
     const byEmail = method === "email";
-    const whatsapp = useWhatsappSignIn();
+    const methods = useSignInMethods();
     // A brand registers one named person, who becomes its only login. Asked
     // here rather than later because the audit log should say a name from the
     // first action, and because verification asks for exactly these three.
-    const [managerName, setManagerName] = useState("");
+    const [managerName, setManagerName] = useState(google?.name || "");
     // A picked role, plus the box "Other" opens. What gets sent is one
     // string either way — the server keeps this free text, so an unusual role
     // is still a role rather than a value the form has no slot for.
@@ -149,8 +156,8 @@ export default function Signup() {
         [
             nameProblem,
             managerNameProblem,
-            emailProblem(email),
-            passwordProblem(password),
+            google ? null : emailProblem(email),
+            google ? null : passwordProblem(password),
             validatePhone(phone),
             termsProblem,
         ].find(Boolean) || null;
@@ -159,18 +166,24 @@ export default function Signup() {
         e.preventDefault();
         setError("");
         setBusy(true);
-        const res = await register({
-            email: email.trim(),
-            password,
+        const fields = {
             name: name.trim(),
             role,
             phone: normalizePhone(phone),
             accept_terms: acceptedTerms,
             ...brandContact,
-        });
+        };
+        const res = google
+            ? await registerWithGoogle(fields)
+            : await register({ ...fields, email: email.trim(), password });
         setBusy(false);
         if (res.ok) enter(res.user);
-        else setError(res.error);
+        else {
+            // The half hour is up. Back to the ordinary form, Google's button
+            // on it, with everything they typed still there.
+            if (res.code === "google_expired") setGoogle(null);
+            setError(res.error);
+        }
     };
 
     // Who they are, and what they agree to. The same on both doors; what sits
@@ -500,29 +513,61 @@ export default function Signup() {
                         </div>
                     </div>
 
+                    {google ? (
+                        <div
+                            data-testid={EMAIL_AUTH.googleIdentity}
+                            className="mt-8 flex flex-wrap items-center justify-between gap-x-4 rounded-md border border-border bg-card px-4 py-2 text-meta"
+                        >
+                            <span className="min-w-0 break-words">
+                                Signing up with Google as {google.email}
+                            </span>
+                            <button
+                                type="button"
+                                data-testid={EMAIL_AUTH.googleClear}
+                                onClick={() => setGoogle(null)}
+                                className="min-h-[2.75rem] text-primary underline-offset-4 hover:underline"
+                            >
+                                Use another email
+                            </button>
+                        </div>
+                    ) : (
+                        byEmail && (
+                            <GoogleButton
+                                available={methods.google}
+                                role={role}
+                                next={next}
+                                or="below"
+                            />
+                        )
+                    )}
+
                     {byEmail ? (
                         <form onSubmit={submitEmail} noValidate className="mt-8 space-y-5">
                             {whoFields}
-                            <AuthField
-                                id="signup-email"
-                                label="Email"
-                                testId={SIGNUP.emailInput}
-                                type="email"
-                                autoComplete="email"
-                                value={email}
-                                onChange={setEmail}
-                                problem={emailProblem(email)}
-                            />
-                            <PasswordField
-                                id="signup-password"
-                                label="Password"
-                                testId={SIGNUP.passwordInput}
-                                autoComplete="new-password"
-                                value={password}
-                                onChange={setPassword}
-                                problem={passwordProblem(password)}
-                                hint="At least 8 characters."
-                            />
+                            {!google && (
+                                <>
+                                    <AuthField
+                                        id="signup-email"
+                                        label="Email"
+                                        testId={SIGNUP.emailInput}
+                                        type="email"
+                                        autoComplete="email"
+                                        value={email}
+                                        onChange={setEmail}
+                                        problem={emailProblem(email)}
+                                    />
+                                    <PasswordField
+                                        id="signup-password"
+                                        label="Password"
+                                        testId={SIGNUP.passwordInput}
+                                        autoComplete="new-password"
+                                        value={password}
+                                        onChange={setPassword}
+                                        problem={passwordProblem(password)}
+                                        hint="At least 8 characters."
+                                    />
+                                </>
+                            )}
                             <AuthField
                                 id="signup-phone"
                                 label="WhatsApp number"
@@ -585,7 +630,7 @@ export default function Signup() {
                             extraTop={<>{whoFields}{agreement}</>}
                         />
                     )}
-                    <MethodSwitch available={whatsapp} method={method} setMethod={setMethod} />
+                    <MethodSwitch available={methods.whatsapp && !google} method={method} setMethod={setMethod} />
 
                     <p className="mt-8 text-xs text-muted-foreground">
                         We record when you accepted, so you always know what you agreed to.

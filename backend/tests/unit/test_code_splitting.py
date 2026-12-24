@@ -43,7 +43,7 @@ _SURFACES = {
     # took Landing's place in the "landing" chunk.
     "marketing": ("ForBrands", "ForCreators", "Contact", "NotFound", "Legal"),
     "auth": ("Login", "Signup", "AdminLogin", "VerifyEmail", "ForgotPassword",
-             "ResetPassword", "ChangePassword"),
+             "ResetPassword", "ChangePassword", "GoogleReturn"),
     "creator": ("CreatorHome", "CreatorOnboarding", "CreatorProfile", "SelfCheckIn",
                 "InstagramCallback"),
     "brand": ("BrandOnboarding", "PostCampaign",

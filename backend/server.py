@@ -34,6 +34,7 @@ from fastapi import (
     Depends,
     File,
     Form,
+    Query,
     Request,
     Response,
     UploadFile,
@@ -165,6 +166,7 @@ import campaign_summary  # noqa: E402
 import niche_tagging  # noqa: E402
 import brief_writer  # noqa: E402
 import emailer  # noqa: E402
+import google_signin  # noqa: E402
 
 ai.configure(lambda: db)
 
@@ -7012,17 +7014,26 @@ def _start_session(response: Response, user: dict) -> None:
 async def sign_in_methods():
     """Which doors are open besides email and password, which always is.
 
-    The WhatsApp button is drawn only where a code can actually be sent.
+    The WhatsApp button is drawn only where a code can actually be sent, and
+    the Google one only where its credentials are set.
     Without this a deployment with no AiSensy credential offers a door whose
     only answer is "we couldn't send your code".
     """
-    return {"whatsapp": _otp_available()}
+    return {"whatsapp": _otp_available(), "google": google_signin.configured()}
 
 
-@auth_router.post("/register")
-async def register(payload: RegisterInput, response: Response):
-    """Create a creator or brand account from an email and a password."""
-    email = payload.email.lower().strip()
+async def _register_account(
+    payload,
+    *,
+    email: str,
+    password: Optional[str] = None,
+    google_sub: Optional[str] = None,
+) -> dict:
+    """The checks between a sign-up form and `_create_signup_account`.
+
+    Shared by the password door and the Google one, which differ only in what
+    proves the address.
+    """
     name = payload.name.strip()
     now = datetime.now(timezone.utc)
 
@@ -7032,9 +7043,10 @@ async def register(payload: RegisterInput, response: Response):
             detail="Please accept the terms and privacy policy to create an account.",
         )
 
-    refusal = _password_refusal(payload.password, email=email, name=name)
-    if refusal:
-        raise _auth_error(400, "weak_password", refusal)
+    if google_sub is None:
+        refusal = _password_refusal(password or "", email=email, name=name)
+        if refusal:
+            raise _auth_error(400, "weak_password", refusal)
 
     if await db.users.find_one({"email": email}):
         # Says the address is taken, which is an enumeration oracle and the
@@ -7062,13 +7074,14 @@ async def register(payload: RegisterInput, response: Response):
         contact["manager_email"] = contact.get("manager_email") or email
 
     try:
-        user = await _create_signup_account(
+        return await _create_signup_account(
             name=name,
             role=payload.role,
             now=now,
             phone=phone,
             email=email,
-            password=payload.password,
+            password=password,
+            google_sub=google_sub,
             contact=contact,
         )
     except DuplicateKeyError:
@@ -7080,7 +7093,14 @@ async def register(payload: RegisterInput, response: Response):
             "That email or number is already registered. Log in instead.",
         )
 
-    delivery = await _send_verification_email(user, now)
+
+@auth_router.post("/register")
+async def register(payload: RegisterInput, response: Response):
+    """Create a creator or brand account from an email and a password."""
+    user = await _register_account(
+        payload, email=payload.email.lower().strip(), password=payload.password
+    )
+    delivery = await _send_verification_email(user, datetime.now(timezone.utc))
     _start_session(response, user)
 
     return {
@@ -7089,6 +7109,231 @@ async def register(payload: RegisterInput, response: Response):
         # there is something in the inbox.
         "verification_email": delivery,
     }
+
+
+# --- Continue with Google ---------------------------------------------------
+#
+# A third door onto the same accounts. `google_signin.py` is the only code that
+# talks to Google; this decides whose account an identity opens.
+#
+# Two short-lived signed cookies carry the journey, so nothing is stored for
+# somebody who gives up half way: the state one while they are at Google, and
+# the identity one while a new person fills in the sign-up form. **The identity
+# is only ever read off the cookie we signed**, never off the request body.
+
+GOOGLE_RETURN_PATH = "/auth/google"
+GOOGLE_STATE_COOKIE = "google_state"
+GOOGLE_IDENTITY_COOKIE = "google_identity"
+GOOGLE_STATE_MIN = 10
+GOOGLE_IDENTITY_MIN = 30
+
+
+def _google_redirect_uri() -> str:
+    """Where Google sends people back. Registered there character for character."""
+    return f"{_share_base()}{GOOGLE_RETURN_PATH}"
+
+
+def _set_google_cookie(response: Response, name: str, claims: dict, minutes: int) -> None:
+    response.set_cookie(
+        key=name,
+        value=jwt.encode(
+            {
+                **claims,
+                # Named, or an access token would be accepted here: every
+                # token this app signs verifies with the same key.
+                "typ": name,
+                "exp": datetime.now(timezone.utc) + timedelta(minutes=minutes),
+            },
+            _jwt_secret(),
+            algorithm=JWT_ALGORITHM,
+        ),
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        max_age=minutes * 60,
+        path="/",
+    )
+
+
+def _read_google_cookie(request: Request, name: str) -> Optional[dict]:
+    try:
+        claims = jwt.decode(
+            request.cookies.get(name) or "", _jwt_secret(), algorithms=[JWT_ALGORITHM]
+        )
+    except jwt.PyJWTError:
+        return None
+    return claims if claims.get("typ") == name else None
+
+
+def _google_expired_error() -> HTTPException:
+    return _auth_error(
+        400, "google_expired", "That Google sign-in ran out. Please try again."
+    )
+
+
+@auth_router.get("/google/start")
+async def google_start(
+    response: Response,
+    next_path: str = Query(default="", alias="next", max_length=500),
+    role: Literal["creator", "brand"] = "creator",
+):
+    """The Google address to send this browser to.
+
+    `next` comes back to the page that asked, which checks it is one of ours
+    (`lib/nextPath.js`) before following it.
+    """
+    if not google_signin.configured():
+        raise _auth_error(
+            503, "google_unavailable", "Google sign-in isn't available right now."
+        )
+    claims = {
+        "state": _secrets.token_urlsafe(24),
+        "nonce": _secrets.token_urlsafe(24),
+        "verifier": _secrets.token_urlsafe(48),
+    }
+    _set_google_cookie(
+        response,
+        GOOGLE_STATE_COOKIE,
+        {**claims, "next": next_path, "role": role},
+        GOOGLE_STATE_MIN,
+    )
+    return {"url": google_signin.authorize_url(redirect_uri=_google_redirect_uri(), **claims)}
+
+
+class GoogleReturnPayload(BaseModel):
+    code: str = Field(min_length=1, max_length=2048)
+    state: str = Field(min_length=1, max_length=256)
+
+
+async def _open_with_google(user: dict, identity: dict, now: datetime) -> dict:
+    """Whether this identity opens this account, linking it the first time.
+
+    Returns the account as it now stands, or refuses.
+    """
+    if user.get("role") not in ("creator", *BRAND_ROLES):
+        raise _auth_error(
+            403, "staff_use_password", "Team accounts log in with email and password."
+        )
+    if user.get("google_sub") == identity["sub"]:
+        return user
+    # Linked to a different Google account, or an address Google does not run
+    # the mailbox for: a matching address is not proof enough, the password is.
+    if user.get("google_sub") or not identity["authoritative"]:
+        raise _auth_error(
+            409,
+            "use_password",
+            "There's already an account with that email. Log in with your "
+            "password, or reset it.",
+        )
+
+    update = {
+        "google_sub": identity["sub"],
+        "google_linked_at": now,
+        "email_verified": True,
+    }
+    # **Nobody had proved this address, so whoever set the password may not be
+    # the person who owns it.** Leaving it would let somebody sign up with
+    # another person's email, wait for them to arrive through Google, and still
+    # hold a way in. The owner can set a new one from the reset link.
+    unproven = user.get("email_verified") is False and bool(user.get("password_hash"))
+    if unproven:
+        update.update(password_hash=None, password_changed_at=now)
+    linked = await db.users.find_one_and_update(
+        {"_id": user["_id"], "google_sub": {"$exists": False}},
+        {"$set": update},
+        return_document=ReturnDocument.AFTER,
+    )
+    if not linked:
+        raise _google_expired_error()
+    await audit(
+        linked,
+        "auth.google_linked",
+        "user",
+        user["_id"],
+        after={"password_removed": unproven},
+    )
+    return linked
+
+
+@auth_router.post("/google")
+async def google_return(
+    payload: GoogleReturnPayload, request: Request, response: Response
+):
+    """Swap Google's code for a session, or for the start of a sign-up."""
+    journey = _read_google_cookie(request, GOOGLE_STATE_COOKIE)
+    if not journey or not _secrets.compare_digest(
+        journey["state"].encode(), payload.state.encode()
+    ):
+        raise _google_expired_error()
+    try:
+        identity = await google_signin.exchange_code(
+            payload.code,
+            redirect_uri=_google_redirect_uri(),
+            verifier=journey["verifier"],
+            nonce=journey["nonce"],
+        )
+    except google_signin.GoogleSignInError as exc:
+        logger.warning("Google sign-in failed: %s", exc)
+        raise _auth_error(
+            502, "google_failed", "Google couldn't sign you in. Please try again."
+        )
+
+    now = datetime.now(timezone.utc)
+    user = await db.users.find_one({"google_sub": identity["sub"]}) or (
+        await db.users.find_one({"email": identity["email"]})
+    )
+    where = {"next": journey.get("next") or None, "role": journey.get("role")}
+    if user:
+        had_password = bool(user.get("password_hash"))
+        user = await _open_with_google(user, identity, now)
+        _start_session(response, user)
+        response.delete_cookie(GOOGLE_STATE_COOKIE, path="/")
+        return {
+            "user": _account_payload(user),
+            "password_removed": had_password and not user.get("password_hash"),
+            **where,
+        }
+
+    # Nobody yet. Google knows a name and an address; the terms, the role and
+    # the number still have to be asked, so the form finishes it.
+    response.delete_cookie(GOOGLE_STATE_COOKIE, path="/")
+    _set_google_cookie(
+        response,
+        GOOGLE_IDENTITY_COOKIE,
+        {k: identity[k] for k in ("sub", "email")},
+        GOOGLE_IDENTITY_MIN,
+    )
+    return {
+        "user": None,
+        "signup": {"email": identity["email"], "name": identity["name"]},
+        **where,
+    }
+
+
+class GoogleRegisterInput(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    role: Literal["creator", "brand"]
+    phone: Optional[str] = Field(default=None, max_length=20)
+    accept_terms: bool = False
+    manager_name: Optional[str] = Field(default=None, max_length=80)
+    manager_designation: Optional[str] = Field(default=None, max_length=80)
+    manager_email: Optional[EmailStr] = None
+
+
+@auth_router.post("/google/register")
+async def google_register(
+    payload: GoogleRegisterInput, request: Request, response: Response
+):
+    """Create the account for somebody Google has just introduced."""
+    identity = _read_google_cookie(request, GOOGLE_IDENTITY_COOKIE)
+    if not identity:
+        raise _google_expired_error()
+    user = await _register_account(
+        payload, email=identity["email"], google_sub=identity["sub"]
+    )
+    response.delete_cookie(GOOGLE_IDENTITY_COOKIE, path="/")
+    _start_session(response, user)
+    return _account_payload(user)
 
 
 @functools.lru_cache(maxsize=1)
@@ -7140,6 +7385,13 @@ async def login(payload: LoginInput, response: Response):
         )
 
     if not user.get("password_hash"):
+        if user.get("google_sub"):
+            raise _auth_error(
+                403,
+                "use_google",
+                "This account logs in with Google. Use Continue with Google, or "
+                "reset your password to set one.",
+            )
         if is_brand_side(user) or user.get("role") == "creator":
             raise _auth_error(
                 403,
@@ -7500,8 +7752,7 @@ async def change_password(
         raise _auth_error(
             400,
             "no_password",
-            "This account signs in with WhatsApp. Use the reset link to set a "
-            "password.",
+            "This account has no password yet. Use the reset link to set one.",
         )
     # The same count and the same lock as the login form, or this is the place
     # to guess from.
@@ -8302,6 +8553,7 @@ async def _create_signup_account(
     phone: Optional[str] = None,
     email: Optional[str] = None,
     password: Optional[str] = None,
+    google_sub: Optional[str] = None,
     contact: Optional[dict] = None,
 ) -> dict:
     """Make a creator or brand account and its profile stub. Returns the user.
@@ -8323,8 +8575,8 @@ async def _create_signup_account(
     practice, but which one is is the whole difference between the two doors:
     WhatsApp sign-up has a verified number and no address, email sign-up has an
     unverified address and often a number nobody has checked. Neither is
-    treated as proof of anything here — `email_verified` starts false, and
-    verification of the *person* is the admin's queue, as it always was.
+    treated as proof of anything here — `email_verified` starts false unless
+    Google vouched for the address (`google_sub`), and verification of the *person* is the admin's queue, as it always was.
     """
     contact = contact or {}
     stored_role = "brand_manager" if role == "brand" else role
@@ -8334,14 +8586,17 @@ async def _create_signup_account(
         "password_hash": hash_password(password) if password else None,
         # False rather than absent, so "nobody has confirmed this" and "there
         # is no address" are told apart by `email` rather than by this.
-        "email_verified": False,
+        "email_verified": google_sub is not None,
+        # Absent rather than None, or the unique index would allow one account
+        # without Google and refuse the second.
+        **({"google_sub": google_sub, "google_linked_at": now} if google_sub else {}),
         "name": name,
         "role": stored_role,
         "phone": phone,
-        # Only the WhatsApp door proves a number, and it is the door that sets
-        # no password. Absent reads as proven: every account before this field
+        # Only the WhatsApp door proves a number, and it is the only one with
+        # neither a password nor a Google identity. Absent reads as proven: every account before this field
         # arrived through a code.
-        **({"phone_verified": password is None} if phone else {}),
+        **({"phone_verified": password is None and google_sub is None} if phone else {}),
         "status": "pending",
         "terms_accepted_at": now,
         "terms_version": TERMS_VERSION,
@@ -32755,7 +33010,7 @@ _ERASE_BRAND_PROFILE = (
     "about", "outlets",
 )
 _ERASE_ACCOUNT = (
-    "name", "email", "phone", "password_hash",
+    "name", "email", "phone", "password_hash", "google_sub", "google_linked_at",
     "manager_name", "manager_designation", "manager_email",
 )
 
@@ -46678,6 +46933,7 @@ async def _startup():
         )
 
     await _ensure_partial_unique(db.users, "email")
+    await _ensure_partial_unique(db.users, "google_sub")
     await _ensure_partial_unique(db.users, "phone")
     await db.users.create_index("role")
     await db.users.create_index("status")
