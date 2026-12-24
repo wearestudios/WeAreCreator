@@ -2,11 +2,11 @@
 import React from "react";
 
 export const BOX =
-    "block min-w-0 rounded-lg border border-border bg-card px-5 py-3 transition-colors duration-150 focus-within:border-foreground";
+    "block min-w-0 rounded-lg border border-border bg-card px-5 py-3 transition-colors duration-150 focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground";
 
 // The box is the outline, so what sits inside it draws none of its own.
 export const BARE =
-    "mt-0.5 block w-full min-w-0 bg-transparent p-0 text-body-lg font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground";
+    "mt-0.5 block w-full min-w-0 bg-transparent p-0 text-body-lg font-medium text-foreground outline-none focus-visible:!outline-none placeholder:font-normal placeholder:text-muted-foreground";
 
 export default function BoxField({ label, hint, className = "", children, ...input }) {
     return (

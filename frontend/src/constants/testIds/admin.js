@@ -582,6 +582,7 @@ export const ADMIN_TEAM = {
 // forms with two ids is what stops a check — or a person — treating the two
 // as one kind of account.
 export const ADMIN_MANAGERS = {
+	typePassword: 'admin-managers-type-password',
 	section: 'admin-managers',
 	// Its own id rather than `ADMIN_TABLE.root`: two tables share this screen,
 	// and two elements carrying `admin-table` is one id that finds whichever
@@ -607,6 +608,7 @@ export const STAFF_ACCESS = {
 	state: (id) => `staff-access-state-${id}`,
 	invite: (id) => `staff-access-invite-${id}`,
 	toggle: (id) => `staff-access-toggle-${id}`,
+	menu: (id) => `staff-access-menu-${id}`,
 };
 
 // On the brand's own page: who at WeAre runs it.
