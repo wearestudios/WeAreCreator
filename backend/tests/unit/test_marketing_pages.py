@@ -2130,8 +2130,13 @@ def test_the_shared_navbar_and_footer_are_untouched_by_marketing():
     # The creator's half of it is its own file now: four places and the menu.
     assert "<CreatorNav" in shared_nav
     creator_nav = read("src", "components", "CreatorNav.jsx")
-    assert "NotificationBell" in creator_nav
+    assert "<PlacesBar" in creator_nav
     assert "CreatorAvatarMenu" in creator_nav
+    # One bar for the creator, the brand and the manager, bell included.
+    assert "<NotificationBell" in read("src", "components", "PlacesBar.jsx")
+    for theirs in ("BrandNav", "ManagerNav"):
+        assert f"<{theirs}" in shared_nav, theirs
+        assert "<PlacesBar" in read("src", "components", f"{theirs}.jsx")
     shared_footer = read("src", "components", "Footer.jsx")
     assert "FOOTER_COLUMNS" in shared_footer
 

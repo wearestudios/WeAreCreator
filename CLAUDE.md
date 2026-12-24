@@ -541,8 +541,8 @@ holds what follows.
   strip plus a panel. The button to pitch is pinned to the foot of the brief on
   a phone, and `CreatorNav` hides its own bar wherever a page has one.
 - `RouteFade` scrolls to the top on a new path, except going back or to a hash.
-- `CreatorPage.jsx` is the frame and the shared pieces (`Tile`, `RowLink`,
-  `BackLink`, `PRIMARY_BUTTON`). Entrances are the shared settle, nothing loops.
+- `components/app/AppPage.jsx` is the frame and the shared pieces (`Tile`,
+  `RowLink`, `BackLink`, `PRIMARY_BUTTON`), shared with the brand and the manager. Entrances are the shared settle, nothing loops.
 
 ### The profile builder asks one question at a time
 
@@ -6771,15 +6771,48 @@ place and has to be measured against it.
   Landing's below-fold brief grid. When checking this, confirm the skeleton
   actually rendered — a page that redirects to `/login` also scores zero.
 
+## The brand's screens
+
+Rebuilt December 2026 from the mockups WeAre approved, in the frame the creator
+has (`components/app/AppPage.jsx`, `PlacesBar.jsx`). `BrandNav.jsx` holds four
+places: Home, Shortlist, Campaigns and Results, with "Post a brief" beside them.
+`test_brand_manager_screens.py` and `BrandAndManagerScreens.test.jsx` hold what
+follows.
+
+- **Home (`BrandDashboardView.jsx`) shows one job.** `leadFor` picks it: people
+  waiting for a yes, then the campaign being filled, then the brief we are
+  reading, then the draft. The cards under it come from `_brand_home`, and each
+  is `None` when there is nothing to say, so the screen drops it rather than
+  drawing a nought. `_brand_home` reads collaborations through
+  `_brand_sees_collab`, the same line the applicant board draws.
+- **Campaigns (`/brand/campaigns`) holds every control**: pause, copy, export,
+  share, save as a template. The home page holds none.
+- **Take on and No appear only where the server says so** (`can_accept`,
+  `can_decline`), on the shortlist and the board alike.
+- **Posting a brief is one page of cards** with a preview beside it. What most
+  briefs never touch is folded into `More` rows that say what they hold. The
+  formats are counters (`pc-deliverable-*`), so what is asked for is always a
+  number. Publish reads `blocked`; Save draft never does.
+- `components/app/Choices.jsx` has the pickers posting and onboarding share.
+
 ## The campaign manager, and the venue
 
-A manager reads `ManagerHome` either the night before a shoot or standing in the
-venue on the day, and those two moments want opposite things. So the day's work
-is a section of its own, at full size, with a direct route into day-of mode
-(`/manager/campaigns/:id?mode=day-of`); everything else is smaller below it and
-anything already finished is folded shut but kept, because performance still
-gets recorded days later.
+A manager reads this either the night before a shoot or standing in the venue on
+the day, and those two moments want opposite things. So there are three places,
+`ManagerNav.jsx`: Today, Campaigns and Calendar.
 
+- **Today (`ManagerHome.jsx`)** leads with the shoot that is on, by the time of
+  its first sitting (`next_slot_at`), and one button into check-in
+  (`/manager/campaigns/:id?mode=day-of`). A waiting row opens the campaign
+  itself when only one is waiting (`awaitingHref`).
+- **Campaigns (`/manager/campaigns`)** keeps the finished ones on a second tab,
+  because performance still gets recorded days later.
+- **Check-in is its own page, not a tab.** The list is today's people in the
+  order they are due, and it does not reorder when somebody is checked in.
+  "Here" is offered only at `slot_booked`, the one state the route accepts, and
+  the code to scan is only ever for a sitting that is today. The list re-reads
+  every 15 seconds so people who scanned the code appear on it.
+- A campaign that will not load says so with a retry, rather than an empty page.
 - `isToday` compares at **local midnight**, not on the ISO string — a 19:00
   event reads as tomorrow in UTC for everybody using this. It answers for both
   shapes: an event's single date, and a personal table's window that *contains*

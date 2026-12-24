@@ -36,7 +36,7 @@ export default function PublishGate({ verification, trust, block, reviewReason }
     const changes = reviewReason ? (
         <p
             data-testid={IDS.changesRequested}
-            className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-meta leading-relaxed text-state-pending"
+            className="rounded-lg bg-state-pending-wash p-4 text-meta leading-relaxed text-state-pending"
         >
             <span className="block font-medium text-foreground">Changes requested</span>
             {reviewReason} Fix that and send it again — everything else you wrote is kept.
@@ -55,9 +55,9 @@ export default function PublishGate({ verification, trust, block, reviewReason }
                 <div
                     data-testid={IDS.blocked}
                     data-code={block.code}
-                    className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4"
+                    className="rounded-lg bg-state-pending-wash p-4"
                 >
-                    <p className="flex items-start gap-2 text-meta text-state-pending/90">
+                    <p className="flex items-start gap-2 text-meta text-foreground">
                         <ShieldAlert
                             aria-hidden="true"
                             className="mt-0.5 h-4 w-4 flex-none text-state-pending"
@@ -73,7 +73,7 @@ export default function PublishGate({ verification, trust, block, reviewReason }
                         <Link
                             to="/onboarding/brand"
                             data-testid={IDS.gateLink}
-                            className="mt-3 inline-block text-meta text-primary underline underline-offset-4 hover:no-underline"
+                            className="mt-3 inline-block text-meta text-foreground underline underline-offset-4 hover:no-underline"
                         >
                             Confirm your details
                         </Link>
@@ -92,7 +92,7 @@ export default function PublishGate({ verification, trust, block, reviewReason }
         return (
             <p
                 data-testid={IDS.trusted}
-                className="rounded-md border border-state-approved/30 bg-state-approved-wash p-4 text-meta text-state-approved/90"
+                className="rounded-lg bg-state-approved-wash p-4 text-meta text-foreground"
             >
                 This one goes live as soon as you send it — you've had{" "}
                 {trust.approvals} campaigns approved without a single one sent back,
@@ -145,9 +145,9 @@ export default function PublishGate({ verification, trust, block, reviewReason }
         {changes}
         <div
             data-testid={IDS.gate}
-            className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4"
+            className="rounded-lg bg-state-pending-wash p-4"
         >
-            <p className="flex items-start gap-2 text-meta text-state-pending/90">
+            <p className="flex items-start gap-2 text-meta text-foreground">
                 <ShieldAlert
                     aria-hidden="true"
                     className="mt-0.5 h-4 w-4 flex-none text-state-pending"
@@ -163,7 +163,7 @@ export default function PublishGate({ verification, trust, block, reviewReason }
                 <Link
                     to="/onboarding/brand"
                     data-testid={IDS.gateLink}
-                    className="mt-3 inline-block text-meta text-primary underline underline-offset-4 hover:no-underline"
+                    className="mt-3 inline-block text-meta text-foreground underline underline-offset-4 hover:no-underline"
                 >
                     {state === "rejected" ? "Fix your details" : "Verify your business"}
                 </Link>

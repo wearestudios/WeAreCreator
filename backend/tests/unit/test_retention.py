@@ -725,7 +725,7 @@ class TestEveryRouteHasACaller:
         green, because the component file still holds the only call."""
         mounts = {
             "CampaignTemplates": ("pages/PostCampaign.jsx",),
-            "SaveAsTemplate": ("pages/BrandDashboardView.jsx",),
+            "SaveAsTemplate": ("pages/BrandCampaigns.jsx",),
             # **Moved off the brand board.** Its only action is inviting
             # everybody on a list at once, and inviting is staff-only now — a
             # panel of names with a dead button is the directory this product

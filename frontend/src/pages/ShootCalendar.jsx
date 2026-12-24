@@ -22,7 +22,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
 import { useLatest } from "@/lib/useLatest";
 import { useAuth } from "@/context/AuthContext";
-import { Navbar } from "@/components/Navbar";
+import AppPage from "@/components/app/AppPage";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -96,7 +96,7 @@ function EntryRow({ entry, home }) {
         <li data-testid={IDS.entry(entry.id)}>
             <Link
                 to={`${home}${entry.href}`}
-                className="flex items-start gap-3 rounded-lg bg-card p-4 shadow-card transition-colors duration-150 hover:bg-muted"
+                className="flex items-start gap-3 rounded-xl bg-card p-4 shadow-card transition-colors duration-150 hover:bg-muted"
             >
                 <span className="w-20 flex-none text-body font-semibold tabular-nums">
                     {timeOf(entry.starts_at)}
@@ -108,7 +108,7 @@ function EntryRow({ entry, home }) {
                         {entry.brand_name ? ` · ${entry.brand_name}` : ""}
                     </span>
                     {entry.area && (
-                        <span className="mt-1.5 inline-flex items-center gap-1 text-meta text-muted-foreground/80">
+                        <span className="mt-1.5 inline-flex items-center gap-1 text-meta text-muted-foreground">
                             <MapPin className="h-3 w-3" />
                             {entry.area}
                         </span>
@@ -117,8 +117,8 @@ function EntryRow({ entry, home }) {
                 {meta.label && (
                     <span
                         className={
-                            "flex-none rounded-full border px-2 py-0.5 text-label " +
-                            (meta.tone || "border-input text-muted-foreground")
+                            "flex-none rounded-pill border-0 px-2.5 py-1 text-label " +
+                            (meta.tone || "bg-muted text-muted-foreground")
                         }
                     >
                         {meta.label}
@@ -139,6 +139,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
     const [campaign, setCampaign] = useState(ALL);
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
+    const [earlier, setEarlier] = useState(false);
 
     const ask = useLatest();
     const load = useCallback(async () => {
@@ -191,9 +192,15 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
 
     if (!user) return null;
 
+    // The list starts at today. What has already happened this month is one
+    // press away rather than something to scroll past; a month that is all
+    // behind us shows in full.
+    const ahead = agendaDays.filter((k) => k >= todayKey);
+    const gone = ahead.length ? agendaDays.length - ahead.length : 0;
+    const shownDays = gone && !earlier ? ahead : agendaDays;
     const nextKey = agendaDays.find((k) => k >= todayKey);
     const round =
-        "grid h-11 w-11 flex-none place-items-center rounded-full border border-border bg-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+        "grid h-11 w-11 flex-none place-items-center rounded-pill border border-border bg-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
     // The console's calendar has no list under it on a laptop, so its days
     // name every shoot they hold.
@@ -363,6 +370,16 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                         {/* The agenda: the whole view on a phone, and who is
                             coming under the grid on a laptop. */}
                         <div data-testid={IDS.agenda} className={`space-y-6 ${embedded ? "md:hidden" : "md:mt-8"}`}>
+                            {gone > 0 && !earlier && (
+                                <button
+                                    type="button"
+                                    data-testid={IDS.earlier}
+                                    onClick={() => setEarlier(true)}
+                                    className="h-11 rounded-pill border border-border bg-card px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                    {gone === 1 ? "1 earlier day" : `${gone} earlier days`}
+                                </button>
+                            )}
                             {agendaDays.length === 0 ? (
                                 <ListEmptyState
                                     testid={IDS.empty}
@@ -376,7 +393,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                     emptyBody="Slots show up here the moment a creator books one."
                                 />
                             ) : (
-                                agendaDays.map((key) => (
+                                shownDays.map((key) => (
                                     <section key={key} data-testid={IDS.agendaDay(key)}>
                                         <p
                                             className={
@@ -405,9 +422,6 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
     if (embedded) return <section data-testid={IDS.page}>{body}</section>;
 
     return (
-        <div data-testid={IDS.page} className="min-h-screen bg-background text-foreground">
-            <Navbar />
-            <main className="mx-auto max-w-7xl px-4 py-8 md:px-7">{body}</main>
-        </div>
+        <AppPage testid={IDS.page}>{body}</AppPage>
     );
 }

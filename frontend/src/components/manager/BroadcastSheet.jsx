@@ -39,11 +39,11 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
             <SheetContent
                 side="bottom"
                 data-testid={IDS.sheet}
-                className="max-h-[90vh] overflow-y-auto rounded-t-md border-t border-border bg-card grain-surface"
+                className="max-h-[90vh] overflow-y-auto rounded-t-xl border-t border-border bg-card"
             >
                 {report ? (
                     <>
-                        <SheetTitle className="font-bold text-h3 leading-tight">
+                        <SheetTitle className="text-h3 font-bold leading-tight">
                             Sent
                         </SheetTitle>
                         <SheetDescription className="mt-2 text-meta text-muted-foreground">
@@ -86,7 +86,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                     </>
                 ) : reviewing ? (
                     <>
-                        <SheetTitle className="font-bold text-h3 leading-tight">
+                        <SheetTitle className="text-h3 font-bold leading-tight">
                             Send to {count} {count === 1 ? "creator" : "creators"}?
                         </SheetTitle>
                         <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
@@ -96,7 +96,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
 
                         <blockquote
                             data-testid={IDS.review}
-                            className="mt-5 whitespace-pre-wrap rounded-md border border-border bg-background/60 p-5 text-body leading-relaxed"
+                            className="mt-5 whitespace-pre-wrap rounded-lg bg-muted p-5 text-body leading-relaxed"
                         >
                             {message.trim()}
                         </blockquote>
@@ -125,7 +125,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                                 variant="outline"
                                 onClick={() => setReviewing(false)}
                                 data-testid={IDS.back}
-                                className="border-input bg-transparent"
+                                className="border-0 bg-muted hover:bg-border"
                             >
                                 Edit
                             </BigButton>
@@ -133,7 +133,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                     </>
                 ) : (
                     <>
-                        <SheetTitle className="font-bold text-h3 leading-tight">
+                        <SheetTitle className="text-h3 font-bold leading-tight">
                             Message everyone
                         </SheetTitle>
                         <SheetDescription className="mt-2 text-meta text-muted-foreground">
@@ -148,7 +148,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                             maxLength={1000}
                             data-testid={IDS.message}
                             placeholder="e.g. Parking is round the back today — ask for Riya at the events desk."
-                            className="mt-5 rounded-md border-border bg-background/60 text-body focus-visible:ring-primary"
+                            className="mt-5 rounded-lg border-border text-body focus-visible:ring-ring"
                         />
                         <p className="mt-2 text-right text-meta text-muted-foreground">
                             {message.length}/1000
@@ -174,7 +174,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                                 variant="outline"
                                 onClick={onClose}
                                 data-testid={IDS.cancel}
-                                className="border-input bg-transparent"
+                                className="border-0 bg-muted hover:bg-border"
                             >
                                 Cancel
                             </BigButton>

@@ -55,7 +55,12 @@ export function PayoutDue({ dueAt, className = "" }) {
  *                  duration: "within 7 days" is the policy, "by 3 Nov" is the
  *                  thing somebody can act on.
  */
-export default function PayoutNote({ campaign, dueAt = null, className = "" }) {
+export default function PayoutNote({
+    campaign,
+    dueAt = null,
+    title = "When you are paid",
+    className = "",
+}) {
     if (!campaign) return null;
 
     const barter = isBarter(campaign);
@@ -82,7 +87,7 @@ export default function PayoutNote({ campaign, dueAt = null, className = "" }) {
                     ? "What you get"
                     : isTravelOnly(campaign)
                       ? "When your allowance is paid"
-                      : "When you are paid"}
+                      : title}
             </p>
 
             {offer && (

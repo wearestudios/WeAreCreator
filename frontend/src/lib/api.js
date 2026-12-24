@@ -27,7 +27,8 @@ export const api = axios.create({
  */
 export function mediaUrl(path) {
     if (!path) return null;
-    if (/^https?:\/\//i.test(path)) return path;
+    // A blob is a file somebody has just picked and not sent yet.
+    if (/^(https?:\/\/|blob:)/i.test(path)) return path;
     return `${BACKEND_URL}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 

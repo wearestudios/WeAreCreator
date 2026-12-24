@@ -92,10 +92,10 @@ export default function SlotEditor({ open, slot, campaign, onClose, onSubmit, bu
             <SheetContent
                 side="bottom"
                 data-testid={IDS.dialog}
-                className="max-h-[90vh] overflow-y-auto rounded-t-md border-t border-border bg-card grain-surface"
+                className="max-h-[90vh] overflow-y-auto rounded-t-xl border-t border-border bg-card"
             >
-                <SheetTitle className="font-bold text-h3 leading-tight">
-                    {editing ? "Edit slot" : "Add a slot"}
+                <SheetTitle className="text-h3 font-bold leading-tight">
+                    {editing ? "Edit time" : "Add a time"}
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
                     {isEvent
@@ -218,14 +218,14 @@ export default function SlotEditor({ open, slot, campaign, onClose, onSubmit, bu
                         data-testid={IDS.submit}
                         className="bg-primary text-primary-foreground hover:bg-primary-hover"
                     >
-                        {editing ? "Save slot" : "Add slot"}
+                        {editing ? "Save slot" : "Add time"}
                     </BigButton>
                     <BigButton
                         type="button"
                         variant="outline"
                         onClick={onClose}
                         data-testid={IDS.cancel}
-                        className="border-input bg-transparent"
+                        className="border-0 bg-muted hover:bg-border"
                     >
                         Cancel
                     </BigButton>

@@ -118,7 +118,7 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
                 aria-label="Why"
                 placeholder="Why. Both sides read this."
                 data-testid={IDS.resolveNote}
-                className="rounded-md text-body-lg"
+                className="rounded-lg text-body-lg"
             />
 
             <div className="flex flex-wrap gap-3">
@@ -309,7 +309,7 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
                         onChange={(e) => setReason(e.target.value)}
                         placeholder="What happened, and what you think should happen about it."
                         data-testid={IDS.reason}
-                        className="rounded-md text-body-lg"
+                        className="rounded-lg text-body-lg"
                     />
                     <p className="text-meta text-muted-foreground">
                         This freezes the collaboration and any payment on it until WeAre decides.

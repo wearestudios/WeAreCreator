@@ -92,7 +92,7 @@ export default function RevisionAllowance({
                             "Asked — the creator decides",
                         )
                     }
-                    className="mt-2 rounded-full"
+                    className="mt-2 rounded-pill"
                 >
                     {busy === "ask" && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                     Ask for an extra round
@@ -121,7 +121,7 @@ export default function RevisionAllowance({
                                     "One more round added",
                                 )
                             }
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="rounded-pill bg-primary text-primary-foreground hover:bg-primary-hover"
                         >
                             Accept one more round
                         </Button>
@@ -138,7 +138,7 @@ export default function RevisionAllowance({
                                     "Declined",
                                 )
                             }
-                            className="rounded-full"
+                            className="rounded-pill"
                         >
                             Decline
                         </Button>

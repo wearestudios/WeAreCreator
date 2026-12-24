@@ -15,6 +15,7 @@ export const CALENDAR = {
 	day: (iso) => `calendar-day-${iso}`,
 	dayCount: (iso) => `calendar-day-count-${iso}`,
 	// The agenda, which is the whole view on a phone.
+	earlier: 'calendar-earlier',
 	agenda: 'calendar-agenda',
 	agendaDay: (iso) => `calendar-agenda-day-${iso}`,
 	entry: (id) => `calendar-entry-${id}`,

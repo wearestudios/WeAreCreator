@@ -301,7 +301,7 @@ class TestSentBack:
         assert data["review_reason"] == "Add the venue address"
 
     def test_dashboard_and_form_draw_it(self):
-        dash = src("pages/BrandDashboardView.jsx")
+        dash = src("pages/BrandCampaigns.jsx")
         assert 'c.status === "draft" && c.review_reason' in dash
         assert "Changes requested" in dash
         assert 'existing?.review_reason' in src("pages/PostCampaign.jsx")
@@ -363,7 +363,7 @@ class TestAlsoRendered:
         for needle in ("ageing={a.ageing}", "a.payment.state", "a.slot_declined_reason",
                        "a.reschedule_reason"):
             assert needle in board
-        dash = src("pages/BrandDashboardView.jsx")
+        dash = src("pages/BrandCampaigns.jsx")
         for needle in ("c.pause_reason", "c.commission_percent", "c.campaign_fee", "c.reviewed_at"):
             assert needle in dash
 

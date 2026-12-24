@@ -18,23 +18,30 @@ export const SelectCard = ({
     options,
     placeholder,
     testid,
+    optionTestid,
+    disabled,
     className = "",
 }) => (
     <div className={`${CARD} ${className}`}>
         <span aria-hidden className="block text-meta text-muted-foreground">
             {label}
         </span>
-        <Select value={value} onValueChange={onChange}>
+        <Select value={value} onValueChange={onChange} disabled={disabled}>
             <SelectTrigger
                 aria-label={label}
                 data-testid={testid}
-                className="mt-0.5 h-auto border-0 bg-transparent p-0 text-[1.125rem] font-medium md:text-[1.125rem] focus:ring-0 focus:ring-offset-0"
+                className="mt-0.5 h-auto border-0 bg-transparent p-0 text-[1.125rem] font-medium md:text-[1.125rem] disabled:opacity-100 focus-visible:!outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
             >
                 <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent className="max-h-72 rounded-md border-border bg-card">
                 {options.map((o) => (
-                    <SelectItem key={o.value} value={o.value} className="text-body">
+                    <SelectItem
+                        key={o.value}
+                        value={o.value}
+                        data-testid={optionTestid?.(o.value)}
+                        className="text-body"
+                    >
                         {o.label}
                     </SelectItem>
                 ))}

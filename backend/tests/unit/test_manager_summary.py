@@ -43,7 +43,7 @@ class Day:
         self.campaigns = {}
         return self
 
-    async def campaign(self, key, *, mine=True, status="open"):
+    async def campaign(self, key, *, mine=True, status="open", campaign_type="personal_table"):
         oid = ObjectId()
         self.campaigns[key] = oid
         await self.db.campaigns.insert_one(
@@ -52,7 +52,7 @@ class Day:
                 "brand_id": self.brand,
                 "title": key,
                 "status": status,
-                "campaign_type": "personal_table",
+                "campaign_type": campaign_type,
                 "manager_id": self.manager if mine else self.other,
                 "created_at": self.now,
             }
@@ -191,6 +191,11 @@ class TestWhatIsWaitingOnThisManager:
         run(day.campaign("live"))
         run(day.campaign("draft", status="draft"))
         assert summary(day)["awaiting"]["campaigns_without_slots"] == 1
+
+    def test_a_delivery_is_never_short_of_times(self, day):
+        """Nobody books a time on a delivery, so having none is not a job."""
+        run(day.campaign("live", campaign_type="delivery"))
+        assert summary(day)["awaiting"]["campaigns_without_slots"] == 0
 
     def test_overdue_content_is_counted(self, day):
         run(day.campaign("mine"))

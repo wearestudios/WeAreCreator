@@ -467,7 +467,7 @@ def test_the_choice_survives_an_edit_round_trip():
 @pytest.mark.parametrize(
     "page",
     [("pages", "Campaigns.jsx"), ("pages", "CampaignDetail.jsx"),
-     ("pages", "BrandDashboardView.jsx")],
+     ("pages", "BrandCampaigns.jsx")],
 )
 def test_the_indicator_is_wherever_a_campaign_is_shown(page):
     assert "VISIBILITY.badge" in frontend(*page)
@@ -476,7 +476,7 @@ def test_the_indicator_is_wherever_a_campaign_is_shown(page):
 def test_the_owner_sees_a_word_on_every_row_not_only_private_ones():
     """A brand reading "Invite-only" on one row learns the vocabulary; a brand
     reading nothing on the others has to guess what the default is."""
-    src = frontend("pages", "BrandDashboardView.jsx")
+    src = frontend("pages", "BrandCampaigns.jsx")
 
     assert '"Public"' in src
 

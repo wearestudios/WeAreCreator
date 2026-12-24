@@ -434,14 +434,16 @@ class TestAnUnverifiedBrandCanBuild:
     def test_the_publish_button_is_disabled_rather_than_allowed_and_refused(self):
         page = no_comments(FRONTEND / "pages/PostCampaign.jsx")
         block = page[page.index('data-testid="pc-publish-btn"'):]
-        assert 'verification.state !== "verified"' in block[:500]
+        assert "blocked" in block[: block.index("className=")]
+        why = page[page.index("const blocked ="):]
+        assert 'verification.state !== "verified"' in why[: why.index(";")]
 
     def test_saving_a_draft_is_not_disabled_by_it(self):
         """Writing the brief is not the part that has to wait on us."""
         page = no_comments(FRONTEND / "pages/PostCampaign.jsx")
         block = page[page.index('data-testid="pc-save-draft-btn"'):]
-        head = block[: block.index("</Button>")]
-        assert "verification" not in head
+        head = block[: block.index("</button>")]
+        assert "verification" not in head and "blocked" not in head
 
 
 # ---------------------------------------------------------------------------
@@ -530,7 +532,7 @@ class TestSlotConfirmationIsOptional:
     def test_the_form_offers_the_toggle(self):
         page = no_comments(FRONTEND / "pages/PostCampaign.jsx")
         assert "requires_slot_confirmation" in page
-        assert 'data-testid="pc-slot-confirmation"' in page
+        assert 'testid="pc-slot-confirmation"' in page
 
 
 # ---------------------------------------------------------------------------

@@ -51,7 +51,7 @@ export default function QuestionThreadsPanel({ campaignId, className = "", empty
             className={`rounded-xl border border-border bg-card p-6 grain-surface ${className}`}
         >
             <p className="flex items-center gap-2 text-label text-muted-foreground">
-                <MessageCircleQuestion className="h-4 w-4 text-primary" />
+                <MessageCircleQuestion className="h-4 w-4 text-foreground" />
                 Creator questions
                 {Array.isArray(threads) && (
                     <span className="text-muted-foreground">
@@ -74,7 +74,7 @@ export default function QuestionThreadsPanel({ campaignId, className = "", empty
                                     {t.creator?.name || "A creator"}
                                 </span>
                                 {t.unanswered && (
-                                    <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-label text-primary">
+                                    <span className="ml-2 rounded-pill bg-state-pending-wash px-2 py-0.5 text-label text-foreground">
                                         Waiting on you
                                     </span>
                                 )}

@@ -101,7 +101,7 @@ function ProofThumb({ path, proof, onRemove, removing }) {
                     data-testid={IDS.remove(proof.id)}
                     onClick={() => onRemove(proof.id)}
                     disabled={removing}
-                    className="absolute right-1.5 top-1.5 rounded-full bg-background/80 p-2 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40"
+                    className="absolute right-1.5 top-1.5 rounded-pill bg-background/80 p-2 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
                 >
                     <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>

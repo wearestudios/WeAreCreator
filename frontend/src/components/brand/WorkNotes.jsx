@@ -136,7 +136,7 @@ export function WorkNotes({
                     >
                         <span
                             aria-hidden="true"
-                            className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-muted text-body font-semibold"
+                            className="flex h-10 w-10 flex-none items-center justify-center rounded-pill bg-muted text-body font-semibold"
                         >
                             {(n.author_name || "?").trim().charAt(0).toUpperCase()}
                         </span>
@@ -206,14 +206,14 @@ export function WorkNotes({
     return (
         <div
             data-testid={WORK_NOTES.section(collaborationId)}
-            className="rounded-md border border-border bg-background/40"
+            className="rounded-lg bg-muted"
         >
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 data-testid={WORK_NOTES.toggle(collaborationId)}
                 aria-expanded={open}
-                className="flex min-h-[2.75rem] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-200 hover:bg-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                className="flex min-h-[2.75rem] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
                 <span className="inline-flex items-center gap-2 text-label text-muted-foreground">
                     <MessageSquare className="h-3.5 w-3.5" />

@@ -8,13 +8,12 @@
 // a second half — the creator asks, the person holding the venue's diary
 // answers — and until `SlotAnswer` existed the notification saying so landed
 // on this page and found nothing. A call to action is not a tab.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import {
     ArrowLeft,
     CalendarClock,
-    ChevronLeft,
     Download,
     MapPin,
     BarChart3,
@@ -25,9 +24,11 @@ import {
     Trash2,
     Users,
 } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
-import { api } from "@/lib/api";
-import { Button } from "@/components/ui/button";
+import AppPage, { BackLink, ErrorNote, FOCUS, PRIMARY_BUTTON } from "@/components/app/AppPage";
+import { LoadingAnnouncement } from "@/components/data/PageSkeleton";
+import { Skeleton } from "@/components/ui/skeleton";
+import { api, formatApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import {
     MANAGER_CAMPAIGN as IDS,
     MANAGER_ROSTER as ROSTER_IDS,
@@ -44,26 +45,54 @@ import SlotEditor from "@/components/manager/SlotEditor";
 import ShootWindowNote from "@/components/campaign/ShootWindowNote";
 import {
     ATTENDANCE_META,
-    CAMPAIGN_TYPE_META,
-    CardListSkeleton,
     EmptyState,
-    ManagerHeader,
+    Face,
     Pill,
     RowListSkeleton,
-    TOUCH,
     formatDay,
     formatTime,
+    isDelivery,
     whenText,
 } from "@/components/manager/shared";
 
+/** The quieter jobs beside the red one. */
+const SIDE_BUTTON = cn(
+    "flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-pill border border-border bg-card px-6 text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60",
+    FOCUS,
+);
+
+/** A round control on a row, big enough for a thumb. */
+const ROUND = cn(
+    "grid h-12 w-12 flex-none place-items-center rounded-pill bg-muted text-foreground transition-colors duration-150 hover:bg-border disabled:opacity-60",
+    FOCUS,
+);
+
+/** How often the door list looks for people who scanned themselves in. */
+const DOOR_REFRESH_MS = 15_000;
+
 const TABS = [
-    { key: "roster", label: "Roster" },
-    { key: "slots", label: "Slots" },
+    { key: "roster", label: "People" },
+    { key: "slots", label: "Times" },
     // What the creators were actually asked for. It was on no manager screen
     // at all, so "how many stories was it again?" was a phone call.
     { key: "brief", label: "Brief" },
     { key: "venue", label: "Venue" },
 ];
+
+// Where a delivery has got to, in the place a booked time would be.
+const PARCEL_LINE = {
+    accepted: "Taken on",
+    commercial_agreed: "Waiting for their address",
+    address_confirmed: "Ready to send",
+    dispatched: "On its way",
+    received: "It arrived",
+    draft_submitted: "Draft sent",
+    draft_approved: "Draft approved",
+    content_submitted: "Posted, waiting for approval",
+    content_approved: "Approved",
+    in_payment: "Being paid",
+    closed: "Finished",
+};
 
 /**
  * Is this campaign over?
@@ -100,30 +129,50 @@ export default function ManagerCampaign() {
     const [broadcastReport, setBroadcastReport] = useState(null);
     const [busy, setBusy] = useState(false);
 
-    const load = useCallback(async () => {
+    const [failed, setFailed] = useState("");
+    const loaded = useRef(false);
+    const load = useCallback(async ({ quiet = false } = {}) => {
         try {
+            setFailed("");
             const [r, s] = await Promise.all([
                 api.get(`/manager/campaigns/${id}/roster`),
                 api.get(`/manager/campaigns/${id}/slots`),
             ]);
             setRoster(r.data);
             setSlots(s.data.slots);
+            loaded.current = true;
             setShootRules({
                 restricted_days: s.data.restricted_days || [],
                 shoot_windows: s.data.shoot_windows || [],
             });
         } catch (e) {
-            notifyError(e);
-            setRoster({ roster: [] });
-            setSlots([]);
+            setFailed(formatApiError(e));
+            if (loaded.current && !quiet) notifyError(e);
         }
     }, [id]);
 
     useEffect(() => {
+        loaded.current = false;
         setRoster(null);
         setSlots(null);
         load();
     }, [load]);
+
+    // Creators check themselves in by scanning the code, so the list at the
+    // door has to notice on its own. Quiet: a dropped read in a basement is
+    // not news, and the next one is seconds away.
+    useEffect(() => {
+        if (!dayOf) return undefined;
+        const again = () => {
+            if (document.visibilityState === "visible") load({ quiet: true });
+        };
+        const timer = setInterval(again, DOOR_REFRESH_MS);
+        document.addEventListener("visibilitychange", again);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", again);
+        };
+    }, [dayOf, load]);
 
     const expected = useMemo(
         () => (roster?.roster || []).filter((r) => r.attendance === "expected"),
@@ -212,166 +261,177 @@ export default function ManagerCampaign() {
 
     const loading = !roster || !slots;
 
-    return (
-        <div data-testid={IDS.page} className="min-h-screen bg-background grain-page">
-            <Navbar />
-            <main className="mx-auto max-w-3xl px-5 py-8 md:px-6 md:py-12">
-                <Link
-                    to="/manager"
-                    data-testid={IDS.back}
-                    className="-my-2 min-h-[2.75rem] py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background md:my-0 md:min-h-0 md:py-0 inline-flex items-center gap-1.5 text-label text-muted-foreground transition-colors duration-200 hover:text-primary"
-                >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    All campaigns
-                </Link>
+    // Nothing loaded at all is a page of its own. A refresh that failed keeps
+    // the list on screen and says so, because somebody is working down it.
+    if (failed && !roster) {
+        return (
+            <AppPage testid={IDS.page} narrow>
+                <div className="mb-5 flex items-center gap-4">
+                    <BackLink to="/manager/campaigns" label="All campaigns" testid={IDS.back} />
+                    <h1 className="app-title">Campaign</h1>
+                </div>
+                <ErrorNote testid={IDS.error}>{failed}</ErrorNote>
+            </AppPage>
+        );
+    }
 
-                {loading ? (
-                    <div className="mt-6">
-                        <CardListSkeleton cards={3} testid={IDS.skeleton} />
+    if (dayOf && !loading && !isDelivery(roster)) {
+        return (
+            <AppPage testid={IDS.page} narrow>
+                <div className="mb-5 flex items-center gap-4">
+                    <button
+                        type="button"
+                        onClick={() => setDayOf(false)}
+                        aria-pressed={true}
+                        aria-label="Leave check-in"
+                        data-testid={IDS.dayOfToggle}
+                        className={`grid h-11 w-11 flex-none place-items-center rounded-pill bg-foreground text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`}
+                    >
+                        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <div className="min-w-0">
+                        <h1 className="app-title">Check-in</h1>
+                        <p className="truncate text-body text-muted-foreground">{roster.title}</p>
                     </div>
-                ) : (
-                    <>
-                        <div className="mt-6">
-                            <ManagerHeader
-                                kicker={whenText({ ...campaign })}
-                                title={roster.title}
-                                onRefresh={load}
-                                refreshTestId={IDS.refresh}
-                            >
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <Pill
-                                        meta={CAMPAIGN_TYPE_META}
-                                        value={roster.campaign_type}
-                                    />
-                                    <span
-                                        data-testid={ROSTER_IDS.counts}
-                                        className="text-label text-muted-foreground"
-                                    >
-                                        {roster.attended} in · {roster.expected} expected
-                                        {roster.no_shows > 0 ? ` · ${roster.no_shows} no-show` : ""}
-                                    </span>
-                                </div>
-                            </ManagerHeader>
+                </div>
+                <SlotAnswer rows={roster.roster} onChanged={load} />
+                <DayOfMode
+                    roster={roster.roster}
+                    slots={slots}
+                    loading={false}
+                    onChanged={load}
+                />
+            </AppPage>
+        );
+    }
+
+    return (
+        <AppPage testid={IDS.page}>
+            {loading ? (
+                <>
+                    <LoadingAnnouncement>Loading the campaign…</LoadingAnnouncement>
+                    <div data-testid={IDS.skeleton} aria-hidden="true">
+                        <div className="mb-6 flex items-center gap-4">
+                            <Skeleton className="h-11 w-11 flex-none rounded-full" />
+                            <Skeleton className="h-10 w-64 rounded-md" />
+                        </div>
+                        <Skeleton className="mb-4 h-11 w-72 rounded-full" />
+                        <div className="space-y-3">
+                            {[0, 1, 2, 3].map((n) => (
+                                <Skeleton key={n} className="h-[5.25rem] rounded-xl" />
+                            ))}
+                        </div>
+                    </div>
+                </>
+            ) : (
+                <div className="pb-24 lg:pb-0">
+                    <div className="mb-6 flex items-start gap-4">
+                        <BackLink to="/manager/campaigns" label="All campaigns" testid={IDS.back} />
+                        <div className="min-w-0">
+                            <h1 className="app-title">{roster.title}</h1>
+                            <p className="mt-1 text-body text-muted-foreground">
+                                {whenText({ ...campaign })}
+                                <span data-testid={ROSTER_IDS.counts}>
+                                    , {isDelivery(roster) ? `${roster.roster.length} confirmed` : `${roster.expected} to come`}
+                                    {roster.attended > 0 ? `, ${roster.attended} came` : ""}
+                                    {roster.no_shows > 0 ? `, ${roster.no_shows} didn't` : ""}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Bookings nobody has answered, above everything. A
+                        creator is holding a seat on the strength of it. */}
+                    <SlotAnswer rows={roster.roster} onChanged={load} />
+
+                    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+                        <div className="min-w-0">
+                            <nav className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+                                {TABS.filter((t) => !isDelivery(roster) || !["slots", "venue"].includes(t.key)).map((t) => {
+                                    const on = tab === t.key;
+                                    return (
+                                        <button
+                                            key={t.key}
+                                            type="button"
+                                            aria-pressed={on}
+                                            onClick={() => setTab(t.key)}
+                                            data-testid={IDS.tab(t.key)}
+                                            className={cn(
+                                                "h-11 flex-none rounded-pill border px-5 text-body font-medium transition-colors duration-150",
+                                                on
+                                                    ? "border-foreground bg-foreground text-background"
+                                                    : "border-border bg-card hover:bg-muted",
+                                                FOCUS,
+                                            )}
+                                        >
+                                            {t.label}
+                                        </button>
+                                    );
+                                })}
+                            </nav>
+
+                            {tab === "roster" && (
+                                <RosterList
+                                    rows={roster.roster}
+                                    delivery={isDelivery(roster)}
+                                    onRecord={setPerformanceFor}
+                                />
+                            )}
+                            {tab === "slots" && (
+                                <SlotList
+                                    slots={slots}
+                                    rules={shootRules}
+                                    busy={busy}
+                                    onAdd={() => setSlotEditor({ slot: null })}
+                                    onEdit={(slot) => setSlotEditor({ slot })}
+                                    onDelete={deleteSlot}
+                                />
+                            )}
+                            {tab === "brief" && <BriefPanel campaign={roster} />}
+                            {tab === "venue" && <VenuePanel campaign={roster} />}
                         </div>
 
-                        {/* Bookings nobody has answered, above everything. A
-                            creator is holding a seat on the strength of it. */}
-                        <SlotAnswer rows={roster.roster} onChanged={load} />
-
-                        {/* The mode switch: on the day it is the first and
-                            often only thing tapped. */}
-                        <button
-                            type="button"
-                            onClick={() => setDayOf((v) => !v)}
-                            aria-pressed={dayOf}
-                            data-testid={IDS.dayOfToggle}
-                            className={
-                                "text-label mt-7 flex w-full items-center justify-center gap-2 rounded-md border text-meta transition-colors duration-200 " +
-                                TOUCH +
-                                " " +
-                                (dayOf
-                                    ? "border-primary bg-primary text-primary-foreground hover:bg-primary-hover"
-                                    : "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20")
-                            }
-                        >
-                            {dayOf ? (
-                                <>
-                                    <ArrowLeft className="h-4 w-4" />
-                                    Leave day-of mode
-                                </>
-                            ) : (
-                                <>
-                                    <Users className="h-4 w-4" />
-                                    Start check-in
-                                </>
+                        <aside className="grid gap-2.5 sm:grid-cols-2 lg:sticky lg:top-5 lg:grid-cols-1">
+                            {/* Under the thumb on a phone, where this is used. */}
+                            {!isDelivery(roster) && (
+                                <div className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-background via-background to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 lg:static lg:bg-none lg:p-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setDayOf(true)}
+                                        aria-pressed={false}
+                                        data-testid={IDS.dayOfToggle}
+                                        className={cn(PRIMARY_BUTTON, "transition-colors duration-150", FOCUS)}
+                                    >
+                                        Start check-in
+                                    </button>
+                                </div>
                             )}
-                        </button>
-
-                        {dayOf ? (
-                            <div className="mt-6">
-                                <DayOfMode
-                                    roster={roster.roster}
-                                    slots={slots}
-                                    loading={false}
-                                    onChanged={load}
-                                />
-                            </div>
-                        ) : (
-                            <>
-                                <nav className="mt-7 flex gap-2">
-                                    {TABS.map((t) => {
-                                        const on = tab === t.key;
-                                        return (
-                                            <button
-                                                key={t.key}
-                                                type="button"
-                                                aria-pressed={on}
-                                                onClick={() => setTab(t.key)}
-                                                data-testid={IDS.tab(t.key)}
-                                                className={
-                                                    "min-h-[3rem] flex-1 rounded-md border px-3 py-3 text-label transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-                                                    (on
-                                                        ? "border-primary bg-primary/10 text-primary"
-                                                        : "border-border text-muted-foreground")
-                                                }
-                                            >
-                                                {t.label}
-                                            </button>
-                                        );
-                                    })}
-                                </nav>
-
-                                <div className="mt-6">
-                                    {tab === "roster" && (
-                                        <RosterList
-                                            rows={roster.roster}
-                                            onRecord={setPerformanceFor}
-                                        />
-                                    )}
-                                    {tab === "slots" && (
-                                        <SlotList
-                                            slots={slots}
-                                            rules={shootRules}
-                                            busy={busy}
-                                            onAdd={() => setSlotEditor({ slot: null })}
-                                            onEdit={(slot) => setSlotEditor({ slot })}
-                                            onDelete={deleteSlot}
-                                        />
-                                    )}
-                                    {tab === "brief" && <BriefPanel campaign={roster} />}
-                                    {tab === "venue" && <VenuePanel campaign={roster} />}
-                                </div>
-
-                                <div className="mt-8 grid gap-3 sm:grid-cols-2">
-                                    <Button
-                                        type="button"
-                                        onClick={() => {
-                                            setBroadcastReport(null);
-                                            setBroadcast(true);
-                                        }}
-                                        data-testid={IDS.broadcastOpen}
-                                        className={`rounded-md bg-primary text-primary-foreground hover:bg-primary-hover ${TOUCH}`}
-                                    >
-                                        <Send className="mr-2 h-4 w-4" />
-                                        Message everyone
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={busy}
-                                        onClick={downloadDaysheet}
-                                        data-testid={IDS.daysheet}
-                                        className={`rounded-md border-input bg-transparent hover:border-primary/40 hover:text-primary ${TOUCH}`}
-                                    >
-                                        <Download className="mr-2 h-4 w-4" />
-                                        Day sheet (CSV)
-                                    </Button>
-                                </div>
-                            </>
-                        )}
-                    </>
-                )}
-            </main>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setBroadcastReport(null);
+                                    setBroadcast(true);
+                                }}
+                                data-testid={IDS.broadcastOpen}
+                                className={SIDE_BUTTON}
+                            >
+                                <Send className="h-4 w-4" aria-hidden="true" />
+                                Message everyone
+                            </button>
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={downloadDaysheet}
+                                data-testid={IDS.daysheet}
+                                className={SIDE_BUTTON}
+                            >
+                                <Download className="h-4 w-4" aria-hidden="true" />
+                                Day sheet
+                            </button>
+                        </aside>
+                    </div>
+                </div>
+            )}
 
             <SlotEditor
                 open={Boolean(slotEditor)}
@@ -399,7 +459,7 @@ export default function ManagerCampaign() {
                     setBroadcastReport(null);
                 }}
             />
-        </div>
+        </AppPage>
     );
 }
 
@@ -412,7 +472,7 @@ export default function ManagerCampaign() {
  * already lets them do: review a draft, answer a creator's question, and read
  * the work notes. The row is the summary; that page is the record.
  */
-function RosterList({ rows, onRecord }) {
+function RosterList({ rows, delivery, onRecord }) {
     if (!rows) return <RowListSkeleton rows={5} testid={ROSTER_IDS.skeleton} />;
     if (rows.length === 0) {
         return (
@@ -428,28 +488,46 @@ function RosterList({ rows, onRecord }) {
                 <li
                     key={r.collaboration_id}
                     data-testid={ROSTER_IDS.row(r.collaboration_id)}
-                    className="flex items-center gap-4 rounded-md border border-border bg-card p-5 grain-surface"
+                    className="flex items-start gap-3 rounded-xl bg-card p-4 shadow-card"
                 >
+                    <Face name={r.name} url={r.profile_image_url} />
                     <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                            to={`/manager/applications/${r.collaboration_id}`}
+                            data-testid={ROSTER_IDS.rowOpen(r.collaboration_id)}
+                            className="block truncate text-body-lg font-semibold hover:underline"
+                        >
+                            <span data-testid={ROSTER_IDS.rowName(r.collaboration_id)}>
+                                {r.name}
+                            </span>
+                        </Link>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2">
                             <span
                                 data-testid={ROSTER_IDS.rowTime(r.collaboration_id)}
-                                className="app-figure text-body-lg leading-none"
+                                className="text-meta tabular-nums text-muted-foreground"
                             >
-                                {r.slot_time ? formatTime(r.slot_time) : "No slot"}
+                                {r.slot_time
+                                    ? formatTime(r.slot_time)
+                                    : delivery
+                                      ? PARCEL_LINE[r.state] || ""
+                                      : "No time yet"}
                             </span>
-                            <Pill
-                                meta={ATTENDANCE_META}
-                                value={r.attendance}
-                                testid={ROSTER_IDS.rowStatus(r.collaboration_id)}
-                            />
+                            {/* Still to come is what every row starts as, so it
+                                is said by the time beside it and not a pill. */}
+                            {!delivery && r.attendance !== "expected" && (
+                                <Pill
+                                    meta={ATTENDANCE_META}
+                                    value={r.attendance}
+                                    testid={ROSTER_IDS.rowStatus(r.collaboration_id)}
+                                />
+                            )}
                             {/* Held, but nobody has said yes. It looked
                                 identical to a settled booking here, on the one
                                 screen built to answer it. */}
                             {r.slot_pending && (
                                 <span
                                     data-testid={ROSTER_IDS.rowPending(r.collaboration_id)}
-                                    className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-label text-primary"
+                                    className="rounded-pill bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
                                 >
                                     Waiting on you
                                 </span>
@@ -468,32 +546,21 @@ function RosterList({ rows, onRecord }) {
                                             ? `${r.on_behalf.slot_booked.by_name || "WeAre"}: ${r.on_behalf.slot_booked.reason}`
                                             : undefined
                                     }
-                                    className="rounded border border-state-pending/40 bg-state-pending/10 px-1.5 py-0.5 text-label text-state-pending"
+                                    className="rounded-pill bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
                                 >
                                     Booked by WeAre on their behalf
                                 </span>
                             )}
                         </div>
-                        <Link
-                            to={`/manager/applications/${r.collaboration_id}`}
-                            data-testid={ROSTER_IDS.rowOpen(r.collaboration_id)}
-                            className="mt-1.5 block truncate text-meta underline decoration-border underline-offset-4 transition-colors duration-200 hover:text-primary"
-                        >
-                            <span data-testid={ROSTER_IDS.rowName(r.collaboration_id)}>
-                                {r.name}
-                            </span>
-                        </Link>
                         {r.instagram_handle && (
                             <p
                                 data-testid={ROSTER_IDS.rowHandle(r.collaboration_id)}
                                 className="truncate text-meta text-muted-foreground"
                             >
                                 @{r.instagram_handle}
-                            </p>
-                        )}
-                        {r.creator_reference && (
-                            <p className="text-meta tabular-nums text-muted-foreground">
-                                {r.creator_reference}
+                                {r.creator_reference && (
+                                    <span className="tabular-nums"> · {r.creator_reference}</span>
+                                )}
                             </p>
                         )}
                         {/* **Why a seat came free, in the creator's words.**
@@ -525,7 +592,7 @@ function RosterList({ rows, onRecord }) {
                             onClick={() => onRecord?.(r)}
                             aria-label={`Record performance for ${r.name}`}
                             data-testid={ROSTER_IDS.rowPerformance(r.collaboration_id)}
-                            className={`grid w-14 flex-none place-items-center rounded-md border border-input text-muted-foreground transition-colors duration-200 hover:text-primary ${TOUCH}`}
+                            className={ROUND}
                         >
                             <BarChart3 className="h-5 w-5" />
                         </button>
@@ -535,7 +602,7 @@ function RosterList({ rows, onRecord }) {
                             href={`tel:${r.phone.replace(/\s+/g, "")}`}
                             aria-label={`Call ${r.name}`}
                             data-testid={ROSTER_IDS.rowCall(r.collaboration_id)}
-                            className={`grid w-14 flex-none place-items-center rounded-md border border-input text-muted-foreground transition-colors duration-200 hover:text-primary ${TOUCH}`}
+                            className={ROUND}
                         >
                             <Phone className="h-5 w-5" />
                         </a>
@@ -566,21 +633,21 @@ function SlotList({ slots, rules, busy, onAdd, onEdit, onDelete }) {
                             <li
                                 key={s.id}
                                 data-testid={SLOT_IDS.row(s.id)}
-                                className="flex items-center gap-3 rounded-md border border-border bg-card p-5 grain-surface"
+                                className="flex items-center gap-3 rounded-xl bg-card p-5 shadow-card"
                             >
                                 <div className="min-w-0 flex-1">
-                                    <p className="app-figure text-body-lg leading-none">
+                                    <p className="text-body-lg font-semibold tabular-nums">
                                         {formatTime(s.starts_at)}
                                         {s.ends_at ? ` – ${formatTime(s.ends_at)}` : ""}
                                     </p>
-                                    <p className="mt-1.5 text-meta text-muted-foreground">
+                                    <p className="mt-0.5 text-meta text-muted-foreground">
                                         {formatDay(s.starts_at)}
                                     </p>
                                     <p
                                         data-testid={SLOT_IDS.rowFill(s.id)}
                                         className={
-                                            "mt-2 text-meta " +
-                                            (full ? "text-primary" : "text-muted-foreground")
+                                            "text-meta " +
+                                            (full ? "text-foreground" : "text-muted-foreground")
                                         }
                                     >
                                         {s.booked_count}/{s.capacity} taken
@@ -606,7 +673,7 @@ function SlotList({ slots, rules, busy, onAdd, onEdit, onDelete }) {
                                     onClick={() => onEdit(s)}
                                     aria-label="Edit slot"
                                     data-testid={SLOT_IDS.rowEdit(s.id)}
-                                    className={`grid w-14 flex-none place-items-center rounded-md border border-input text-muted-foreground transition-colors duration-200 hover:text-primary ${TOUCH}`}
+                                    className={ROUND}
                                 >
                                     <Pencil className="h-4 w-4" />
                                 </button>
@@ -619,7 +686,7 @@ function SlotList({ slots, rules, busy, onAdd, onEdit, onDelete }) {
                                         onClick={() => onDelete(s)}
                                         aria-label="Delete slot"
                                         data-testid={SLOT_IDS.rowDelete(s.id)}
-                                        className={`grid w-14 flex-none place-items-center rounded-md border border-state-rejected/30 text-state-rejected transition-colors duration-200 hover:bg-state-rejected-wash ${TOUCH}`}
+                                        className={ROUND}
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </button>
@@ -630,15 +697,15 @@ function SlotList({ slots, rules, busy, onAdd, onEdit, onDelete }) {
                 </ul>
             )}
 
-            <Button
+            <button
                 type="button"
                 onClick={onAdd}
                 data-testid={SLOT_IDS.add}
-                className={`w-full rounded-md bg-primary text-primary-foreground hover:bg-primary-hover ${TOUCH}`}
+                className={SIDE_BUTTON}
             >
-                <Plus className="mr-2 h-4 w-4" />
-                Add a slot
-            </Button>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add a time
+            </button>
         </section>
     );
 }
@@ -662,8 +729,8 @@ function VenuePanel({ campaign }) {
     return (
         <section data-testid={VENUE_IDS.section} className="space-y-4">
             {campaign.venue_address && (
-                <div className="rounded-md border border-border bg-card p-5 grain-surface">
-                    <p className="text-label text-muted-foreground">
+                <div className="rounded-xl bg-card p-5 shadow-card">
+                    <p className="text-body font-semibold">
                         Address
                     </p>
                     <p data-testid={VENUE_IDS.address} className="mt-3 text-body leading-relaxed">
@@ -674,7 +741,7 @@ function VenuePanel({ campaign }) {
                         target="_blank"
                         rel="noreferrer"
                         data-testid={VENUE_IDS.map}
-                        className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md border border-input text-meta transition-colors duration-200 hover:border-primary/40 hover:text-primary ${TOUCH}`}
+                        className={`${SIDE_BUTTON} mt-4 bg-muted`}
                     >
                         <MapPin className="h-4 w-4" />
                         Open in maps
@@ -683,8 +750,8 @@ function VenuePanel({ campaign }) {
             )}
 
             {campaign.venue_instructions && (
-                <div className="rounded-md border border-border bg-card p-5 grain-surface">
-                    <p className="text-label text-muted-foreground">
+                <div className="rounded-xl bg-card p-5 shadow-card">
+                    <p className="text-body font-semibold">
                         On arrival
                     </p>
                     <p
@@ -697,8 +764,8 @@ function VenuePanel({ campaign }) {
             )}
 
             {campaign.on_site_contact && (
-                <div className="rounded-md border border-border bg-card p-5 grain-surface">
-                    <p className="text-label text-muted-foreground">
+                <div className="rounded-xl bg-card p-5 shadow-card">
+                    <p className="text-body font-semibold">
                         On-site contact
                     </p>
                     <p data-testid={VENUE_IDS.contact} className="mt-3 text-meta">
@@ -708,7 +775,7 @@ function VenuePanel({ campaign }) {
                         <a
                             href={`tel:${contactNumber.replace(/[\s-]/g, "")}`}
                             data-testid={VENUE_IDS.contactCall}
-                            className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md border border-input text-meta transition-colors duration-200 hover:border-primary/40 hover:text-primary ${TOUCH}`}
+                            className={`${SIDE_BUTTON} mt-4 bg-muted`}
                         >
                             <Phone className="h-4 w-4" />
                             Call them

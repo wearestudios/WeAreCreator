@@ -1113,7 +1113,7 @@ export default function ApplicationDetail({
 
     if (!standalone) return shell;
     return (
-        <div className="min-h-screen bg-background text-foreground grain-page">
+        <div className="min-h-screen bg-background text-foreground">
             <Navbar />
             <main className="mx-auto max-w-[90rem] px-4 py-6 md:px-7">{shell}</main>
         </div>

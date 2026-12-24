@@ -9,9 +9,6 @@ import React, { useState } from "react";
 import { Sparkles } from "lucide-react";
 
 import { api, apiErrorCode, formatApiError } from "@/lib/api";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const FAILED = "Couldn't draft this — fill it in below.";
@@ -57,40 +54,47 @@ export default function BriefWriter({ status, hasDraft, onDraft }) {
     return (
         <section
             data-testid="brief-writer"
-            className="rounded-lg border border-border bg-card p-card-sm md:p-card"
+            className="rounded-xl border border-border bg-card p-4"
         >
-            <Label htmlFor="brief-writer-input" className="flex items-center gap-2 font-bold text-h3">
-                <Sparkles className="h-4 w-4 text-muted-foreground" aria-hidden />
-                Describe your campaign in two lines
-            </Label>
-            <p className="mt-1 max-w-measure text-meta text-muted-foreground">
-                In English, Kannada or Hinglish. We draft the brief below in English for you to
-                edit — nothing is posted until you post it.
-            </p>
-            <Textarea
-                id="brief-writer-input"
-                data-testid="brief-writer-input"
-                rows={3}
-                maxLength={1200}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                disabled={busy}
-                placeholder="What you want made, for whom, and roughly when."
-                className="mt-4 border-border bg-card/60 focus-visible:ring-primary"
-            />
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-                <Button
+            <div className="flex flex-wrap items-center gap-3.5">
+                <span
+                    aria-hidden="true"
+                    className="grid h-12 w-12 flex-none place-items-center rounded-md bg-foreground text-background"
+                >
+                    <Sparkles className="h-5 w-5" />
+                </span>
+                <div className="min-w-[12rem] flex-1">
+                    <label htmlFor="brief-writer-input" className="block text-meta text-muted-foreground">
+                        Say it in a line or two and we fill the form
+                    </label>
+                    <textarea
+                        id="brief-writer-input"
+                        data-testid="brief-writer-input"
+                        rows={text.length > 70 ? 3 : 1}
+                        maxLength={1200}
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        disabled={busy}
+                        placeholder="What you want made, for whom, and when"
+                        className="mt-0.5 block w-full resize-none border-0 bg-transparent p-0 text-[1.125rem] outline-none focus-visible:!outline-none placeholder:text-muted-foreground"
+                    />
+                </div>
+                <button
                     type="button"
                     onClick={draft}
                     disabled={busy || spent || text.trim().length < 8}
                     data-testid="brief-writer-submit"
+                    className="h-11 w-full flex-none rounded-pill bg-muted px-5 text-body font-semibold transition-colors duration-150 hover:bg-border disabled:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
                 >
-                    {busy ? "Drafting…" : hasDraft ? "Regenerate" : "Draft my brief"}
-                </Button>
-                <span data-testid="brief-writer-remaining" className="text-meta text-muted-foreground">
+                    {busy ? "Drafting…" : hasDraft ? "Write it again" : "Fill the form"}
+                </button>
+            </div>
+            <p className="mt-3 text-meta text-muted-foreground">
+                English, Kannada or Hinglish. You check it all before anything is sent.{" "}
+                <span data-testid="brief-writer-remaining">
                     {spent ? "No drafts left today" : `${left} of ${status.limit} drafts left today`}
                 </span>
-            </div>
+            </p>
             {busy ? (
                 <div data-testid="brief-writer-skeleton" aria-hidden className="mt-5 space-y-3">
                     <Skeleton className="h-5 w-2/3" />
@@ -111,7 +115,7 @@ export default function BriefWriter({ status, hasDraft, onDraft }) {
             {notices.length && !busy ? (
                 <ul data-testid="brief-writer-notices" className="mt-4 space-y-1.5">
                     {notices.map((n) => (
-                        <li key={n} className="rounded-md bg-state-warn-wash px-3 py-2 text-meta text-state-warn">
+                        <li key={n} className="rounded-lg bg-state-warn-wash px-3 py-2 text-meta text-state-warn">
                             {n}
                         </li>
                     ))}
@@ -127,7 +131,7 @@ export function AiMark({ on, testid }) {
     return (
         <span
             data-testid={testid}
-            className="ml-2 inline-flex items-center gap-1 rounded-pill border border-dashed border-border px-2 py-0.5 align-middle text-meta normal-case tracking-normal text-muted-foreground"
+            className="ml-2 inline-flex items-center gap-1 rounded-pill bg-muted px-2 py-0.5 align-middle text-meta normal-case tracking-normal text-muted-foreground"
         >
             <Sparkles className="h-3 w-3" aria-hidden />
             AI draft

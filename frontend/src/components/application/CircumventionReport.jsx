@@ -116,7 +116,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
                                 data-testid={IDS.reportReason}
                                 value={reason}
                                 onChange={(e) => setReason(e.target.value)}
-                                className="min-h-[2.75rem] w-full rounded-lg border border-border bg-background px-3 text-meta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                className="min-h-[2.75rem] w-full rounded-lg border border-border bg-background px-3 text-meta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                                 {CIRCUMVENTION_REASONS.map((r) => (
                                     <option key={r.value} value={r.value}>

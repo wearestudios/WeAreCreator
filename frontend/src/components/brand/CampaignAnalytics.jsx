@@ -55,7 +55,7 @@ function RangePicker({ value, onChange }) {
             role="radiogroup"
             aria-label="Date range"
             data-testid="brand-analytics-range"
-            className="inline-flex rounded-lg border border-border bg-tint/[0.03] p-0.5"
+            className="inline-flex rounded-pill bg-muted p-1"
         >
             {BRAND_WINDOWS.map((w) => (
                 <button
@@ -66,9 +66,9 @@ function RangePicker({ value, onChange }) {
                     data-testid={`brand-analytics-range-${w.days ?? "all"}`}
                     onClick={() => onChange(w.days)}
                     className={
-                        "rounded-md px-3 py-1.5 text-meta transition-colors " +
+                        "min-h-[2.5rem] rounded-pill px-4 text-meta font-medium transition-colors duration-150 " +
                         (value === w.days
-                            ? "bg-primary text-primary-foreground"
+                            ? "bg-foreground text-background"
                             : "text-muted-foreground hover:text-foreground")
                     }
                 >
@@ -81,7 +81,7 @@ function RangePicker({ value, onChange }) {
 
 function Figure({ label, value, note }) {
     return (
-        <div className="rounded-lg border border-border bg-card grain-surface p-5">
+        <div className="rounded-xl bg-card p-5 shadow-card">
             <p className="text-label text-muted-foreground">
                 {label}
             </p>
@@ -133,13 +133,16 @@ function Change({ label, block, format = num }) {
 
 /** The comparison, as its own band. Absent on a first campaign, never zeroed. */
 export function VersusHistory({ comparison, heading = "Against your last campaigns" }) {
-    if (!comparison) return null;
+    // Nothing to set side by side is no band, not a heading over a gap.
+    if (!comparison?.reach && !comparison?.engagement_rate && !comparison?.cost_per_thousand_reach) {
+        return null;
+    }
     return (
         <section
             data-testid="brand-analytics-comparison"
-            className="rounded-lg border border-primary/30 bg-primary/[0.06] p-6"
+            className="rounded-xl bg-card p-6 shadow-card"
         >
-            <p className="text-label text-primary-ink">
+            <p className="text-h3 font-semibold">
                 {heading}
             </p>
             <p className="mt-2 text-meta text-muted-foreground">
@@ -245,7 +248,7 @@ export default function CampaignAnalytics({
                         {d.rows.map((r) => (
                             <div
                                 key={r.type}
-                                className="flex items-center justify-between rounded-md border border-border bg-tint/[0.03] px-3 py-2 text-meta"
+                                className="flex items-center justify-between rounded-lg border border-border bg-tint/[0.03] px-3 py-2 text-meta"
                             >
                                 <span>{r.label}</span>
                                 <span className="tabular-nums text-muted-foreground">
@@ -361,24 +364,18 @@ export function BrandAnalyticsSummary() {
 
     const r = data.rollup;
     return (
-        <section data-testid="brand-analytics-summary" className="mt-14 space-y-6">
+        <section data-testid="brand-analytics-summary" className="space-y-4">
             {/* `flex-wrap` on the outer row, not only on the controls: a
                 `justify-between` row that cannot wrap pushes the picker past
                 the viewport, which measured as 9px of horizontal page scroll
                 at 390. */}
             <div className="flex flex-wrap items-baseline justify-between gap-4">
-                <div>
-                    <p className="text-label text-primary-ink">
-                        Your results
-                    </p>
-                    <h2 className="mt-3 font-bold text-h2">
-                        Everything you've run.
-                    </h2>
-                </div>
+                <h2 className="text-h2">Everything you've run</h2>
                 <div className="flex flex-wrap items-center gap-3">
                     <RangePicker value={days} onChange={setDays} />
                     <Button
                         variant="outline"
+                        className="h-11 rounded-pill px-5 text-body"
                         data-testid="brand-analytics-rollup-export"
                         onClick={() =>
                             downloadCsv(
@@ -390,7 +387,7 @@ export function BrandAnalyticsSummary() {
                         }
                     >
                         <Download className="mr-2 h-4 w-4" />
-                        CSV
+                        Download
                     </Button>
                 </div>
             </div>
@@ -418,7 +415,7 @@ export function BrandAnalyticsSummary() {
                 // the range themselves a second ago.
                 <p
                     data-testid="brand-analytics-empty-window"
-                    className="rounded-lg border border-border bg-card grain-surface p-6 text-meta text-muted-foreground"
+                    className="rounded-xl bg-card p-6 text-body shadow-card text-muted-foreground"
                 >
                     No campaigns finished in this window. Widen the range to see
                     everything you've run.

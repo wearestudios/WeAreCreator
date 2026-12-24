@@ -47,6 +47,7 @@ export const SUGGESTED_CREATORS = {
     filterTierOption: (v) => `suggested-creators-filter-tier-${v}`,
     filterApply: "suggested-creators-filter-apply",
     filterClear: "suggested-creators-filter-clear",
+    filtersToggle: "suggested-creators-filters-toggle",
     list: "suggested-creators-list",
     card: (userId) => `suggested-creator-${userId}`,
     reason: (userId) => `suggested-creator-reason-${userId}`,
@@ -131,4 +132,36 @@ export const BRAND_WALL_CONSENT = {
     consentTerms: "brand-homepage-logo-terms",
     consentLive: "brand-homepage-logo-live",
     consentPending: "brand-homepage-logo-pending",
+};
+
+export const BRAND_HOME = {
+    lead: "brand-home-lead",
+    leadFigure: "brand-home-lead-figure",
+    leadAction: "brand-home-lead-action",
+    nextShoot: "brand-home-next-shoot",
+    toReview: "brand-home-content-to-review",
+    views: "brand-home-views",
+    live: "brand-home-live",
+    invoice: "brand-home-invoice",
+};
+
+export const BRAND_CAMPAIGNS = {
+    page: "brand-campaigns-page",
+    tab: (value) => `brand-campaigns-tab-${value}`,
+    applications: "brand-campaigns-applications",
+    more: (id) => `brand-campaign-more-${id}`,
+    results: (id) => `brand-campaign-results-${id}`,
+    template: (id) => `brand-campaign-template-${id}`,
+};
+
+export const BRAND_SHORTLIST = {
+    page: "brand-shortlist-page",
+    empty: "brand-shortlist-empty",
+    campaign: (id) => `brand-shortlist-campaign-${id}`,
+};
+
+export const BRAND_RESULTS = {
+    page: "brand-results-page",
+    empty: "brand-results-empty",
+    campaign: (id) => `brand-results-campaign-${id}`,
 };

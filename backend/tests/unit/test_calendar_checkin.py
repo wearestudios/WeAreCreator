@@ -494,5 +494,6 @@ def test_the_signed_out_page_does_not_promise_a_round_trip():
 
 
 def test_the_calendar_is_in_the_navigation_for_all_three_roles():
-    src = read("components", "Navbar.jsx")
-    assert src.count('to: "/calendar"') == 3
+    # The brand and the manager have a menu each now; the shared bar is staff's.
+    for nav in ("Navbar.jsx", "BrandNav.jsx", "ManagerNav.jsx"):
+        assert read("components", nav).count('to: "/calendar"') == 1, nav

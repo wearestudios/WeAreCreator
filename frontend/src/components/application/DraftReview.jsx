@@ -111,7 +111,7 @@ export default function DraftReview({
             )}
 
             {submitted && (
-                <div className="rounded-md border border-border bg-muted p-4">
+                <div className="rounded-lg bg-muted p-4">
                     <p className="text-label text-muted-foreground">
                         Sent {formatWhen(draft.submitted_at)}
                         {draft.revision_count > 0 && (
@@ -130,7 +130,7 @@ export default function DraftReview({
                             target="_blank"
                             rel="noreferrer"
                             data-testid={IDS.link}
-                            className="mt-3 inline-flex items-center gap-2 text-meta text-primary underline underline-offset-4"
+                            className="mt-3 inline-flex items-center gap-2 text-meta text-foreground underline underline-offset-4"
                         >
                             <ExternalLink className="h-4 w-4" />
                             Open the unlisted link
@@ -147,7 +147,7 @@ export default function DraftReview({
                             target="_blank"
                             rel="noreferrer"
                             data-testid={IDS.file}
-                            className="mt-3 inline-flex items-center gap-2 text-meta text-primary underline underline-offset-4"
+                            className="mt-3 inline-flex items-center gap-2 text-meta text-foreground underline underline-offset-4"
                         >
                             <Download className="h-4 w-4" />
                             {draft.original_name || "Open the draft"}
@@ -171,7 +171,7 @@ export default function DraftReview({
             {draft.revision_note && draft.state !== "draft_submitted" && (
                 <p
                     data-testid={IDS.revisionNote}
-                    className="rounded-md border border-primary/25 bg-primary/10 px-4 py-3 text-body leading-relaxed text-primary"
+                    className="rounded-lg bg-state-pending-wash px-4 py-3 text-body leading-relaxed text-state-pending"
                 >
                     You asked for: {draft.revision_note}
                 </p>
@@ -188,7 +188,7 @@ export default function DraftReview({
                     {disclosureLabel && (
                         <label
                             data-testid={IDS.disclosureCheck}
-                            className="flex cursor-pointer items-start gap-3 rounded-md border border-border bg-card/60 p-4 text-body leading-relaxed"
+                            className="flex cursor-pointer items-start gap-3 rounded-lg bg-muted p-4 text-body leading-relaxed"
                         >
                             <input
                                 type="checkbox"
@@ -250,7 +250,7 @@ export default function DraftReview({
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                                 placeholder="What needs to change? The creator sees this word for word."
-                                className="min-h-[88px] border-border bg-background/60 focus-visible:ring-primary"
+                                className="min-h-[88px] border-border focus-visible:ring-ring"
                             />
                             <Button
                                 data-testid={IDS.changeSubmit}

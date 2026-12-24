@@ -699,6 +699,7 @@ export const ADMIN_DORMANT = {
 
 // Reusable briefs, and duplicating a past one.
 export const CAMPAIGN_TEMPLATES = {
+	open: 'campaign-template-open',
 	picker: 'campaign-template-picker',
 	option: (id) => `campaign-template-${id}`,
 	use: (id) => `campaign-template-use-${id}`,

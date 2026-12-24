@@ -38,7 +38,7 @@ const BANNER_TONE = {
     // Something came back. This one *is* a call to action.
     attention: {
         icon: AlertTriangle,
-        className: "border-state-pending/30 bg-state-pending-wash text-state-pending",
+        className: "bg-state-pending-wash text-state-pending",
         iconClass: "text-state-pending",
     },
 };

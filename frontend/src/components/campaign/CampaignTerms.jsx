@@ -134,7 +134,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted }) {
             data-testid={IDS.card}
             className="rounded-xl bg-card p-5 shadow-card md:p-6"
         >
-            <p className="flex items-center gap-2 text-label text-primary">
+            <p className="flex items-center gap-2 text-label text-foreground">
                 <FileText aria-hidden="true" className="h-4 w-4" />
                 What was agreed
             </p>
@@ -196,7 +196,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted }) {
             {terms.accepted ? (
                 <p
                     data-testid={IDS.accepted}
-                    className="mt-5 flex items-center gap-2 rounded-md border border-state-approved/30 bg-state-approved-wash px-4 py-3 text-meta text-state-approved"
+                    className="mt-5 flex items-center gap-2 rounded-lg bg-state-approved-wash px-4 py-3 text-meta text-state-approved"
                 >
                     <Check aria-hidden="true" className="h-4 w-4 flex-none" />
                     Accepted by the creator on {formatDate(terms.accepted_at)}.
@@ -287,7 +287,7 @@ export function DisclosureConfirmDialog({ open, onOpenChange, label, busy, onCon
                 className="max-w-md"
             >
                 <DialogHeader className="text-left">
-                    <p className="text-label text-primary">
+                    <p className="text-label text-foreground">
                         Approve the content
                     </p>
                     <DialogTitle className="mt-2 text-h3 leading-tight">

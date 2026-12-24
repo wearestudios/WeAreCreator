@@ -357,7 +357,9 @@ def test_the_brand_form_has_no_free_text_deliverables_box():
     optional."""
     src = no_comments(POST_FORM)
     assert "pc-deliverables-input" not in src
-    assert "<DeliverablePicker" in src
+    # One counter per format, so a format asked for is always a number.
+    assert "Object.keys(DELIVERABLE_TYPES).map((k) => (" in src
+    assert "testid={`pc-deliverable-${k}`}" in src
 
 
 def test_the_brand_form_posts_the_structured_field():

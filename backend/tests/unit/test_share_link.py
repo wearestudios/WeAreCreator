@@ -139,7 +139,7 @@ def test_a_link_is_offered_exactly_when_the_page_answers(status):
     ("components/admin/CampaignDetailPage.jsx", "<ShareLink campaign={campaign}"),
     ("pages/BrandCampaignApplicants.jsx", "<ShareLink campaign={campaign}"),
     ("components/admin/AdminCampaigns.jsx", "{canShare(peek) && ("),
-    ("pages/BrandDashboardView.jsx", "{canShare(c) && ("),
+    ("pages/BrandCampaigns.jsx", "{canShare(c) && ("),
 ])
 def test_the_people_who_run_it_can_copy_the_link(path, component):
     assert component in (SRC / path).read_text()
