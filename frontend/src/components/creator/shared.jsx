@@ -200,8 +200,7 @@ export const StatePill = ({ state, testid }) => {
  * own framer-motion tween at 450ms with a 70ms stagger — its own duration and
  * its own cap, written before there was a product-wide answer. That made the
  * creator's home the one authenticated screen settling at a different speed
- * from every other, which is precisely the drift the marketing site's
- * `motion.js` exists to prevent on its own half.
+ * from every other.
  *
  * Kept as a named export rather than replaced at its eleven call sites,
  * because `<Reveal>` renders a `<section>` and the dashboard's layout depends

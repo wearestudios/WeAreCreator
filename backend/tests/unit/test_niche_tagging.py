@@ -571,31 +571,3 @@ def test_the_backfill_stops_inside_the_days_ceiling(instagram_on, monkeypatch):
     report, again = run(body)
     assert report["tagged"] == 2 and report["remaining"] == 2
     assert again["to_tag"] == 2, "a second run picks up where the first stopped"
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_the_websites_example_why_lines_are_what_the_product_prints():
-    """The invented shortlist on /for-brands shows a "Why this creator" line;
-    each must be one `match_score` could print — vocabulary labels, niche
-    then language then area, in its format."""
-    src = (FRONTEND / "content" / "marketing.js").read_text()
-    script = re.sub(r"^import .*?;\s*$", "", src, flags=re.M) + (
-        "\nconsole.log(JSON.stringify(BRANDS.shortlist.card.rows.map(r => r.why)));"
-    )
-    out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60)
-    assert out.returncode == 0, out.stderr
-    lines = json.loads(out.stdout)
-    assert lines and all(lines)
-    order = {"niche": 0, "language": 1, "area": 2}
-    for line in lines:
-        kinds = []
-        for part in line.split(" · "):
-            if part in nt.NICHE_LABELS.values():
-                kinds.append("niche")
-            elif part in nt.LANGUAGE_LABELS.values():
-                kinds.append("language")
-            elif part.startswith("shoots in ") and part[len("shoots in "):] in nt.AREA_LABELS.values():
-                kinds.append("area")
-            else:
-                raise AssertionError(f"{part!r} in {line!r} is not something the product prints")
-        assert kinds == sorted(kinds, key=order.get), line

@@ -18,7 +18,7 @@ import { api, formatApiError } from "@/lib/api";
 import ConfirmEmailNotice from "@/components/ConfirmEmailNotice";
 import AppPage, { ErrorNote, FOCUS } from "@/components/app/AppPage";
 import { More } from "@/components/app/Choices";
-import { CARD, FIELD, FieldCard } from "@/components/admin/console/FieldCard";
+import { CARD, FIELD, FieldCard } from "@/components/app/FieldCard";
 import { SelectCard } from "@/components/admin/console/SelectCard";
 import { LoadingAnnouncement } from "@/components/data/PageSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";

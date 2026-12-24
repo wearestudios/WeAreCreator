@@ -6,7 +6,7 @@
 import React from "react";
 import { ChevronDown } from "lucide-react";
 
-import { CARD } from "@/components/admin/console/FieldCard";
+import { CARD } from "@/components/app/FieldCard";
 import Stepper from "@/components/admin/console/Stepper";
 import { FOCUS } from "@/components/app/AppPage";
 import { cn } from "@/lib/utils";

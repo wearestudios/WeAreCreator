@@ -39,7 +39,7 @@
 // original dropped in later replaces it with no other change.
 //
 // Wiring a new photograph is then one entry in `src/content/photoSlots.js`:
-// `src`, `srcSet`, `alt` and `focal`. This script prints the first two.
+// `photo(name, small, large, alt, focal)`. This script prints the first three.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,10 +65,6 @@ const PORTRAIT = { small: 900, large: 1800 };
  * clamped so the window stays inside the picture.
  */
 export const SLOTS = {
-    // The homepage slider's "On location" slide: a rounded 3:2 frame with a
-    // chip top right and the booking card bottom left, so the subject wants
-    // the right half and those two corners want to be calm.
-    "home-on-location": { ratio: [3, 2], widths: LANDSCAPE, anchor: [0.6, 0.5] },
     // The two audience-page bands: 2:1, headline card bottom left.
     "brands-full-room": { ratio: [2, 1], widths: LANDSCAPE, anchor: [0.5, 0.5] },
     "creators-on-shoot": { ratio: [2, 1], widths: LANDSCAPE, anchor: [0.5, 0.5] },
@@ -218,8 +214,7 @@ async function main() {
             console.log(`  ${slot}-${o.w}.webp  ${(o.bytes / 1024).toFixed(1)} KB  q${o.quality}`);
         }
         console.log(
-            `  src: "/img/photos/${slot}-${out.large.w}.webp",\n` +
-                `  srcSet: "/img/photos/${slot}-${out.small.w}.webp ${out.small.w}w, /img/photos/${slot}-${out.large.w}.webp ${out.large.w}w",`,
+            `  "${slot}": photo("${slot}", ${out.small.w}, ${out.large.w}, "…", "…"),`,
         );
     }
     if (missing.length) console.log(`\nNo original for: ${missing.join(", ")}`);

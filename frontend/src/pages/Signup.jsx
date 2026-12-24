@@ -3,11 +3,11 @@ import { CIRCUMVENTION, EMAIL_AUTH, SIGNUP } from "@/constants/testIds";
 import { CIRCUMVENTION_TERMS } from "@/lib/platformTerms";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { notifySuccess } from "@/lib/feedback";
-import { Camera, Building2 } from "lucide-react";
 import { useAuth, isBrandSide } from "@/context/AuthContext";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FOCUS } from "@/components/app/AppPage";
+import { BOX } from "@/components/app/FieldCard";
+import AuthFrame, { AUTH_LINK } from "@/components/auth/AuthFrame";
 import OtpForm, { normalizePhone, validatePhone } from "@/components/OtpForm";
 import {
     AuthError,
@@ -19,8 +19,6 @@ import {
 import { emailProblem, passwordProblem } from "@/lib/passwords";
 import GoogleButton from "@/components/auth/GoogleButton";
 import useSignInMethods from "@/lib/useSignInMethods";
-import PlaceholderImage from "@/components/marketing/PlaceholderImage";
-import useWide from "@/lib/useWide";
 import {
     Select,
     SelectContent,
@@ -29,22 +27,11 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { CONTACT_ROLES, OTHER_ROLE } from "@/lib/contactRoles";
-import Logo from "@/components/brand/Logo";
 import { NEXT_PARAM, safeNext, withNext } from "@/lib/nextPath";
 
 const ROLE_OPTIONS = [
-    {
-        value: "creator",
-        title: "I'm a Creator",
-        subtitle: "Storytellers across F&B, retail, real estate, fashion, travel and lifestyle.",
-        Icon: Camera,
-    },
-    {
-        value: "brand",
-        title: "I'm a Brand",
-        subtitle: "Café, restaurant, hotel, retail, real estate, fashion or travel brand.",
-        Icon: Building2,
-    },
+    { value: "creator", title: "I create", line: "Find paid briefs" },
+    { value: "brand", title: "I'm a brand", line: "Post a brief" },
 ];
 
 export default function Signup() {
@@ -69,7 +56,6 @@ export default function Signup() {
     // no password to choose. Router state, so a reload asks Google again.
     const location = useLocation();
     const [google, setGoogle] = useState(location.state?.google || null);
-    const wide = useWide();
     const [name, setName] = useState(
         initialRole === "creator" ? google?.name || "" : "",
     );
@@ -97,11 +83,6 @@ export default function Signup() {
     const isBrand = role === "brand";
     // Consent is recorded against the account, so it has to be an actual act.
     const [acceptedTerms, setAcceptedTerms] = useState(false);
-    // Which fields the person has finished with. Validation appears on blur,
-    // not on the first keystroke: flagging "P" as too short while somebody is
-    // still typing "Priya" is correct and useless.
-    const [touched, setTouched] = useState({});
-    const touch = (k) => setTouched((t) => ({ ...t, [k]: true }));
 
     const nameProblem = !name.trim()
         ? `${role === "brand" ? "Brand name" : "Your name"} is required.`
@@ -190,95 +171,46 @@ export default function Signup() {
     // between them is the email boxes or the WhatsApp number.
     const whoFields = (
         <>
-            <div>
-                <Label htmlFor="name" className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
-                    {role === "brand" ? "Brand name" : "Full name"}
-                </Label>
-                <Input
-                    id="name"
-                    data-testid={SIGNUP.nameInput}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onBlur={() => touch("name")}
-                    aria-invalid={(touched.name && Boolean(nameProblem)) || undefined}
-                    className={
-                        "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
-                        (touched.name && nameProblem
-                            ? "border-destructive/60"
-                            : "border-border")
-                    }
-                    placeholder={isBrand ? "e.g. Toit Brewpub" : "e.g. Priya Rao"}
-                />
-                {touched.name && nameProblem && (
-                    <p
-                        data-testid={SIGNUP.nameError}
-                        className="mt-2 text-xs text-destructive"
-                    >
-                        {nameProblem}
-                    </p>
-                )}
-            </div>
+            <AuthField
+                id="name"
+                label={isBrand ? "Brand name" : "Your name"}
+                testId={SIGNUP.nameInput}
+                problemTestId={SIGNUP.nameError}
+                autoComplete={isBrand ? "organization" : "name"}
+                placeholder={isBrand ? "The name people know you by" : "Priya Rao"}
+                value={name}
+                onChange={setName}
+                problem={nameProblem}
+                required
+            />
 
             {isBrand && (
-                <div
-                    data-testid="signup-brand-contact"
-                    className="flex flex-col gap-4 rounded-md border border-border bg-card/40 p-4"
-                >
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                        One person runs the account. These details are their
-                        login, and their name is what creators and our
-                        team see on your campaigns.
-                    </p>
-                    <div>
-                        <Label
-                            htmlFor="manager-name"
-                            className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
-                        >
-                            Your full name
-                        </Label>
-                        <Input
-                            id="manager-name"
-                            data-testid={SIGNUP.managerNameInput}
-                            value={managerName}
-                            onChange={(e) => setManagerName(e.target.value)}
-                            onBlur={() => touch("managerName")}
-                            aria-invalid={
-                                (touched.managerName &&
-                                    Boolean(managerNameProblem)) ||
-                                undefined
-                            }
-                            className={
-                                "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
-                                (touched.managerName && managerNameProblem
-                                    ? "border-destructive/60"
-                                    : "border-border")
-                            }
-                            placeholder="e.g. Priya Rao"
-                        />
-                        {touched.managerName && managerNameProblem && (
-                            <p
-                                data-testid={SIGNUP.managerNameError}
-                                className="mt-2 text-xs text-destructive"
-                            >
-                                {managerNameProblem}
-                            </p>
-                        )}
-                    </div>
-                    <div>
-                        <Label
+                <div data-testid="signup-brand-contact" className="space-y-3.5">
+                    <AuthField
+                        id="manager-name"
+                        label="Your full name"
+                        testId={SIGNUP.managerNameInput}
+                        problemTestId={SIGNUP.managerNameError}
+                        autoComplete="name"
+                        placeholder="Priya Rao"
+                        value={managerName}
+                        onChange={setManagerName}
+                        problem={managerNameProblem}
+                        hint="One person runs the account. Creators and our team see this name."
+                        required
+                    />
+                    <div className={BOX}>
+                        <label
                             htmlFor="manager-designation"
-                            className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
+                            className="block px-5 pt-3 text-meta text-muted-foreground"
                         >
                             Your role there
-                        </Label>
-                        <Select
-                            value={roleOption}
-                            onValueChange={setRoleOption}
-                        >
+                        </label>
+                        <Select value={roleOption} onValueChange={setRoleOption}>
                             <SelectTrigger
                                 id="manager-designation"
                                 data-testid="signup-manager-designation-input"
-                                className="mt-2 h-11 border-border bg-card/60 focus:ring-primary"
+                                className="h-auto rounded-xl border-0 bg-transparent px-5 pb-3 pt-0.5 text-body-lg font-medium focus:ring-0 focus:ring-offset-0 sm:text-[1.125rem]"
                             >
                                 <SelectValue placeholder="Pick one" />
                             </SelectTrigger>
@@ -296,60 +228,33 @@ export default function Signup() {
                                 ))}
                             </SelectContent>
                         </Select>
-                        {/* "Other" stored as the word
-                            "Other" tells a reviewer
-                            nothing, so it opens a box
-                            instead of ending the
-                            question. */}
-                        {roleOption === OTHER_ROLE && (
-                            <Input
-                                data-testid="signup-manager-role-other"
-                                value={roleOther}
-                                onChange={(e) => setRoleOther(e.target.value)}
-                                className="mt-2 h-11 border-border bg-card/60 focus-visible:ring-primary"
-                                placeholder="e.g. Head of Partnerships"
-                            />
-                        )}
                     </div>
+                    {/* "Other" stored as the word "Other" tells a reviewer
+                        nothing, so it opens a box instead of ending the
+                        question. */}
+                    {roleOption === OTHER_ROLE && (
+                        <AuthField
+                            id="manager-role-other"
+                            label="What is your role?"
+                            testId="signup-manager-role-other"
+                            placeholder="Head of Partnerships"
+                            value={roleOther}
+                            onChange={setRoleOther}
+                        />
+                    )}
                     {!byEmail && (
-                        <div>
-                            <Label
-                                htmlFor="manager-email"
-                                className="text-xs uppercase tracking-[0.15em] text-muted-foreground"
-                            >
-                                Work email
-                            </Label>
-                            <Input
-                                id="manager-email"
-                                type="email"
-                                inputMode="email"
-                                autoComplete="email"
-                                data-testid={SIGNUP.managerEmailInput}
-                                value={managerEmail}
-                                onChange={(e) => setManagerEmail(e.target.value)}
-                                onBlur={() => touch("managerEmail")}
-                                aria-invalid={
-                                    (touched.managerEmail &&
-                                        Boolean(managerEmailProblem)) ||
-                                    undefined
-                                }
-                                className={
-                                    "mt-2 h-11 bg-card/60 focus-visible:ring-primary " +
-                                    (touched.managerEmail && managerEmailProblem
-                                        ? "border-destructive/60"
-                                        : "border-border")
-                                }
-                                placeholder="e.g. priya@toit.in"
-                            />
-                            {touched.managerEmail && managerEmailProblem && (
-                                <p
-                                    data-testid={SIGNUP.managerEmailError}
-                                    className="mt-2 text-xs text-destructive"
-                                >
-                                    {managerEmailProblem}
-                                </p>
-                            )}
-                        </div>
+                        <AuthField
+                            id="manager-email"
+                            label="Work email"
+                            testId={SIGNUP.managerEmailInput}
+                            problemTestId={SIGNUP.managerEmailError}
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            value={managerEmail}
+                            onChange={setManagerEmail}
+                            problem={managerEmailProblem}
+                        />
                     )}
                 </div>
             )}
@@ -357,24 +262,18 @@ export default function Signup() {
     );
     const agreement = (
         <>
-            {/* **The one rule that ends an account, above
-                the box that agrees to it.** It is the
-                heaviest consequence on this platform, so
-                burying it behind a link to /terms would
-                make it a rule somebody only meets when it
-                is applied to them — which is a rule they
-                can fairly say they never read. Creators
-                only: a brand leaving loses very little
-                and nothing here is enforced against them.
-                Mirrored from `CIRCUMVENTION_TERMS`, with
-                a drift test, because this screen renders
-                before any account exists to fetch for. */}
+            {/* **The one rule that ends an account, above the box that agrees
+                to it.** Behind a link to /terms it would be a rule somebody
+                only meets when it is applied to them. Creators only: nothing
+                here is enforced against a brand. Mirrored from
+                `CIRCUMVENTION_TERMS`, with a drift test, because this screen
+                renders before any account exists to fetch for. */}
             {!isBrand && (
                 <p
                     data-testid={CIRCUMVENTION.terms}
-                    className="rounded-lg border border-border bg-card p-4 text-xs leading-relaxed text-muted-foreground"
+                    className="rounded-lg bg-muted p-5 text-meta leading-relaxed text-muted-foreground"
                 >
-                    <span className="mb-1.5 block text-[10px] uppercase tracking-[0.2em] text-primary">
+                    <span className="mb-1 block text-body font-semibold text-foreground">
                         One rule worth reading
                     </span>
                     {CIRCUMVENTION_TERMS}
@@ -382,30 +281,22 @@ export default function Signup() {
             )}
             <label
                 htmlFor="accept-terms"
-                className="-my-2 flex min-h-[2.75rem] cursor-pointer items-start gap-3 py-2 text-xs leading-relaxed text-muted-foreground"
+                className="flex min-h-[2.75rem] cursor-pointer items-start gap-3 px-1 py-2 text-body leading-relaxed"
             >
                 <Checkbox
                     id="accept-terms"
                     data-testid="signup-terms-checkbox"
                     checked={acceptedTerms}
                     onCheckedChange={(v) => setAcceptedTerms(v === true)}
-                    className="mt-0.5 h-5 w-5 flex-none border-input focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                    className="mt-0.5 h-5 w-5 flex-none rounded border-input data-[state=checked]:border-foreground data-[state=checked]:bg-foreground data-[state=checked]:text-background"
                 />
                 <span>
                     I agree to the{" "}
-                    <Link
-                        to="/terms"
-                        data-testid="signup-terms-link"
-                        className="text-primary underline-offset-4 hover:underline"
-                    >
+                    <Link to="/terms" data-testid="signup-terms-link" className="font-medium underline underline-offset-4">
                         terms
                     </Link>{" "}
                     and{" "}
-                    <Link
-                        to="/privacy"
-                        data-testid="signup-privacy-link"
-                        className="text-primary underline-offset-4 hover:underline"
-                    >
+                    <Link to="/privacy" data-testid="signup-privacy-link" className="font-medium underline underline-offset-4">
                         privacy policy
                     </Link>
                     , including how WeAre stores my contact details.
@@ -415,108 +306,59 @@ export default function Signup() {
     );
 
     return (
-        <div data-testid="signup-page" className="grid min-h-screen grid-cols-1 md:grid-cols-2">
-            <div className="relative hidden md:block">
-                <PlaceholderImage
-                    // PLACEHOLDER IMAGE: Creator setting up a shot on location, portrait crop for the auth aside.
-                    slot="auth-signup"
-                    fill
-                    sizes="50vw"
-                    // The first thing on screen from `md`, and not on screen
-                    // at all below it: the aside is `hidden` there, and an
-                    // eager image inside `display: none` is still fetched —
-                    // a phone would download a picture it never draws. Lazy
-                    // on a phone is the one way not to.
-                    eager={wide}
-                    className="opacity-60"
-                />
-                <div className="absolute inset-0 bg-gradient-to-br from-background/40 via-background/60 to-background" />
-                <div className="relative flex h-full flex-col justify-between p-12">
-                    <Link to="/" className="-my-2 min-h-[2.75rem] py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background md:my-0 md:min-h-0 md:py-0 inline-flex items-center transition-opacity duration-200 hover:opacity-80">
-                        <Logo variant="horizontal" height={32} />
+        <AuthFrame
+            testId="signup-page"
+            photo="auth-signup"
+            line="Work that's agreed before it starts."
+            title="Join WeAre"
+            lead={
+                <>
+                    Already a member?{" "}
+                    <Link
+                        to={withNext("/login", next)}
+                        data-testid="link-to-login"
+                        className={`${AUTH_LINK} text-body-lg text-foreground`}
+                    >
+                        Sign in
                     </Link>
-                    <div className="relative">
-                        {/* The text's own ground — see `Login.jsx`: the red
-                            eyebrow needs navy under it to reach 4.5:1. */}
-                        <div
-                            aria-hidden
-                            data-testid="auth-aside-scrim"
-                            className="absolute -inset-x-12 -bottom-12 -top-40 bg-[linear-gradient(to_top,hsl(var(--background))_calc(100%_-_10rem),transparent)]"
-                        />
-                        <div className="relative max-w-md">
-                            {/* Was "Invite-only" over "Get on the list", which
-                                describes a product we do not have: signup is open,
-                                there is no waitlist and no invite gate. What is
-                                true is the review — a creator is checked before
-                                they can apply to a brief — so that is what it
-                                says. Telling somebody they are queueing for
-                                admission at the moment they are filling in the
-                                form is also the worst possible place to say it. */}
-                            <p className="text-xs uppercase tracking-[0.2em] text-primary">Free to join</p>
-                            <p className="mt-4 font-serif text-4xl leading-tight">
-                                Sign up in a minute. Every profile is reviewed by our team
-                                before you can apply to a brief.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="flex items-center justify-center bg-background p-6 md:p-12">
-                <div className="w-full max-w-md">
-                    <Link to="/" className="mb-10 -my-2 inline-flex min-h-[2.75rem] items-center py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background md:hidden">
-                        <Logo variant="stacked" height={72} />
-                    </Link>
-                    <p className="text-xs uppercase tracking-[0.22em] text-primary">
-                        <span className="mr-2 inline-block h-px w-6 translate-y-[-3px] bg-primary/80 align-middle" />
-                        Create account
-                    </p>
-                    <h1 className="mt-5 font-serif text-fluid-5xl leading-[0.95] tracking-tight">
-                        Join <span className="italic">WeAre</span> Creators
-                    </h1>
-                    <p className="mt-4 text-sm text-muted-foreground">
-                        Already a member?{" "}
-                        <Link
-                            to={withNext("/login", next)}
-                            data-testid="link-to-login"
-                            className="text-primary underline-offset-4 hover:underline"
+                </>
+            }
+        >
+            <div className="mt-6 grid grid-cols-2 gap-3" role="group" aria-label="I am joining as">
+                {ROLE_OPTIONS.map(({ value, title, line }) => {
+                    const active = role === value;
+                    return (
+                        <button
+                            type="button"
+                            key={value}
+                            data-testid={`role-option-${value}`}
+                            onClick={() => setRole(value)}
+                            aria-pressed={active}
+                            className={
+                                `rounded-xl border p-4 text-left transition-colors duration-150 sm:p-5 ${FOCUS} ` +
+                                (active
+                                    ? "border-foreground bg-foreground text-background"
+                                    : "border-border bg-card hover:bg-muted")
+                            }
                         >
-                            Log in
-                        </Link>
-                    </p>
-
-                    <div className="mt-8">
-                        <p className="mb-3 text-xs uppercase tracking-[0.15em] text-muted-foreground">I am a</p>
-                        <div className="grid grid-cols-2 gap-3">
-                            {ROLE_OPTIONS.map(({ value, title, subtitle, Icon }) => {
-                                const active = role === value;
-                                return (
-                                    <button
-                                        type="button"
-                                        key={value}
-                                        data-testid={`role-option-${value}`}
-                                        onClick={() => setRole(value)}
-                                        aria-pressed={active}
-                                        className={
-                                            "group relative rounded-md border p-4 text-left transition-colors duration-200 " +
-                                            (active
-                                                ? "border-primary bg-primary/10"
-                                                : "border-border bg-card grain-surface hover:border-tint/30")
-                                        }
-                                    >
-                                        <Icon className={"h-5 w-5 " + (active ? "text-primary" : "text-muted-foreground")} />
-                                        <div className="mt-3 text-sm font-medium text-foreground">{title}</div>
-                                        <div className="mt-1 text-xs text-muted-foreground">{subtitle}</div>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
+                            <span className="app-name block">{title}</span>
+                            <span
+                                className={
+                                    "mt-1 block text-body " +
+                                    (active ? "text-background/75" : "text-muted-foreground")
+                                }
+                            >
+                                {line}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
 
                     {google ? (
                         <div
                             data-testid={EMAIL_AUTH.googleIdentity}
-                            className="mt-8 flex flex-wrap items-center justify-between gap-x-4 rounded-md border border-border bg-card px-4 py-2 text-meta"
+                            className="mt-6 flex flex-wrap items-center justify-between gap-x-4 rounded-lg bg-muted px-5 py-2 text-body"
                         >
                             <span className="min-w-0 break-words">
                                 Signing up with Google as {google.email}
@@ -525,7 +367,7 @@ export default function Signup() {
                                 type="button"
                                 data-testid={EMAIL_AUTH.googleClear}
                                 onClick={() => setGoogle(null)}
-                                className="min-h-[2.75rem] text-primary underline-offset-4 hover:underline"
+                                className="min-h-[2.75rem] font-medium underline underline-offset-4"
                             >
                                 Use another email
                             </button>
@@ -542,7 +384,7 @@ export default function Signup() {
                     )}
 
                     {byEmail ? (
-                        <form onSubmit={submitEmail} noValidate className="mt-8 space-y-5">
+                        <form onSubmit={submitEmail} noValidate className="mt-6 space-y-3.5">
                             {whoFields}
                             {!google && (
                                 <>
@@ -586,7 +428,7 @@ export default function Signup() {
                             {emailBlockedReason && (
                                 <p
                                     data-testid={SIGNUP.blockedReason}
-                                    className="text-meta leading-relaxed text-muted-foreground"
+                                    className="px-1 text-meta leading-relaxed text-muted-foreground"
                                 >
                                     {emailBlockedReason}
                                 </p>
@@ -632,11 +474,10 @@ export default function Signup() {
                     )}
                     <MethodSwitch available={methods.whatsapp && !google} method={method} setMethod={setMethod} />
 
-                    <p className="mt-8 text-xs text-muted-foreground">
-                        We record when you accepted, so you always know what you agreed to.
+                    <p className="mt-6 px-1 text-meta text-muted-foreground">
+                        It's free to join. Every profile is read by a person before a pitch reaches a
+                        brand.
                     </p>
-                </div>
-            </div>
-        </div>
+        </AuthFrame>
     );
 }

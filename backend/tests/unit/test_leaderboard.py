@@ -748,36 +748,26 @@ class TestTheHomepageNeverComputesIt:
         """Lazy below the fold: a visitor who never scrolls never pays for
         this at all."""
         code = code_of("components", "marketing", "CreatorLeaderboard.jsx")
-        assert "new IntersectionObserver(" in code
-        assert "rootMargin" in code
-        # And the fetch is gated on that, not fired on mount.
-        assert "if (!near) return undefined;" in code
+        assert "useNear()" in code and "{ when: near }" in code
+        assert "if (!near ||" in code
 
 
 # --- 7. How it looks --------------------------------------------------------
 
 
 class TestTheVisualTreatment:
-    def test_it_takes_the_shadow_exception_rather_than_writing_a_second_one(self):
-        """The design foundations reserve `box-shadow` for what genuinely
-        floats and the exception is written down where it is taken — which
-        only stays true while there is one place to read it."""
+    def test_every_card_is_the_one_card_and_none_stands_out(self):
+        """The same white card for everybody. A tilt, a size or a shadow of
+        its own would put somebody first, and there is no ranking to read."""
         code = code_of("components", "marketing", "CreatorLeaderboard.jsx")
-        assert "${CARD_SHADOW}" in code
-        assert "shadow-[" not in code, "a second literal is a second exception"
-
-    def test_the_cards_tilt_and_take_the_quiet_hover(self):
-        # **Applied, not merely imported.** `CARD_HOVER` at the top of the
-        # file says nothing about whether any element wears it.
-        code = code_of("components", "marketing", "CreatorLeaderboard.jsx")
-        assert "rotate(${tilt}deg)" in code
-        assert "${CARD_HOVER}" in code
+        assert "app-card" in code
+        assert "shadow-[" not in code and "rotate(" not in code
 
     def test_there_is_a_monogram_where_there_is_no_photograph(self):
         # Defined *and* rendered — a fallback nothing mounts is a broken
         # image frame on a page about people.
         code = code_of("components", "marketing", "CreatorLeaderboard.jsx")
-        assert "function Monogram" in code
+        assert "const Monogram" in code
         assert "<Monogram" in code
         assert "profile_image_url ? (" in code
 

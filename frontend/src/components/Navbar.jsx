@@ -310,7 +310,7 @@ export const Navbar = () => {
                                         <>
                                             <p
                                                 data-testid="nav-mobile-role"
-                                                className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground"
+                                                className="text-label text-muted-foreground"
                                             >
                                                 {ROLE_LABEL[user.role] || user.role}
                                             </p>
@@ -321,7 +321,7 @@ export const Navbar = () => {
                                                             to={l.to}
                                                             data-testid={`${l.testId}-mobile`}
                                                             className={
-                                                                "border-b border-border py-3.5 font-serif text-h3 leading-tight transition-colors duration-200 " +
+                                                                "border-b border-border py-3.5 text-lg font-semibold leading-tight transition-colors duration-200 " +
                                                                 (l.accent
                                                                     ? "text-primary-ink hover:text-primary-ink"
                                                                     : "text-foreground hover:text-primary-ink")
@@ -343,7 +343,7 @@ export const Navbar = () => {
                                         links are opened from. */}
                                     {!signedIn && (
                                         <>
-                                            <p className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground">
+                                            <p className="text-label text-muted-foreground">
                                                 Explore
                                             </p>
                                             <div className="mt-4 flex flex-col">
@@ -352,7 +352,7 @@ export const Navbar = () => {
                                                         <Link
                                                             to={l.to}
                                                             data-testid={`${l.testId}-mobile`}
-                                                            className="border-b border-border py-3.5 font-serif text-h3 leading-tight text-foreground transition-colors duration-200 hover:text-primary-ink"
+                                                            className="border-b border-border py-3.5 text-lg font-semibold leading-tight text-foreground transition-colors duration-200 hover:text-primary-ink"
                                                         >
                                                             {l.label}
                                                         </Link>

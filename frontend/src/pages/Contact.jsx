@@ -25,15 +25,16 @@
 //     sets. Being told at the end that four fields were wrong is being told
 //     too late to do anything about it cheaply.
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Mail, MessageCircle, Phone } from "lucide-react";
+import { Check, Mail, MessageCircle, Phone } from "lucide-react";
 
+import { FOCUS } from "@/components/app/AppPage";
+import { AuthError, AuthField, SubmitButton } from "@/components/auth/Fields";
+import { Card, Cta, ROW } from "@/components/marketing/PublicParts";
 import { MarketingPage } from "@/components/marketing/Sections";
-import Reveal from "@/components/marketing/Reveal";
-import { Button } from "@/components/ui/button";
 import { validatePhone, normalizePhone } from "@/components/OtpForm";
+import { ASK } from "@/content/marketing";
 import { useOptimisticAction } from "@/lib/useOptimistic";
-import { api } from "@/lib/api";
-import { formatApiError } from "@/lib/api";
+import { api, formatApiError } from "@/lib/api";
 import {
     CONTACT_EMAIL,
     CONTACT_PEOPLE,
@@ -42,39 +43,27 @@ import {
 } from "@/lib/siteNav";
 import { CONTACT as IDS } from "@/constants/testIds";
 
-/**
- * Every word on the page, in one object.
- *
- * The convention every marketing page here holds, so the word budget can be
- * read rather than reconstructed by walking JSX — and so a section that wants
- * to say more has to argue with a number. Under 200.
- */
+/** Every word on the page, in one object, under 200. */
 const COPY = {
-    eyebrow: "Get in touch",
-    heading: "Tell us what you need.",
-    line: "Brands briefing a campaign, creators asking about a brief, or anything else. We answer within one working day.",
-
-    formHeading: "Send a message",
-    peopleHeading: "Or reach us directly",
-    peopleLine: "Both of us read WhatsApp. It is how this operation runs.",
-    emailLabel: "Email",
+    heading: "Tell us what you're planning.",
+    line: "A real person reads every message, and answers within one working day.",
 
     nameLabel: "Your name",
     phoneLabel: "WhatsApp number",
     phoneHelp: "With the country code, so we can reply there.",
-    emailFieldLabel: "Email (optional)",
-    roleLabel: "I'm a…",
+    emailLabel: "Email (optional)",
+    roleLabel: "Who is writing",
     messageLabel: "What is this about?",
-    send: "Send message",
+    send: "Send",
     sending: "Sending…",
 
-    doneHeading: "Thanks — that reached us.",
-    doneLine: "We answer within one working day, on WhatsApp unless you asked otherwise. Your message is below.",
+    doneHeading: "Thanks, that reached us.",
+    doneLine: "We'll reply on WhatsApp within one working day. Here is what you sent.",
 };
 
 const ROLES = [
-    { value: "brand", label: "Brand" },
-    { value: "creator", label: "Creator" },
+    { value: "brand", label: "I'm a brand" },
+    { value: "creator", label: "I'm a creator" },
     { value: "other", label: "Something else" },
 ];
 
@@ -90,42 +79,57 @@ const MESSAGE_MAX = 2000;
  */
 const MIN_SECONDS_ON_PAGE = 3;
 
-function Field({ id, label, help, error, children }) {
-    return (
-        <div>
-            <label
-                htmlFor={id}
-                className="block text-sm font-medium text-foreground"
-            >
-                {label}
-            </label>
-            {help ? (
-                <p className="mt-1 text-sm text-muted-foreground">{help}</p>
-            ) : null}
-            <div className="mt-2">{children}</div>
-            {/* The slot is reserved whether or not there is an error in it, so
-                a message appearing on blur cannot push the next field down. */}
-            <p
-                data-testid={IDS.error(id)}
-                aria-live="polite"
-                className="mt-1 min-h-[1.25rem] text-sm text-destructive"
-            >
-                {error || ""}
-            </p>
-        </div>
-    );
+function problemsWith(v) {
+    return {
+        name: v.name.trim() ? null : "Please tell us your name.",
+        whatsapp: validatePhone(v.whatsapp),
+        role: v.role ? null : "Pick the one that fits.",
+        message: v.message.trim() ? null : "Please tell us what this is about.",
+    };
 }
 
-const INPUT =
-    "h-11 w-full rounded-lg border border-border bg-card px-3 text-foreground " +
-    "transition-colors duration-200 placeholder:text-muted-foreground " +
-    "focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const WAY_ON = `inline-flex min-h-[2.75rem] items-center gap-2 rounded-sm text-body font-medium underline-offset-4 hover:underline ${FOCUS}`;
+
+/** One of the two people behind the product, with both ways to reach them.
+ * The stored number is bare E.164, which is what each href wants. */
+const Person = ({ person }) => (
+    <li
+        data-testid={IDS.person(person.phone)}
+        className="flex flex-wrap items-center justify-between gap-x-4 border-t border-border py-3"
+    >
+        <p className="text-body">
+            <span className="font-semibold">{person.name}</span>
+            <span className="text-muted-foreground">, {person.role}</span>
+        </p>
+        <p className="flex flex-wrap items-center gap-x-5">
+            <a
+                href={whatsappHref(person.phone)}
+                target="_blank"
+                rel="noreferrer"
+                data-testid={IDS.whatsappLink(person.phone)}
+                className={WAY_ON}
+            >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                WhatsApp
+            </a>
+            <a
+                href={`tel:${person.phone}`}
+                data-testid={IDS.telLink(person.phone)}
+                className={WAY_ON}
+            >
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                {formatPhone(person.phone)}
+            </a>
+        </p>
+    </li>
+);
 
 export default function Contact() {
     const [values, setValues] = useState({
         name: "", whatsapp: "", email: "", role: "", message: "",
     });
-    const [errors, setErrors] = useState({});
+    // Whether Send has been pressed: every problem shows at once after that.
+    const [tried, setTried] = useState(false);
     const [sent, setSent] = useState(null);
     const [refusal, setRefusal] = useState(null);
     const { pending, run } = useOptimisticAction();
@@ -138,32 +142,24 @@ export default function Contact() {
         openedAt.current = Date.now();
     }, []);
 
-    const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.value }));
-
-    const checkField = (k) => () => {
-        setErrors((prev) => ({ ...prev, [k]: fieldError(k, values) }));
-    };
-
-    function fieldError(k, v) {
-        if (k === "name") return v.name.trim() ? null : "Please tell us your name.";
-        if (k === "whatsapp") return validatePhone(v.whatsapp);
-        if (k === "role") return v.role ? null : "Pick the one that fits.";
-        if (k === "message")
-            return v.message.trim() ? null : "Please tell us what this is about.";
-        return null;
-    }
+    const problems = problemsWith(values);
+    const field = (key) => ({
+        id: `contact-${key}`,
+        testId: IDS[key],
+        problemTestId: IDS.error(`contact-${key}`),
+        value: values[key],
+        onChange: (value) => setValues((v) => ({ ...v, [key]: value })),
+        problem: problems[key],
+        reveal: tried,
+        reserve: true,
+        required: true,
+    });
 
     async function onSubmit(e) {
         e.preventDefault();
         setRefusal(null);
-
-        const found = {};
-        for (const k of ["name", "whatsapp", "role", "message"]) {
-            const err = fieldError(k, values);
-            if (err) found[k] = err;
-        }
-        setErrors(found);
-        if (Object.keys(found).length) return;
+        setTried(true);
+        if (Object.values(problems).some(Boolean)) return;
 
         // The two quiet checks. Both fail silently as a success, because a
         // script learning which one caught it is a script that gets past the
@@ -175,7 +171,7 @@ export default function Contact() {
             return;
         }
 
-        await run(
+        const reached = await run(
             () =>
                 api.post("/public/contact", {
                     name: values.name.trim(),
@@ -186,7 +182,7 @@ export default function Contact() {
                 }),
             { onError: (err) => setRefusal(formatApiError(err)) },
         );
-        if (!refusal) setSent({ ...values });
+        if (reached) setSent({ ...values });
     }
 
     return (
@@ -196,247 +192,142 @@ export default function Contact() {
             description="Talk to the people who run WeAre Creators. Send a message, or reach either founder directly on WhatsApp. We answer within one working day."
             path="/contact"
         >
-            <section
-                data-surface="light"
-                className="bg-background text-foreground"
-            >
-                <div className="mx-auto max-w-7xl px-6 py-16 md:py-20">
-                    <Reveal>
-                        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                            {COPY.eyebrow}
-                        </p>
-                    </Reveal>
-                    <Reveal i={1}>
-                        <h1 className="mt-4 max-w-2xl font-serif text-fluid-4xl leading-tight tracking-tight">
-                            {COPY.heading}
-                        </h1>
-                    </Reveal>
-                    <Reveal i={2}>
-                        <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
-                            {COPY.line}
-                        </p>
-                    </Reveal>
-
-                    <div className="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-16">
-                        {/* The form first in DOM order, so a phone reaches the
-                            thing it came to do before the reference details. */}
-                        {/* **Masked for the public-site recorder**, the form
-                            and the confirmation both: the confirmation echoes
-                            the message back, and a message is where somebody
-                            types their number. See `AnalyticsGate`. */}
-                        <div data-clarity-mask="true" className="lg:col-span-7">
-                            <h2 className="font-serif text-fluid-2xl leading-tight">
-                                {COPY.formHeading}
-                            </h2>
-
-                            {sent ? (
-                                /* **The answers stay on screen.** Clearing the
-                                   form back to empty reads as the submission
-                                   having vanished, which is the one thing a
-                                   confirmation has to rule out. */
-                                <div
-                                    data-testid={IDS.done}
-                                    className="mt-6 rounded-lg border border-border bg-card p-6"
-                                >
-                                    <p className="flex items-center gap-2 font-serif text-fluid-xl leading-tight">
-                                        <Check className="h-5 w-5 text-primary" />
-                                        {COPY.doneHeading}
-                                    </p>
-                                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                                        {COPY.doneLine}
-                                    </p>
-                                    <p
-                                        data-testid={IDS.doneEcho}
-                                        className="mt-4 whitespace-pre-wrap border-t border-border pt-4 text-sm text-foreground"
-                                    >
-                                        {sent.message}
-                                    </p>
-                                </div>
-                            ) : (
-                                <form
-                                    data-testid={IDS.form}
-                                    onSubmit={onSubmit}
-                                    noValidate
-                                    className="mt-6 space-y-5"
-                                >
-                                    {/* Off-screen rather than `display:none`,
-                                        and `tabIndex={-1}` so it is never
-                                        reachable by keyboard. */}
-                                    <input
-                                        ref={honeypot}
-                                        type="text"
-                                        name="company"
-                                        tabIndex={-1}
-                                        autoComplete="off"
-                                        aria-hidden="true"
-                                        data-testid={IDS.honeypot}
-                                        className="pointer-events-none absolute left-[-9999px] h-px w-px opacity-0"
-                                    />
-
-                                    <Field id="contact-name" label={COPY.nameLabel} error={errors.name}>
-                                        <input
-                                            id="contact-name"
-                                            data-testid={IDS.name}
-                                            value={values.name}
-                                            onChange={set("name")}
-                                            onBlur={checkField("name")}
-                                            autoComplete="name"
-                                            className={INPUT}
-                                        />
-                                    </Field>
-
-                                    <Field
-                                        id="contact-whatsapp"
-                                        label={COPY.phoneLabel}
-                                        help={COPY.phoneHelp}
-                                        error={errors.whatsapp}
-                                    >
-                                        <input
-                                            id="contact-whatsapp"
-                                            data-testid={IDS.whatsapp}
-                                            value={values.whatsapp}
-                                            onChange={set("whatsapp")}
-                                            onBlur={checkField("whatsapp")}
-                                            inputMode="tel"
-                                            autoComplete="tel"
-                                            placeholder="+91"
-                                            className={INPUT}
-                                        />
-                                    </Field>
-
-                                    <Field id="contact-email" label={COPY.emailFieldLabel}>
-                                        <input
-                                            id="contact-email"
-                                            data-testid={IDS.email}
-                                            value={values.email}
-                                            onChange={set("email")}
-                                            type="email"
-                                            autoComplete="email"
-                                            className={INPUT}
-                                        />
-                                    </Field>
-
-                                    <Field id="contact-role" label={COPY.roleLabel} error={errors.role}>
-                                        <div className="flex flex-wrap gap-2">
-                                            {ROLES.map((r) => (
-                                                <button
-                                                    key={r.value}
-                                                    type="button"
-                                                    data-testid={IDS.role(r.value)}
-                                                    aria-pressed={values.role === r.value}
-                                                    onClick={() => {
-                                                        setValues((v) => ({ ...v, role: r.value }));
-                                                        setErrors((p) => ({ ...p, role: null }));
-                                                    }}
-                                                    className={`h-11 rounded-lg border px-4 text-sm transition-colors duration-200 ${
-                                                        values.role === r.value
-                                                            ? "border-primary bg-primary text-primary-foreground"
-                                                            : "border-border bg-card text-foreground hover:border-primary/50"
-                                                    }`}
-                                                >
-                                                    {r.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </Field>
-
-                                    <Field id="contact-message" label={COPY.messageLabel} error={errors.message}>
-                                        <textarea
-                                            id="contact-message"
-                                            data-testid={IDS.message}
-                                            value={values.message}
-                                            onChange={set("message")}
-                                            onBlur={checkField("message")}
-                                            rows={6}
-                                            maxLength={MESSAGE_MAX}
-                                            className={`${INPUT} h-auto py-3 leading-relaxed`}
-                                        />
-                                    </Field>
-
-                                    {refusal ? (
-                                        <p
-                                            data-testid={IDS.refusal}
-                                            role="alert"
-                                            className="text-sm text-destructive"
-                                        >
-                                            {refusal}
-                                        </p>
-                                    ) : null}
-
-                                    <Button
-                                        type="submit"
-                                        size="lg"
-                                        data-testid={IDS.submit}
-                                        disabled={pending}
-                                        className="group h-12 w-full rounded-full bg-primary px-7 text-primary-foreground transition-colors duration-200 hover:bg-primary-hover sm:w-auto"
-                                    >
-                                        {pending ? COPY.sending : COPY.send}
-                                        <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                                    </Button>
-                                </form>
-                            )}
-                        </div>
-
-                        <div className="lg:col-span-5">
-                            <h2 className="font-serif text-fluid-2xl leading-tight">
-                                {COPY.peopleHeading}
-                            </h2>
-                            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                                {COPY.peopleLine}
-                            </p>
-
-                            <ul className="mt-6 space-y-4">
-                                {CONTACT_PEOPLE.map((person) => (
-                                    <li
-                                        key={person.phone}
-                                        data-testid={IDS.person(person.phone)}
-                                        className="rounded-lg border border-border bg-card p-5"
-                                    >
-                                        <p className="font-medium text-foreground">{person.name}</p>
-                                        <p className="text-sm text-muted-foreground">{person.role}</p>
-                                        {/* **Both doors.** The stored value is
-                                            bare E.164, which is what each href
-                                            wants; the spaced form is built
-                                            from it rather than kept beside it. */}
-                                        <div className="mt-3 flex flex-wrap gap-2">
-                                            <a
-                                                href={whatsappHref(person.phone)}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                data-testid={IDS.whatsappLink(person.phone)}
-                                                className="inline-flex h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm transition-colors duration-200 hover:border-primary/60"
-                                            >
-                                                <MessageCircle className="h-4 w-4" />
-                                                WhatsApp
-                                            </a>
-                                            <a
-                                                href={`tel:${person.phone}`}
-                                                data-testid={IDS.telLink(person.phone)}
-                                                className="inline-flex h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm transition-colors duration-200 hover:border-primary/60"
-                                            >
-                                                <Phone className="h-4 w-4" />
-                                                {formatPhone(person.phone)}
-                                            </a>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <div className="mt-6 rounded-lg border border-border bg-card p-5">
-                                <p className="text-sm text-muted-foreground">{COPY.emailLabel}</p>
-                                <a
-                                    href={`mailto:${CONTACT_EMAIL}`}
-                                    data-testid={IDS.emailLink}
-                                    className="mt-1 inline-flex h-11 items-center gap-2 text-foreground underline-offset-4 transition-colors duration-200 hover:underline"
-                                >
-                                    <Mail className="h-4 w-4" />
-                                    {CONTACT_EMAIL}
-                                </a>
-                            </div>
-                        </div>
+            <div className={`${ROW} lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]`}>
+                <Card className="justify-between gap-12 md:p-9">
+                    <div>
+                        <h1 className="site-h1 max-w-[11ch]">{COPY.heading}</h1>
+                        <p className="mt-4 max-w-md text-body-lg md:text-xl">{COPY.line}</p>
+                        <Cta ask={ASK.chatWhatsapp} look="black" className="mt-7" />
                     </div>
+                    <div>
+                        <ul>
+                            {CONTACT_PEOPLE.map((person) => (
+                                <Person key={person.phone} person={person} />
+                            ))}
+                        </ul>
+                        <p className="border-t border-border pt-3">
+                            <a
+                                href={`mailto:${CONTACT_EMAIL}`}
+                                data-testid={IDS.emailLink}
+                                className={WAY_ON}
+                            >
+                                <Mail className="h-4 w-4" aria-hidden="true" />
+                                {CONTACT_EMAIL}
+                            </a>
+                        </p>
+                    </div>
+                </Card>
+
+                {/* **Masked for the public-site recorder**, the form and the
+                    confirmation both: the confirmation echoes the message
+                    back, and a message is where somebody types their number.
+                    See `AnalyticsGate`. */}
+                <div data-clarity-mask="true" className="app-card md:p-7">
+                    {sent ? (
+                        /* **The answers stay on screen.** Clearing the form
+                           back to empty reads as the submission having
+                           vanished, which is the one thing a confirmation has
+                           to rule out. */
+                        <div data-testid={IDS.done}>
+                            <span className="grid h-12 w-12 place-items-center rounded-pill bg-foreground text-background">
+                                <Check className="h-6 w-6" aria-hidden="true" />
+                            </span>
+                            <h2 className="site-h3 mt-5">{COPY.doneHeading}</h2>
+                            <p className="mt-2 text-body-lg text-muted-foreground">{COPY.doneLine}</p>
+                            <p
+                                data-testid={IDS.doneEcho}
+                                className="mt-5 whitespace-pre-wrap break-words rounded-lg bg-muted p-5 text-body-lg"
+                            >
+                                {sent.message}
+                            </p>
+                        </div>
+                    ) : (
+                        <form
+                            data-testid={IDS.form}
+                            onSubmit={onSubmit}
+                            noValidate
+                            className="flex h-full flex-col gap-1.5"
+                        >
+                            {/* Off-screen rather than `display:none`, and
+                                `tabIndex={-1}` so it is never reachable by
+                                keyboard. */}
+                            <input
+                                ref={honeypot}
+                                type="text"
+                                name="company"
+                                tabIndex={-1}
+                                autoComplete="off"
+                                aria-hidden="true"
+                                data-testid={IDS.honeypot}
+                                className="pointer-events-none absolute left-[-9999px] h-px w-px opacity-0"
+                            />
+
+                            <div role="group" aria-label={COPY.roleLabel}>
+                                <div className="flex flex-wrap gap-2">
+                                    {ROLES.map((r) => (
+                                        <button
+                                            key={r.value}
+                                            type="button"
+                                            data-testid={IDS.role(r.value)}
+                                            aria-pressed={values.role === r.value}
+                                            onClick={() => setValues((v) => ({ ...v, role: r.value }))}
+                                            className={`min-h-[2.875rem] rounded-pill px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
+                                                values.role === r.value
+                                                    ? "bg-foreground text-background"
+                                                    : "bg-muted text-foreground hover:bg-border"
+                                            }`}
+                                        >
+                                            {r.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                <p
+                                    data-testid={IDS.error("contact-role")}
+                                    aria-live="polite"
+                                    className="mt-1.5 min-h-[1.25rem] px-1 text-meta leading-snug text-destructive"
+                                >
+                                    {tried ? problems.role : null}
+                                </p>
+                            </div>
+
+                            <AuthField {...field("name")} label={COPY.nameLabel} autoComplete="name" />
+                            <AuthField
+                                {...field("whatsapp")}
+                                label={COPY.phoneLabel}
+                                hint={COPY.phoneHelp}
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="tel"
+                                placeholder="+91 98765 43210"
+                            />
+                            <AuthField
+                                {...field("email")}
+                                label={COPY.emailLabel}
+                                type="email"
+                                autoComplete="email"
+                                required={false}
+                            />
+                            <AuthField
+                                {...field("message")}
+                                label={COPY.messageLabel}
+                                multiline
+                                rows={5}
+                                maxLength={MESSAGE_MAX}
+                                className="block resize-y leading-relaxed"
+                            />
+
+                            {refusal && (
+                                <div data-testid={IDS.refusal}>
+                                    <AuthError>{refusal}</AuthError>
+                                </div>
+                            )}
+                            <SubmitButton data-testid={IDS.submit} busy={pending} busyLabel={COPY.sending}>
+                                {COPY.send}
+                            </SubmitButton>
+                        </form>
+                    )}
                 </div>
-            </section>
+            </div>
         </MarketingPage>
     );
 }

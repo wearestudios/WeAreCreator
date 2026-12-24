@@ -1,16 +1,16 @@
 """Every promise the public site makes, held to the code that keeps it.
 
 `test_site_claims.py` refuses the sentences the product could not back. This
-is the other direction: three claims that are made, and each is checked
-against the field or function that makes it true, so deleting the thing
-behind a promise fails here rather than leaving the site saying it.
+is the other direction: claims that are made, each checked against the field
+or function that makes it true, so deleting the thing behind a promise fails
+here rather than leaving the site saying it.
 
-- **The review clock** — "a draft nobody answers is approved when its window
-  ends". Needs `draft_review_days` on the brief and `_approve_draft_by_window`.
-- **The revision cap** — "1 of 2 used". Needs `revisions_included` on the
-  brief, frozen into the terms, and a send-back refused past it.
-- **"Paid within 7 days of approval"** — needs the payout window to be
-  impossible to set longer than seven days, anywhere.
+- **"Changes are agreed up front"** needs `revisions_included` on the brief,
+  frozen into the terms, and a send-back refused past it.
+- **"Paid within 7 days"** needs the payout window to be impossible to set
+  longer than seven days, anywhere.
+- **The review window** is not on the site any more. The code is still held,
+  because the creator's own screens rely on it.
 
 Then the behaviour, driven against the real handlers and read back: the cap's
 refusal, the extra-round request and answer, the snapshot freezing the number;
@@ -32,7 +32,7 @@ from pydantic import ValidationError
 
 import server
 import test_lifecycle_harness as harness
-from test_site_claims import _everything, content
+from test_site_claims import _everything
 
 FRONTEND = Path(server.__file__).resolve().parent.parent / "frontend" / "src"
 ADMIN = harness.ADMIN
@@ -48,46 +48,25 @@ def _now():
 
 
 class TestEachClaimHasItsCode:
-    def test_the_review_clock_claim_needs_the_timer(self):
-        text = _everything()
-        # Home's promise band carried "approved when its window ends" until
-        # home was cut to two sections; /for-creators' clock card and the
-        # brands FAQ still make the claim.
-        claims_clock = any(
-            phrase in text
-            for phrase in ("approved when its window", "approved automatically",
-                           "approved if nobody answers within its review window")
-        )
-        assert claims_clock, "the review clock is no longer claimed — remove this test with it"
+    def test_a_draft_nobody_answers_is_still_approved(self):
+        """The site stopped saying this when it was redrawn, and the terms and
+        the creator's card still do. Worded to the timer's rules wherever it is
+        said again: an admin can pause a window, so "never" is not true."""
         assert "draft_review_days" in server.PostCampaignPayload.model_fields
         assert callable(getattr(server, "_approve_draft_by_window", None))
-        # Worded to the timer's rules, not past them: an admin can pause a
-        # window, so "never" and "forever" are not true.
+        assert server.DEFAULT_DRAFT_REVIEW_DAYS == 3
+        assert (server.DRAFT_REVIEW_DAYS_MIN, server.DRAFT_REVIEW_DAYS_MAX) == (1, 14)
+        text = _everything()
         for overreach in ("stall forever", "can't stall", "never stall", "forever"):
             assert overreach not in text, overreach
 
-    def test_the_clock_claims_quote_the_real_window(self):
-        text = _everything()
-        assert "three days" in text and "one to fourteen" in text
-        assert server.DEFAULT_DRAFT_REVIEW_DAYS == 3
-        assert (server.DRAFT_REVIEW_DAYS_MIN, server.DRAFT_REVIEW_DAYS_MAX) == (1, 14)
-        faq = [i for i in content()["BRANDS"]["faq"]["items"] if i["q"] == "What if I don't review in time?"]
-        assert len(faq) == 1
-        # Our team reviews drafts on every brand-posted brief, and the FAQ
-        # says so rather than implying the brand is the reviewer.
-        assert "our team" in faq[0]["a"].lower()
-        assert server.NEW_CAMPAIGN_EXECUTION_OWNER == "weare"
-
-    def test_the_revision_cap_claim_needs_the_cap(self):
-        text = _everything()
-        assert "1 of 2 used" in text and "cap on revisions" in text
+    def test_changes_agreed_up_front_needs_the_cap(self):
+        assert "changes are agreed up front" in _everything()
         assert "revisions_included" in server.PostCampaignPayload.model_fields
         assert "revisions_included" in server._build_terms({}, {}, payout_default=7)
         assert server._revision_allowance(
             {"terms": {"revisions_included": 2}, "revisions_used": 1}
         )["label"] == "1 of 2 used"
-        chips = content()["CREATORS"]["briefs"]["card"]["chips"]
-        assert f"{server.DEFAULT_REVISIONS_INCLUDED} rounds of changes" in chips
 
     def test_within_seven_days_needs_a_window_that_cannot_be_longer(self):
         assert "within 7 days" in _everything()

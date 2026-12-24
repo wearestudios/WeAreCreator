@@ -909,15 +909,19 @@ class TestTheSectionBehavesLikeTheLeaderboard:
     def test_it_is_fetched_only_when_it_is_nearly_on_screen(self):
         """The same 600px margin, so the two server-fed sections on home
         behave identically. A visitor who never scrolls never pays."""
-        src = read("components", "marketing", "BrandWall.jsx")
-        assert "IntersectionObserver" in src
-        assert 'rootMargin: "600px"' in src
+        section = read("components", "marketing", "BrandWall.jsx")
+        assert "useNear()" in section and "{ when: near }" in section
+        near = read("lib", "useNear.js")
+        assert "new IntersectionObserver(" in near
+        assert 'margin = "600px"' in near and "rootMargin: margin" in near
+        assert "if (!when) return undefined;" in read("lib", "usePublicList.js")
 
     def test_a_missing_observer_fetches_rather_than_never_rendering(self):
         """Degrading to "the section is missing" would hide real content over
         a progressive enhancement."""
-        src = read("components", "marketing", "BrandWall.jsx")
-        assert 'typeof IntersectionObserver === "undefined"' in src
+        src = read("lib", "useNear.js")
+        early = src[src.index('typeof IntersectionObserver === "undefined"'):]
+        assert "setNear(true)" in early[:120]
 
     def test_the_shape_is_held_from_first_paint_and_not_gated_on_the_observer(
         self,
@@ -942,13 +946,9 @@ class TestTheSectionBehavesLikeTheLeaderboard:
         """
         src = js_code("components", "marketing", "BrandWall.jsx")
         assert "if (brands && brands.length === 0)" in src
-        # The render branch must not consult `near`. Specifically `!near ||`,
-        # which is the old gate — a blunter sweep for `!near` would match the
-        # *fetch* guard below and so could never fail.
-        assert "!near ||" not in src
-        # The fetch is still deferred — that half is the leaderboard's, and is
-        # what keeps a visitor who never scrolls from paying for it.
-        assert "if (!near) return undefined;" in src
+        # The render branch must not consult `near`; the fetch does.
+        assert "!near" not in src
+        assert "{ when: near }" in src
 
     def test_the_skeleton_has_its_own_testid(self):
         """**A different id from the real section on purpose.** A test
@@ -982,28 +982,12 @@ class TestTheSectionBehavesLikeTheLeaderboard:
         assert "grayscale" in src
         assert "group-hover:grayscale-0" in src
 
-    def test_the_section_carries_no_shadow_at_all(self):
-        """A hairline and `bg-card`, which is what elevation is on a light
-        band.
-
-        **This required `CARD_SHADOW` to be imported here**, and was right
-        while the wall sat on navy: the marketing site has exactly one
-        `box-shadow` exception and reusing it beat spelling a second one. The
-        wall is a light band now — `data-surface="light"` on home — and a soft
-        black shadow on a pale ground reads as dirt rather than as lift, so
-        the rule that applies is the other one the design foundations state:
-        in a light band, elevation is a hairline plus a card tint.
-
-        The half that has not changed is that no file may spell a shadow of
-        its own, so `shadow-[` is still banned here; what changed is that this
-        section no longer takes the exception at all.
-        """
+    def test_a_logo_sits_on_the_one_card(self):
+        """The same white card as every other tile, never a shadow of its
+        own."""
         src = js_code("components", "marketing", "BrandWall.jsx")
-        assert "shadow-[" not in src, "a second box-shadow literal"
-        assert "CARD_SHADOW" not in src, "a shadow on a light band"
-        assert "border-border" in src and "bg-card" in src, (
-            "the hairline and the card tint are what carry elevation here"
-        )
+        assert "app-card" in src
+        assert "shadow-[" not in src
 
     def test_the_name_is_available_to_a_screen_reader(self):
         """A wall of logos a screen reader reads as twelve images is a wall of

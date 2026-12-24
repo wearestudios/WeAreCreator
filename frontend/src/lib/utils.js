@@ -3,7 +3,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 // tailwind-merge ships knowing Tailwind's own scales and nothing else. This
 // codebase invented several of its own — a font-size scale (`text-body`,
-// `text-meta`, `text-h2`, every `text-fluid-*`), a spacing scale (`p-card`,
+// `text-meta`, `text-h2`), a spacing scale (`p-card`,
 // `gap-section`, `py-row`) and a few one-offs — and an unconfigured
 // `twMerge` is wrong about every one of them, in two different ways:
 //
@@ -38,14 +38,6 @@ const twMerge = extendTailwindMerge({
         "h3",
         "h2",
         "h1",
-        "fluid-2xl",
-        "fluid-3xl",
-        "fluid-4xl",
-        "fluid-5xl",
-        "fluid-5xl-wide",
-        "fluid-6xl",
-        "fluid-6xl-wide",
-        "fluid-hero",
       ],
       // theme.extend.spacing — reaches p-*, m-*, gap-*, w-*, h-* and the rest.
       spacing: ["card-sm", "card", "card-lg", "inner", "section", "row"],

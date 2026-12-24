@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /**
  * The eyebrow / headline / standfirst stack that opens every page here.
  *
- * `text-fluid-5xl` is a clamp, so the headline's height changes with the
+ * The title is a clamp, so its height changes with the
  * viewport — hence the responsive heights rather than one number that is right
  * on a laptop and wrong on a phone.
  */
@@ -128,7 +128,7 @@ export function DetailPageSkeleton({ testid, cover = false }) {
                 <Skeleton className="h-3 w-32" />
             </div>
 
-            {/* text-fluid-6xl-wide: two lines on a phone, one on a laptop. */}
+            {/* Two lines on a phone, one on a laptop. */}
             <Skeleton className="mt-4 h-20 w-full max-w-3xl md:h-16" />
 
             {/* Share + who-runs-it, then the cover — the same order the page

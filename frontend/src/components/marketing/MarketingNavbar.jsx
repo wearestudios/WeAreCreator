@@ -1,24 +1,14 @@
-// The logged-out bar, for the marketing site only.
+// The public pages' menu.
 //
-// **A variant, not an edit.** `components/Navbar.jsx` is on nineteen surfaces —
-// every dashboard, the console, the manager screens, onboarding — where it
-// carries role links, the notification bell and the creator's avatar menu, and
-// where it must keep behaving exactly as it does. This one has a single
-// audience and one job: the four pages, the two auth actions, and the studio
-// endorsement.
-//
-// So it does not read `useAuth` at all. The marketing pages are the signed-out
-// site; a signed-in visitor who lands on `/for-brands` sees the same bar and
-// the same two buttons, which is correct — they can still get to their
-// dashboard through Log in, and the alternative is this component growing a
-// second mode and drifting into being the shared one.
+// Its own component rather than a mode of the shared `Navbar`, which carries
+// role links, the bell and the account menu on every signed-in screen. This
+// one has one audience and takes no session.
+
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { MARKETING_LINKS } from "@/lib/siteNav";
-import { MARKETING as IDS } from "@/constants/testIds";
+import Logo from "@/components/brand/Logo";
+import { FOCUS } from "@/components/app/AppPage";
 import {
     Sheet,
     SheetClose,
@@ -26,147 +16,112 @@ import {
     SheetTitle,
     SheetTrigger,
 } from "@/components/ui/sheet";
-import Logo from "@/components/brand/Logo";
+import { MARKETING as IDS } from "@/constants/testIds";
+import { MARKETING_LINKS } from "@/lib/siteNav";
+import { cn } from "@/lib/utils";
 
-const LINK =
-    "text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground";
+const LINK = `inline-flex min-h-[2.75rem] items-center rounded-sm text-body font-medium underline-offset-8 hover:underline ${FOCUS}`;
+
+/** The page being read is underlined in the brand red: a mark, because red is
+ * too light to be a word at this size. */
+const HERE = "underline decoration-primary decoration-[3px]";
+
+const JOIN = `inline-flex items-center justify-center rounded-pill bg-foreground font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`;
 
 export function MarketingNavbar() {
     const [open, setOpen] = useState(false);
     const { pathname, hash } = useLocation();
 
-    // The sheet is a Radix dialog: focus is trapped inside it while it is
-    // open and Escape closes it. **A route change closes it too** — the back
-    // button, or a link reached some other way, must not leave a sheet open
-    // over the page it went to.
+    // Any change of page closes the sheet, the browser's back button included.
     useEffect(() => {
         setOpen(false);
     }, [pathname, hash]);
 
-    return (
-        <header
-            data-testid={IDS.navbar}
-            // Glassmorphism per the component rules: never transparent, a
-            // delicate inner stroke, and the same 4rem height the shared bar
-            // uses so `STICKY`'s offsets still describe the page.
-            className="sticky top-0 z-40 w-full border-b border-border bg-background/60 backdrop-blur-xl"
-        >
-            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-                <div className="flex items-center gap-3">
-                    <Link
-                        to="/"
-                        data-testid={IDS.navLogo}
-                        className="-my-1 flex min-h-[2.75rem] items-center gap-2 py-1 transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-0"
-                    >
-                        <Logo variant="horizontal" height={30} />
-                    </Link>
-                </div>
+    const here = (to) => (pathname === to ? "page" : undefined);
 
-                <nav aria-label="Marketing" className="hidden items-center gap-7 md:flex">
+    return (
+        <header data-testid={IDS.navbar} className="sticky top-0 z-40 bg-background">
+            <div className="mx-auto grid h-[4.25rem] w-full max-w-[96rem] grid-cols-[1fr_auto] items-center px-4 md:h-20 md:grid-cols-[1fr_auto_1fr] md:px-8">
+                <Link
+                    to="/"
+                    data-testid={IDS.navLogo}
+                    className={`inline-flex min-h-[2.75rem] items-center justify-self-start rounded-sm ${FOCUS}`}
+                >
+                    <Logo variant="horizontal" height={34} />
+                </Link>
+
+                <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
                     {MARKETING_LINKS.map((l) => (
-                        <Link key={l.to} to={l.to} data-testid={l.testId} className={LINK}>
+                        <Link
+                            key={l.to}
+                            to={l.to}
+                            data-testid={l.testId}
+                            aria-current={here(l.to)}
+                            className={cn(LINK, here(l.to) && HERE)}
+                        >
                             {l.label}
                         </Link>
                     ))}
                 </nav>
 
-                <div className="flex items-center gap-3">
-                    <Link
-                        to="/login"
-                        data-testid={IDS.navSignIn}
-                        className={`hidden sm:inline ${LINK}`}
-                    >
+                <div className="hidden items-center gap-5 justify-self-end md:flex">
+                    <Link to="/login" data-testid={IDS.navSignIn} className={LINK}>
                         Sign in
                     </Link>
-                    {/* Not "Sign up as a creator": the menu beside it names
-                        two audiences, and a creator-specific button tells a
-                        brand the bar is not for them. /signup carries a role
-                        picker and defaults to creator.
-
-                        **"Sign up" rather than "Join"**, which is what it said
-                        — one word against "Sign in" beside it, and in the same
-                        register. "Join" is the more casual of the two, and a
-                        pair where one half is clipped reads as a pair somebody
-                        stopped proof-reading. */}
-                    {/* One element, one tab stop: the link *is* the button.
-                        A `<Link>` around a `<Button>` was two stops, and the
-                        outer one carried no ring of its own. */}
-                    <Button
-                        asChild
-                        className="rounded-full bg-primary px-5 text-primary-foreground transition-colors duration-200 hover:bg-primary-hover"
-                    >
-                        <Link to="/signup" data-testid={IDS.navJoin}>
-                            Sign up
-                        </Link>
-                    </Button>
-
-                    {/* Everything above collapses below md; this is the way in,
-                        and it is the only navigation on a phone — anything
-                        missing here is unreachable there. */}
-                    <Sheet open={open} onOpenChange={setOpen}>
-                        <SheetTrigger asChild>
-                            <button
-                                type="button"
-                                data-testid={IDS.navMenuButton}
-                                aria-label="Open menu"
-                                className="grid h-11 w-11 place-items-center rounded-md text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background md:hidden"
-                            >
-                                <Menu className="h-5 w-5" />
-                            </button>
-                        </SheetTrigger>
-                        <SheetContent
-                            side="right"
-                            data-testid={IDS.navMenu}
-                            aria-describedby={undefined}
-                            className="w-[86%] border-l border-border bg-background p-0 sm:max-w-sm"
-                        >
-                            <SheetTitle className="sr-only">Menu</SheetTitle>
-                            <div className="flex h-full flex-col">
-                                <div className="flex flex-col gap-1 border-b border-border px-6 py-5">
-                                    <Logo variant="horizontal" height={30} />
-                                </div>
-
-                                <nav className="flex-1 overflow-y-auto px-6 py-7">
-                                    <div className="flex flex-col">
-                                        {MARKETING_LINKS.map((l) => (
-                                            <SheetClose asChild key={l.to}>
-                                                <Link
-                                                    to={l.to}
-                                                    data-testid={`${l.testId}-mobile`}
-                                                    className="border-b border-border py-3.5 font-serif text-2xl leading-tight text-foreground transition-colors duration-200 hover:text-primary"
-                                                >
-                                                    {l.label}
-                                                </Link>
-                                            </SheetClose>
-                                        ))}
-                                    </div>
-                                </nav>
-
-                                <div className="flex flex-col gap-3 border-t border-border px-6 py-6">
-                                    <SheetClose asChild>
-                                        <Button
-                                            asChild
-                                            className="h-11 w-full rounded-full bg-primary text-primary-foreground transition-colors duration-200 hover:bg-primary-hover"
-                                        >
-                                            <Link to="/signup" data-testid={`${IDS.navJoin}-mobile`}>
-                                                Sign up
-                                            </Link>
-                                        </Button>
-                                    </SheetClose>
-                                    <SheetClose asChild>
-                                        <Link
-                                            to="/login"
-                                            data-testid={`${IDS.navSignIn}-mobile`}
-                                            className="py-2 text-center text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground"
-                                        >
-                                            Sign in
-                                        </Link>
-                                    </SheetClose>
-                                </div>
-                            </div>
-                        </SheetContent>
-                    </Sheet>
+                    <Link to="/signup" data-testid={IDS.navJoin} className={`${JOIN} min-h-[3rem] px-6 text-body`}>
+                        Sign up
+                    </Link>
                 </div>
+
+                {/* The only menu on a phone, so everything above is in it. */}
+                <Sheet open={open} onOpenChange={setOpen}>
+                    <SheetTrigger asChild>
+                        <button
+                            type="button"
+                            data-testid={IDS.navMenuButton}
+                            className={`inline-flex min-h-[2.75rem] items-center rounded-pill border border-border bg-card px-5 text-body font-medium md:hidden ${FOCUS}`}
+                        >
+                            Menu
+                        </button>
+                    </SheetTrigger>
+                    <SheetContent
+                        side="right"
+                        data-testid={IDS.navMenu}
+                        aria-describedby={undefined}
+                        className="flex w-full flex-col border-0 bg-background p-4 sm:max-w-sm"
+                    >
+                        <SheetTitle className="sr-only">Menu</SheetTitle>
+                        <div className="flex h-9 items-center">
+                            <Logo variant="horizontal" height={34} />
+                        </div>
+                        <nav aria-label="Main" className="app-card mt-6 flex flex-col py-2">
+                            {[...MARKETING_LINKS, { to: "/login", label: "Sign in", testId: IDS.navSignIn }].map((l) => (
+                                <SheetClose asChild key={l.to}>
+                                    <Link
+                                        to={l.to}
+                                        data-testid={`${l.testId}-mobile`}
+                                        aria-current={here(l.to)}
+                                        className={cn(
+                                            `flex min-h-[3.75rem] items-center rounded-sm border-b border-border text-xl font-semibold underline-offset-8 last:border-b-0 ${FOCUS}`,
+                                            here(l.to) && HERE,
+                                        )}
+                                    >
+                                        {l.label}
+                                    </Link>
+                                </SheetClose>
+                            ))}
+                        </nav>
+                        <SheetClose asChild>
+                            <Link
+                                to="/signup"
+                                data-testid={`${IDS.navJoin}-mobile`}
+                                className={`${JOIN} mt-4 min-h-[3.75rem] w-full text-body-lg`}
+                            >
+                                Sign up
+                            </Link>
+                        </SheetClose>
+                    </SheetContent>
+                </Sheet>
             </div>
         </header>
     );

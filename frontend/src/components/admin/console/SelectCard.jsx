@@ -1,7 +1,7 @@
 // Apart from `FieldCard`, so the sign-in page does not download a menu it never draws.
 import React from "react";
 
-import { CARD } from "@/components/admin/console/FieldCard";
+import { CARD } from "@/components/app/FieldCard";
 import {
     Select,
     SelectContent,

@@ -1,45 +1,33 @@
-"""The signed-in app's type: Geist, one Bricolage Grotesque title, plain labels.
+"""The type: Geist for every word, Bricolage Grotesque for titles and figures.
 
-The complaint this answers is that the app read thin and fussy: Fraunces at
-every size including card titles and buttons, an 11px uppercase tracked
-eyebrow above almost everything, and one sans (Inter Tight) chosen for a
-poster-scale marketing site doing the work of a dense tool. Inside
-`[data-surface="app"]` there is now one sans and it does all of it, and one
-display face for a screen's title and its figures. WeAre picked the pair on
-24 December 2026 (Bricolage Grotesque with Geist), replacing Manrope and
-Fraunces, which this file held before.
+WeAre picked the pair on 24 December 2026. It dressed the signed-in app first
+and every page since the public site joined it, so there is one look and
+nothing decides which pages wear it: `data-surface="app"` is written on
+`<html>` in the document itself.
 
-What is held here, and how:
+What is held here:
 
-* **The scope**, written on `<html>` for every app path by the pre-paint
-  script and by `applyAppScope` — never on a public page. Both are evaluated
-  in node against the same list of paths and must agree with each other.
-* **Inside it, every family token is Geist.** That is the guarantee behind
-  "no computed font-family includes Inter Tight or JetBrains Mono": nothing in
-  the stylesheet names either family except to define the public tokens, and
-  the app redefines every one of those tokens.
-* **The rules a file can break** — `font-serif`, tracked uppercase labels,
-  mono, sub-12px and sub-400 type — are swept over the files that only ever
-  render inside the app, walked from the router (`app_surface.py`). A file
-  shared with a public page keeps its markup; the scope is what makes it read
-  as the app inside the app.
-* **One title per screen**: `.app-title`, at 28px or more, lives on a page's own heading, and the
-  files allowed to carry it are named below with a reason each.
+* **Every family token is one of the two**, and no rule or component names a
+  family outside the tokens.
+* **The rules a file can break** (`font-serif`, tracked uppercase labels,
+  mono, sub-12px and sub-400 type) are swept over every file a route renders,
+  walked from the router (`app_surface.py`).
+* **One title per screen**: `.app-title`, at 28px or more, lives on a page's
+  own heading, and the files allowed to carry it are named below with a reason
+  each. The public pages have their own larger steps, `.site-h1` to
+  `.site-h3`, in the same face.
 
-The computed-style half — walking every element of a rendered screen for its
-family, weight and size — is measured in a browser in the PR, against the
-seeded demo data; jsdom computes no stylesheet.
+The computed half, walking every element of a rendered screen, is measured in
+a browser; jsdom computes no stylesheet.
 """
 from __future__ import annotations
 
-import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
 
-from app_surface import APP_ONLY, SHARED, SRC, code_of, is_app_path
+from app_surface import APP_ONLY, SHARED, SRC, code_of
 
 FRONTEND = SRC.parent
 CSS = (SRC / "index.css").read_text()
@@ -50,13 +38,6 @@ FONTS = FRONTEND / "public" / "fonts"
 #: The type half of the scope. The colours are `html[data-surface="app"]`, a
 #: separate block, because they have to outrank the theme attribute.
 APP_SCOPE = '\n    [data-surface="app"]'
-
-
-def _node(script: str) -> str:
-    out = subprocess.run(["node", "--input-type=module", "-e", script],
-                         capture_output=True, text=True, timeout=60)
-    assert out.returncode == 0, out.stderr
-    return out.stdout.strip()
 
 
 def _block(selector: str) -> str:
@@ -146,20 +127,15 @@ class TestTheTwoFaces:
 
 class TestTheStacks:
     def test_each_stack_names_its_fallbacks(self):
-        stack = re.search(r"--font-app:\s*([^;]+);", CSS).group(1)
+        stack = re.search(r"--font-sans:\s*([^;]+);", CSS).group(1)
         assert stack.startswith('"Geist", "Geist Fallback", "Geist Fallback Android"')
         title = re.search(r"--font-title:\s*([^;]+);", CSS).group(1)
         assert title.startswith('"Bricolage Grotesque", "Bricolage Fallback", "Bricolage Fallback Android"')
 
-    def test_no_static_preload_and_the_scripted_one_is_app_only(self):
-        """**A marketing route never asks for the file.** There is no
-        `<link rel=preload>` for it in the document; the pre-paint script
-        appends one inside the app branch, and only there."""
-        static = re.findall(r"<link\s+rel=\"preload\"(.*?)/>", INDEX_HTML, flags=re.S)
-        assert not any("geist" in s or "bricolage" in s for s in static), static
-        script = _pre_paint_script()
-        branch = script[script.index('setAttribute("data-surface", "app")') - 400:]
-        assert "geist-latin.woff2" in branch.split("if (theme")[0]
+    def test_both_faces_are_preloaded_on_every_page_and_nothing_else_is(self):
+        preloads = re.findall(r'<link\s+rel="preload"[^>]*href="([^"]+)"[^>]*>', INDEX_HTML)
+        assert sorted(p.rsplit("/", 1)[1] for p in preloads) == [
+            "bricolage-grotesque-latin.woff2", "geist-latin.woff2"]
 
 
 # ---------------------------------------------------------------------------
@@ -167,105 +143,32 @@ class TestTheStacks:
 # ---------------------------------------------------------------------------
 
 
-def _pre_paint_script() -> str:
-    m = re.search(r"<script>\s*(/\*.*?\*/)?\s*(\(function \(\) \{.*?\}\)\(\);)\s*</script>", INDEX_HTML, flags=re.S)
-    assert m, "the pre-paint script moved"
-    return m.group(2)
-
-
-PATHS = [
-    "/", "/for-brands", "/for-creators", "/about", "/contact", "/login", "/signup",
-    "/terms", "/campaigns", "/campaigns/abc", "/c/abc", "/brands/abc", "/no-such-page",
-    "/admin/login", "/admin/login/",
-    "/dashboard", "/profile", "/calendar", "/check-in", "/onboarding/creator",
-    "/onboarding/brand", "/campaigns/new", "/campaigns/abc/edit",
-    "/brand/campaigns/abc/applicants", "/brand/applications/abc", "/manager",
-    "/manager/campaigns/abc", "/admin", "/admin/queue", "/admin/campaigns/abc",
-]
-
-
 class TestTheScope:
-    def test_the_pre_paint_script_and_the_module_agree_on_every_path(self):
-        """Two implementations of "is this the app", and the one that runs
-        first is the one nobody debugs. Both evaluated, path by path."""
-        module = (SRC / "lib" / "surfaceTheme.js").read_text()
-        out = json.loads(_node(
-            module
-            + f"\nconst SCRIPT = {json.dumps(_pre_paint_script())};\n"
-            + f"const PATHS = {json.dumps(PATHS)};\n"
-            + """
-const res = {};
-for (const path of PATHS) {
-  const attrs = {}; const head = [];
-  globalThis.location = { pathname: path };
-  globalThis.localStorage = { getItem: () => null };
-  globalThis.document = {
-    documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, style: {} },
-    createElement: () => ({}),
-    head: { appendChild: (el) => head.push(el.href) },
-  };
-  (0, eval)(SCRIPT);
-  res[path] = { script: attrs["data-surface"] === "app",
-                preload: head.some((h) => String(h).includes("geist")),
-                module: isAppPath(path) };
-}
-console.log(JSON.stringify(res));
-"""))
-        for path, r in out.items():
-            assert r["script"] == r["module"], (path, r)
-            assert r["preload"] == r["module"], (path, r)
-            assert r["module"] == is_app_path(path), (path, r)
-        # And the line itself, so a bug shared by all three still fails.
-        assert not out["/"]["module"] and not out["/login"]["module"]
-        # `/campaigns` is the app now — the feed and a brief's page moved in
-        # with the rest of the prefix, so a signed-in creator does not cross a
-        # typeface boundary on the way to the thing they came for. What stays
-        # out is the argument for the product. The console's own doorway came
-        # in with the 24 December redesign: it is the console's first screen.
-        assert out["/admin/login"]["module"] and out["/campaigns"]["module"]
-        assert out["/campaigns/abc"]["module"]
-        assert not out["/c/abc"]["module"] and not out["/brands/abc"]["module"]
-        assert not out["/no-such-page"]["module"]
-        assert out["/dashboard"]["module"] and out["/admin/queue"]["module"]
-        assert out["/manager"]["module"] and out["/campaigns/new"]["module"]
+    def test_it_is_on_the_document_and_nothing_can_take_it_off(self):
+        """Written in the markup, so no script has to run for a page to be the
+        right one, and no route can miss it."""
+        assert re.search(r'<html[^>]*data-surface="app"', INDEX_HTML)
+        for p in SRC.rglob("*.js*"):
+            if "__tests__" in p.parts:
+                continue
+            assert not re.search(r'(?:set|remove)Attribute\("data-surface"', p.read_text()), p
 
-    def test_the_attribute_has_two_writers(self):
-        """The pre-paint script and `applyAppScope`; the route guard calls
-        the second on every navigation."""
-        writers = [
-            p.relative_to(SRC) for p in SRC.rglob("*.js*")
-            if "node_modules" not in p.parts and "__tests__" not in p.parts
-            and 'setAttribute("data-surface"' in p.read_text()
-        ]
-        assert writers == [Path("lib/surfaceTheme.js")], writers
-        app = (SRC / "App.js").read_text()
-        guard = app[app.index("function SurfaceGuard"):app.index("function App()")]
-        assert "applyAppScope(pathname)" in guard
+    def test_the_serif_token_is_the_sans(self):
+        """`font-serif` is still in the odd shared primitive. It must not be a
+        way back to a second text face."""
+        assert "--font-serif: var(--font-sans);" in CSS
+        for gone in ("--font-display", "--font-label", "--font-app", "--mkt-"):
+            assert gone not in CSS, gone
 
-    def test_every_family_token_is_geist_inside_it(self):
-        """**This is "no Inter Tight and no JetBrains Mono in the app".** Every
-        text in the document gets its family through one of these four
-        tokens, and inside the scope all four are Geist."""
-        body = _block(APP_SCOPE)
-        for token in ("--font-sans", "--font-serif", "--font-display", "--font-label"):
-            assert f"{token}: var(--font-app);" in body, token
-
-    def test_nothing_names_a_public_family_outside_the_tokens(self):
+    def test_nothing_names_a_family_outside_the_tokens(self):
         """The guarantee above holds only while no rule reaches past the
-        tokens to a family by name. `font-family: "Inter Tight"` in a rule, or
-        a component's inline `fontFamily`, would escape the scope."""
+        tokens to a family by name."""
         no_faces = re.sub(r"@font-face\s*\{.*?\}", "", CSS, flags=re.S)
         for decl in re.findall(r"font-family:\s*([^;]+);", no_faces):
             assert decl.strip().startswith("var(--font-"), decl
         for p in list(APP_ONLY) + list(SHARED):
             code = code_of(p.read_text())
-            assert not re.search(r"Inter Tight|JetBrains|fontFamily", code), p.relative_to(SRC)
-
-    def test_marketing_keeps_inter_tight_and_fraunces(self):
-        root = re.search(r":root\s*\{\s*--font-serif:(.*?)\}", CSS, flags=re.S).group(0)
-        assert '--font-sans: "Inter Tight"' in root
-        assert '--font-serif: "Fraunces"' in root
-        assert "font-family: var(--font-sans);" in _block("html,\n    body")
+            assert not re.search(r"Fraunces|Inter Tight|JetBrains|fontFamily", code), p.relative_to(SRC)
 
     def test_the_sizes_inside_it(self):
         """Body 15px, meta 13–13.5px, labels 12.5px — and nothing below 12px,
@@ -283,12 +186,6 @@ console.log(JSON.stringify(res));
             assert _px(v) >= 12, v
         tw = (FRONTEND / "tailwind.config.js").read_text()
         assert 'label: ["var(--text-label)", { lineHeight: "1.4", fontWeight: "600" }]' in tw
-
-    def test_the_public_sans_corrections_are_undone(self):
-        """Inter Tight's stylistic sets and its -0.005em mean nothing to
-        Geist."""
-        m = re.search(r'html\[data-surface="app"\],\s*\[data-surface="app"\] body\s*\{([^}]*)\}', CSS)
-        assert m and "font-feature-settings: normal;" in m.group(1) and "letter-spacing: 0;" in m.group(1)
 
     def test_a_heading_inside_it_is_geist_semibold_and_yields_to_a_class(self):
         body = _block('[data-surface="app"] :where(h1, h2, h3, h4, h5)')
@@ -335,7 +232,9 @@ class TestTheAppsOwnFiles:
         upper-case what somebody types (IFSC, PAN) are not labels, and
         `first-letter:uppercase` is sentence case rather than capitals."""
         assert not _offenders(APP_ONLY, r"\btext-eyebrow\b|\btracking-(?:eyebrow|wide|wider|widest|\[0?\.\d+em\])",
-                              allow=lambda l: "generated ?" in l or "select-all" in l)
+                              allow=lambda l: "generated ?" in l or "select-all" in l
+                              # A six-digit code is typed into spaced boxes, and a badge is a number.
+                              or l.strip().startswith(('className="tracking-[0.35em]"', 'className="absolute right-0.5')))
         assert not _offenders(APP_ONLY, r"(?<!first-letter:)\buppercase\b", allow=lambda l: 'inputClass + " uppercase"' in l)
 
     def test_no_monospace_except_a_credential_shown_once(self):
@@ -380,7 +279,6 @@ TITLE_OWNERS = {
     "components/admin/console/ListDetail.jsx": (
         2, "a record page's opening card, and the name at the top of an open row's detail"),
     "components/admin/console/TopNav.jsx": (1, "the phone's menu, a sheet over the page"),
-    "pages/AdminLogin.jsx": (1, "the console's sign-in"),
     "pages/CreatorHome.jsx": (1, "what is next, on the creator's home"),
     "pages/CreatorPayments.jsx": (1, "the creator's money"),
     "pages/CreatorWork.jsx": (1, "the creator's work, in three lists"),

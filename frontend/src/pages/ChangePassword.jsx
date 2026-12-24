@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import AuthCard, { AUTH_LINK } from "@/components/auth/AuthCard";
+import AuthFrame, { AUTH_LINK } from "@/components/auth/AuthFrame";
 import { AuthError, PasswordField, SubmitButton } from "@/components/auth/Fields";
 import { EMAIL_AUTH as IDS } from "@/constants/testIds";
 import { homePathFor, useAuth } from "@/context/AuthContext";
 import { notifySuccess } from "@/lib/feedback";
 import { passwordProblem } from "@/lib/passwords";
+
+const FRAME = { testId: IDS.changePage, photo: "auth-login", line: "Keep it yours." };
 
 export default function ChangePassword() {
     const { user, changePassword, readOnly } = useAuth();
@@ -30,9 +32,8 @@ export default function ChangePassword() {
     };
 
     return (
-        <AuthCard
-            testId={IDS.changePage}
-            eyebrow="Your account"
+        <AuthFrame
+            {...FRAME}
             title="Change your password"
             lead={
                 user?.has_password
@@ -41,7 +42,7 @@ export default function ChangePassword() {
             }
         >
             {user?.has_password && (
-                <form onSubmit={submit} noValidate className="mt-8 space-y-5">
+                <form onSubmit={submit} noValidate className="mt-7 space-y-3.5">
                     <PasswordField
                         id="current-password"
                         label="Current password"
@@ -76,6 +77,6 @@ export default function ChangePassword() {
                     Back
                 </Link>
             </div>
-        </AuthCard>
+        </AuthFrame>
     );
 }

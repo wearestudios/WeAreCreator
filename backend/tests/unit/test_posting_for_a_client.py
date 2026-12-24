@@ -188,7 +188,7 @@ class TestTheLinkCarriesTheCampaignId:
         for page in pages:
             assert "Tasting" in page
             assert re.search(rf'rel="canonical" href="[^"]*/c/{ref}"', page)
-            assert f"<dt>Campaign ID</dt><dd>{ref}</dd>" in page
+            assert f"Campaign ID {ref}" in page
 
     @pytest.mark.parametrize("code", ["CM99999999", "BR10984738", "CMP-0001", "nope"])
     def test_anything_else_is_a_404(self, code):

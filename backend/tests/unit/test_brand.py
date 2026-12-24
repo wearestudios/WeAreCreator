@@ -384,7 +384,6 @@ class TestRedIsLogoAndStandoutData:
 
     LOGO_SURFACES = (
         "Navbar.jsx",
-        "Footer.jsx",
         "marketing/MarketingNavbar.jsx",
         "marketing/MarketingFooter.jsx",
     )
@@ -392,7 +391,7 @@ class TestRedIsLogoAndStandoutData:
     def test_every_surface_renders_the_one_logo_component(self):
         """The stand-in was nine inline copies in two spellings, which is how
         a mark becomes whatever each file happens to say it is. One component,
-        or the next edit lands on three of the four."""
+        or the next edit lands on two of the three."""
         for name in self.LOGO_SURFACES:
             src = (SRC / "components" / name).read_text()
             assert "components/brand/Logo" in src, f"{name} does not import <Logo>"
@@ -539,42 +538,32 @@ class TestRedIsLogoAndStandoutData:
 
 
 class TestTheSurfaceSplit:
-    def test_the_product_prefixes_and_the_pre_paint_script_agree(self):
-        """Two implementations of "is this the product" is two answers, and the
-        one that runs first is the one nobody debugs."""
-        js = (SRC / "lib" / "surfaceTheme.js").read_text()
-        html = (FRONTEND / "public" / "index.html").read_text()
-        prefixes = re.findall(r'"(/[a-z/-]+)"', js.split("PRODUCT_PREFIXES = [")[1].split("]")[0])
-        assert prefixes
-        for prefix in prefixes:
-            assert f'"{prefix}"' in html, prefix
+    def test_the_server_rendered_pages_wear_the_same_palette(self):
+        """A share page, a brand page, a case study and a city page are drawn
+        by the backend with no bundle, so the palette is written out in
+        `public_pages.py`. It has to be the app's, value for value, or the
+        link we send on WhatsApp is a different product from the one it
+        opens."""
+        import public_pages as pp
 
-    def test_signing_in_is_the_line(self):
-        """Everything that argues *for* the product is navy; the product is
-        light. `/campaigns` was the awkward one and has moved inside: the feed
-        and a brief's page are readable signed out, which was the wrong thing
-        to decide it on — finding a brief and pitching for it is the core of
-        what a signed-in creator came to do, and sending them across a
-        typeface mid-task made one product read as two. It is decided on the
-        path for everybody, because the session is not known at first paint."""
-        # Read past the prose: the note explaining the move necessarily
-        # quotes the carve-out it removed, which is the reason `_code` exists.
-        js = _code((SRC / "lib" / "surfaceTheme.js").read_text())
-        block = js.split("PRODUCT_PREFIXES = [")[1].split("]")[0]
-        for public in ("/login", "/signup", "/for-brands", "/work"):
-            assert f'"{public}"' not in block, public
-        assert '"/campaigns"' in block
-        # The carve-outs the old split needed are gone with it.
-        assert "/campaigns/new" not in js
+        css = (SRC / "index.css").read_text()
+        block = css.split('html[data-surface="app"] {', 1)[1].split("}", 1)[0]
 
-    def test_the_server_rendered_pages_are_on_the_marketing_surface(self):
-        """They are public by definition — a share page, a brand page, a case
-        study, a category page — so they carry the navy canvas and the red
-        accent, and none of the old warm palette."""
+        def token(name):
+            h, sat, light = (float(x) for x in re.search(
+                rf"--{name}:\s*([\d.]+) ([\d.]+)% ([\d.]+)%", block).groups())
+            rgb = colorsys.hls_to_rgb(h / 360, light / 100, sat / 100)
+            return [round(c * 255) for c in rgb]
+
+        for name, value in (("background", pp.PAGE), ("foreground", pp.INK),
+                            ("muted-foreground", pp.GREY), ("border", pp.LINE),
+                            ("muted", pp.QUIET), ("primary", pp.RED)):
+            got = [int(value[i:i + 2], 16) for i in (1, 3, 5)]
+            assert all(abs(a - b) <= 1 for a, b in zip(token(name), got)), (name, value, token(name))
+
         server = (FRONTEND.parent / "backend" / "server.py").read_text()
-        assert BRAND_NAVY in server and BRAND_RED in server
-        for dead in ("#0B0A09", "#F05D14", "#F5F1EC", "#9C938B"):
-            assert dead not in server, dead
+        for dead in ("#0B0A09", "#F05D14", "#F5F1EC", "#9C938B", "#091426"):
+            assert dead.lower() not in server.lower(), dead
 
 
 # ---------------------------------------------------------------------------

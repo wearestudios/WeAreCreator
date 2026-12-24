@@ -35,7 +35,7 @@ import {
 } from "@/lib/revisions";
 import AppPage, { BackLink, ErrorNote, FOCUS } from "@/components/app/AppPage";
 import { ChoiceCard, More, PillChoice, StepCard, ToggleCard } from "@/components/app/Choices";
-import { CARD, FIELD, FieldCard } from "@/components/admin/console/FieldCard";
+import { CARD, FIELD, FieldCard } from "@/components/app/FieldCard";
 import { SelectCard } from "@/components/admin/console/SelectCard";
 import BriefPhoto from "@/components/campaign/BriefPhoto";
 import CampaignTemplates from "@/components/brand/CampaignTemplates";

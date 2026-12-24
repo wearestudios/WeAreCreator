@@ -167,6 +167,7 @@ import niche_tagging  # noqa: E402
 import brief_writer  # noqa: E402
 import emailer  # noqa: E402
 import google_signin  # noqa: E402
+import public_pages  # noqa: E402
 
 ai.configure(lambda: db)
 
@@ -45206,7 +45207,78 @@ def _share_checklist_html(campaign: dict) -> str:
             "<h3>Brand files</h3><p>Logos and product files are on the brief once "
             "you sign in.</p>"
         )
-    return f"<section><h2>What to get right</h2>{''.join(out)}</section>" if out else ""
+    return (
+        f'<section class="card"><h2>What to get right</h2>{"".join(out)}</section>'
+        if out
+        else ""
+    )
+
+
+# A brief is one photograph and what it asks for, side by side on a laptop. The
+# way in is pinned to the foot of the screen, because the page is the whole
+# brief and somebody decides part way down it.
+_SHARE_CSS = """
+.brief{max-width:96rem;margin:0 auto}
+.brief .photo{min-height:25rem;border-radius:0 0 30px 30px}
+.home{position:absolute;top:1.25rem;left:1.25rem}
+.about{padding:.75rem .75rem 0}
+.brief .fact b{font-size:1.45rem}
+.brief dl>div{display:flex;gap:1rem}
+.brief dt{flex:0 0 8.5rem}.brief dd{flex:1;min-width:0}
+.brief .card h3{margin-top:1.25rem;font-size:1.05rem}
+.brief .card ul{margin-top:.35rem;padding-left:1.15rem;overflow-wrap:anywhere}
+.end{padding:.25rem .5rem}
+.cta{position:sticky;bottom:0;display:flex;gap:.6rem;padding:.75rem 0;background:#F6F6F7}
+.cta .primary{flex:1}
+@media(min-width:62rem){
+.brief{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;padding:1.25rem 1.75rem 0}
+.brief .photo{position:sticky;top:1.25rem;height:calc(100vh - 2.5rem);min-height:34rem;border-radius:30px;padding:2.25rem}
+.brief h1{font-size:clamp(2.6rem,4.4vw,4.4rem)}
+.home{top:2rem;left:2.25rem}.about{padding:0}
+}
+"""
+
+
+def _app_base() -> str:
+    """The site's own origin, for the links a public page offers."""
+    return (os.environ.get("CORS_ORIGINS", "").split(",")[0] or "").strip().rstrip("/")
+
+
+def _public_footer(note: str = "") -> str:
+    return public_pages.footer(
+        _app_base(), FOOTER_COLUMNS, _ist(datetime.now(timezone.utc)).year, note
+    )
+
+
+def _cover_img(cover: str, *, lazy: bool = False) -> str:
+    """The picture inside a `.photo` box, whose size the box has already set."""
+    if not cover:
+        return ""
+    return f'<img src="{html_escape(cover)}" alt=""{" loading=\"lazy\"" if lazy else ""}>'
+
+
+def _photo_fallback(seed: str, cover: str) -> tuple:
+    """`(class, style)` for a `.photo` box: the generated cover when there is no
+    picture, nothing when there is."""
+    return ("", "") if cover else (" fallback", f' style="--h:{_cover_hue(seed)}"')
+
+
+def _money_figure(campaign: dict) -> tuple:
+    """What a brief pays as `(figure, what it is)`, for a tile.
+
+    The one place the public pages word it, so a brief cannot say one thing on
+    its own page and another on its brand's. Barter is a word rather than a
+    zero, and a brief with no guide price says so.
+    """
+    if _is_barter(campaign):
+        return "Barter", "instead of a fee"
+    if _is_travel_only(campaign):
+        return f"₹{_fee_figure(campaign) or 0:,.0f}", "travel allowance per creator"
+    negotiated = _compensation_type(campaign) == "negotiated"
+    fee = _fee_figure(campaign)
+    if fee is None:
+        return ("Negotiable", "agreed before you shoot") if negotiated else ("—", "per creator")
+    return f"₹{fee:,.0f}", "per creator, negotiable" if negotiated else "per creator"
 
 
 def _share_page_html(
@@ -45220,9 +45292,8 @@ def _share_page_html(
 ) -> str:
     """One page, no framework, everything escaped.
 
-    Light-on-dark to match the product, inline CSS because a stylesheet is a
-    second request a preview crawler will not make and a person on a bus does
-    not need.
+    Inline CSS because a stylesheet is a second request a preview crawler will
+    not make and a person on a bus does not need. The look is `public_pages`.
     """
     e = html_escape
     cid = str(campaign["_id"])
@@ -45232,13 +45303,13 @@ def _share_page_html(
     # actually asking. It is also the only link between two public pages, so it
     # is what gives a crawler a path from a shared brief into the rest.
     brand_link = (
-        f'<a href="{e(_brand_page_url(str(brand["user_id"])))}">{brand_name} &rarr;</a>'
+        f'<a href="{e(_brand_page_url(str(brand["user_id"])))}">{brand_name}</a>'
         if brand.get("user_id") and _has_public_page(brand)
         else brand_name
     )
     summary = e(_share_summary(campaign, brand))
     url = e(_share_url(campaign))
-    app_base = e((os.environ.get("CORS_ORIGINS", "").split(",")[0] or "").strip().rstrip("/"))
+    app_base = e(_app_base())
     # **The brief travels with the button.** This page is the one we send a
     # creator on WhatsApp, and without it "Sign up to apply" dropped them in a
     # profile builder with no record of what they had been looking at — so the
@@ -45246,26 +45317,7 @@ def _share_page_html(
     # validates `next` as an internal path before following it; this end is a
     # path we built ourselves, encoded as a query value.
     back_to = e(quote(f"/campaigns/{cid}", safe=""))
-    money = (
-        "Barter"
-        if _is_barter(campaign)
-        else f"₹{_fee_figure(campaign) or 0:,.0f} travel allowance per creator"
-        if _is_travel_only(campaign)
-        else (
-            f"₹{_fee_figure(campaign):,.0f} per creator"
-            if _fee_figure(campaign) is not None
-            else "Negotiable"
-            if _compensation_type(campaign) == "negotiated"
-            else "—"
-        )
-    )
-    if (
-        _compensation_type(campaign) == "negotiated"
-        and not _is_barter(campaign)
-        and _fee_figure(campaign) is not None
-    ):
-        money += " · negotiable"
-
+    figure, figure_note = _money_figure(campaign)
     barter = _is_barter(campaign)
     travel = _travel_block(campaign)
     review = (
@@ -45292,16 +45344,7 @@ def _share_page_html(
         else '\n<meta property="og:image:width" content="1200">'
         '\n<meta property="og:image:height" content="630">'
     )
-    hue = _cover_hue(cid)
-    initial = e((brand.get("business_name") or campaign.get("title") or "?").strip()[:1].upper())
-    cover_html = (
-        f'<div class="cover"><img src="{e(cover)}" alt="" loading="eager"></div>'
-        if cover
-        else (
-            f'<div class="cover fallback" style="--h:{hue}" aria-hidden="true">'
-            f"<span>{initial}</span></div>"
-        )
-    )
+    tint, tint_style = _photo_fallback(cid, cover)
 
     # **Everything a signed-in creator reads before applying**, because this is
     # the link that gets pasted into WhatsApp and for most people it is the
@@ -45310,19 +45353,11 @@ def _share_page_html(
     # and the brief's total budget are absent on purpose. The app does not
     # show an applicant those either.
     rows = "".join(
-        f'<div class="row"><dt>{e(label)}</dt><dd>{value}</dd></div>'
+        f'<div><dt class="muted">{e(label)}</dt><dd>{value}</dd></div>'
         for label, value in (
-            ("What it pays", e(money)),
             ("What you get", e(campaign.get("barter_description") or "") if barter else ""),
             ("Travel", e(travel["text"] or "")),
-            # No payment promise on a barter brief, which has no payment.
-            ("When you're paid", "" if barter else e(_payout_promise(
-                _creator_payout_days(campaign, payout_default)
-            ))),
-            ("Deliverables", e(campaign.get("deliverables") or "")),
             ("Category", e(CATEGORY_LABELS.get(campaign.get("category"), ""))),
-            ("Where", where),
-            ("When", e(_share_when(campaign, sittings))),
             ("Shoot hours", e(_share_hours(campaign))),
             ("Creators wanted", e(str(campaign.get("creators_needed") or 1))),
             ("Spots left", e(str(max(0, spots_left)))),
@@ -45331,27 +45366,27 @@ def _share_page_html(
             ("Draft review", e(review)),
             ("Changes included", e(changes)),
             ("Run by", "WeAre" if _weare_runs(campaign) else brand_name),
-            # Something to quote when they message us about it.
-            ("Campaign ID", e(_share_code(campaign) or "")),
         )
         if value
     )
-    tagline = (
-        f'<p class="tagline">{e(brand["tagline"])}</p>' if brand.get("tagline") else ""
+    # A counted ask is one chip each; a brief from before the counts has only
+    # its sentence.
+    asks = [_deliverables_text([row]) for row in _deliverable_items(campaign)] or [
+        campaign.get("deliverables") or ""
+    ]
+    chips = "".join(f'<span class="tag quiet-tag">{e(ask)}</span>' for ask in asks if ask)
+    # No payment promise on a barter brief, which has no payment.
+    promise = "" if barter else e(
+        _payout_promise(_creator_payout_days(campaign, payout_default))
     )
-    # Twice, because the page is long now: once after the facts, and once at
-    # the end for somebody who read all of it.
-    cta = f"""<div class="cta">
-  <a class="btn primary" href="{app_base}/signup?role=creator&amp;next={back_to}">Sign up to apply</a>
-  <a class="btn ghost" href="{app_base}/login?next={back_to}">Log in</a>
-</div>"""
+    # Something to quote when they message us about it.
+    code = e(_share_code(campaign) or "")
 
     return f"""<!doctype html>
 <html lang="en-IN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{public_pages.HEAD}
 <title>{title} — {brand_name} | WeAre Creators</title>
 <meta name="description" content="{summary}">
-<meta name="theme-color" content="#091426">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="WeAre Creators">
@@ -45364,58 +45399,40 @@ def _share_page_html(
 <meta name="twitter:title" content="{title} — {brand_name}">
 <meta name="twitter:description" content="{summary}">
 <meta name="twitter:image" content="{og_image}">
-<style>
-*{{box-sizing:border-box}}
-body{{margin:0;background:#091426;color:#EDF1F7;font:16px/1.6 'Inter Tight',system-ui,-apple-system,sans-serif}}
-.wrap{{max-width:44rem;margin:0 auto;padding:2.5rem 1.5rem 4rem}}
-.eyebrow{{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:#8294B0}}
-/* The box is reserved before the image arrives, so the headline below it does
-   not jump when it does. */
-.cover{{aspect-ratio:16/9;margin-bottom:2rem;border:1px solid rgba(255,255,255,.1);border-radius:.5rem;overflow:hidden;background:rgba(255,255,255,.03)}}
-.cover img{{width:100%;height:100%;object-fit:cover;display:block}}
-/* The same two layers as coverGradient() in frontend/src/lib/cover.js. */
-.fallback{{display:grid;place-items:center;background:
-  radial-gradient(120% 120% at 20% 0%,hsl(var(--h) 42% 32%) 0%,transparent 62%),
-  linear-gradient(140deg,hsl(var(--h) 30% 20%),hsl(var(--h) 22% 11%))}}
-.fallback span{{font-family:Fraunces,Georgia,serif;font-size:clamp(3rem,12vw,5.5rem);color:rgba(245,241,236,.55);line-height:1}}
-h1{{font-family:Fraunces,Georgia,serif;font-size:clamp(2rem,6vw,3rem);line-height:1.05;margin:.75rem 0 0;letter-spacing:-.02em}}
-.brand{{margin-top:.75rem;color:#FF2731;font-size:.9rem}}
-.card{{margin-top:2rem;border:1px solid rgba(255,255,255,.1);border-radius:.5rem;background:rgba(255,255,255,.02);padding:1.5rem}}
-.row{{display:flex;gap:1rem;padding:.7rem 0;border-bottom:1px solid rgba(255,255,255,.07)}}
-.row:last-child{{border-bottom:0}}
-dt{{flex:0 0 9.5rem;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:#8294B0}}
-dd{{margin:0;flex:1;min-width:0}}
-section{{margin-top:2.5rem;color:rgba(245,241,236,.9)}}
-.pre{{white-space:pre-line;overflow-wrap:anywhere}}
-.tagline{{margin:.35rem 0 0;color:#AEB8C7}}
-h2{{font-family:Fraunces,Georgia,serif;font-size:1.5rem;line-height:1.2;margin:0 0 .75rem}}
-h3{{font-size:.95rem;margin:1.25rem 0 .25rem}}
-section p{{margin:0}}
-ul{{margin:0;padding-left:1.2rem;overflow-wrap:anywhere}}
-.cta{{margin-top:2.5rem;display:flex;flex-wrap:wrap;gap:.75rem}}
-.btn{{display:inline-flex;align-items:center;min-height:2.9rem;padding:0 1.4rem;border-radius:999px;text-decoration:none;font-size:.85rem}}
-.primary{{background:#FF2731;color:#091426}}
-.ghost{{border:1px solid rgba(255,255,255,.18);color:#EDF1F7}}
-footer{{margin-top:3rem;color:#7584A3;font-size:.78rem}}
-a{{color:inherit}}
-</style></head><body><div class="wrap">
-{cover_html}
-<p class="eyebrow">{"Barter brief" if barter else "Travel allowance" if _is_travel_only(campaign) else "Paid brief"} · Open to creators</p>
-<h1>{title}</h1>
-<p class="brand">{brand_link}</p>
-{tagline}
-<div class="card"><dl style="margin:0">{rows}</dl></div>
-{cta}
-<section><h2>The brief</h2><div class="pre">{e(campaign.get("brief") or "")}</div></section>
-{_share_checklist_html(campaign)}
-{cta}
-<footer>
-  You need a creator account to apply. It is free: sign up, finish your
-  profile, then send your pitch from this brief. We check every creator before
-  a pitch goes through.
-  <a href="{app_base}/campaigns">See every open brief</a>.
-</footer>
-</div></body></html>"""
+<style>{public_pages.SITE_CSS}{_SHARE_CSS}</style></head><body>
+<main class="brief">
+<div class="photo{tint}"{tint_style}>
+  {_cover_img(cover)}
+  <a class="home" href="{app_base}/">{public_pages.logo(white=True)}</a>
+  <p>{brand_link}</p>
+  <h1>{title}</h1>
+  {f'<p>{e(brand["tagline"])}</p>' if brand.get("tagline") else ""}
+</div>
+<div class="stack about">
+  <div class="facts">
+    <p class="fact"><b>{e(figure)}</b><span>{e(figure_note)}</span></p>
+    <p class="fact"><b>{e(_share_when(campaign, sittings))}</b><span>{where}</span></p>
+  </div>
+  <section class="card stack">
+    {f'<div class="tags">{chips}</div>' if chips else ""}
+    {f'<p class="lead-text">{promise}</p>' if promise else ""}
+    {f'<p class="muted">Campaign ID {code}</p>' if code else ""}
+  </section>
+  <section class="card"><h2>The brief</h2><div class="pre">{e(campaign.get("brief") or "")}</div></section>
+  {_share_checklist_html(campaign)}
+  <section class="card"><h2>The details</h2><dl class="lines">{rows}</dl></section>
+  <p class="muted end">
+    You need a creator account to apply. It is free: sign up, finish your
+    profile, then send your pitch from this brief. We check every creator before
+    a pitch goes through.
+    <a href="{app_base}/campaigns">See every open brief</a>.
+  </p>
+  <div class="cta">
+    <a class="btn primary" href="{app_base}/signup?role=creator&amp;next={back_to}">Sign up to apply</a>
+    <a class="btn quiet" href="{app_base}/login?next={back_to}">Sign in</a>
+  </div>
+</div>
+</main></body></html>"""
 
 
 @app.get(SHARE_PATH + "/{campaign_id}", include_in_schema=False)
@@ -45590,6 +45607,14 @@ def _brand_summary(brand: dict, live: int) -> str:
     return " · ".join(bits) or "A verified brand running campaigns on WeAre Creators."
 
 
+_BRAND_PAGE_CSS = """
+.mark{display:grid;place-items:center;width:5.5rem;height:5.5rem;margin-bottom:auto;border-radius:24px;overflow:hidden;background:#fff}
+.mark img{width:100%;height:100%;object-fit:contain}
+.side{align-content:start}
+.head{margin-top:1.5rem;padding:0 .35rem}
+"""
+
+
 def _brand_page_html(
     brand: dict, campaigns: list, media_base: str = "", request_base: str = ""
 ) -> str:
@@ -45602,7 +45627,7 @@ def _brand_page_html(
     e = html_escape
     name = e(brand.get("business_name") or "A verified brand")
     url = e(_brand_page_url(brand["id"]))
-    app_base = e((os.environ.get("CORS_ORIGINS", "").split(",")[0] or "").strip().rstrip("/"))
+    app_base = e(_app_base())
     summary = e(_brand_summary(brand, len(campaigns)))
     category = e(CATEGORY_LABELS.get(brand.get("category"), ""))
     logo = _absolute_media_url(brand.get("logo_url"), media_base)
@@ -45614,34 +45639,33 @@ def _brand_page_html(
         '\n<meta property="og:image:height" content="630">'
     )
 
-    monogram = e((brand.get("business_name") or "?").strip()[:1].upper())
-    mark = (
-        f'<img class="logo" src="{e(logo)}" alt="">'
-        if logo
-        else f'<span class="logo mono" style="--h:{_cover_hue(brand["id"])}">{monogram}</span>'
-    )
+    # The mark sits on white inside the photograph, uncropped: a logo cut to
+    # fill a square is half a logo.
+    mark = f'<span class="mark"><img src="{e(logo)}" alt=""></span>' if logo else ""
 
     chips = "".join(
-        f'<span class="chip">{c}</span>'
+        f'<span class="tag">{c}</span>'
         for c in (
+            "Checked by WeAre" if brand.get("verified") else "",
             category,
             e(brand.get("city") or ""),
-            '<span class="tick">✓</span> Verified by WeAre' if brand.get("verified") else "",
         )
         if c
     )
-
-    about_html = (
+    # The page's photograph is one the brand put on its own brief. Without one
+    # it is the generated cover, never a stock room that is not theirs.
+    cover = next(
         (
-            f'<div class="tagline">{e(brand.get("tagline"))}</div>'
-            if brand.get("tagline")
-            else ""
-        )
-        + (f'<div class="about">{e(brand.get("about"))}</div>' if brand.get("about") else "")
+            _absolute_media_url(c["cover_image_url"], media_base)
+            for c in campaigns
+            if c.get("cover_image_url")
+        ),
+        "",
     )
+    tint, tint_style = _photo_fallback(brand["id"], cover)
 
     links = "".join(
-        f'<a class="out" href="{e(href)}" rel="nofollow noopener" target="_blank">{label}</a>'
+        f'<a class="btn quiet" href="{e(href)}" rel="nofollow noopener" target="_blank">{label}</a>'
         for href, label in (
             (brand.get("website") or "", "Website"),
             (
@@ -45658,69 +45682,65 @@ def _brand_page_html(
     if brand.get("outlets"):
         rows = []
         for o in brand["outlets"]:
-            where = e(
-                ", ".join(x for x in (o.get("address"), o.get("area"), o.get("city")) if x)
-                or "—"
-            )
+            # People type the area into the address as well, and "Indiranagar,
+            # Indiranagar" reads as a mistake.
+            where = str(o.get("address") or "").strip()
+            for part in (o.get("area"), o.get("city")):
+                if part and str(part).lower() not in where.lower():
+                    where = f"{where}, {part}" if where else str(part)
+            where = e(where or "—")
             link = _maps_link(o)
             # An outlet with a dropped pin links to the coordinate; one typed
             # in without a pin falls back to a Maps *search* for its address,
             # which is honest — we are not inventing a coordinate we do not
             # have. An outlet with neither gets no link and still lists.
             pin = (
-                f'<a class="pin" href="{e(link)}" rel="nofollow noopener" target="_blank">'
-                f'<span class="tick">◎</span> Open in Maps</a>'
+                f'<a class="muted" href="{e(link)}" rel="nofollow noopener" target="_blank">'
+                f"Open in Maps</a>"
                 if link
                 else ""
             )
             rows.append(
-                f'<li><p class="oname">{e(o.get("name") or name)}</p>'
-                f'<p class="oaddr">{where}</p>{pin}</li>'
+                f'<li><p><b>{e(o.get("name") or name)}</b></p>'
+                f'<p class="muted">{where}</p>{pin}</li>'
             )
         outlets = (
-            '<section><h2>Where they are</h2><ul class="outlets">'
+            '<section class="card"><h2>Where to find them</h2><ul class="lines">'
             + "".join(rows)
             + "</ul></section>"
         )
 
-    briefs = ""
     if campaigns:
         cards = []
         for c in campaigns:
             cid = str(c["_id"])
-            cover = _absolute_media_url(c.get("cover_image_url"), media_base)
-            art = (
-                f'<span class="cover"><img src="{e(cover)}" alt=""></span>'
-                if cover
-                else f'<span class="cover fallback" style="--h:{_cover_hue(cid)}"></span>'
-            )
-            money = (
-                "Barter"
-                if _is_barter(c)
-                else f"₹{_fee_figure(c) or 0:,.0f} travel allowance"
-                if _is_travel_only(c)
-                else (
-                    f"₹{_fee_figure(c):,.0f}"
-                    if _fee_figure(c) is not None
-                    else "Negotiable"
-                    if _compensation_type(c) == "negotiated"
-                    else "—"
-                )
-            )
+            art = _absolute_media_url(c.get("cover_image_url"), media_base)
+            shade, shade_style = _photo_fallback(cid, art)
+            figure, note = _money_figure(c)
             place = e(", ".join(x for x in (c.get("area"), c.get("city")) if x) or "")
             cards.append(
-                f'<a class="brief" href="{e(_share_url(c))}">{art}'
-                f'<span class="btitle">{e(c.get("title") or "A brief")}</span>'
-                f'<span class="bmeta">{e(money)}{" · " + place if place else ""}</span></a>'
+                f'<a class="photo tile{shade}"{shade_style} href="{e(_share_url(c))}">'
+                f"{_cover_img(art, lazy=True)}"
+                f'<span class="over"><span class="tag">{e(figure)}</span>'
+                f'<span class="tag dark">{e(_share_when(c))}</span></span>'
+                f'<span class="title">{e(c.get("title") or "A brief")}</span>'
+                f'<span>{e(note)}{" · " + place if place else ""}</span></a>'
             )
-        briefs = (
-            f'<section><h2>Open briefs</h2><div class="briefs">{"".join(cards)}</div></section>'
-        )
+        briefs = f'<div class="row2">{"".join(cards)}</div>'
     else:
         briefs = (
-            '<section><h2>Open briefs</h2><p class="none">Nothing open right now. '
-            'New briefs from verified brands go up every week.</p></section>'
+            '<p class="card muted">Nothing open right now. '
+            "New briefs from verified brands go up every week.</p>"
         )
+
+    about = f'<p class="pre">{e(brand["about"])}</p>' if brand.get("about") else ""
+    side = (
+        f'<section class="card stack"><h2>About them</h2>{about}'
+        + (f'<div class="actions">{links}</div>' if links else "")
+        + "</section>"
+        if about or links
+        else ""
+    ) + outlets
 
     # Structured data, so a search result can show this as a business rather
     # than as an untitled page. Built from the same allow-listed dict.
@@ -45743,10 +45763,9 @@ def _brand_page_html(
 
     return f"""<!doctype html>
 <html lang="en-IN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{public_pages.HEAD}
 <title>{name} — briefs on WeAre Creators</title>
 <meta name="description" content="{summary}">
-<meta name="theme-color" content="#091426">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website">
@@ -45761,66 +45780,31 @@ def _brand_page_html(
 <meta name="twitter:description" content="{summary}">
 <meta name="twitter:image" content="{og_image}">
 <script type="application/ld+json">{ld_json}</script>
-<style>
-*{{box-sizing:border-box}}
-body{{margin:0;background:#091426;color:#EDF1F7;font:16px/1.6 'Inter Tight',system-ui,-apple-system,sans-serif}}
-.wrap{{max-width:44rem;margin:0 auto;padding:2.5rem 1.5rem 4rem}}
-.head{{display:flex;gap:1.25rem;align-items:center}}
-.logo{{width:5rem;height:5rem;flex:none;border-radius:.5rem;border:1px solid rgba(255,255,255,.1);object-fit:contain;background:rgba(255,255,255,.04)}}
-.mono{{display:grid;place-items:center;font-family:Fraunces,Georgia,serif;font-size:2.25rem;color:rgba(245,241,236,.6);
-  background:linear-gradient(140deg,hsl(var(--h) 30% 20%),hsl(var(--h) 22% 11%))}}
-.eyebrow{{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:#8294B0}}
-h1{{font-family:Fraunces,Georgia,serif;font-size:clamp(1.9rem,5.5vw,2.75rem);line-height:1.05;margin:.4rem 0 0;letter-spacing:-.02em}}
-h2{{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:#8294B0;font-weight:500;margin:0 0 1rem}}
-section{{margin-top:2.5rem}}
-.chips{{margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:.5rem}}
-.chip{{border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:.3rem .8rem;font-size:.72rem;letter-spacing:.06em;color:#B6C2D6}}
-.tick{{color:#FF2731}}
-.tagline{{font-family:Fraunces,Georgia,serif;font-size:1.25rem;line-height:1.4;color:rgba(245,241,236,.95);margin-bottom:.75rem}}
-.about{{white-space:pre-line;color:rgba(245,241,236,.9)}}
-.links{{margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:.75rem}}
-.out{{display:inline-flex;align-items:center;min-height:2.5rem;padding:0 1rem;border:1px solid rgba(255,255,255,.15);border-radius:999px;font-size:.8rem;text-decoration:none;color:#EDF1F7}}
-.outlets{{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}}
-.outlets li{{border:1px solid rgba(255,255,255,.1);border-radius:.5rem;background:rgba(255,255,255,.02);padding:1rem 1.15rem}}
-.oname{{margin:0;font-family:Fraunces,Georgia,serif;font-size:1.05rem}}
-.oaddr{{margin:.35rem 0 0;color:#8294B0;font-size:.88rem}}
-.pin{{display:inline-block;margin-top:.6rem;font-size:.78rem;color:#EDF1F7;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.2)}}
-.briefs{{display:grid;gap:.75rem}}
-.brief{{display:block;border:1px solid rgba(255,255,255,.1);border-radius:.5rem;overflow:hidden;text-decoration:none;color:inherit;background:rgba(255,255,255,.02)}}
-.cover{{display:block;aspect-ratio:16/9;background:rgba(255,255,255,.03)}}
-.cover img{{width:100%;height:100%;object-fit:cover;display:block}}
-.fallback{{background:
-  radial-gradient(120% 120% at 20% 0%,hsl(var(--h) 42% 32%) 0%,transparent 62%),
-  linear-gradient(140deg,hsl(var(--h) 30% 20%),hsl(var(--h) 22% 11%))}}
-.btitle{{display:block;padding:1rem 1.15rem .2rem;font-family:Fraunces,Georgia,serif;font-size:1.2rem;line-height:1.2}}
-.bmeta{{display:block;padding:0 1.15rem 1.1rem;color:#8294B0;font-size:.82rem}}
-.none{{color:#8294B0;margin:0}}
-.cta{{margin-top:2.5rem;display:flex;flex-wrap:wrap;gap:.75rem}}
-.btn{{display:inline-flex;align-items:center;min-height:2.9rem;padding:0 1.4rem;border-radius:999px;text-decoration:none;font-size:.85rem}}
-.primary{{background:#FF2731;color:#091426}}
-.ghost{{border:1px solid rgba(255,255,255,.18);color:#EDF1F7}}
-footer{{margin-top:3rem;color:#7584A3;font-size:.78rem}}
-a{{color:inherit}}
-@media(min-width:40rem){{.briefs{{grid-template-columns:1fr 1fr}}}}
-</style></head><body><div class="wrap">
-<div class="head">{mark}<div>
-  <p class="eyebrow">Brand on WeAre Creators</p>
-  <h1>{name}</h1>
-</div></div>
-<div class="chips">{chips}</div>
-{f'<section>{about_html}</section>' if about_html else ''}
-{f'<div class="links">{links}</div>' if links else ''}
-{outlets}
-{briefs}
-<div class="cta">
-  <a class="btn primary" href="{app_base}/signup?role=creator">Sign up to pitch</a>
-  <a class="btn ghost" href="{app_base}/campaigns">See every open brief</a>
+<style>{public_pages.SITE_CSS}{_BRAND_PAGE_CSS}</style></head><body>
+{public_pages.header(_app_base(), MENU_LINKS)}
+<main class="wide stack">
+<div class="{"split" if side else "stack"}">
+  <div class="photo hero{tint}"{tint_style}>
+    {_cover_img(cover)}
+    {mark}
+    <div class="tags">{chips}</div>
+    <h1>{name}</h1>
+    {f'<p class="lead-text">{e(brand["tagline"])}</p>' if brand.get("tagline") else ""}
+  </div>
+  {f'<div class="stack side">{side}</div>' if side else ""}
 </div>
-<footer>
-  WeAre Creators runs influencer marketing campaigns across India, end to end.
-  Brands are checked by our team before any brief of theirs goes public.
-</footer>
-</div></body></html>"""
+<h2 class="head">Open briefs</h2>
+{briefs}
+<section class="card big">
+  <h2>Want to work with them?</h2>
+  <div class="actions">
+    <a class="btn" href="{app_base}/signup?role=creator">Sign up to pitch</a>
+    <a class="btn quiet" href="{app_base}/campaigns">See every open brief</a>
+  </div>
+</section>
+</main>
+{_public_footer("Every brand is checked by our team before a brief of theirs goes public.")}
+</body></html>"""
 
 
 @app.get(BRAND_PATH + "/{brand_id}", include_in_schema=False)
@@ -45963,37 +45947,34 @@ _FORBIDDEN_MARKETING_PHRASES = (
 # The footer, mirrored from `frontend/src/lib/siteNav.js`. A unit test fails if
 # the two drift — the React footer and this one are the same footer, and a
 # link list maintained twice is one that ends up advertising a page that moved.
+# The menu, in the order `MARKETING_LINKS` in `lib/siteNav.js` has it. The
+# pages this server renders draw it, so a visitor moving between the two halves
+# of the site keeps the same bar.
+MENU_LINKS = (
+    ("For brands", FOR_BRANDS_PATH),
+    ("For creators", FOR_CREATORS_PATH),
+    ("Contact", CONTACT_PATH),
+)
+
 FOOTER_COLUMNS = (
     (
-        "Creators",
-        (
-            ("For creators", FOR_CREATORS_PATH),
-            ("Browse briefs", "/campaigns"),
-            ("Join as a creator", "/signup?role=creator"),
-        ),
-    ),
-    (
-        "Brands",
+        "Product",
         (
             ("For brands", FOR_BRANDS_PATH),
-            ("Post a campaign", "/signup?role=brand"),
-            ("Log in", "/login"),
-        ),
-    ),
-    (
-        "The site",
-        (
+            ("For creators", FOR_CREATORS_PATH),
             ("Our work", CASE_STUDY_PATH),
-            # Was a bare `mailto:`. The page carries the address *and* both
-            # partners on WhatsApp, which is the channel this business runs
-            # on, so the link goes there.
-            ("Contact", CONTACT_PATH),
         ),
     ),
     (
         "Company",
         (
             ("About", ABOUT_PATH),
+            ("Contact", CONTACT_PATH),
+        ),
+    ),
+    (
+        "Legal",
+        (
             ("Terms", "/terms"),
             ("Privacy", "/privacy"),
         ),
@@ -46144,55 +46125,23 @@ def _case_study_summary(cs: dict) -> str:
 
 
 _WORK_CSS = """
-*{box-sizing:border-box}
-body{margin:0;background:#091426;color:#EDF1F7;font:16px/1.6 'Inter Tight',system-ui,-apple-system,sans-serif}
-.wrap{max-width:52rem;margin:0 auto;padding:2.5rem 1.5rem 4rem}
-.eyebrow{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:#8294B0;margin:0}
-h1{font-family:Fraunces,Georgia,serif;font-size:clamp(1.9rem,5.5vw,3rem);line-height:1.05;margin:.5rem 0 0;letter-spacing:-.02em}
-h2{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:#8294B0;font-weight:500;margin:0 0 1rem}
-section{margin-top:2.75rem}
-p{margin:0 0 1rem}
-.lede{font-family:Fraunces,Georgia,serif;font-size:1.3rem;line-height:1.4;color:#FF2731;margin-top:1rem}
-.chips{margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:.5rem}
-.chip{border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:.3rem .8rem;font-size:.72rem;letter-spacing:.06em;color:#B6C2D6}
-.hero{display:block;aspect-ratio:16/9;margin-top:1.75rem;border-radius:.5rem;overflow:hidden;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1)}
-.hero img{width:100%;height:100%;object-fit:cover;display:block}
-.fallback{background:radial-gradient(120% 120% at 20% 0%,hsl(var(--h) 42% 32%) 0%,transparent 62%),linear-gradient(140deg,hsl(var(--h) 30% 20%),hsl(var(--h) 22% 11%))}
-.prose{white-space:pre-line;color:rgba(245,241,236,.9)}
-.figures{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
-.fig{border:1px solid rgba(255,255,255,.1);border-radius:.5rem;background:rgba(255,255,255,.02);padding:1.1rem 1.15rem}
-.fignum{display:block;font-family:Fraunces,Georgia,serif;font-size:1.75rem;line-height:1.1;color:#FF2731}
-.figlab{display:block;margin-top:.35rem;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#8294B0}
-.roster{list-style:none;margin:0;padding:0;display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr))}
-.roster li{border:1px solid rgba(255,255,255,.1);border-radius:.5rem;background:rgba(255,255,255,.02);padding:1rem;text-align:center}
-.avatar{display:block;width:4rem;height:4rem;margin:0 auto .65rem;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.top{padding:1rem .35rem .5rem;max-width:18ch}
+.figures .fact b{font-size:2rem}
+.figures .fact:first-child{background:#FF2731}
+.roster{list-style:none;padding:0;display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))}
+.roster li{display:grid;gap:.2rem;justify-items:start}
+.avatar{display:grid;place-items:center;width:4rem;aspect-ratio:1/1;margin-bottom:.4rem;border-radius:999px;overflow:hidden;background:#EFEFF1;font-weight:600;font-size:1.25rem}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.mono{display:grid;place-items:center;width:100%;height:100%;font-family:Fraunces,Georgia,serif;font-size:1.4rem;color:rgba(245,241,236,.6)}
-.cname{margin:0;font-size:.92rem}
-.chandle{margin:.2rem 0 0;font-size:.78rem;color:#8294B0}
-.cfoll{margin:.25rem 0 0;font-size:.72rem;color:#B6C2D6}
-.gallery{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}
-.shot{display:block;aspect-ratio:4/5;border-radius:.5rem;overflow:hidden;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1)}
+.gallery{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+.shot{display:block;aspect-ratio:4/5;border-radius:24px;overflow:hidden;background:#EFEFF1}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
-blockquote{margin:0;border-left:2px solid #FF2731;padding:.25rem 0 .25rem 1.25rem;font-family:Fraunces,Georgia,serif;font-size:1.25rem;line-height:1.45}
-.attrib{margin:.75rem 0 0;font-size:.82rem;color:#8294B0}
-.links{display:flex;flex-wrap:wrap;gap:.75rem}
-.out{display:inline-flex;align-items:center;min-height:2.5rem;padding:0 1rem;border:1px solid rgba(255,255,255,.15);border-radius:999px;font-size:.8rem;text-decoration:none;color:#EDF1F7}
-.grid{display:grid;gap:1rem}
-.card{display:block;border:1px solid rgba(255,255,255,.1);border-radius:.5rem;overflow:hidden;text-decoration:none;color:inherit;background:rgba(255,255,255,.02)}
-.cover{display:block;aspect-ratio:16/9;background:rgba(255,255,255,.03)}
-.cover img{width:100%;height:100%;object-fit:cover;display:block}
-.ctitle{display:block;padding:1rem 1.15rem .2rem;font-family:Fraunces,Georgia,serif;font-size:1.2rem;line-height:1.2}
-.cmeta{display:block;padding:0 1.15rem 1.1rem;color:#8294B0;font-size:.82rem}
-.cres{display:block;padding:0 1.15rem .3rem;color:#FF2731;font-size:.88rem}
-.cta{margin-top:3rem;display:flex;flex-wrap:wrap;gap:.75rem}
-.btn{display:inline-flex;align-items:center;min-height:2.9rem;padding:0 1.4rem;border-radius:999px;text-decoration:none;font-size:.85rem}
-.primary{background:#FF2731;color:#091426}
-.ghost{border:1px solid rgba(255,255,255,.18);color:#EDF1F7}
-.none{color:#8294B0;margin:0}
-footer{margin-top:3rem;color:#7584A3;font-size:.78rem}
-a{color:inherit}
-@media(min-width:40rem){.grid{grid-template-columns:1fr 1fr}}
+blockquote{font-family:var(--title);font-weight:600;font-size:clamp(1.5rem,2.6vw,2.25rem);line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+.head{margin-top:1.5rem;padding:0 .35rem}
+.faq p{max-width:68ch}.faq p+h3{margin-top:1.5rem}
+@media(min-width:48rem){.shelf{display:grid;gap:1rem;grid-template-columns:repeat(6,1fr)}
+.shelf>*{grid-column:span 3}.shelf>:nth-child(4n+1){grid-column:span 4}.shelf>:nth-child(4n+2){grid-column:span 2}
+.shelf>:last-child:nth-child(4n+1){grid-column:span 6}.shelf>:last-child:nth-child(4n+3){grid-column:span 6}}
+@media(max-width:47.99rem){.shelf{display:grid;gap:.75rem}}
 """
 
 
@@ -46203,10 +46152,9 @@ def _work_head(
     the other — which is the shape of every "the index previews fine and the
     detail page previews as the site card" bug."""
     e = html_escape
-    return f"""<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    return f"""{public_pages.HEAD}
 <title>{e(title)}</title>
 <meta name="description" content="{e(summary)}">
-<meta name="theme-color" content="#091426">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="{e(url)}">
 <meta property="og:type" content="article">
@@ -46221,13 +46169,31 @@ def _work_head(
 <meta name="twitter:description" content="{e(summary)}">
 <meta name="twitter:image" content="{e(og_image)}">
 <script type="application/ld+json">{ld_json}</script>
-<style>{_WORK_CSS}</style>"""
+<style>{public_pages.SITE_CSS}{_WORK_CSS}</style>"""
+
+
+def _work_tile(cs: dict, media_base: str) -> str:
+    """One finished campaign as a photograph, on the shelf and on a city page."""
+    e = html_escape
+    hero = _absolute_media_url(cs.get("hero_image_url"), media_base)
+    tint, style = _photo_fallback(cs.get("slug") or "", hero)
+    meta = " · ".join(
+        x for x in (cs.get("brand_name"), cs.get("category_label"), cs.get("city")) if x
+    )
+    headline = cs.get("headline_result") or ""
+    return (
+        f'<a class="photo tile{tint}"{style} href="{e(_case_study_url(cs["slug"]))}">'
+        f"{_cover_img(hero, lazy=True)}<span>{e(meta)}</span>"
+        f'<span class="title">{e(cs.get("title") or "A campaign")}</span>'
+        + (f"<span>{e(headline)}</span>" if headline else "")
+        + "</a>"
+    )
 
 
 def _work_index_html(rows: list, media_base: str = "") -> str:
     """The shelf. Takes already-projected public dicts, never raw documents."""
     e = html_escape
-    app_base = e((os.environ.get("CORS_ORIGINS", "").split(",")[0] or "").strip().rstrip("/"))
+    app_base = e(_app_base())
     url = f"{_share_base()}{CASE_STUDY_PATH}"
     title = "Influencer marketing campaigns we ran, and what they did — WeAre Creators"
     summary = (
@@ -46235,28 +46201,8 @@ def _work_index_html(rows: list, media_base: str = "") -> str:
         "needed, which creators shot it, what it reached, and what it cost."
     )
 
-    cards = []
-    for cs in rows:
-        hero = _absolute_media_url(cs.get("hero_image_url"), media_base)
-        art = (
-            f'<span class="cover"><img src="{e(hero)}" alt="" loading="lazy"></span>'
-            if hero
-            else f'<span class="cover fallback" style="--h:{_cover_hue(cs.get("slug") or "")}"></span>'
-        )
-        meta = e(" · ".join(x for x in (cs.get("brand_name"), cs.get("category_label"),
-                                        cs.get("city")) if x))
-        headline = e(cs.get("headline_result") or "")
-        cards.append(
-            f'<a class="card" href="{e(_case_study_url(cs["slug"]))}">{art}'
-            f'<span class="ctitle">{e(cs.get("title") or "A campaign")}</span>'
-            + (f'<span class="cres">{headline}</span>' if headline else "")
-            + f'<span class="cmeta">{meta}</span></a>'
-        )
-    grid = (
-        f'<div class="grid">{"".join(cards)}</div>'
-        if cards
-        else '<p class="none">The first write-ups are on their way.</p>'
-    )
+    tiles = "".join(_work_tile(cs, media_base) for cs in rows)
+    empty = "" if rows else "<p>The first write-ups are on their way.</p>"
 
     ld = {
         "@context": "https://schema.org",
@@ -46279,21 +46225,21 @@ def _work_index_html(rows: list, media_base: str = "") -> str:
         ld_json=json.dumps(ld).replace("<", "\\u003c"),
     )
     return f"""<!doctype html>
-<html lang="en-IN"><head>{head}</head><body><div class="wrap">
-<p class="eyebrow">Our work</p>
-<h1>Influencer marketing campaigns we ran, end to end.</h1>
-<p class="lede">What the brand needed, which creators shot it, what it reached, and what it cost.</p>
-{grid}
-<div class="cta">
-  <a class="btn primary" href="{app_base}/signup?role=brand">Post a brief</a>
-  <a class="btn ghost" href="{app_base}/for-brands">How it works for brands</a>
+<html lang="en-IN"><head>{head}</head><body>
+{public_pages.header(_app_base(), MENU_LINKS)}
+<main class="wide stack">
+<h1 class="top">Campaigns we ran, start to finish.</h1>
+<div class="shelf">
+{tiles}
+<section class="card big">
+  <h2>Yours could be next.</h2>
+  {empty}
+  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Post a brief</a></div>
+</section>
 </div>
-<footer>
-  WeAre Creators runs influencer marketing campaigns across India, end to end —
-  casting, rates, the shoot and the report. Creators appear here only where they
-  have agreed to be featured.
-</footer>
-</div></body></html>"""
+</main>
+{_public_footer("Creators appear here only where they have agreed to be featured.")}
+</body></html>"""
 
 
 def _work_detail_html(cs: dict, media_base: str = "") -> str:
@@ -46302,26 +46248,20 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
     even by accident, which is the property that makes the leak test mean
     something."""
     e = html_escape
-    app_base = e((os.environ.get("CORS_ORIGINS", "").split(",")[0] or "").strip().rstrip("/"))
+    app_base = e(_app_base())
     url = _case_study_url(cs["slug"])
     name = cs.get("title") or "A campaign"
     summary = _case_study_summary(cs)
     hero = _absolute_media_url(cs.get("hero_image_url"), media_base)
 
-    chips = "".join(
-        f'<span class="chip">{e(c)}</span>'
-        for c in (cs.get("brand_name"), cs.get("category_label"), cs.get("city"))
-        if c
+    meta = " · ".join(
+        x for x in (cs.get("brand_name"), cs.get("category_label"), cs.get("city")) if x
     )
-    art = (
-        f'<span class="hero"><img src="{e(hero)}" alt=""></span>'
-        if hero
-        else f'<span class="hero fallback" style="--h:{_cover_hue(cs["slug"])}"></span>'
-    )
+    tint, tint_style = _photo_fallback(cs["slug"], hero)
 
     def prose(heading, body):
         return (
-            f'<section><h2>{heading}</h2><div class="prose">{e(body)}</div></section>'
+            f'<section class="card"><h2>{heading}</h2><div class="pre">{e(body)}</div></section>'
             if body
             else ""
         )
@@ -46335,18 +46275,11 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
     if results.get("content_pieces"):
         figures.append((str(int(results["content_pieces"])), "Pieces of content"))
     figures += [(m.get("value") or "", m.get("label") or "") for m in results.get("custom") or []]
-    figures_html = (
-        '<section><h2>What it did</h2><div class="figures">'
-        + "".join(
-            f'<div class="fig"><span class="fignum">{e(v)}</span>'
-            f'<span class="figlab">{e(l)}</span></div>'
-            for v, l in figures
-            if v
-        )
-        + "</div></section>"
-        if figures
-        else ""
+    figures_html = "".join(
+        f'<p class="fact"><b>{e(v)}</b><span>{e(l)}</span></p>' for v, l in figures if v
     )
+    if figures_html:
+        figures_html = f'<div class="facts figures">{figures_html}</div>'
 
     roster = ""
     if cs.get("creators"):
@@ -46356,25 +46289,24 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
             mark = (
                 f'<span class="avatar"><img src="{e(photo)}" alt="" loading="lazy"></span>'
                 if photo
-                else f'<span class="avatar"><span class="mono">'
-                f'{e((c.get("name") or "?")[:1].upper())}</span></span>'
+                else f'<span class="avatar">{e((c.get("name") or "?")[:1].upper())}</span>'
             )
             handle = (
-                f'<p class="chandle">@{e(c["instagram_handle"])}</p>'
+                f'<p class="muted">@{e(c["instagram_handle"])}</p>'
                 if c.get("instagram_handle")
                 else ""
             )
             followers = (
-                f'<p class="cfoll">{int(c["follower_count"]):,} followers</p>'
+                f'<p class="muted">{int(c["follower_count"]):,} followers</p>'
                 if c.get("follower_count")
                 else ""
             )
             items.append(
-                f'<li>{mark}<p class="cname">{e(c.get("name") or "A creator")}</p>'
+                f'<li>{mark}<p><b>{e(c.get("name") or "A creator")}</b></p>'
                 f"{handle}{followers}</li>"
             )
         roster = (
-            f'<section><h2>Who made it</h2><ul class="roster">{"".join(items)}</ul></section>'
+            f'<section class="card"><h2>Who made it</h2><ul class="roster">{"".join(items)}</ul></section>'
         )
 
     gallery = ""
@@ -46385,17 +46317,21 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
             for g in cs["gallery"]
             if g.get("url")
         )
-        gallery = f'<section><h2>The content</h2><div class="gallery">{shots}</div></section>'
+        gallery = (
+            f'<h2 class="head">The content</h2><div class="gallery">{shots}</div>'
+        )
 
     links = ""
     if cs.get("content_links"):
         anchors = "".join(
-            f'<a class="out" href="{e(l["url"])}" rel="nofollow noopener" target="_blank">'
+            f'<a class="btn quiet" href="{e(l["url"])}" rel="nofollow noopener" target="_blank">'
             f'{e(l.get("label") or "See the post")}</a>'
             for l in cs["content_links"]
             if l.get("url")
         )
-        links = f'<section><h2>See it live</h2><div class="links">{anchors}</div></section>'
+        links = (
+            f'<section class="card"><h2>See it live</h2><div class="actions">{anchors}</div></section>'
+        )
 
     quote_html = ""
     if cs.get("quote"):
@@ -46403,11 +46339,14 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
         who = e(q.get("attribution") or "")
         role = f' — {e(q["role"])}' if q.get("role") else ""
         quote_html = (
-            f'<section><blockquote>{e(q.get("text") or "")}</blockquote>'
-            f'<p class="attrib">{who}{role}</p></section>'
+            f'<section class="card stack"><blockquote>{e(q.get("text") or "")}</blockquote>'
+            f'<p class="muted">{who}{role}</p></section>'
         )
 
     deliverables = cs.get("deliverables") or _deliverables_text(cs.get("deliverable_items") or [])
+    story = prose("What they needed", cs.get("challenge")) + prose(
+        "What we did", cs.get("approach")
+    )
 
     ld = {
         "@context": "https://schema.org",
@@ -46436,30 +46375,32 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
         ld_json=json.dumps(ld).replace("<", "\\u003c"),
     )
     return f"""<!doctype html>
-<html lang="en-IN"><head>{head}</head><body><div class="wrap">
-<p class="eyebrow"><a href="{_share_base()}{CASE_STUDY_PATH}">Our work</a></p>
-<h1>{e(name)}</h1>
-{f'<p class="lede">{e(cs["headline_result"])}</p>' if cs.get("headline_result") else ''}
-<div class="chips">{chips}</div>
-{art}
-{prose("What they needed", cs.get("challenge"))}
-{prose("What we did", cs.get("approach"))}
+<html lang="en-IN"><head>{head}</head><body>
+{public_pages.header(_app_base(), MENU_LINKS)}
+<main class="wide stack">
+<div class="photo hero{tint}"{tint_style}>
+  {_cover_img(hero)}
+  <p>{e(meta)}</p>
+  <h1>{e(name)}</h1>
+  {f'<p class="lead-text">{e(cs["headline_result"])}</p>' if cs.get("headline_result") else ''}
+</div>
 {figures_html}
-{roster}
-{f'<section><h2>What was made</h2><p class="prose">{e(deliverables)}</p></section>' if deliverables else ''}
+{f'<div class="row2">{story}</div>' if story else ''}
 {gallery}
+{f'<section class="card"><h2>What was made</h2><p>{e(deliverables)}</p></section>' if deliverables else ''}
+{roster}
 {links}
 {quote_html}
-<div class="cta">
-  <a class="btn primary" href="{app_base}/signup?role=brand">Post a brief</a>
-  <a class="btn ghost" href="{_share_base()}{CASE_STUDY_PATH}">See more of our work</a>
-</div>
-<footer>
-  We run influencer marketing campaigns across India, end to end — casting,
-  rates, the shoot and the report. Creators appear here only where they have
-  agreed to be featured.
-</footer>
-</div></body></html>"""
+<section class="card big">
+  <h2>Yours could be next.</h2>
+  <div class="actions">
+    <a class="btn" href="{app_base}/signup?role=brand">Post a brief</a>
+    <a class="btn quiet" href="{_share_base()}{CASE_STUDY_PATH}">See more of our work</a>
+  </div>
+</section>
+</main>
+{_public_footer("Creators appear here only where they have agreed to be featured.")}
+</body></html>"""
 
 
 # --- The survey page -------------------------------------------------------
@@ -46481,38 +46422,37 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
 # is a contradiction, and a font request is an IP handed to a third party by a
 # page whose whole promise is that we are not collecting one.
 _SURVEY_CSS = """
-*{box-sizing:border-box}
-body{margin:0;background:#091426;color:#EDF1F7;font:16px/1.6 'Inter Tight',system-ui,-apple-system,sans-serif}
-.wrap{max-width:40rem;margin:0 auto;padding:2rem 1.25rem 4rem}
-.eyebrow{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:#8294B0;margin:0}
-h1{font-family:Fraunces,Georgia,serif;font-size:clamp(1.8rem,6vw,2.6rem);line-height:1.08;margin:.6rem 0 0;letter-spacing:-.02em}
-.intro{margin-top:1rem;color:#C6D0E0}
-.howlong{margin-top:1rem;font-family:Fraunces,Georgia,serif;font-size:1.1rem;color:#FF2731}
-.privacy{margin-top:1.5rem;border:1px solid rgba(255,255,255,.12);border-left:2px solid #FF2731;border-radius:.4rem;background:#0E1C33;padding:1rem 1.1rem;color:#C6D0E0;font-size:.95rem}
-.q{margin-top:2.25rem;border-top:1px solid rgba(255,255,255,.09);padding-top:1.5rem}
-.q:first-of-type{border-top:0}
-.qnum{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:#8294B0}
-.qtext{display:block;margin:.35rem 0 .2rem;font-size:1.08rem;font-weight:500}
-.help{margin:.2rem 0 .75rem;font-size:.88rem;color:#8294B0}
-.opts{margin-top:.75rem;display:flex;flex-direction:column;gap:.1rem}
-/* 44px touch targets, and the whole row is the target rather than the dot. */
-.opt{display:flex;align-items:flex-start;gap:.7rem;min-height:44px;padding:.55rem .6rem;border-radius:.4rem;cursor:pointer}
-.opt:hover{background:rgba(255,255,255,.04)}
-.opt input{margin:.3rem 0 0;width:1.15rem;height:1.15rem;flex:0 0 auto;accent-color:#FF2731}
-.opt span{flex:1}
-select,textarea{width:100%;margin-top:.5rem;background:#0E1C33;color:#EDF1F7;border:1px solid rgba(255,255,255,.16);border-radius:.4rem;padding:.7rem .75rem;font:inherit;min-height:44px}
-textarea{min-height:6.5rem;resize:vertical}
-select:focus,textarea:focus,.opt input:focus{outline:2px solid #FF2731;outline-offset:1px}
-.count{margin-top:.4rem;font-size:.8rem;color:#8294B0}
-.send{margin-top:2.5rem}
-button{width:100%;min-height:52px;background:#FF2731;color:#091426;border:0;border-radius:.4rem;font:inherit;font-weight:600;font-size:1.02rem;cursor:pointer}
-button:hover{filter:brightness(1.08)}
-button[disabled]{opacity:.55;cursor:default}
-.err{margin-top:1rem;border:1px solid #FF2731;border-radius:.4rem;padding:.8rem .9rem;color:#FFD9DB;background:rgba(255,39,49,.08)}
-.done{margin-top:3rem;text-align:left}
-.done h2{font-family:Fraunces,Georgia,serif;font-size:1.7rem;color:#EDF1F7;text-transform:none;letter-spacing:-.01em;margin:0 0 .75rem}
-footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid rgba(255,255,255,.09);font-size:.82rem;color:#8294B0}
-@media (min-width:40rem){.wrap{padding:3rem 1.5rem 5rem}}
+.survey{max-width:44rem;margin:0 auto;padding:1rem .75rem 2rem}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:3.25rem;padding:0 .35rem}
+.intro h1{font-size:clamp(2.4rem,8vw,4rem);margin-top:2.5rem}
+.intro p{margin-top:1rem}.intro h1,.intro p:not(.card){padding:0 .35rem}
+.q{border:0;margin:0;padding:2.5rem 0 0;min-width:0}
+.q h2{padding:0 .35rem}.q h2:focus{outline:0}
+.qnum{padding:0 .35rem .5rem}
+.help{margin-top:.6rem;padding:0 .35rem}
+.opts{margin-top:1.4rem;display:grid;gap:.6rem}
+/* The whole row is the target and the native control is still in it, so a
+   keyboard, a screen reader and a browser with no script all get a real one. */
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt span{display:flex;align-items:center;min-height:4rem;padding:.8rem 1.4rem;border:1px solid #E6E6E9;border-radius:30px;background:#fff;font-size:1.1rem;font-weight:500}
+.opt input:checked+span{background:#17171A;border-color:#17171A;color:#fff}
+.opt input:disabled+span{color:#63636B;background:#EFEFF1}
+.opt input:focus-visible+span,select:focus,textarea:focus{outline:2px solid #17171A;outline-offset:2px}
+select,textarea{display:block;width:100%;margin-top:1.4rem;min-height:4rem;padding:.9rem 1.25rem;border:1px solid #C9C9CE;border-radius:24px;background:#fff;color:#17171A;font:500 1.05rem/1.4 Geist,system-ui,sans-serif}
+textarea{min-height:9rem;resize:vertical}
+.count{margin-top:.75rem;padding:0 .35rem}
+.go{display:flex;gap:.6rem;padding:1.5rem 0 .75rem}
+.go .btn{min-height:3.75rem}.go .primary{flex:1}
+.go .btn[disabled]{background:#EFEFF1;color:#63636B;cursor:default}
+.err{margin-top:1rem;padding:1rem 1.25rem;border-radius:24px;background:#FFE4E5;font-weight:500}
+.done{padding:2.5rem .35rem .75rem}.done h2{font-size:clamp(2.4rem,8vw,4rem)}.done p{margin-top:1rem}
+.end{padding:.5rem .35rem}
+/* With a script, one question at a time. Without one, all of them. */
+.script-only,.js .q,.js .step{display:none}
+.js .q.on,.js .step.on{display:block}.js .go.step.on{display:flex}
+.js .script-only.on{display:inline-flex}
+.js #survey-intro.on~.end{display:none}
 """
 
 # The copy, in one place so it can be read rather than reconstructed from the
@@ -46699,7 +46639,7 @@ def _survey_questions() -> list:
     ]
 
 
-def _survey_question_html(q: dict, index: int) -> str:
+def _survey_question_html(q: dict, index: int, total: int) -> str:
     """One question. Real controls, no custom widgets.
 
     Radios and checkboxes rather than JavaScript look-alikes, because a native
@@ -46710,9 +46650,9 @@ def _survey_question_html(q: dict, index: int) -> str:
     e = html_escape
     field = q["field"]
     head = (
-        f'<p class="qnum">Question {index}</p>'
-        f'<span class="qtext" id="{e(field)}-label">{e(q["text"])}</span>'
-        + (f'<p class="help">{e(q["help"])}</p>' if q.get("help") else "")
+        f'<p class="qnum muted">{index} of {total}</p>'
+        f'<h2 id="{e(field)}-label" tabindex="-1">{e(q["text"])}</h2>'
+        + (f'<p class="help muted">{e(q["help"])}</p>' if q.get("help") else "")
     )
 
     if q["kind"] == "select":
@@ -46720,7 +46660,7 @@ def _survey_question_html(q: dict, index: int) -> str:
             f'<option value="{e(v)}">{e(label)}</option>' for v, label in q["options"]
         )
         body = (
-            f'<select name="{e(field)}" id="{e(field)}"'
+            f'<select name="{e(field)}" id="{e(field)}" aria-labelledby="{e(field)}-label"'
             f'{" required" if q.get("required") else ""}>'
             f'<option value="">Choose one</option>{opts}</select>'
         )
@@ -46744,7 +46684,7 @@ def _survey_question_html(q: dict, index: int) -> str:
             f'<div class="opts" role="group" aria-labelledby="{e(field)}-label"'
             f'{limit} data-field="{e(field)}">{rows}</div>'
             + (
-                f'<p class="count" data-count-for="{e(field)}"></p>'
+                f'<p class="count muted" data-count-for="{e(field)}"></p>'
                 if q.get("limit")
                 else ""
             )
@@ -46763,12 +46703,22 @@ def _survey_head(*, title: str, url: str) -> str:
     reads if it arrives anyway.
     """
     e = html_escape
-    return f"""<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    return f"""{public_pages.HEAD}
 <title>{e(title)}</title>
-<meta name="theme-color" content="#091426">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="{e(url)}">
-<style>{_SURVEY_CSS}</style>"""
+<style>{public_pages.SITE_CSS}{_SURVEY_CSS}</style>"""
+
+
+def _survey_thanks_body() -> str:
+    e = html_escape
+    return (
+        f'<div class="top">{public_pages.logo()}'
+        f'<span class="muted">{e(SURVEY_COPY["eyebrow"])}</span></div>'
+        f'<div class="done"><h2>{e(SURVEY_COPY["thanks_title"])}</h2>'
+        f'<p class="lead-text">{e(SURVEY_COPY["thanks_line"])}</p></div>'
+        f'<footer class="end muted">{e(SURVEY_COPY["privacy"])}</footer>'
+    )
 
 
 def _survey_thanks_html() -> str:
@@ -46777,32 +46727,26 @@ def _survey_thanks_html() -> str:
     The same words the in-page swap shows, from the same constant, so the two
     paths cannot thank somebody differently.
     """
-    e = html_escape
     url = f"{_share_base()}{SURVEY_PATH}"
     return f"""<!doctype html>
 <html lang="en-IN"><head>{_survey_head(title="Thank you — WeAre Studios research", url=url)}</head>
-<body><div class="wrap">
-<p class="eyebrow">{e(SURVEY_COPY["eyebrow"])}</p>
-<div class="done">
-  <h2>{e(SURVEY_COPY["thanks_title"])}</h2>
-  <p>{e(SURVEY_COPY["thanks_line"])}</p>
-</div>
-<footer>{e(SURVEY_COPY["privacy"])}</footer>
-</div></body></html>"""
+<body><main class="survey">{_survey_thanks_body()}</main></body></html>"""
 
 
 def _survey_html(error: Optional[str] = None) -> str:
-    """The survey, as one page and one scroll.
+    """The survey: one question at a time, or one page without a script.
 
-    **No pagination.** A multi-step form on a phone loses people at every step,
-    and this one is being opened from a WhatsApp message by somebody who has
-    not decided to spend four minutes yet. Saying the length honestly near the
-    top is the alternative to hiding it behind "Next".
+    It was one long scroll, and WeAre picked the one-question design. What the
+    scroll was protecting still holds: the length is said before the first
+    question, the count is on every one, and **one page is what the browser is
+    sent**. The script only hides thirteen of the fourteen, so nothing is
+    fetched between questions and a browser without it reads the whole form.
     """
     e = html_escape
     url = f"{_share_base()}{SURVEY_PATH}"
+    rows = _survey_questions()
     questions = "".join(
-        _survey_question_html(q, i) for i, q in enumerate(_survey_questions(), start=1)
+        _survey_question_html(q, i, len(rows)) for i, q in enumerate(rows, start=1)
     )
     err = f'<p class="err" role="alert">{e(error)}</p>' if error else ""
 
@@ -46816,6 +46760,71 @@ def _survey_html(error: Optional[str] = None) -> str:
   var form = document.getElementById('survey');
   if (!form) return;
   var LIMIT = %d;
+  var page = document.documentElement;
+  var steps = form.querySelectorAll('.q');
+  var el = function (id) { return document.getElementById(id); };
+  var intro = el('survey-intro'), go = el('survey-go');
+  var back = el('survey-back'), next = el('survey-next'), send = el('survey-send');
+  var errBox = el('survey-error');
+  var at = -1;                            // -1 is the page before question one
+
+  function say(message) {
+    errBox.textContent = message || '';
+    errBox.hidden = !message;
+    if (message) errBox.scrollIntoView({ block: 'center' });
+  }
+  function answers(step) {
+    var fields = step.querySelectorAll('input,select,textarea'), n = 0;
+    for (var i = 0; i < fields.length; i++) {
+      var f = fields[i], box = f.type === 'radio' || f.type === 'checkbox';
+      if (box ? f.checked : f.value.trim()) n++;
+    }
+    return n;
+  }
+  // Every question can be passed over, and the button says which it is doing.
+  function label() {
+    next.textContent = at < 0 ? 'Start' : answers(steps[at]) ? 'Next' : 'Skip';
+  }
+  function show(n) {
+    var moved = n !== at;
+    at = Math.max(-1, Math.min(n, steps.length - 1));
+    var last = at === steps.length - 1;
+    intro.classList.toggle('on', at < 0);
+    for (var i = 0; i < steps.length; i++) steps[i].classList.toggle('on', i === at);
+    back.classList.toggle('on', at >= 0);
+    next.classList.toggle('on', !last);
+    send.hidden = !last;
+    label();
+    say('');
+    if (moved && at >= 0) steps[at].querySelector('h2').focus();
+    if (moved) window.scrollTo(0, 0);
+  }
+  // The phone's own back button goes back a question, not out of the survey.
+  window.addEventListener('popstate', function (ev) {
+    show(ev.state && typeof ev.state.q === 'number' ? ev.state.q : -1);
+  });
+  next.addEventListener('click', function () {
+    var group = at >= 0 && steps[at].querySelector('.opts[data-limit]');
+    var n = group ? answers(steps[at]) : 0;
+    if (n && n !== LIMIT) { say('Pick ' + LIMIT + ', or none to skip.'); return; }
+    history.pushState({ q: at + 1 }, '');
+    show(at + 1);
+  });
+  back.addEventListener('click', function () { history.back(); });
+  form.addEventListener('change', label);
+  form.addEventListener('input', label);
+  // Enter in a field would send a form nobody has finished.
+  form.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target.tagName !== 'TEXTAREA' &&
+        ev.target.tagName !== 'BUTTON' && send.hidden) {
+      ev.preventDefault();
+      next.click();
+    }
+  });
+  page.className = 'js';
+  go.classList.add('on');
+  history.replaceState({ q: -1 }, '');
+  show(-1);
 
   // The exactly-three counter. The server refuses a wrong count too, so this
   // is a courtesy rather than the rule — but being told after a four-minute
@@ -46841,8 +46850,8 @@ def _survey_html(error: Optional[str] = None) -> str:
   form.addEventListener('submit', function (ev) {
     if (!window.fetch) return;            // let the plain POST happen
     ev.preventDefault();
-    var btn = form.querySelector('button');
-    var errBox = document.getElementById('survey-error');
+    var btn = send;
+    say('');
     var data = new FormData(form);
     var body = {};
     var multi = %s;
@@ -46878,11 +46887,7 @@ def _survey_html(error: Optional[str] = None) -> str:
     }).catch(function (err) {
       btn.disabled = false;
       btn.textContent = %s;
-      if (errBox) {
-        errBox.textContent = err.message;
-        errBox.hidden = false;
-        errBox.scrollIntoView({ block: 'center' });
-      }
+      say(err.message);
     });
   });
 })();
@@ -46895,28 +46900,27 @@ def _survey_html(error: Optional[str] = None) -> str:
 
     return f"""<!doctype html>
 <html lang="en-IN"><head>{_survey_head(title=SURVEY_COPY["heading"] + " — WeAre Studios research", url=url)}</head>
-<body><div class="wrap" id="survey-page">
-<p class="eyebrow">{e(SURVEY_COPY["eyebrow"])}</p>
-<h1>{e(SURVEY_COPY["heading"])}</h1>
-<p class="intro">{e(SURVEY_COPY["intro"])}</p>
-<p class="howlong">{e(SURVEY_COPY["howlong"])}</p>
-<p class="privacy">{e(SURVEY_COPY["privacy"])}</p>
+<body><main class="survey" id="survey-page">
+<div class="top">{public_pages.logo()}<span class="muted">{e(SURVEY_COPY["eyebrow"])}</span></div>
+<section class="intro step" id="survey-intro">
+  <h1>{e(SURVEY_COPY["heading"])}</h1>
+  <p class="lead-text">{e(SURVEY_COPY["intro"])}</p>
+  <p><b>{e(SURVEY_COPY["howlong"])}</b></p>
+  <p class="card">{e(SURVEY_COPY["privacy"])}</p>
+</section>
 {err}
 <form id="survey" method="post" action="{e(SURVEY_PATH)}" novalidate>
 {questions}
 <p class="err" id="survey-error" role="alert" hidden></p>
-<div class="send"><button type="submit">{e(SURVEY_COPY["submit"])}</button></div>
+<div class="go step" id="survey-go">
+  <button type="button" class="btn quiet script-only" id="survey-back">Back</button>
+  <button type="button" class="btn primary script-only" id="survey-next">Start</button>
+  <button type="submit" class="btn primary" id="survey-send">{e(SURVEY_COPY["submit"])}</button>
+</div>
 </form>
-<footer>{e(SURVEY_COPY["privacy"])}</footer>
-</div>
-<template id="survey-thanks">
-<p class="eyebrow">{e(SURVEY_COPY["eyebrow"])}</p>
-<div class="done">
-  <h2>{e(SURVEY_COPY["thanks_title"])}</h2>
-  <p>{e(SURVEY_COPY["thanks_line"])}</p>
-</div>
-<footer>{e(SURVEY_COPY["privacy"])}</footer>
-</template>
+<footer class="end muted">{e(SURVEY_COPY["privacy"])}</footer>
+</main>
+<template id="survey-thanks">{_survey_thanks_body()}</template>
 <script>{script}</script>
 </body></html>"""
 
@@ -47448,7 +47452,7 @@ def _landing_html(
     everything below the hero is lazy — the rules `/work` already holds.
     """
     e = html_escape
-    app_base = e((os.environ.get("CORS_ORIGINS", "").split(",")[0] or "").strip().rstrip("/"))
+    app_base = e(_app_base())
     url = _landing_url(page["sector"], page["city"])
     title, summary = _landing_titles(page)
     place = _landing_place(page)
@@ -47463,55 +47467,45 @@ def _landing_html(
     # **Counted, never written down**, the rule every figure on this site
     # follows. `_landing_supply` is the reader.
     noun = "creator" if counts["creators"] == 1 else "creators"
-    figures = (
-        f'<ul class="figs">'
-        f'<li><b>{counts["creators"]}</b><span>verified {e(noun)}'
-        + (f" in {e(place)}" if page["city"] else "")
-        + "</span></li>"
-        + (
-            f'<li><b>{counts["cities"]}</b><span>cities with verified creators</span></li>'
-            if not page["city"]
-            else ""
+    figures = [(counts["creators"], f"verified {noun}" + (f" in {place}" if page["city"] else ""))]
+    if not page["city"]:
+        figures.append(
+            (counts["cities"], f"{'city' if counts['cities'] == 1 else 'cities'} with verified creators")
         )
-        + "</ul>"
+    figures_html = "".join(
+        f'<p class="fact"><b>{n}</b><span>{e(what)}</span></p>' for n, what in figures
     )
 
     rules_html = (
-        "<h2>What the rules say in this sector</h2>"
+        '<section class="card"><h2>What to know</h2>'
         + "".join(f"<p>{e(r)}</p>" for r in rules)
+        + "</section>"
         if rules
         else ""
     )
 
-    cards = []
-    for cs in studies:
-        hero = _absolute_media_url(cs.get("hero_image_url"), media_base)
-        art = (
-            f'<span class="cover"><img src="{e(hero)}" alt="" loading="lazy"></span>'
-            if hero
-            else f'<span class="cover fallback" style="--h:{_cover_hue(cs.get("slug") or "")}"></span>'
-        )
-        meta = e(" · ".join(x for x in (cs.get("brand_name"), cs.get("category_label"),
-                                        cs.get("city")) if x))
-        cards.append(
-            f'<a class="card" href="{e(_case_study_url(cs["slug"]))}">{art}'
-            f'<span class="ctitle">{e(cs.get("title") or "A campaign")}</span>'
-            f'<span class="cmeta">{meta}</span></a>'
-        )
     studies_html = (
-        f"<h2>Campaigns we ran{(' in ' + e(place)) if page['city'] else ''}</h2>"
-        f'<div class="grid">{"".join(cards)}</div>'
-        if cards
+        f'<h2 class="head">Campaigns we ran{(" in " + e(place)) if page["city"] else ""}</h2>'
+        f'<div class="row3">{"".join(_work_tile(cs, media_base) for cs in studies)}</div>'
+        if studies
         else ""
     )
 
     links_html = (
-        "<h2>More on this</h2><ul class=\"links\">"
+        '<nav class="card" aria-label="More on this"><h2>More on this</h2><div class="actions">'
         + "".join(
-            f'<li><a href="{e(_landing_url(p["sector"], p["city"]))}">{e(text)}</a></li>'
+            f'<a class="btn quiet" href="{e(_landing_url(p["sector"], p["city"]))}">{e(text)}</a>'
             for p, text in siblings
         )
-        + f'<li><a href="{app_base}/for-brands">How it works for brands</a></li></ul>'
+        + f'<a class="btn quiet" href="{app_base}/for-brands">For brands</a></div></nav>'
+    )
+
+    # Our own photographs, never a brand's: a full table for the sectors that
+    # have one, and somebody filming for the rest.
+    picture = (
+        public_pages.photo("brands-full-room", 1200, 2400, "(min-width: 768px) 42vw, 100vw")
+        if page["sector"] in (None, "fnb", "hospitality")
+        else public_pages.photo("auth-signup", 900, 1800, "(min-width: 768px) 42vw, 100vw")
     )
 
     # **`Service` with `areaServed` from the real city**, plus a `FAQPage` for
@@ -47570,8 +47564,10 @@ def _landing_html(
         ],
     }
 
-    faq_html = "<h2>Questions brands ask</h2>" + "".join(
-        f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in faqs
+    faq_html = (
+        '<section class="card faq"><h2>Questions brands ask</h2>'
+        + "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in faqs)
+        + "</section>"
     )
 
     head = _work_head(
@@ -47584,12 +47580,20 @@ def _landing_html(
         ld_json=json.dumps(ld).replace("<", "\\u003c"),
     )
     return f"""<!doctype html>
-<html lang="en-IN"><head>{head}</head><body><div class="wrap">
-<p class="eyebrow">{e(label or "Influencer marketing")}</p>
-<h1>{e(h1)}</h1>
-<p class="lede">{e(summary)}</p>
-{figures}
-<h2>What a campaign here looks like</h2>
+<html lang="en-IN"><head>{head}</head><body>
+{public_pages.header(_app_base(), MENU_LINKS)}
+<main class="wide stack">
+<div class="split">
+  <section class="card big">
+    <p class="lead-text">{e(label or "Influencer marketing")}</p>
+    <div class="stack"><h1>{e(h1)}</h1><p class="lead-text">{e(summary)}</p></div>
+  </section>
+  <div class="photo tile">{picture}</div>
+</div>
+<div class="facts">{figures_html}</div>
+<div class="{"row3" if rules else "row2"}">
+<section class="card"><h2>How it runs</h2>
+<div class="stack">
 <p>
   You post the brief and we run it. We shortlist creators against it, agree
   each rate in writing before anyone shoots, brief them, staff the shoot where
@@ -47597,34 +47601,35 @@ def _landing_html(
   the end.
 </p>
 <p>
-  Briefs ask for counted deliverables rather than a sentence — a number of
-  reels, stories, posts or videos — and pay a fixed fee, a negotiated one, or
-  barter where we have arranged it. Creators are matched on what they actually
-  post, the city they are in, and how they have delivered here before.
+  Briefs ask for counted deliverables rather than a sentence, and pay a fixed
+  fee, a negotiated one, or barter where we have arranged it. Creators are
+  matched on what they actually post, the city they are in, and how they have
+  delivered here before.
 </p>
-<h2>What it costs, and what comes back</h2>
+</div></section>
+<section class="card"><h2>What it costs</h2>
+<div class="stack">
 <p>
   Our fee is charged to the brand <b>on top of</b> the creator's rate, never
   taken out of it. A creator who quotes a rate is paid that rate.
 </p>
 <p>
-  If we cannot fill the brief, the campaign fee comes back — unless the brand
+  If we cannot fill the brief, the campaign fee comes back, unless the brand
   turned down everyone we shortlisted.
 </p>
+</div></section>
 {rules_html}
+</div>
 {studies_html}
 {faq_html}
 {links_html}
-<div class="cta">
-  <a class="btn primary" href="{app_base}/signup?role=brand">Post a brief</a>
-  <a class="btn ghost" href="{app_base}/for-brands">How it works for brands</a>
-</div>
-<footer>
-  WeAre Creators runs influencer marketing campaigns across India, end to end —
-  casting, rates, the shoot and the report. Every figure on this page is counted
-  from the platform at the moment it loaded.
-</footer>
-</div></body></html>"""
+<section class="card big">
+  <h2>Have something in mind?</h2>
+  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Post a brief</a></div>
+</section>
+</main>
+{_public_footer("Every figure on this page is counted from the platform at the moment it loaded.")}
+</body></html>"""
 
 
 @app.get(LANDING_PATH + "/{slug}", include_in_schema=False)

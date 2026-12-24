@@ -30,7 +30,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { ADMIN_CREATE as IDS } from "@/constants/testIds";
-import { FIELD, FieldCard } from "@/components/admin/console/FieldCard";
+import { FIELD, FieldCard } from "@/components/app/FieldCard";
 import { SelectCard } from "@/components/admin/console/SelectCard";
 
 /**

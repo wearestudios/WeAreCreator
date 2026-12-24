@@ -1,62 +1,21 @@
 /* ---------------------------------------------------------------------------
  * Fonts, self-hosted
  *
- * They came from Google Fonts with Fraunces requested as opsz,wght and SOFT
- * only, so every italic Fraunces on the site was a browser-slanted roman and
- * the WONK axis did not exist. They are files in `public/fonts/` now, built
- * by `scripts/build-fonts.py` (sources and URLs in `public/fonts/README.md`):
+ * Two families for the whole product: Geist for every word, Bricolage
+ * Grotesque for a screen's title and its big figures. They are files in
+ * `public/fonts/`, built by `scripts/build-fonts.py` (sources and URLs in
+ * `public/fonts/README.md`), and `backend/public_pages.py` declares the same
+ * ones for the pages the backend renders. The second face of each is one
+ * glyph, the rupee sign, which the latin files do not carry.
  *
- *   Fraunces        ital (two files), opsz 9–144, wght 400–700, WONK — and
- *                   no SOFT axis at all, by request
- *   Inter Tight     wght 400–600, one variable file
- *   JetBrains Mono  400 only — the 11–13px uppercase marketing label
- *
- * Latin only. No request leaves for a third party: the old version cost two
- * extra origins (a stylesheet host and a file host) before the first glyph.
- * `index.html` preloads the one upright Fraunces file the hero headline is
- * set in; nothing else is preloaded, because a preload is a promise the
- * browser keeps whether or not the page uses the file.
+ * Latin only, and no request leaves for a third party.
  *
  * **Each family has a metric-matched fallback**, so the swap from the local
- * face to the webfont moves nothing — the LCP element is a ~100px headline
- * and that is where a font swap shifts a page. `size-adjust` and the vertical
- * overrides come out of the build script, measured against Times New Roman /
- * Arial / Courier New (via their metric-compatible Liberation twins) and,
- * second in each stack, against Android's Noto Serif and Roboto. A `local()`
- * face the device does not have is skipped, so each stack finds the one that
- * exists. The display headline has its own pair because Fraunces' widths
- * change with optical size, and the hero is set at the top of that range.
+ * face to the webfont moves nothing. `size-adjust` and the vertical overrides
+ * come out of the build script, measured against Arial and, second in each
+ * stack, Android's Roboto. A `local()` face the device does not have is
+ * skipped, so each stack finds the one that exists.
  * ------------------------------------------------------------------------- */
-@font-face {
-    font-family: "Fraunces";
-    font-style: normal;
-    font-weight: 400 700;
-    font-display: swap;
-    src: url("/fonts/fraunces-latin-normal.woff2") format("woff2");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: "Fraunces";
-    font-style: italic;
-    font-weight: 400 700;
-    font-display: swap;
-    src: url("/fonts/fraunces-latin-italic.woff2") format("woff2");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: "Inter Tight";
-    font-style: normal;
-    font-weight: 400 600;
-    font-display: swap;
-    src: url("/fonts/inter-tight-latin.woff2") format("woff2");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* The signed-in app's two: Geist for the words, Bricolage Grotesque for a
-   screen's title and its big figures. See "The app's type" below. Declared
-   here with the others and fetched only by a page that sets text in them,
-   which is a page inside `[data-surface="app"]`: the marketing pages, the
-   sign-in screens and the 404 never ask for the files. The second face of
-   each is one glyph, the rupee sign, which the latin files do not carry. */
 @font-face {
     font-family: "Geist";
     font-style: normal;
@@ -89,133 +48,21 @@
     src: url("/fonts/bricolage-grotesque-rupee.woff2") format("woff2");
     unicode-range: U+20B9;
 }
-@font-face {
-    font-family: "JetBrains Mono";
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url("/fonts/jetbrains-mono-latin-400.woff2") format("woff2");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
 
 /* The stacks, as tokens, so a family and its fallbacks are written once and
    `tailwind.config.js` reads the same values. */
 :root {
-    --font-serif: "Fraunces", "Fraunces Fallback", "Fraunces Fallback Android", ui-serif, Georgia, serif;
-    --font-display: "Fraunces", "Fraunces Display Fallback", "Fraunces Display Fallback Android", ui-serif,
-        Georgia, serif;
-    --font-sans: "Inter Tight", "Inter Tight Fallback", "Inter Tight Fallback Android", ui-sans-serif,
-        system-ui, -apple-system, sans-serif;
-    --font-label: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, "SFMono-Regular", monospace;
-    /* The app's two: Geist for every word, and Bricolage Grotesque for a
-       screen's title and its big figures (`.app-title`, `.app-figure`).
-       Separate tokens rather than reuses of the two above, because the app
-       scope points `--font-serif` at Geist. */
-    --font-app: "Geist", "Geist Fallback", "Geist Fallback Android", ui-sans-serif, system-ui,
+    --font-sans: "Geist", "Geist Fallback", "Geist Fallback Android", ui-sans-serif, system-ui,
         -apple-system, sans-serif;
+    /* `font-serif` is still a class on shared components, from when headings
+       were set in one. It is the same sans. */
+    --font-serif: var(--font-sans);
     --font-title: "Bricolage Grotesque", "Bricolage Fallback", "Bricolage Fallback Android", ui-sans-serif,
         system-ui, sans-serif;
-}
-@media (min-width: 1024px) {
-    :root {
-        --font-display: "Fraunces", "Fraunces Display Large Fallback", ui-serif, Georgia, serif;
-    }
 }
 
 /* The fallbacks. Values are the build script's output; re-run it and paste
    if a font file changes. */
-@font-face {
-    font-family: "Fraunces Fallback";
-    src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif");
-    size-adjust: 96.2%;
-    ascent-override: 101.66%;
-    descent-override: 26.51%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "Fraunces Fallback Android";
-    src: local("Noto Serif"), local("NotoSerif-Regular");
-    size-adjust: 80.98%;
-    ascent-override: 120.77%;
-    descent-override: 31.49%;
-    line-gap-override: 0%;
-}
-/* The display pair is matched at the size a phone renders the headline
-   (opsz 52), where Fraunces is widest; matched at the desktop end instead,
-   the fallback set the phone headline on two lines where Fraunces needs four
-   — 0.28 CLS on Lighthouse's mobile run. From 1024px up the headline is
-   80–104px and the Large face below takes over. */
-@font-face {
-    font-family: "Fraunces Display Fallback";
-    src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif");
-    size-adjust: 111.4%;
-    ascent-override: 87.79%;
-    descent-override: 22.89%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "Fraunces Display Fallback Android";
-    src: local("Noto Serif"), local("NotoSerif-Regular");
-    size-adjust: 93.74%;
-    ascent-override: 104.34%;
-    descent-override: 27.2%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "Fraunces Display Large Fallback";
-    src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif");
-    size-adjust: 94.86%;
-    ascent-override: 103.1%;
-    descent-override: 26.88%;
-    line-gap-override: 0%;
-}
-/* The italic halves of the two display fallbacks. Without them an italic
-   word in the fallback state is the upright face slanted by the browser — a
-   different width from Fraunces' real italic, so the rest of the headline
-   moved when the italic file landed. Same family, `font-style: italic`, so
-   the browser picks them for exactly the words that are italic. */
-@font-face {
-    font-family: "Fraunces Display Fallback";
-    font-style: italic;
-    src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic");
-    size-adjust: 103.17%;
-    ascent-override: 94.79%;
-    descent-override: 24.72%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "Fraunces Display Large Fallback";
-    font-style: italic;
-    src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic");
-    size-adjust: 89.5%;
-    ascent-override: 109.27%;
-    descent-override: 28.49%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "Inter Tight Fallback";
-    src: local("Arial"), local("ArialMT"), local("Liberation Sans");
-    size-adjust: 96.53%;
-    ascent-override: 100.35%;
-    descent-override: 24.99%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "Inter Tight Fallback Android";
-    src: local("Roboto"), local("Roboto-Regular");
-    size-adjust: 97.12%;
-    ascent-override: 99.75%;
-    descent-override: 24.84%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "JetBrains Mono Fallback";
-    src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono");
-    size-adjust: 99.98%;
-    ascent-override: 102.02%;
-    descent-override: 30%;
-    line-gap-override: 0%;
-}
 
 @font-face {
     font-family: "Geist Fallback";
@@ -457,12 +304,12 @@
     }
 
     /* -----------------------------------------------------------------
-     * One accent: the signed-in app
+     * One accent: the whole product
      *
      * WeAre's pick, December 2026. A cool near-white ground, white cards,
      * near-black ink and the logo's own red, which is the only colour in
-     * the product. Scoped to `html[data-surface="app"]` so the public site
-     * keeps the tokens above untouched.
+     * the product, public pages included: `html[data-surface="app"]` is in
+     * the markup of every page.
      *
      *   - **Red is a fill or a mark, with ink on it.** #17171A on #FF2731 is
      *     4.76:1; white on it is 3.76:1 and fails. A red *word* is
@@ -617,13 +464,7 @@
         --inverse-foreground: 216 38.5% 94.9%; /* #EDF1F7 */
         --inverse-muted: 216 18.2% 73.1%; /* #AEB8C7 */
 
-        /* The marketing diagrams' two quiet fills — a track and the span
-         * that is not ours — drawn on navy. Constants, because the diagrams
-         * only ever sit on the dark set. Were raw hex in the SVG. */
-        --graphic-track: 216.8 52.3% 21.4%; /* #1A3053 */
-        --graphic-quiet: 213.2 29.8% 51.4%; /* #5E7FA8 */
-
-        /* Type. Fraunces for h1–h3, Inter Tight for everything else. h1
+        /* Type, before `[data-surface="app"]` lays its own scale over it. h1
          * and h2 clamp between a 375px and a 1280px viewport, so neither
          * overflows at phone width. */
         --text-eyebrow: 11px;
@@ -683,8 +524,6 @@
         background: hsl(var(--background));
         color: hsl(var(--foreground));
         font-family: var(--font-sans);
-        font-feature-settings: "ss01", "cv11", "cv02", "cv03", "cv04";
-        letter-spacing: -0.005em;
     }
     /* The base is the body token, so copy with no size class reads at 16px
      * — and at 14px inside a compact table, which redefines the token. */
@@ -696,18 +535,10 @@
      * column of fees that does not line up, a "0:09" that shifts as it ticks
      * to "0:08". Set on the document rather than at each of the ~70 places a
      * currency amount is rendered, so one written next month is tabular by
-     * construction rather than by somebody remembering. The cost is that a
-     * "1" in running prose takes the same advance as a "0", which in Inter
-     * Tight is close to invisible. Nothing may opt back out to proportional;
+     * construction rather than by somebody remembering. Nothing may opt back out to proportional;
      * `test_site_foundations.py` holds both halves. */
     html {
         font-variant-numeric: tabular-nums;
-        /* Inherited, so every `font-serif` that is not a heading — a quote, a
-         * figure, a card title — gets it too. The Fraunces file's default
-         * instance has WONK on; only the three marketing classes whose
-         * minimum size is 40px turn it back on. Inter Tight and JetBrains
-         * Mono have no such axis and ignore it. */
-        font-variation-settings: "WONK" 0;
     }
     h1,
     h2,
@@ -715,11 +546,6 @@
     h4,
     h5 {
         font-family: var(--font-serif);
-        font-optical-sizing: auto;
-        /* WONK off, explicitly: the file's default instance has it on, and
-           the product's 24–46px headings must never lean. SOFT is not loaded
-           at all, so the "SOFT" 30 this used to carry is gone with it. */
-        font-variation-settings: "opsz" 144, "WONK" 0;
         font-weight: 400;
         letter-spacing: -0.02em;
         line-height: 1.02;
@@ -727,28 +553,20 @@
     }
 
     /* -----------------------------------------------------------------
-     * The app's type
+     * The type scale
      *
-     * Everything a signed-in person works in — the dashboards, the console,
-     * the manager screens, onboarding — is `[data-surface="app"]`, written on
-     * `<html>` by the pre-paint script and by `applyAppScope` (so a dialog
-     * portalled into `<body>` is inside it too). The marketing pages, the
-     * sign-in screens and the 404 never carry it and keep Inter Tight and
-     * Fraunces exactly as they were.
+     * `[data-surface="app"]` is on `<html>` for every page. It began as the
+     * signed-in app's own scope, and the public site joined it when both took
+     * one look; it stays an attribute because the light and dark sets below
+     * are written against it.
      *
-     * Inside it there is one sans. Every family token points at Geist —
-     * `--font-serif` included, so a shared component's `font-serif` card
-     * title reads as Geist here and as Fraunces on a public page — and
-     * Bricolage Grotesque is reachable only through `.app-title`, the one
-     * title a screen may carry, and `.app-figure`, its big numbers. Body 15px, meta 13.5px, labels 12.5px: nothing in
-     * the app is set below 12px or lighter than 400.
-     * `test_app_type.py` holds every rule here.
+     * There is one sans. Bricolage Grotesque is reachable only through
+     * `.app-title`, the one title a screen may carry, `.app-figure`, its big
+     * numbers, `.app-name`, and the public site's `.site-h1` to `.site-h3`.
+     * Body 15px, meta 13.5px, labels 12.5px: nothing is set below 12px or
+     * lighter than 400. `test_app_type.py` holds every rule here.
      * ----------------------------------------------------------------- */
     [data-surface="app"] {
-        --font-sans: var(--font-app);
-        --font-serif: var(--font-app);
-        --font-display: var(--font-app);
-        --font-label: var(--font-app);
         --text-eyebrow: 12.5px;
         --tracking-eyebrow: 0em;
         --text-meta: 13.5px;
@@ -758,13 +576,6 @@
         --text-h2: clamp(1.375rem, 1.27rem + 0.44vw, 1.625rem); /* 22 → 26px */
         --text-h1: clamp(1.625rem, 1.47rem + 0.66vw, 2rem); /* 26 → 32px */
     }
-    /* Inter Tight's stylistic sets mean nothing to Geist, and the -0.005em
-     * the public site tightens its body by is Inter Tight's correction. */
-    html[data-surface="app"],
-    [data-surface="app"] body {
-        font-feature-settings: normal;
-        letter-spacing: 0;
-    }
     /* A heading inside the app is Geist semibold. `:where` keeps this at one
      * class of specificity, so `.app-title` and any weight utility on the
      * element still win over it. */
@@ -772,7 +583,6 @@
         font-weight: 600;
         letter-spacing: -0.01em;
         line-height: 1.2;
-        font-variation-settings: normal;
     }
     /* A shared component that sits on a public page too keeps its eyebrow
      * markup; inside the app it reads as a label. App-only files carry
@@ -785,43 +595,6 @@
         background: hsl(var(--accent-wash));
         color: hsl(var(--heading));
     }
-}
-
-/* ---------------------------------------------------------------------------
- * The marketing type scale, kept apart from the product's
- *
- * The public site used to borrow the app's scale: `text-fluid-hero` stops at
- * 68px and a Landing section heading was `text-fluid-4xl`, 36px — a scale
- * tuned for a console read at arm's length, put on a page that has to carry
- * across a room. The `fluid-*` steps are untouched; the app depends on them,
- * and `test_site_foundations.py` pins every one of their values.
- *
- *   mkt-display  52 → 104px   lh 0.95   -0.02em    WONK 1
- *   mkt-h1       44 →  84px   lh 0.96   -0.02em    WONK 1
- *   mkt-h2       40 →  68px   lh 1.02   -0.015em   WONK 1
- *   mkt-h3       28 →  40px   lh 1.1    -0.02em
- *   mkt-lead     18 →  21px
- *   mkt-body     18px
- *   mkt-label    JetBrains Mono, 12px, 0.14em, uppercase — section rules only
- *
- * The clamps are the brief's, verbatim, and the test pins them as written.
- * **The tracking was loosened** from -0.04 / -0.035 / -0.035: at 1366 and
- * 1920 the display headline's word spaces closed up and "Creator campaigns,"
- * read as one word. mkt-h1 moved with the display size it sits beside.
- *
- * **Marketing only.** These classes are not permitted under any signed-in
- * route; the test walks the router and fails a file that reaches one.
- * ------------------------------------------------------------------------- */
-:root {
-    /* **Wonk, and the size it is allowed at.** Fraunces' WONK axis swaps in
-     * the leaning n, m and h that give the face its character — at 40px and
-     * up. Below that the same glyphs read as a rendering fault, so the
-     * product's 24–46px headings never get it (`html` sets "WONK" 0). It is a
-     * token used by exactly the three classes whose minimum is 40px or more,
-     * not a utility anybody can put on anything. Optical size is left to the
-     * font (`font-optical-sizing: auto`), which is what the opsz axis is for.
-     * No SOFT: the axis is not loaded. */
-    --mkt-wonk: "WONK" 1;
 }
 
 @layer components {
@@ -837,6 +610,33 @@
         letter-spacing: -0.035em;
         font-optical-sizing: auto;
         font-variation-settings: normal;
+    }
+    /* The public pages' three sizes, in the same title face. A headline, a
+     * section or a big card, and an ordinary card. On an h1, h2 or h3, and
+     * they carry their own size, weight and leading. */
+    .site-h1,
+    .site-h2,
+    .site-h3 {
+        font-family: var(--font-title);
+        font-weight: 700;
+        font-optical-sizing: auto;
+        font-variation-settings: normal;
+        text-wrap: balance;
+    }
+    .site-h1 {
+        font-size: clamp(2.625rem, 5.8vw, 5.25rem); /* 42 → 84px */
+        line-height: 0.98;
+        letter-spacing: -0.04em;
+    }
+    .site-h2 {
+        font-size: clamp(2.125rem, 4.2vw, 3.75rem); /* 34 → 60px */
+        line-height: 1;
+        letter-spacing: -0.035em;
+    }
+    .site-h3 {
+        font-size: clamp(1.75rem, 2.9vw, 2.625rem); /* 28 → 42px */
+        line-height: 1.04;
+        letter-spacing: -0.03em;
     }
     /* A figure somebody reads as a number: a stat, a fee, a count. The size
      * is the caller's. */
@@ -889,60 +689,18 @@
         );
     }
 
-    .mkt-display,
-    .mkt-h1,
-    .mkt-h2,
-    .mkt-h3 {
-        font-optical-sizing: auto;
-        font-weight: 400;
+    /* The same job where the words are a headline over the foot of the
+     * picture: the top stays the photograph. */
+    .site-shade {
+        background: linear-gradient(
+            to top,
+            hsl(var(--scrim) / 0.92),
+            hsl(var(--scrim) / 0.72) 35%,
+            hsl(var(--scrim) / 0.3) 68%,
+            hsl(var(--scrim) / 0.12)
+        );
     }
-    .mkt-display {
-        font-family: var(--font-display);
-        font-size: clamp(3.25rem, 1.6rem + 5vw, 6.5rem);
-        line-height: 0.95;
-        letter-spacing: -0.02em;
-        font-variation-settings: var(--mkt-wonk);
-    }
-    .mkt-h1 {
-        font-family: var(--font-display);
-        font-size: clamp(2.75rem, 2.1rem + 3.1vw, 5.25rem);
-        line-height: 0.96;
-        letter-spacing: -0.02em;
-        font-variation-settings: var(--mkt-wonk);
-    }
-    .mkt-h2 {
-        font-family: var(--font-display);
-        font-size: clamp(2.5rem, 1.95rem + 2.6vw, 4.25rem);
-        line-height: 1.02;
-        letter-spacing: -0.015em;
-        font-variation-settings: var(--mkt-wonk);
-    }
-    .mkt-h3 {
-        font-family: var(--font-serif);
-        font-size: clamp(1.75rem, 1.5rem + 1.2vw, 2.5rem);
-        line-height: 1.1;
-        letter-spacing: -0.02em;
-        font-variation-settings: "WONK" 0;
-    }
-    .mkt-lead {
-        font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
-        line-height: 1.5;
-    }
-    .mkt-body {
-        font-size: 1.125rem;
-        line-height: 1.6;
-    }
-    /* The numbered section rules and nothing else on a public page — the one
-     * place JetBrains Mono and tracked capitals are used. Everything else is
-     * sentence case in Inter Tight. */
-    .mkt-label {
-        font-family: var(--font-label);
-        font-size: 0.75rem;
-        font-weight: 400;
-        line-height: 1.4;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-    }
+
 }
 
 /* ---------------------------------------------------------------------------
@@ -952,16 +710,14 @@
  * without it — the eye expects a surface to have some tooth, and #0B0A09 at
  * 1400px wide has none.
  *
- * `--grain-texture` is the single definition. It was inline in the landing
- * hero's markup; nothing else can drift from it now.
+ * `--grain-texture` is the single definition.
  * ------------------------------------------------------------------------- */
 :root {
     --grain-texture: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/></svg>");
 }
 
 /* Overlay variant: an absolutely-positioned layer *over* whatever is beneath,
- * including a photograph. The hero needs this; a background-image can't sit on
- * top of an <img>. Requires a positioned parent and `absolute inset-0`. */
+ * including a photograph: a background-image can't sit on top of an <img>. Requires a positioned parent and `absolute inset-0`. */
 .grain::before {
     content: "";
     position: absolute;
@@ -1045,40 +801,9 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Fluid display type
- *
- * The named steps live in tailwind.config.js as `text-fluid-*`, so they are
- * ordinary utilities and appear in editor autocomplete alongside `text-4xl`.
- * Each one's clamp minimum and maximum are the exact Tailwind sizes the pair
- * it replaced used at its two breakpoints, so nothing is bigger or smaller at
- * either end — it just stops jumping in between.
- *
- * The hero's one-off `.h-fluid` is gone: it is `text-fluid-hero` now, so the
- * single clamp that used to exist in this codebase is part of the scale rather
- * than sitting beside it.
- * ------------------------------------------------------------------------- */
-
-/* Infinite marquee for the cities strip */
-@keyframes marquee {
-    from { transform: translateX(0); }
-    to   { transform: translateX(-50%); }
-}
-.marquee-track {
-    animation: marquee 42s linear infinite;
-}
-.marquee-track:hover {
-    animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-    .marquee-track { animation: none; }
-}
-
-/* ---------------------------------------------------------------------------
  * The authenticated product's motion
  *
- * Separate from `components/marketing/motion.js`, which is framer-motion and
- * scroll-driven. This is **CSS only**, for three reasons that all point the
- * same way:
+ * **CSS only**, for three reasons that all point the same way:
  *
  * - The audience is a mid-range Android on Indian mobile data. A CSS
  *   animation on transform and opacity runs on the compositor; a JS tween
@@ -1099,14 +824,12 @@
  * ------------------------------------------------------------------------- */
 :root {
     /* One curve for the whole product — a gentle deceleration, settling
-       rather than stopping. The same shape as the marketing site's `EASE`,
-       written here in CSS because nothing in this layer runs in JS. */
+       rather than stopping. */
     --weare-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --weare-settle: 200ms;
     --weare-route: 190ms;
-    /* The travel. Deliberately small: 6px reads as settling, and the 14px the
-       marketing site uses reads as arriving — right for a page somebody scrolls
-       through once, wrong for a row in a table they are scanning. */
+    /* The travel. Deliberately small: 6px reads as settling, and anything
+       longer is wrong for a row in a list somebody is scanning. */
     --weare-rise: 6px;
 }
 
@@ -1125,273 +848,6 @@
 }
 .weare-settle-done {
     will-change: auto;
-}
-
-/* ---------------------------------------------------------------------------
- * The hero's Ken Burns
- *
- * **Transform only, and on the image layer rather than the container.** The
- * container is the clipping box; scaling it would grow the hole it reserves.
- * Transform is one of the two properties a compositor can animate without
- * touching layout, which is what makes a full-viewport drift affordable at
- * all — the previous slider was removed for the cost of the layer, not for
- * the idea.
- *
- * **Four directions, because one is a loop.** Consecutive slides pan the same
- * way if they share a keyframe set, and four identical drifts read as a
- * single clip repeating rather than as four photographs.
- *
- * 1.0 → 1.08 gives 4% of overscan on each edge, so the 1.5% translate never
- * exposes one. No easing is named here: the timing function is set at the call
- * site to `linear`, because a drift that decelerates reads as a camera being
- * stopped rather than as one still moving when the next slide arrives.
- * ------------------------------------------------------------------------- */
-@keyframes heroDriftLeftUp {
-    from { transform: scale(1) translate3d(0, 0, 0); }
-    to   { transform: scale(1.08) translate3d(-1.5%, -1.5%, 0); }
-}
-@keyframes heroDriftRightDown {
-    from { transform: scale(1) translate3d(0, 0, 0); }
-    to   { transform: scale(1.08) translate3d(1.5%, 1.5%, 0); }
-}
-@keyframes heroDriftLeftDown {
-    from { transform: scale(1) translate3d(0, 0, 0); }
-    to   { transform: scale(1.08) translate3d(-1.5%, 1.5%, 0); }
-}
-@keyframes heroDriftRightUp {
-    from { transform: scale(1) translate3d(0, 0, 0); }
-    to   { transform: scale(1.08) translate3d(1.5%, -1.5%, 0); }
-}
-
-/* -----------------------------------------------------------------------
- * The hero slider's crossfade: the incoming slide rises 12px and fades in
- * while the outgoing one fades out, 400ms on the site's one curve (applied
- * inline by `HeroSlider`, which reads reduced motion and skips both). Opacity
- * and transform only, so the compositor does all of it.
- * ------------------------------------------------------------------------- */
-@keyframes heroSlideIn {
-    from { opacity: 0; transform: translate3d(0, 12px, 0); }
-    to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes heroSlideOut {
-    from { opacity: 1; }
-    to   { opacity: 0; }
-}
-
-/* The per-slide progress bar: the visible proof that the picture and the word
-   are on one clock. Keyed on the index at the call site so it restarts each
-   slide, and it inherits the slider's `animationPlayState` when paused. */
-@keyframes heroProgress {
-    from { transform: scaleX(0); }
-    to   { transform: scaleX(1); }
-}
-
-/* -----------------------------------------------------------------------
- * The hero's field (`components/marketing/HeroField.jsx`): four painted
- * layers behind the slider. A navy dot grid, the same grid in red revealed
- * only inside a circle at `--mx`/`--my`, a soft red glow moved by transform,
- * and two blurred drifts on keyframes. Every colour is a `color-mix` of a
- * brand token. The script writes two custom properties on `.hero-field-lit`
- * and one transform on `.hero-field-glow` per frame, and nothing else; with
- * no script at all (reduced motion) the light rests at 70% / 30%.
- * ------------------------------------------------------------------------- */
-.hero-field {
-    --lit: 260px;
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-@media (max-width: 639px) {
-    .hero-field { --lit: 180px; }
-}
-.hero-field-dots,
-.hero-field-lit {
-    position: absolute;
-    inset: 0;
-    background-size: 24px 24px;
-    background-position: 12px 12px;
-}
-.hero-field-dots {
-    background-image: radial-gradient(circle at center, color-mix(in srgb, hsl(var(--brand-navy)) 16%, transparent) 1px, transparent 1.5px);
-    -webkit-mask-image: linear-gradient(to bottom, hsl(var(--brand-navy)) 35%, transparent 100%);
-    mask-image: linear-gradient(to bottom, hsl(var(--brand-navy)) 35%, transparent 100%);
-}
-.hero-field-lit {
-    --mx: 70%;
-    --my: 30%;
-    background-image: radial-gradient(circle at center, color-mix(in srgb, hsl(var(--brand-red)) 60%, transparent) 1px, transparent 1.5px);
-    -webkit-mask-image: radial-gradient(var(--lit) circle at var(--mx) var(--my), hsl(var(--brand-navy)), transparent 70%);
-    mask-image: radial-gradient(var(--lit) circle at var(--mx) var(--my), hsl(var(--brand-navy)), transparent 70%);
-}
-.hero-field-glow {
-    position: absolute;
-    left: 70%;
-    top: 30%;
-    width: 560px;
-    height: 560px;
-    margin: -280px 0 0 -280px;
-    background: radial-gradient(circle closest-side, color-mix(in srgb, hsl(var(--brand-red)) 9%, transparent), transparent);
-    will-change: transform;
-}
-.hero-field-drift {
-    position: absolute;
-    width: 46vmax;
-    height: 46vmax;
-    border-radius: 9999px;
-    filter: blur(80px);
-    will-change: transform;
-}
-.hero-field-drift-a {
-    right: -14vmax;
-    top: -18vmax;
-    background: color-mix(in srgb, hsl(var(--brand-red)) 10%, transparent);
-    animation: heroFieldDriftA 22s var(--weare-ease) infinite alternate;
-}
-.hero-field-drift-b {
-    left: -16vmax;
-    bottom: -20vmax;
-    background: color-mix(in srgb, hsl(var(--brand-navy)) 8%, transparent);
-    animation: heroFieldDriftB 26s var(--weare-ease) infinite alternate;
-}
-@keyframes heroFieldDriftA {
-    from { transform: translate3d(0, 0, 0); }
-    to   { transform: translate3d(-6vmax, 4vmax, 0); }
-}
-@keyframes heroFieldDriftB {
-    from { transform: translate3d(0, 0, 0); }
-    to   { transform: translate3d(5vmax, -4vmax, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .hero-field-drift { animation: none; will-change: auto; }
-    .hero-field-glow { will-change: auto; }
-}
-
-/* The rail sliding left by one thumbnail. **Transform, not layout** — the
-   first version re-keyed three buttons by phrase, so on each advance React
-   moved the DOM nodes and the browser recorded a real layout shift: 0.0007
-   per advance, every six seconds, for as long as the page is open. The track
-   now travels and the slots stay put. */
-@keyframes heroRailSlide {
-    from { transform: translate3d(var(--rail-step), 0, 0); }
-    to   { transform: translate3d(0, 0, 0); }
-}
-
-/* ---------------------------------------------------------------------------
- * The marketing motion: five primitives and nothing else
- *
- * One curve — `--weare-ease`, cubic-bezier(0.22, 1, 0.36, 1), the same
- * deceleration as the product and as `EASE` in `components/marketing/
- * motion.js`. Two bands of duration and nothing between them:
- *
- *   interactive  200ms        colour, border and transform on hover/focus
- *   entrance     400–600ms    the wipe (520ms) and the row writer (400ms)
- *
- * The product keeps its own 180–220ms band in `lib/motion.js`; the two never
- * borrow from each other.
- *
- * The primitives (`components/marketing/primitives.js` exports exactly these):
- *
- *   WipeWord   `.mkt-wipe`        one word, left to right, once at load
- *   RowWriter  `.mkt-row`         rows in sequence, once when in view
- *   CountUp    (JS)               a number counting, once
- *   FillText   `.mkt-fill-word`   one sentence inking in with scroll
- *   Marquee    `.mkt-marquee`     a continuous row; `linear`, the one
- *                                 exception to the curve, because a loop
- *                                 that eases stalls at its seam
- *
- * **CSS, not framer-motion**, for the reason the product's settle is: an
- * animation on transform, opacity or clip-path is composited, and a JS tween
- * runs on the main thread next to React on the phone this is read on.
- * ------------------------------------------------------------------------- */
-:root {
-    --mkt-interactive: 200ms;
-    --mkt-wipe: 520ms;
-    --mkt-row: 400ms;
-    --mkt-row-gap: 70ms;
-    /* The old site's `Reveal`: 14px of travel at the top of its band. */
-    --mkt-rise: 400ms;
-    --mkt-rise-travel: 14px;
-    --mkt-marquee: 45s;
-}
-
-/* The wipe runs a clip from the right edge back to nothing. `backwards`, not
-   `both`: once it ends the clip is gone rather than held, so an italic's
-   overhang is never trimmed by a finished animation. Inline-block because a
-   clip-path on an inline box that wraps clips each fragment separately. */
-@keyframes mkt-wipe {
-    from { clip-path: inset(-20% 100% -20% -10%); }
-    to   { clip-path: inset(-20% -10% -20% -10%); }
-}
-.mkt-wipe {
-    display: inline-block;
-    animation: mkt-wipe var(--mkt-wipe) var(--weare-ease) backwards;
-}
-
-@keyframes mkt-write {
-    from { opacity: 0; transform: translate3d(0, 8px, 0); }
-    to   { opacity: 1; transform: none; }
-}
-/* The final figure of a written sequence lands rather than slides: it scales
-   from 0.96, the one row that is the point of the others. */
-@keyframes mkt-land {
-    from { opacity: 0; transform: scale(0.96); }
-    to   { opacity: 1; transform: none; }
-}
-/* A row waiting to be written is transparent — opacity only, so it already
-   occupies its box and arriving moves nothing. `RowWriter` sets
-   `data-written` once, when the block is first in view, and never clears it:
-   scrolling past again does not replay it. */
-.mkt-row {
-    opacity: 0;
-}
-[data-written="true"] .mkt-row {
-    animation: mkt-write var(--mkt-row) var(--weare-ease) both;
-}
-[data-written="true"] .mkt-row-final {
-    animation-name: mkt-land;
-    transform-origin: left center;
-}
-
-/* `Rise` — the pre-revamp `Reveal` entrance on a heading or an illustration.
-   Transparent and in its own box until `data-shown`, set once when it first
-   comes into view and never cleared, so arriving moves nothing and scrolling
-   past again does not replay it. */
-@keyframes mkt-rise {
-    from { opacity: 0; transform: translate3d(0, var(--mkt-rise-travel), 0); }
-    to   { opacity: 1; transform: none; }
-}
-.mkt-rise {
-    opacity: 0;
-}
-.mkt-rise[data-shown="true"] {
-    animation: mkt-rise var(--mkt-rise) var(--weare-ease) both;
-}
-
-/* FillText writes each word's opacity inline from scroll position; the only
-   CSS it needs is the transition that smooths one frame into the next. */
-.mkt-fill-word {
-    transition: opacity 120ms linear;
-}
-
-@keyframes mkt-marquee {
-    from { transform: translate3d(0, 0, 0); }
-    to   { transform: translate3d(-100%, 0, 0); }
-}
-.mkt-marquee {
-    display: flex;
-    overflow: hidden;
-}
-.mkt-marquee-track {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    animation: mkt-marquee var(--mkt-marquee) linear infinite;
-}
-.mkt-marquee:hover .mkt-marquee-track,
-.mkt-marquee:focus-within .mkt-marquee-track {
-    animation-play-state: paused;
 }
 
 /* A route arriving. Same shape, its own duration so the two can be tuned
@@ -1437,64 +893,6 @@
         opacity: 1;
         transform: none;
         will-change: auto;
-    }
-    /* **The marketing moments resolve to their end state, never to a shorter
-       animation.** Handled here and only here: the primitives carry no
-       reduced-motion branch of their own, so a fourth component cannot forget
-       one. A row that has not been "written" is visible too — the writer's
-       observer is irrelevant to somebody who asked for no motion. */
-    .mkt-wipe,
-    .mkt-row,
-    [data-written="true"] .mkt-row,
-    [data-written="true"] .mkt-row-final,
-    .mkt-rise,
-    .mkt-rise[data-shown="true"] {
-        animation: none !important;
-        opacity: 1 !important;
-        transform: none !important;
-        clip-path: none !important;
-    }
-    /* Every word inked, whatever the script has written inline. */
-    .mkt-fill-word {
-        opacity: 1 !important;
-        transition: none !important;
-    }
-    /* The marquee stands still and becomes an ordinary list: the duplicate
-       that exists only to close the loop goes, and the names wrap. */
-    .mkt-marquee-track {
-        animation: none !important;
-        flex-wrap: wrap;
-        flex-shrink: 1;
-    }
-    /* A name held on one line to keep the loop seamless has no reason to
-       stay on one line once nothing moves; at 390px a long one is wider
-       than the screen. */
-    .mkt-marquee-track > li {
-        white-space: normal !important;
-    }
-    .mkt-marquee-dup,
-    .mkt-marquee-track > [aria-hidden="true"] {
-        display: none !important;
-    }
-    /* The hero drift is applied inline by `HeroSlider`, which already checks
-       `useReducedMotion` and does not apply it at all under `reduce`. This is
-       the backstop for the case the hook is wrong — a stale media query in an
-       embedded webview, say — so the end state is the first paint rather than
-       a 0.01ms pan. */
-    [style*="heroDrift"] {
-        animation: none !important;
-        transform: none !important;
-        will-change: auto !important;
-    }
-    /* Same backstop for the crossfade and the progress bar. The end state is
-       the first paint — the slide in place, the bar full — rather than a
-       0.01ms animation of either. */
-    [style*="heroSlide"],
-    [style*="heroProgress"],
-    [style*="heroRailSlide"] {
-        animation: none !important;
-        transform: none !important;
-        will-change: auto !important;
     }
 }
 

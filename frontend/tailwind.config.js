@@ -23,7 +23,7 @@ module.exports = {
             //   text-meta     14px (13 compact)
             //   text-body     16px (14 compact) — also the document base
             //   text-body-lg  17px
-            //   text-h3/h2/h1 Fraunces 600 at 24 / 24→30 / 32→46px
+            //   text-h3/h2/h1 headings, 600, at 24 / 24→30 / 32→46px
             //
             // `max-w-measure` caps a paragraph at ~64ch.
             maxWidth: {
@@ -37,23 +37,6 @@ module.exports = {
                 section: "var(--space-section)",
                 row: "var(--space-row-y)",
             },
-            // Fluid display type.
-            //
-            // Each step replaces one `text-X md:text-Y` pair that was already
-            // in use, and its clamp minimum and maximum ARE that pair's two
-            // sizes — nothing is larger or smaller than before at either end.
-            // What goes away is the jump at 768px, where a headline used to
-            // change size mid-scroll on a tablet.
-            //
-            // Named for where they top out, because that is how the pair read
-            // when written out: `text-fluid-5xl` is the heading that reaches
-            // 5xl. The `-wide` steps climb two Tailwind sizes rather than one,
-            // and exist only because two headings in the app do.
-            //
-            // The preferred term interpolates between a 375px and a 1280px
-            // viewport, so the whole phone range is fluid rather than pinned
-            // at the minimum. Line heights match what the pair emitted at its
-            // larger size, which is the one most of the reading happens at.
             fontSize: {
                 eyebrow: ["var(--text-eyebrow)", { lineHeight: "1.4" }],
                 // The app's label (12.5px, Geist 600, sentence case) — the
@@ -65,28 +48,9 @@ module.exports = {
                 h3: ["var(--text-h3)", { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "600" }],
                 h2: ["var(--text-h2)", { lineHeight: "1.12", letterSpacing: "-0.015em", fontWeight: "600" }],
                 h1: ["var(--text-h1)", { lineHeight: "1.05", letterSpacing: "-0.025em", fontWeight: "600" }],
-                // xl (20px) → 2xl (24px)
-                "fluid-2xl": ["clamp(1.25rem, 1.146rem + 0.442vw, 1.5rem)", { lineHeight: "1.333" }],
-                // 2xl (24px) → 3xl (30px)
-                "fluid-3xl": ["clamp(1.5rem, 1.345rem + 0.663vw, 1.875rem)", { lineHeight: "1.2" }],
-                // 3xl (30px) → 4xl (36px)
-                "fluid-4xl": ["clamp(1.875rem, 1.72rem + 0.663vw, 2.25rem)", { lineHeight: "1.11" }],
-                // 4xl (36px) → 5xl (48px)
-                "fluid-5xl": ["clamp(2.25rem, 1.939rem + 1.326vw, 3rem)", { lineHeight: "1.05" }],
-                // 3xl (30px) → 5xl (48px)
-                "fluid-5xl-wide": ["clamp(1.875rem, 1.409rem + 1.989vw, 3rem)", { lineHeight: "1.05" }],
-                // 5xl (48px) → 6xl (60px)
-                "fluid-6xl": ["clamp(3rem, 2.689rem + 1.326vw, 3.75rem)", { lineHeight: "1" }],
-                // 4xl (36px) → 6xl (60px)
-                "fluid-6xl-wide": ["clamp(2.25rem, 1.628rem + 2.652vw, 3.75rem)", { lineHeight: "1" }],
-                // The hero. Endpoints unchanged from the `.h-fluid` this
-                // replaces; only the band it travels over is widened, so a
-                // phone gets a fluid headline instead of a flat 40px.
-                "fluid-hero": ["clamp(2.5rem, 1.775rem + 3.094vw, 4.25rem)", { lineHeight: "1" }],
             },
             // The radius scale: sm 10 · md 14 · lg 20 · xl 22 · pill. Read
-            // from index.css, where the dark set keeps the old 4/6/8 for the
-            // marketing pages drawn to it. `rounded` (4px) stays Tailwind's,
+            // from index.css, where each surface lays its own over it. `rounded` (4px) stays Tailwind's,
             // for the controls too small to carry 10px — a 16px checkbox at
             // `rounded-sm` would be a circle.
             borderRadius: {

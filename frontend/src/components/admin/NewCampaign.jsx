@@ -27,7 +27,7 @@ import BriefDetailsEditor, {
     toBriefDetails,
 } from "@/components/campaign/BriefDetailsEditor";
 import { fromDeliverableItems, toDeliverableItems } from "@/components/DeliverablePicker";
-import { CARD, FIELD, FieldCard } from "@/components/admin/console/FieldCard";
+import { CARD, FIELD, FieldCard } from "@/components/app/FieldCard";
 import { SelectCard } from "@/components/admin/console/SelectCard";
 import Stepper from "@/components/admin/console/Stepper";
 import { FOCUS } from "@/components/admin/console/tokens";

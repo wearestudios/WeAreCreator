@@ -24,6 +24,7 @@ publication and re-reads the page.
 
 from __future__ import annotations
 
+import re
 import asyncio
 import json
 from datetime import datetime, timedelta, timezone
@@ -1158,18 +1159,18 @@ class TestTheMarketingStrip:
     def test_nothing_is_fetched_until_it_is_nearly_on_screen(self):
         """A marketing page must not pay for this on the critical path."""
         strip = fread("components", "marketing", "CaseStudyStrip.jsx")
-        assert "IntersectionObserver" in strip
-        assert 'rootMargin: "600px"' in strip
+        assert "useNear()" in strip and "when: near" in strip
         # And the reserved shape is not drawn before the request is in flight,
         # or a visitor who never scrolls gets a permanent section-shaped hole.
         assert "if (!near ||" in strip
 
     def test_every_image_reserves_its_box_and_loads_lazily(self):
-        """The ratio is on the container, never on the `<img>` — the design
-        foundations' rule, and what stops the card changing height when a hero
-        finally arrives."""
+        """The card has its height before the picture arrives and the picture
+        fills it, so a hero that is late, or never comes, moves nothing."""
         strip = fread("components", "marketing", "CaseStudyStrip.jsx")
-        assert 'className="aspect-[16/9] w-full overflow-hidden' in strip
+        assert re.search(r'const TILE = "[^"]*min-h-\[', strip)
+        img = strip.split("<img", 1)[1].split("/>", 1)[0]
+        assert "absolute inset-0" in img
         assert 'loading="lazy"' in strip
 
     def test_the_path_is_named_once(self):

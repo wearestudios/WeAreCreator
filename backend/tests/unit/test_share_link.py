@@ -107,7 +107,7 @@ def test_everything_typed_is_escaped():
 
 def test_a_barter_brief_says_what_it_offers_and_promises_no_payment():
     page, _ = render(compensation_type="barter", barter_description="Dinner for two")
-    assert "Dinner for two" in page and "Barter brief" in page
+    assert "Dinner for two" in page and "<b>Barter</b>" in page
     for wrong in ("Paid brief", "₹8,000", "When you're paid"):
         assert wrong not in page
 
@@ -121,7 +121,7 @@ def test_an_unstated_field_has_no_row():
 
 def test_applying_goes_through_creator_sign_up_and_comes_back():
     page, oid = render()
-    assert page.count(f"/signup?role=creator&amp;next=%2Fcampaigns%2F{oid}") == 2
+    assert page.count(f"/signup?role=creator&amp;next=%2Fcampaigns%2F{oid}") == 1
 
 
 @pytest.mark.parametrize("status", ["draft", "pending_review", "paused", "in_progress", "closed"])

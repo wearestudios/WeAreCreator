@@ -14,12 +14,11 @@ building what they describe:
   travel on a promise" — there is no escrow. A payment row is raised at
   `in_payment`, after the work is approved.
 - "Reviews cannot stall forever" / "clears anyway" — refused while there was
-  no timer. **The timer is in the tree now**, and the clock is claimed again
-  in its own terms (a draft nobody answers is approved when its window ends);
-  `test_site_promises.py` holds that claim to the code. "Stall forever" is
-  still not said: an admin can pause a window.
-- "a cap on revisions (1 of 2 used)" — refused while there was no cap. **The
-  cap exists now** (`revisions_included`), and the claim is back.
+  no timer. The timer is in the tree now; the site no longer mentions it.
+  "Stall forever" is still not said: an admin can pause a window.
+- "a cap on revisions (1 of 2 used)" — refused while there was no cap. The
+  cap exists now (`revisions_included`); the site only says changes are
+  agreed up front.
 - "an exportable statement", "with a receipt" — creators have neither.
 - "Counter the fee" and offer/counter history — negotiation history is in the
   same unmerged PR; on this tree a creator quotes a rate and the fee is
@@ -51,12 +50,19 @@ import server
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend"
 CONTENT = FRONTEND / "src" / "content" / "marketing.js"
 
+# Businesses the studio has really worked with. Never on a public page.
+REAL_CLIENTS = ("The Brew Factory", "9889", "The Rameshwaram Cafe")
+
 
 @functools.lru_cache(maxsize=1)
 def content():
+    """The content module as the pages read it. The one line that is a
+    function (the counted city) is rendered with a stand-in place."""
     out = subprocess.run(
         ["node", "--input-type=module", "-e",
-         CONTENT.read_text() + "\nconsole.log(JSON.stringify({HOME, BRANDS, CREATORS, ASK, FACTS, WHATSAPP_HREF}));"],
+         CONTENT.read_text()
+         + "\nconst say = (_k, v) => (typeof v === 'function' ? v('<city>') : v);"
+         + "\nconsole.log(JSON.stringify({HOME, BRANDS, CREATORS, ABOUT, NOT_FOUND, ASK, WHATSAPP_HREF}, say));"],
         capture_output=True, text=True, timeout=60,
     )
     assert out.returncode == 0, out.stderr
@@ -73,36 +79,32 @@ def _all_text(node):
     return ""
 
 
-def _titles(section):
-    return [i["title"] for i in section["items"]]
+def _titles(items):
+    return [i["title"] for i in items]
 
 
 def _everything():
     c = content()
-    return " ".join(_all_text(c[k]) for k in ("HOME", "BRANDS", "CREATORS", "ASK")).lower()
+    return " ".join(_all_text(c[k]) for k in ("HOME", "BRANDS", "CREATORS", "ABOUT", "ASK")).lower()
 
 
 # ---------------------------------------------------------------------------
-# Home: the three things the product enforces
+# Home: what the product enforces
 # ---------------------------------------------------------------------------
 
 
 class TestHomePromises:
-    def test_home_promises_only_what_its_slides_and_spine_carry(self):
-        """Home's navy promise band went when the page was cut to two
-        sections; its three claims are still made, in the hero slider and the
-        spine, and each is still held by the code below: the contact rule
-        ("never a phone or email" on the spine's shortlist step), the fee
-        agreed first (slide C's chip, the deal's frozen terms) and the review
-        clock (on /for-creators and in the brands FAQ). The promise band stays
-        on the audience pages that use it."""
+    def test_home_makes_two_promises_and_both_are_kept(self):
+        """The fee in writing (`_issue_terms_snapshot`, below) and the payout
+        window (`_CREATOR_PAYOUT_MAX`, in test_site_promises)."""
         home = content()["HOME"]
-        assert "promises" not in home
-        assert home["slides"]["onLocation"]["card"]["chip"] == "Fee agreed before the shoot"
-        assert home["card"]["terms"] == "Frozen at acceptance"
-        shortlist = next(s for s in home["processSpine"]["steps"]["brands"] if s["key"] == "shortlist")
-        assert "never a phone or email" in shortlist["line"]
-        assert _titles(content()["BRANDS"]["promises"])
+        assert [p["key"] for p in home["promises"]] == ["writing", "paid"]
+        # Paid, not published: the draft gate is off on a new brief by default,
+        # so "nothing goes live unapproved" would not be true of most of them.
+        assert "approved before anyone is paid" in home["hero"]["lead"]
+        order = server.COLLAB_STATE_ORDER
+        assert order.index("content_approved") < order.index("in_payment")
+        assert "goes live" not in _everything()
 
     def test_a_brand_never_gets_a_creators_number(self):
         """Every brand-facing creator view is `_brand_visible_creator`, an
@@ -128,32 +130,18 @@ class TestHomePromises:
         hold = inspect.getsource(server._may_hold_application)
         assert "submitted_for_review_at" in hold and '"pending"' in hold
 
-    def test_the_hero_card_shows_the_history_this_product_keeps(self):
-        """The brief's budget, the creator's quote and the fee agreed — three
-        things a collaboration here records — with the brief's own figures.
-        The separate "Both accepted · terms frozen" row and the duplicated
-        ₹12,500 went in the calm pass: the agreed row *is* the agreement, and
-        the line under the card says it is written down for both sides."""
-        card = content()["HOME"]["card"]
-        rows = card["rows"]
-        assert [r["who"] for r in rows] == ["Your budget", "Kiran quoted", "Agreed"]
-        assert [r["amount"] for r in rows] == ["₹11,000", "₹14,000", "₹12,500"]
-        assert [r.get("final", False) for r in rows] == [False, False, True]
-        assert card["note"] == "Written on the deal. Both sides see the same numbers."
-        # Both sides read the same agreed figure: the creator's own row and
-        # the brand's applicant board are served the one `agreed_amount`.
-        assert "agreed_amount" in inspect.getsource(server._serialize_collab_row)
+    def test_both_sides_see_the_same_number(self):
+        """The creator's own row and the brand's applicant board are served the
+        one `agreed_amount`."""
+        assert "Both sides see the same number" in content()["HOME"]["promises"][0]["line"]
+        for fn in (server._serialize_collab_row, server._serialize_applicant):
+            assert "agreed_amount" in inspect.getsource(fn), fn.__name__
 
-    def test_the_spine_says_we_shortlist_because_we_run_every_brief(self):
-        """Replaces "you only touch two", which went with the old section.
-        The brand's second step is the shortlist *we* make: every brand-posted
-        brief is run by us, and a brand sees an applicant only once we have
-        finished with them (`agreed_at`)."""
-        shortlist = next(
-            s for s in content()["HOME"]["processSpine"]["steps"]["brands"] if s["key"] == "shortlist"
-        )
-        assert shortlist["title"] == "Get a shortlist"
-        assert "we shortlist" in shortlist["line"]
+    def test_we_say_we_shortlist_because_we_run_every_brief(self):
+        """Every brand-posted brief is run by us, and a brand sees an applicant
+        only once we have finished with them (`agreed_at`)."""
+        step = next(s for s in content()["HOME"]["steps"]["items"] if s["title"] == "Get a shortlist")
+        assert step["line"].startswith("We check who applies and agree the fee")
         assert server.NEW_CAMPAIGN_EXECUTION_OWNER == "weare"
         assert "agreed_at" in inspect.getsource(server._brand_sees_collab)
 
@@ -165,11 +153,11 @@ class TestHomePromises:
 
 class TestBrandPromises:
     def test_the_three_are_the_ones_that_are_true(self):
-        assert _titles(content()["BRANDS"]["promises"]) == [
-            "Creators are checked before they apply",
-            "The fee you agree is never published",
-            "The campaign fee comes back if we can't fill it",
-        ]
+        promises = content()["BRANDS"]["promises"]
+        assert [p["key"] for p in promises] == ["fee", "refund", "approve"]
+        # Changes agreed up front: the rounds are on the brief and in the terms.
+        assert "agreed up front" in promises[2]["line"]
+        assert "revisions_included" in server.PostCampaignPayload.model_fields
 
     def test_an_agreed_fee_is_on_no_public_page(self):
         """The share page renders no agreed amount and a case study forbids
@@ -178,55 +166,35 @@ class TestBrandPromises:
         assert "agreed_amount" in server.CASE_STUDY_FORBIDDEN_FIELDS
 
     def test_the_refund_rule_is_the_one_on_the_page(self):
+        """The page's sentence is `_refund_reckoning`'s question: would taking
+        everybody we shortlisted have filled it?"""
+        line = next(p for p in content()["BRANDS"]["promises"] if p["key"] == "refund")["line"]
+        assert "unless the creators we shortlisted would have filled it" in line
         terms = server.REFUND_POLICY_TERMS.lower()
         assert "refund" in terms and "shortlist" in terms
-        text = _all_text(content()["BRANDS"]).lower()
-        assert "unless you turned down everyone we shortlisted" in text
 
     def test_our_fee_sits_on_top_of_the_creators(self):
         assert "on top" in server.COMMISSION_TERMS.lower()
-        assert "creators keep 100% of their fee — ours is separate" in _all_text(content()["BRANDS"]).lower()
+        fee = next(p for p in content()["BRANDS"]["promises"] if p["key"] == "fee")
+        assert fee["title"] == "Our fee is on top"
+        assert fee["line"].startswith("The creator keeps all of theirs")
 
-    def test_the_shortlist_is_scored_with_its_reasons(self):
-        """The drawn shortlist shows a match out of 100 and the reasons — what
-        the suggestions panel ships: a score from a table that sums to 100,
-        and the components with it."""
-        assert sum(server.CREATOR_MATCH_WEIGHTS.values()) == 100
-        for row in content()["BRANDS"]["shortlist"]["card"]["rows"]:
-            assert re.fullmatch(r"\d{1,2}%", row["match"]), row
-            assert row["reasons"], row
+    def test_the_drawn_shortlist_says_it_is_an_example(self):
+        """Invented people and invented numbers, labelled as such, and showing
+        only what a brand's board shows: name, audience, niche and fee."""
+        shortlist = content()["BRANDS"]["shortlist"]
+        assert shortlist["note"] == "An example"
+        assert content()["BRANDS"]["result"]["label"] == "Example campaign"
+        for row in shortlist["rows"]:
+            assert set(row) == {"name", "detail", "fee"}, row
 
-    def test_the_report_shows_only_what_is_measured(self):
-        """"Never display a metric the app does not collect": the example
-        report mirrors the real dashboard, so every label on it is a label
-        the dashboard prints, backed by a key `_campaign_dashboard` returns.
-        Cost per thousand and engagement counts came off the card when the
-        dashboard became the report — the dashboard does not print them."""
-        card = content()["BRANDS"]["report"]["card"]
-        labels = [card["hero"]["label"]] + [t["label"] for t in card["totals"]]
-        dashboard_label_to_key = {
-            "Total views": '"views"',
-            "Creators": '"posted"',
-            "Accounts reached": '"reach_sum"',
-            "Likes": '"likes"',
-            "Shares": '"shares"',
-            "Saves": '"saves"',
-            "Comments": '"comments"',
-        }
-        assert labels == list(dashboard_label_to_key), labels
+    def test_the_results_shown_are_ones_we_measure(self):
+        """"Never display a metric the app does not collect." The example is in
+        views, and home's last step says views and shares, by creator."""
         backend = inspect.getsource(server._campaign_dashboard)
-        screen = (FRONTEND / "src/components/dashboard/CampaignDashboard.jsx").read_text()
-        for label, key in dashboard_label_to_key.items():
-            assert key in backend, f"{label}: {key} is not in the dashboard block"
-            # The dashboard says two of them in plainer words.
-            said = {
-                "Total views": "Views since going live",
-                "Accounts reached": "People reached",
-                "Creators": '"creators"',
-            }.get(label, label)
-            assert said in screen, f"{label} is not printed by the dashboard"
-        assert "added across posts" in card["totals"][1]["sub"]
-        assert set(server.ENGAGEMENT_METRICS) == {"likes", "comments", "shares", "saves"}
+        assert '"views"' in backend and '"shares"' in backend
+        assert content()["BRANDS"]["result"]["line"].startswith("views from")
+        assert content()["HOME"]["steps"]["items"][-1]["line"] == "Views and shares, creator by creator."
 
     def test_we_invite_the_creators_a_brand_already_knows(self):
         """"Send us their handles and we'll invite them" — inviting is staff
@@ -249,33 +217,28 @@ class TestBrandPromises:
 
 
 class TestCreatorPromises:
-    def test_the_money_states_are_the_ones_the_record_moves_through(self):
-        states = [s["title"] for s in content()["CREATORS"]["money"]["states"]]
-        assert states == ["Agreed", "Delivered", "Paid"]
+    def test_you_get_what_you_agreed(self):
+        """One figure, drawn twice: the fee agreed and the fee paid."""
+        money = content()["CREATORS"]["money"]
+        assert set(money) == {"agreed", "get", "amount"}
         order = server.COLLAB_STATE_ORDER
         assert order.index("commercial_agreed") < order.index("content_approved") < order.index("in_payment")
 
     def test_seven_days_is_the_platform_default(self):
-        """"Paid within 7 days of approval" is now a public promise. It is the
-        platform default. (A brief can carry its own window — see the PR's
-        payout finding — so the copy promises the default.)"""
         assert server.CREATOR_PAYOUT_DAYS == 7
-        assert f"Paid within {server.CREATOR_PAYOUT_DAYS} days of approval" in content()["CREATORS"]["hero"]["chips"]
-        # On home the promise is the creator's last step on the process spine.
-        paid = next(i for i in content()["HOME"]["processSpine"]["steps"]["creators"] if i["key"] == "paid")
-        assert f"within {server.CREATOR_PAYOUT_DAYS} days of approval" in paid["line"]
+        for page, key in (("HOME", "promises"), ("CREATORS", "protections")):
+            paid = next(i for i in content()[page][key] if i["key"] == "paid")
+            assert paid["title"] == f"Paid within {server.CREATOR_PAYOUT_DAYS} days", page
+            assert "approved" in paid["line"], page
 
     def test_creators_sign_up_with_an_email_or_whatsapp(self):
-        """"Sign in with WhatsApp" / "a code sent to your WhatsApp": creators
-        can, and the OTP form says WhatsApp. It is one of two doors now, so the
-        site may not say it is the only one, or that there is no password."""
+        """WhatsApp is one of the doors, so the site may not say it is the only
+        one, or that there is no password."""
         assert "/api/auth/otp/request" in {r.path for r in server.app.routes}
         assert "/api/auth/register" in {r.path for r in server.app.routes}
-        words = json.dumps(content()).lower()
-        assert "no password" not in words
+        assert "no password" not in _everything()
         form = (FRONTEND / "src" / "components" / "OtpForm.jsx").read_text()
         assert "WhatsApp" in form
-        assert "Sign up by email" in content()["CREATORS"]["hero"]["chips"]
 
     def test_every_send_back_needs_a_reason(self):
         for fn in (server.brand_request_changes, server._request_draft_changes_decision):
@@ -289,17 +252,12 @@ class TestCreatorPromises:
         assert "pan" in inspect.getsource(server.payout_missing).lower()
         assert set(server.PAYOUT_METHOD_FIELDS) == {"upi", "bank"}
 
-    def test_finishing_is_scored_but_follower_count_is_too(self):
-        """The record section says finishing counts "not only your follower
-        count" — both halves are weights in the shortlist score."""
-        w = server.CREATOR_MATCH_WEIGHTS
-        assert w["delivery"] > 0 and w["reach_fit"] > 0
-        assert "not only your follower count" in content()["CREATORS"]["record"]["lead"].lower()
-
-    def test_the_record_band_is_the_one_a_brand_would_see(self):
-        """19 of 20 finished is the top band, and the card prints its label."""
-        assert "Consistently delivers" in [b[2] for b in server.RELIABILITY_BANDS]
-        assert content()["CREATORS"]["record"]["card"]["band"] == "Consistently delivers"
+    def test_finishing_on_time_builds_a_record(self):
+        """`_reliability_for` counts finished and on-time work, and the
+        shortlist score reads it."""
+        assert "finish on time builds your record" in content()["CREATORS"]["record"]["line"]
+        assert "on_time" in inspect.getsource(server._reliability_for)
+        assert server.CREATOR_MATCH_WEIGHTS["delivery"] > 0
 
 
 # ---------------------------------------------------------------------------
@@ -308,25 +266,24 @@ class TestCreatorPromises:
 
 
 class TestNames:
-    def test_drawn_ui_uses_invented_names_only(self):
-        """Real client names belong in "who built it" and nowhere else."""
-        drawn = _all_text(content()["HOME"]["card"]) + _all_text(content()["HOME"]["swap"])
-        drawn += _all_text(content()["BRANDS"]["shortlist"]) + _all_text(content()["CREATORS"]["briefs"])
-        for real in content()["FACTS"]["confirmedClients"]:
-            assert real not in drawn, real
-        for invented in ("Kiran", "Priya", "Rahul", "Tanvi"):
-            assert invented in drawn, invented
+    def test_no_real_client_is_named(self):
+        """The names we have run campaigns for are theirs to be named by. The
+        pages draw invented people and name no business."""
+        text = _everything()
+        for real in REAL_CLIENTS:
+            assert real.lower() not in text, real
+        drawn = [r["name"] for r in content()["BRANDS"]["shortlist"]["rows"]]
+        assert drawn == ["Tanvi", "Meera", "Dev"]
 
     def test_no_team_member_is_named(self):
-        """The contact page names the two partners; the three rebuilt pages
-        and their copy name nobody from WeAre Studios."""
+        """The contact page names the two partners; no other page does."""
         site = (FRONTEND / "src" / "lib" / "siteNav.js").read_text()
         people = re.findall(r'name: "([^"]+)"', site[site.index("CONTACT_PEOPLE"):site.index("];", site.index("CONTACT_PEOPLE"))])
         assert people
-        text = _everything()
+        words = set(re.findall(r"[a-z]+", _everything()))
         for person in people:
             for part in person.lower().split():
-                assert part not in text.split(), person
+                assert part not in words, person
 
     def test_the_whatsapp_door_is_a_number_on_the_contact_page(self):
         """One number, the same one the contact page lists — not a second
@@ -336,7 +293,7 @@ class TestNames:
         href = content()["WHATSAPP_HREF"]
         assert re.match(r"https://wa\.me/(\d+)\?text=", href)
         assert re.match(r"https://wa\.me/(\d+)", href).group(1) in phones
-        assert content()["ASK"]["talkWhatsapp"]["href"] == href
+        assert content()["ASK"]["chatWhatsapp"]["href"] == href
 
 
 # ---------------------------------------------------------------------------
@@ -346,14 +303,9 @@ class TestNames:
 
 class TestWhatIsNotTrueIsNotSaid:
     def test_no_money_is_held(self):
-        """Escrow appears once: the brand's own question, answered "No, and
-        there isn't any"."""
         text = _everything()
-        for phrase in ("held before", "money is held", "still held", "funds it", "travel on a promise"):
+        for phrase in ("held before", "money is held", "still held", "funds it", "travel on a promise", "escrow"):
             assert phrase not in text, phrase
-        faq = [i for i in content()["BRANDS"]["faq"]["items"] if "escrow" in i["q"].lower()]
-        assert len(faq) == 1 and faq[0]["a"].startswith("No, and there isn't any")
-        assert text.count("escrow") == 1
 
     def test_no_review_clock_until_one_exists(self):
         """If `_approve_draft_by_window` lands, this claim can come back."""
@@ -391,13 +343,10 @@ class TestWhatIsNotTrueIsNotSaid:
     def test_no_payout_is_claimed_to_be_automatic(self):
         assert "automatically" not in _everything()
 
-    def test_no_self_serve_column_and_no_messaging(self):
-        """"Have us run it" survives as the label of a WhatsApp button on
-        home; as a column against "Run it yourself" it does not."""
+    def test_no_self_serve_and_no_messaging(self):
         text = _everything()
         for phrase in ("run it yourself", "self-serve", "messaging runs here", "approving drafts"):
             assert phrase not in text, phrase
-        assert content()["BRANDS"]["compare"]["columns"][1] == "Over DMs and a spreadsheet"
 
     def test_follower_count_is_not_claimed_to_be_irrelevant(self):
         text = _everything()
@@ -410,9 +359,7 @@ class TestWhatIsNotTrueIsNotSaid:
         assert "money leaves only when you approve" not in text
 
     def test_nothing_promises_you_only_pay_per_deal(self):
-        """A campaign fee can be set on a brief we run, so "you only pay when
-        a deal is agreed" would be false on those briefs."""
-        text = _everything()
-        assert "only pay when" not in text
-        assert "close" not in content()["HOME"], "home has no close; the hero's note says it"
-        assert content()["HOME"]["hero"]["note"] == "Free to post. No retainer."
+        """A campaign fee can be set on a brief we run, so "you only pay when a
+        deal is agreed" would be false on those briefs."""
+        assert "only pay when" not in _everything()
+        assert content()["BRANDS"]["free"] == {"title": "Free to post", "line": "No retainer."}

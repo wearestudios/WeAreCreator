@@ -17,11 +17,9 @@
 //   3. Advice matches the failure. "Didn't get it? Resend" is right for a
 //      missing code and wrong for a mistyped one — they got it.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Loader2, MessageSquare, RefreshCw } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { AuthField, SubmitButton } from "@/components/auth/Fields";
 import { AUTH as IDS } from "@/constants/testIds";
 
 /**
@@ -103,12 +101,10 @@ export default function OtpForm({
     // Validation shows once the field has been left, not on the first
     // keystroke — flagging "+9" as invalid while somebody is still typing it
     // is technically true and useless.
-    const [touched, setTouched] = useState(false);
     const codeRef = useRef(null);
 
     const normalized = useMemo(() => normalizePhone(phone), [phone]);
     const phoneProblem = validatePhone(phone);
-    const showPhoneProblem = touched && Boolean(phoneProblem);
 
     useEffect(() => {
         if (cooldown <= 0) return undefined;
@@ -136,7 +132,6 @@ export default function OtpForm({
         if (rule.clearCode) setCode("");
         if (rule.backToPhone) {
             setStep("phone");
-            setTouched(true);
         }
     }, []);
 
@@ -144,7 +139,6 @@ export default function OtpForm({
         async ({ isResend = false } = {}) => {
             setFailure(null);
             setNotice("");
-            setTouched(true);
             if (phoneProblem) return;
             setBusy("sending");
             const res = await onRequest(normalized);
@@ -194,7 +188,7 @@ export default function OtpForm({
             <div
                 data-testid={IDS.error}
                 role="alert"
-                className="flex items-start gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3.5"
+                className="flex items-start gap-2.5 rounded-lg bg-destructive/10 p-4"
             >
                 <AlertCircle className="mt-0.5 h-4 w-4 flex-none text-destructive" />
                 <div className="min-w-0 text-body leading-relaxed text-destructive">
@@ -225,47 +219,26 @@ export default function OtpForm({
                         send();
                     }}
                     noValidate
-                    className="mt-8 space-y-5"
+                    className="mt-6 space-y-3.5"
                     data-testid={IDS.phoneStep}
                 >
                     {extraTop}
-                    <div>
-                        <Label
-                            htmlFor="phone"
-                            className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground"
-                        >
-                            WhatsApp number
-                        </Label>
-                        <Input
-                            id="phone"
-                            data-testid={IDS.phoneInput}
-                            type="tel"
-                            inputMode="tel"
-                            autoComplete="tel"
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            onBlur={() => setTouched(true)}
-                            aria-invalid={showPhoneProblem || undefined}
-                            aria-describedby="phone-help"
-                            className={
-                                "mt-2 h-11 bg-card/60 text-foreground focus-visible:ring-primary " +
-                                (showPhoneProblem
-                                    ? "border-destructive/60"
-                                    : "border-border")
-                            }
-                            placeholder="+91 98765 43210"
-                        />
-                        <p
-                            id="phone-help"
-                            data-testid={showPhoneProblem ? IDS.phoneError : IDS.phoneHint}
-                            className={
-                                "mt-2 text-meta leading-relaxed " +
-                                (showPhoneProblem ? "text-destructive" : "text-muted-foreground")
-                            }
-                        >
-                            {showPhoneProblem ? phoneProblem : hint}
-                        </p>
-                    </div>
+                    <AuthField
+                        id="phone"
+                        label="WhatsApp number"
+                        testId={IDS.phoneInput}
+                        problemTestId={IDS.phoneError}
+                        hintTestId={IDS.phoneHint}
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        placeholder="+91 98765 43210"
+                        value={phone}
+                        onChange={setPhone}
+                        problem={phoneProblem}
+                        hint={hint}
+                        required
+                    />
 
                     <Failure />
 
@@ -281,32 +254,22 @@ export default function OtpForm({
                         </p>
                     )}
 
-                    <Button
-                        type="submit"
+                    <SubmitButton
                         data-testid={IDS.sendBtn}
-                        disabled={sending || !canSubmitPhoneStep || Boolean(phoneProblem)}
-                        className="h-11 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                        busy={sending}
+                        busyLabel="Sending code…"
+                        disabled={!canSubmitPhoneStep || Boolean(phoneProblem)}
                     >
-                        {sending ? (
-                            <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Sending code…
-                            </>
-                        ) : (
-                            <>
-                                <MessageSquare className="mr-2 h-4 w-4" />
-                                Send WhatsApp code
-                            </>
-                        )}
-                    </Button>
+                        Send WhatsApp code
+                    </SubmitButton>
                 </form>
             )}
 
             {step === "code" && (
-                <form onSubmit={verify} noValidate className="mt-8 space-y-5" data-testid={IDS.codeStep}>
+                <form onSubmit={verify} noValidate className="mt-6 space-y-3.5" data-testid={IDS.codeStep}>
                     {/* Which number it went to, so a typo is caught here
                         rather than being blamed on WhatsApp. */}
-                    <div className="rounded-md border border-border bg-card/60 p-3.5 text-meta">
+                    <div className="rounded-lg bg-muted px-5 py-3 text-body">
                         <span className="text-muted-foreground">Code sent to </span>
                         <span data-testid={IDS.sentTo} className="text-foreground">
                             {normalized}
@@ -320,38 +283,31 @@ export default function OtpForm({
                                 setFailure(null);
                                 setNotice("");
                             }}
-                            className="ml-2 text-primary underline-offset-4 transition-colors duration-200 hover:underline"
+                            className="ml-2 min-h-[2.75rem] font-medium underline underline-offset-4"
                         >
                             Change
                         </button>
                     </div>
 
-                    <div>
-                        <Label
-                            htmlFor="code"
-                            className="text-eyebrow uppercase tracking-eyebrow text-muted-foreground"
-                        >
-                            6-digit code
-                        </Label>
-                        <Input
-                            id="code"
-                            ref={codeRef}
-                            data-testid={IDS.codeInput}
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            maxLength={6}
-                            value={code}
-                            onChange={(e) => {
-                                setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
-                                // Clearing on edit: leaving "that code isn't
-                                // right" above the digits they are currently
-                                // fixing reads as a verdict on the new ones.
-                                if (failure) setFailure(null);
-                            }}
-                            className="mt-2 h-11 border-border bg-card/60 text-foreground tracking-[0.35em] focus-visible:ring-primary"
-                            placeholder="••••••"
-                        />
-                    </div>
+                    <AuthField
+                        id="code"
+                        ref={codeRef}
+                        label="6-digit code"
+                        testId={IDS.codeInput}
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        placeholder="••••••"
+                        className="tracking-[0.35em]"
+                        value={code}
+                        onChange={(value) => {
+                            setCode(value.replace(/\D/g, "").slice(0, 6));
+                            // Clearing on edit: leaving "that code isn't
+                            // right" above the digits they are currently
+                            // fixing reads as a verdict on the new ones.
+                            if (failure) setFailure(null);
+                        }}
+                    />
 
                     {notice && !failure && (
                         <p data-testid={IDS.notice} className="text-meta text-muted-foreground">
@@ -361,33 +317,26 @@ export default function OtpForm({
 
                     <Failure />
 
-                    <Button
-                        type="submit"
+                    <SubmitButton
                         data-testid={IDS.verifyBtn}
-                        disabled={verifying || code.length !== 6}
-                        className="h-11 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                        busy={verifying}
+                        busyLabel="Checking…"
+                        disabled={code.length !== 6}
                     >
-                        {verifying ? (
-                            <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Checking…
-                            </>
-                        ) : (
-                            "Verify and continue"
-                        )}
-                    </Button>
+                        Verify and continue
+                    </SubmitButton>
 
                     <button
                         type="button"
                         data-testid={IDS.resendBtn}
                         onClick={() => send({ isResend: true })}
                         disabled={cooldown > 0 || sending || verifying}
-                        className="inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:text-primary disabled:text-muted-foreground/50 disabled:hover:text-muted-foreground/50 md:min-h-0"
+                        className="inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2 text-body font-medium text-foreground underline-offset-4 hover:underline disabled:text-muted-foreground disabled:no-underline"
                     >
                         {sending ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                            <RefreshCw className="h-3.5 w-3.5" />
+                            <RefreshCw className="h-4 w-4" />
                         )}
                         {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
                     </button>

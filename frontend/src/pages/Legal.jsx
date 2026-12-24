@@ -1,8 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Mail } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { FOCUS } from "@/components/app/AppPage";
+import { Card, ROW } from "@/components/marketing/PublicParts";
+import { MarketingPage } from "@/components/marketing/Sections";
 import { CIRCUMVENTION } from "@/constants/testIds";
 import { CIRCUMVENTION_TERMS } from "@/lib/platformTerms";
 
@@ -79,78 +79,68 @@ import { CIRCUMVENTION_TERMS } from "@/lib/platformTerms";
 
 const CONTACT = "creators@wearemonk.in";
 
+const LINK = "font-medium text-foreground underline underline-offset-4";
+
 const Section = ({ title, children }) => (
-    <section className="mt-10">
-        <h2 className="font-serif text-fluid-3xl leading-tight tracking-tight">
-            {title}
-        </h2>
-        <div className="mt-4 space-y-4 text-sm leading-relaxed text-muted-foreground">
+    <section className="border-t border-border py-8 first:border-t-0 first:pt-0 last:pb-0">
+        <h2 className="text-[1.375rem] font-semibold leading-snug">{title}</h2>
+        <div className="mt-3 space-y-4 text-body leading-relaxed text-muted-foreground">
             {children}
         </div>
     </section>
 );
 
-const Shell = ({ kicker, title, standfirst, children }) => (
-    <div data-testid="legal-page" className="min-h-screen bg-background grain-page">
-        <Navbar />
-        <main className="mx-auto max-w-3xl px-6 py-14 md:py-20">
-            <Link
-                to="/"
-                data-testid="legal-back-link"
-                className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-primary"
-            >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Home
-            </Link>
+const DOCUMENTS = [
+    { path: "/terms", label: "Terms" },
+    { path: "/privacy", label: "Privacy" },
+];
 
-            <p className="mt-6 text-xs uppercase tracking-[0.2em] text-primary">
-                {kicker}
-            </p>
-            <h1 className="mt-4 font-serif text-fluid-5xl leading-none tracking-tight">
-                {title}
-            </h1>
-            <p className="mt-6 text-base leading-relaxed text-muted-foreground">
-                {standfirst}
-            </p>
-
-            <div
-                data-testid="legal-draft-notice"
-                className="mt-8 rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-sm leading-relaxed text-state-pending"
-            >
-                This is a plain-English summary of how WeAre Creators works today,
-                published so you can see what you're agreeing to. The full legal
-                document is being finalised — write to{" "}
-                <a
-                    href={`mailto:${CONTACT}`}
-                    className="underline underline-offset-4 hover:no-underline"
+const Shell = ({ path, title, standfirst, children }) => (
+    <MarketingPage testid="legal-page" title={title} description={standfirst} path={path}>
+        <div className={`${ROW} lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-start`}>
+            <Card className="lg:sticky lg:top-4 lg:min-h-[32rem]">
+                <h1 className="site-h1 max-w-[8ch]">{title}</h1>
+                <p className="mt-4 max-w-md text-body-lg leading-snug">{standfirst}</p>
+                <nav aria-label="Legal pages" className="mt-6 flex flex-wrap gap-2">
+                    {DOCUMENTS.map((doc) => (
+                        <Link
+                            key={doc.path}
+                            to={doc.path}
+                            data-testid={`legal-link-${doc.label.toLowerCase()}`}
+                            aria-current={doc.path === path ? "page" : undefined}
+                            className={`inline-flex min-h-[2.875rem] items-center rounded-pill px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
+                                doc.path === path
+                                    ? "bg-foreground text-background"
+                                    : "bg-muted hover:bg-border"
+                            }`}
+                        >
+                            {doc.label}
+                        </Link>
+                    ))}
+                </nav>
+                <p
+                    data-testid="legal-draft-notice"
+                    className="mt-8 text-body leading-relaxed text-muted-foreground lg:mt-auto lg:pt-10"
                 >
-                    {CONTACT}
-                </a>{" "}
-                for a copy or with any question.
-            </div>
-
-            {children}
-
-            <div className="mt-14 flex items-center gap-2 border-t border-border pt-8 text-sm text-muted-foreground">
-                <Mail className="h-4 w-4 text-primary" />
-                Questions about any of this:{" "}
-                <a
-                    href={`mailto:${CONTACT}`}
-                    className="text-primary underline-offset-4 hover:underline"
-                >
-                    {CONTACT}
-                </a>
-            </div>
-        </main>
-        <Footer />
-    </div>
+                    This is a plain-English summary of how WeAre Creators works today, published so
+                    you can see what you're agreeing to. The full legal document is being finalised.
+                    Write to{" "}
+                    <a href={`mailto:${CONTACT}`} className={LINK}>
+                        {CONTACT}
+                    </a>{" "}
+                    for a copy or with any question.
+                </p>
+            </Card>
+            <Card className="md:p-9">{children}</Card>
+        </div>
+    </MarketingPage>
 );
 
 export function Terms() {
     return (
         <Shell
-            kicker="Terms"
-            title="The terms of working with WeAre Creators."
+            path="/terms"
+            title="The terms"
             standfirst="WeAre Creators connects verified creators with brands running paid campaigns. These are the terms you accept when you create an account."
         >
             <Section title="Joining the platform">
@@ -276,13 +266,13 @@ export function Terms() {
 export function Privacy() {
     return (
         <Shell
-            kicker="Privacy"
-            title="What we hold, and why."
+            path="/privacy"
+            title="Your privacy"
             standfirst="We collect the minimum needed to run collaborations and pay people, and we don't sell any of it."
         >
             <Section title="What we collect">
                 <p>
-                    <span className="text-foreground">Everyone:</span> name, WhatsApp
+                    <span className="font-medium text-foreground">Everyone:</span> name, WhatsApp
                     number, the email address you sign in with if you signed up
                     with one, and the time you accepted these terms. A password is
                     stored only in scrambled form, which nobody here can read. If you
@@ -291,7 +281,7 @@ export function Privacy() {
                     Google password or anything else in your Google account.
                 </p>
                 <p>
-                    <span className="text-foreground">Creators:</span> email, profile
+                    <span className="font-medium text-foreground">Creators:</span> email, profile
                     photo, city, neighbourhood, a short bio, your niches and the
                     platforms you post on, your rate, and links to your work. Your
                     delivery address, and — if you drop a pin — the map coordinates of
@@ -301,7 +291,7 @@ export function Privacy() {
                     if you have one.
                 </p>
                 <p>
-                    <span className="text-foreground">
+                    <span className="font-medium text-foreground">
                         Creators who connect Instagram:
                     </span>{" "}
                     we use Instagram's official API to read your account's follower
@@ -312,7 +302,7 @@ export function Privacy() {
                     against past work.
                 </p>
                 <p>
-                    <span className="text-foreground">Brands:</span> business name,
+                    <span className="font-medium text-foreground">Brands:</span> business name,
                     legal entity name, business type, category, registered address, GST
                     number and website where you have them, your logo, the outlets you
                     operate — including map coordinates where you set them — and the
@@ -320,14 +310,14 @@ export function Privacy() {
                     on the business's behalf.
                 </p>
                 <p>
-                    <span className="text-foreground">Business documents:</span> the
+                    <span className="font-medium text-foreground">Business documents:</span> the
                     files you upload to prove the business exists — GST certificate,
                     registration, FSSAI or shop &amp; establishment licence. These carry
                     directors' names and registered addresses, so they are stored apart
                     from everything else and are never served publicly.
                 </p>
                 <p>
-                    <span className="text-foreground">While a campaign runs:</span> your
+                    <span className="font-medium text-foreground">While a campaign runs:</span> your
                     application and quoted rate, the agreed fee, the slot you booked,
                     whether you checked in at the venue, the draft you sent for review
                     and the links you published, the questions you asked on a campaign,
@@ -342,7 +332,7 @@ export function Privacy() {
                     count, engagement rate, city, niches, what you make and your rate.
                 </p>
                 <p>
-                    <span className="text-foreground">
+                    <span className="font-medium text-foreground">
                         A brand never receives your phone number, WhatsApp number, email
                         or full address
                     </span>{" "}
@@ -394,7 +384,7 @@ export function Privacy() {
                     Write to{" "}
                     <a
                         href={`mailto:${CONTACT}`}
-                        className="text-primary underline-offset-4 hover:underline"
+                        className={LINK}
                     >
                         {CONTACT}
                     </a>{" "}
@@ -404,7 +394,7 @@ export function Privacy() {
                     {/* The right, and what exercising it actually does — said
                         here because somebody agreeing to it without being told
                         has not agreed to what happens. */}
-                    <span className="text-foreground">Deleting your account.</span> You
+                    <span className="font-medium text-foreground">Deleting your account.</span> You
                     can ask for it from your profile page. Somebody reads every request
                     — it is not automatic — and we will tell you when it is done. On
                     erasure your name, number, email, address, map pin, photo, payout
@@ -427,7 +417,7 @@ export function Privacy() {
                         numbers here are the ones in RETENTION_DAYS in
                         server.py; if the two ever disagree, the code is what
                         actually happens and this page is the lie. */}
-                    <span className="text-foreground">How long we keep things.</span>{" "}
+                    <span className="font-medium text-foreground">How long we keep things.</span>{" "}
                     Business verification documents are deleted a year after we verify
                     a brand — they proved the business exists and the decision itself
                     is recorded separately. Unpublished drafts are deleted ninety days
@@ -444,7 +434,7 @@ export function Privacy() {
                         we hold *because it is yours*. Stating the period here
                         keeps the page level with RETENTION_DAYS, which this
                         prose mirrors rather than reads. */}
-                    <span className="text-foreground">
+                    <span className="font-medium text-foreground">
                         If you answer our creator research survey.
                     </span>{" "}
                     We store your answers and the date you sent them, and nothing else
@@ -462,7 +452,7 @@ export function Privacy() {
                         mirrors RETENTION_DAYS, which this prose mirrors
                         rather than reads — if the two disagree, this page is
                         the lie. */}
-                    <span className="text-foreground">
+                    <span className="font-medium text-foreground">
                         If you write to us through the contact form.
                     </span>{" "}
                     We keep your name, the WhatsApp number you gave us, your email if

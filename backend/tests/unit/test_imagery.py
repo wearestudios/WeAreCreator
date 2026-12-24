@@ -302,23 +302,20 @@ def test_the_declared_dimensions_only_describe_the_card_we_made():
 
 
 def test_the_page_reserves_the_box():
-    src = source(server._share_page_html)
-
-    assert "aspect-ratio:16/9" in src
+    """The box is sized by its class and the picture fills it absolutely, so a
+    cover that never arrives leaves the space it claimed."""
+    assert '<div class="photo{tint}"' in source(server._share_page_html)
+    css = server.public_pages.SITE_CSS
+    assert re.search(r"\.photo>img\{[^}]*position:absolute[^}]*object-fit:cover", css)
 
 
 def test_the_page_draws_a_generated_cover_when_there_is_none():
-    src = source(server._share_page_html)
-
-    assert "cover fallback" in src
-    assert "_cover_hue(cid)" in src
-
-
-def test_the_initial_is_escaped_like_everything_else():
-    """It comes off a brand-supplied business name."""
-    src = source(server._share_page_html)
-
-    assert "initial = e(" in src
+    assert "_photo_fallback(cid, cover)" in source(server._share_page_html)
+    seed = "64b000000000000000000001"
+    klass, style = server._photo_fallback(seed, "")
+    assert "fallback" in klass
+    assert str(server._cover_hue(seed)) in style
+    assert server._photo_fallback(seed, "/uploads/x.png") == ("", "")
 
 
 # --- Every surface that draws a campaign gets the field ---------------------
@@ -614,61 +611,12 @@ def test_the_detail_skeleton_reserves_a_cover():
 
 
 def test_home_reserves_the_space_its_images_will_fill():
-    """Home used to carry a grid of live brief cards, measured to 0.0048 CLS,
-    and this test checked that grid's skeleton reserved a 16:9 cover. The feed
-    moved to /campaigns when home became a router, so what is left to reserve
-    is the marketing site's image slots — which do it in the one component
-    rather than at each call site.
-
-    `PlaceholderImage` is the reservation: a ratio on the container, never on
-    the <img>, so dropping real photography in moves nothing."""
-    src = component("pages", "Home.jsx")
-    # **Home's reservation moved to `PhotoSlot`, and then into the slider.**
-    # The page's one picture is the `home-on-location` slot in the hero
-    # slider's "On location" slide, drawn `fill` inside a 3:2 frame whose
-    # ratio is on the container — so a photograph arriving moves nothing,
-    # and the frame sits inside the slider's fixed-height visual box.
-    slides = component("components", "marketing", "heroSlides.jsx")
-    assert '<PhotoSlot id={slide.slot} fill bare sizes="(min-width: 1024px) 540px, 100vw" />' in slides
-    assert "aspect-[3/2]" in slides
-    assert "CampaignCover" not in src
-    photo = component("components", "marketing", "PhotoSlot.jsx")
-    assert "aspectRatio: `${slot.width} / ${slot.height}`" in photo
-    photo_code = "\n".join(
-        ln for ln in re.sub(r"/\*.*?\*/", "", photo, flags=re.S).splitlines()
-        if not ln.lstrip().startswith("//")
-    )
-    photo_img = photo_code.split("<img", 1)[1].split("/>", 1)[0]
-    assert "aspect" not in photo_img, "the ratio moved onto the <img>"
-
-    slot = component("components", "marketing", "PlaceholderImage.jsx")
-    assert "aspect-[16/9]" in slot
-    # The ratio is on the container. An <img> that carried it would collapse
-    # the box for as long as the file took to arrive.
-    #
-    # **This used to assert the container's literal class string, and that
-    # string contained a bug.** The base was `relative overflow-hidden` with
-    # `absolute inset-0` appended under `fill`, so a filled slot emitted two
-    # competing position utilities, `relative` won on stylesheet order, and
-    # the container collapsed to zero height — the hero drew nothing for as
-    # long as it existed. Pinning the line meant the test passed on the defect
-    # and would have failed on the fix, which is the failure mode this suite
-    # documents elsewhere: name the rule, never the sentence.
-    # Comments out first: this file's own header says "Every `<img>` in the
-    # app is inside one", so splitting the raw source on `<img` finds the
-    # prose rather than the element.
-    code = re.sub(r"/\*.*?\*/", "", slot, flags=re.S)
-    code = "\n".join(
-        ln for ln in code.splitlines() if not ln.lstrip().startswith("//")
-    )
-    container = code.split("return (", 1)[1].split("<img", 1)[0]
-    assert "aspect-" in container or "RATIO[" in container, "ratio left the container"
-    img = code.split("<img", 1)[1].split("/>", 1)[0]
-    for banned in ("aspect-", "RATIO["):
-        assert banned not in img, f"the ratio moved onto the <img>: {banned}"
-    # Exactly one positioning utility per branch, which is what the collapse
-    # was. `relative` belongs to the ratio branch, whose children are
-    # absolutely positioned inside it; `absolute inset-0` belongs to `fill`.
-    assert "`relative overflow-hidden" not in code, (
-        "a fill slot would carry both `relative` and `absolute` again"
-    )
+    """A photograph fills a box that already has its height, so one that never
+    arrives moves nothing. `Photo` in `PublicParts` is the one place it is
+    done, and the box carries a dark ground, so the white words on it stay
+    readable without the picture too."""
+    assert '<PhotoHero photo="brands-full-room"' in component("pages", "Home.jsx")
+    parts = component("components", "marketing", "PublicParts.jsx")
+    img = parts.split("<img", 1)[1].split("/>", 1)[0]
+    assert "absolute inset-0" in img and "aspect" not in img
+    assert "bg-scrim" in parts and "min-h-[" in parts

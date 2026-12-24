@@ -317,25 +317,6 @@ def test_the_footer_links_to_both_pages():
     assert '"/privacy"' in nav
 
 
-# Landing moved to `MarketingFooter` — the marketing variant — when the
-# marketing site got its own chrome. It still carries a footer; it is not this
-# one. `test_marketing_pages.py` covers it there.
-@pytest.mark.parametrize(
-    "page",
-    ["Legal.jsx"],
-)
-def test_the_public_pages_carry_the_footer(page):
-    """Every page a signed-out person can land on. Deliberately not the admin
-    console, the manager screens or the dashboards: those are dense working
-    surfaces under a sticky header, and a marketing footer beneath a data table
-    is noise rather than navigation. The OTP screens are the other exception —
-    they are one focused task, and `Signup` already links both documents
-    inline, at the moment consent is actually recorded."""
-    src = read("src", "pages", page)
-    assert "components/Footer" in src
-    assert "<Footer />" in src
-
-
 @pytest.mark.parametrize(
     "path,page",
     [("/campaigns", "Campaigns.jsx"), ("/campaigns/:id", "CampaignDetail.jsx")],
@@ -353,11 +334,10 @@ def test_the_brief_feed_is_signed_in_and_reaches_the_documents_another_way(path,
 
 
 def test_the_marketing_pages_carry_the_marketing_footer():
-    """Same links, same terms and privacy — a different renderer, so the
-    shared one could stay untouched for the authenticated surfaces."""
+    """Every page a signed-out person can read, the two documents included."""
     # Every public page mounts the footer through `MarketingPage`, which is
     # where both bars live.
-    for page in ("Home.jsx", "ForBrands.jsx", "ForCreators.jsx"):
+    for page in ("Home.jsx", "ForBrands.jsx", "ForCreators.jsx", "About.jsx", "Contact.jsx", "Legal.jsx"):
         assert "<MarketingPage" in read("src", "pages", page), page
     assert "<MarketingFooter />" in read("src", "components", "marketing", "Sections.jsx")
     nav = read("src", "lib", "siteNav.js")

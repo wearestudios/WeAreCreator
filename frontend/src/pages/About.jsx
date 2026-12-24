@@ -1,29 +1,15 @@
-// /about — who built this, reached from the footer only.
+// /about: who built this, reached from the footer only.
 //
-// "Who built it" was a homepage section. It is the studio's story rather than
-// the product's argument, so it moved here when the homepage was cut to the
-// hero slider and how it works: somebody weighing up the product is not sent
-// away from it to read about us, and somebody who wants to is one link away.
-// That is also why it is in `FOOTER_COLUMNS` and not in `MARKETING_LINKS`.
+// It is the studio's story rather than the product's argument, so somebody
+// weighing up the product is not sent away from it to read about us. That is
+// why it is in `FOOTER_COLUMNS` and not in `MARKETING_LINKS`.
 //
-// Three sections and one ask:
-//
-//   - who built it — the heading, the scroll-inked sentence and the drawing
-//     it had on home (`why-production`)
-//   - the studio — what WeAre Studios does for brands, its name linking out
-//     when `STUDIO_URL` is set and plain text otherwise
-//   - the tool — that this platform is the one the studio built to run its
-//     own campaigns, and the one WhatsApp ask
-//
-// **Every word is in `ABOUT` in `content/marketing.js`**, held to its own
-// word budget, and every claim is one the site already makes. **No person is
-// named and no client is named.**
+// Every word is in `ABOUT` in `content/marketing.js`, and every claim is one
+// the site already makes. **No person is named and no client is named.**
 import React from "react";
 
-import Illustration from "@/components/marketing/Illustration";
+import { Card, Cta, PhotoHero, ROW } from "@/components/marketing/PublicParts";
 import { MarketingPage } from "@/components/marketing/Sections";
-import { FillText, Rise } from "@/components/marketing/primitives";
-import { Band, Cta, SectionHead, SectionRule, Wrap } from "@/components/marketing/SiteParts";
 import { MARKETING as IDS } from "@/constants/testIds";
 import { ABOUT, ASK } from "@/content/marketing";
 import { STUDIO_NAME, STUDIO_URL } from "@/lib/studio";
@@ -38,7 +24,7 @@ function StudioName() {
             target="_blank"
             rel="noopener noreferrer"
             data-testid={IDS.aboutStudioLink}
-            className="text-foreground underline decoration-border underline-offset-4 transition-colors duration-200 hover:decoration-foreground"
+            className="underline underline-offset-4"
         >
             {STUDIO_NAME}
         </a>
@@ -46,40 +32,30 @@ function StudioName() {
 }
 
 export default function About() {
-    const { meta, clients, studio, tool } = ABOUT;
+    const { meta, hero, studio, ask } = ABOUT;
     return (
         <MarketingPage testid={IDS.about} title={meta.title} description={meta.description} path="/about">
-            <Band ground="page" track="about-who-built-it" testid={IDS.aboutClients}>
-                <Wrap className="pb-20 pt-10 md:pb-28 md:pt-14">
-                    <SectionRule label={clients.label} />
-                    <Rise>
-                        <h1 className="mkt-h1 mt-8 max-w-4xl text-heading md:mt-10">{clients.title}</h1>
-                    </Rise>
-                    <div className="mt-12 grid gap-10 md:mt-16 lg:grid-cols-12 lg:items-center lg:gap-16">
-                        <div data-testid={IDS.aboutFill} className="lg:col-span-7">
-                            <FillText text={clients.fill} className="mkt-h2 text-heading" />
-                        </div>
-                        <Illustration name="why-production" eager className="order-first lg:order-none lg:col-span-5" />
-                    </div>
-                </Wrap>
-            </Band>
-
-            <Band ground="tint" track="about-studio" testid={IDS.aboutStudio}>
-                <Wrap className="py-20 md:py-28">
-                    <SectionHead label={studio.label} title={studio.title} />
-                    <p className="mkt-lead mt-6 max-w-2xl text-muted-foreground">
-                        <StudioName /> {studio.line}
-                    </p>
-                </Wrap>
-            </Band>
-
-            <Band ground="page" track="about-tool" testid={IDS.aboutTool}>
-                <Wrap className="py-20 md:py-28">
-                    <SectionHead label={tool.label} title={tool.title} />
-                    <p className="mkt-lead mt-6 max-w-2xl text-muted-foreground">{tool.line}</p>
-                    <Cta ask={ASK.talkWhatsapp} testid={IDS.aboutAsk} className="mt-10" />
-                </Wrap>
-            </Band>
+            <PhotoHero
+                photo="creators-on-shoot"
+                sizes="100vw"
+                title={hero.title}
+                lead={
+                    <>
+                        <StudioName /> {hero.lead}
+                    </>
+                }
+                testid={IDS.aboutHero}
+            />
+            <div className={`${ROW} md:grid-cols-2`}>
+                <Card as="section" testid={IDS.aboutStudio} className="min-h-[15rem] justify-between gap-8">
+                    <h2 className="site-h2 max-w-[14ch]">{studio.title}</h2>
+                    <p className="max-w-lg text-body-lg font-medium leading-snug">{studio.line}</p>
+                </Card>
+                <Card as="section" className="min-h-[15rem] justify-between gap-8">
+                    <h2 className="site-h2 max-w-[14ch]">{ask.title}</h2>
+                    <Cta ask={ASK.chatWhatsapp} look="black" testid={IDS.aboutAsk} />
+                </Card>
+            </div>
         </MarketingPage>
     );
 }

@@ -127,49 +127,17 @@ def test_no_placeholder_assumes_food_and_drink(rel):
 # ---------------------------------------------------------------------------
 
 
-class TestTheHeroEyebrow:
-    def test_it_is_one_constant_and_not_a_string_per_page(self):
-        """It read "Vol. 01 · Bengaluru · Influencer studio", inlined
-        separately on the home page and the brief feed — two strings that had
-        to be edited together and were not. The rule is one constant: a page
-        that draws an eyebrow reads it from `siteNav`, and a page that draws
-        none must not grow a string of its own in its place.
+class TestTheOldEyebrowStaysGone:
+    """"Vol. 01 · Bengaluru · Influencer studio" sat above the headline on two
+    pages. It named one city on a site anybody can join, and the shared
+    constant that replaced it is gone too: no page opens on a small line of
+    furniture now."""
 
-        **Two pages have since dropped the eyebrow and this test moved with
-        them rather than holding them to it.** Home lost it in the calm pass.
-        The brief feed lost it with the rest of the pitch, because the route
-        is `ProtectedRoute roles={"creator", "admin"}` — the only people who
-        ever read the argument were the ones who had already accepted it, and
-        on a phone it was a screenful before the first brief. Neither removal
-        creates the second string this test exists to prevent, which is why
-        it pins the rule rather than the sentence."""
-        nav = (FRONTEND / "lib" / "siteNav.js").read_text()
-        assert "export const HERO_EYEBROW" in nav
-        # The sign-in screen still draws one, and draws it from the constant.
-        assert "HERO_EYEBROW" in no_comments(FRONTEND / "pages/Login.jsx")
-        for rel in ("pages/Home.jsx", "pages/Campaigns.jsx"):
+    def test_no_page_draws_one(self):
+        assert "HERO_EYEBROW" not in (FRONTEND / "lib" / "siteNav.js").read_text()
+        for rel in ("pages/Home.jsx", "pages/Campaigns.jsx", "pages/Login.jsx"):
             body = no_comments(FRONTEND / rel)
-            assert "HERO_EYEBROW" not in body, rel
             assert "eyebrow" not in body.lower(), rel
-
-    def test_it_carries_no_volume_number(self):
-        """Magazine furniture. It implies a second volume that does not exist
-        and tells a first-time visitor nothing."""
-        nav = (FRONTEND / "lib" / "siteNav.js").read_text()
-        value = re.search(r'HERO_EYEBROW = "([^"]*)"', nav).group(1)
-        assert not re.search(r"vol\.?\s*\d", value, re.I), value
-
-    def test_it_makes_no_geographic_claim_in_either_direction(self):
-        """Not a city, because signup is open and an eyebrow on every page
-        naming one tells everybody else they are in the wrong place. And not
-        "nationwide" either — that is in `_FORBIDDEN_MARKETING_PHRASES`,
-        because the network really is deepest in Bengaluru and a claim the
-        operation cannot back is worse than the city it replaces."""
-        nav = (FRONTEND / "lib" / "siteNav.js").read_text()
-        value = re.search(r'HERO_EYEBROW = "([^"]*)"', nav).group(1).lower()
-        assert "bengaluru" not in value
-        for banned in server._FORBIDDEN_MARKETING_PHRASES:
-            assert banned not in value, banned
 
     def test_the_pages_do_not_still_hold_the_old_line(self):
         for rel in ("pages/Home.jsx", "pages/Campaigns.jsx"):

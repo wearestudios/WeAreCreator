@@ -1,111 +1,107 @@
-// The footer, for the marketing site only — the navy closing band with the
-// beam (`components/ui/beam-wordmark-footer.jsx`).
+// The public pages' footer: the logo, the copyright, and every page.
 //
-// **No wordmark.** The giant cropped "WeAre" under the columns is gone: the
-// logo in the lead already names the site, and a second, page-wide name under
-// it was the footer saying it twice. The component's wordmark is optional and
-// this passes none, so nothing is measured or fitted here at all — the beam,
-// the glow and the accent rule are what is left, on the navy ground.
+// A light panel with one hairline over it, because it is the end of the page
+// and not a section of it.
 //
-// **A variant, not an edit.** `components/Footer.jsx` stays exactly as it is
-// for Legal, Campaigns and CampaignDetail; nothing here reaches into it.
-//
-// The link list is not duplicated: `lib/siteNav.js` is the one definition,
-// mirrored by `FOOTER_COLUMNS` in `server.py`, which builds the sitemap from
-// it. Two lists is how a footer advertises a page that moved.
-//
-// No social icons: there are no real profile URLs in the repository. When
-// there are, they belong in `lib/siteNav` beside the columns, not typed here.
+// Clicks report themselves with `location: "footer"`, and the root carries
+// `data-track-self` so `AnalyticsGate` does not count the same press twice.
+
 import React from "react";
 import { Link } from "react-router-dom";
 
-import BeamWordmarkFooter from "@/components/ui/beam-wordmark-footer";
 import Logo from "@/components/brand/Logo";
+import { FOCUS } from "@/components/app/AppPage";
 import { FOOTER as IDS } from "@/constants/testIds";
 import { WHATSAPP_HREF } from "@/content/marketing";
 import { CONTACT_EMAIL, FOOTER_COLUMNS, copyrightYear } from "@/lib/siteNav";
 import { STUDIO_NAME, STUDIO_URL } from "@/lib/studio";
 import { EVENTS, track } from "@/lib/track";
 
-// The brand tokens, never literals: the navy ground (`--brand-navy`), ink and
-// muted are white at 90% and 60%, the brand red accent (`--brand-red`). Measured
-// on the ground: ink 15.6:1, muted 7.0:1, the accent 4.9:1 — every word
-// somebody has to read passes AA.
-const PALETTE = {
-    ground: "hsl(var(--brand-navy))",
-    ink: "hsl(var(--brand-white) / 0.9)",
-    muted: "hsl(var(--brand-white) / 0.6)",
-    accent: "hsl(var(--brand-red))",
-};
+const LINK = `inline-flex min-h-[2.75rem] items-center rounded-sm text-body-lg font-medium underline-offset-4 hover:underline ${FOCUS}`;
 
-const COLUMNS = FOOTER_COLUMNS.map((col) => ({
-    title: col.heading,
-    // `external` marks a destination the router must not handle: `/work` is
-    // server-rendered by the backend, so it stays a plain <a>.
-    links: col.links.map((l) => ({ label: l.label, href: l.to, external: !!l.external })),
-}));
-
-const CONTACT = [
-    { label: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}`, external: true, id: IDS.contact },
-    { label: "Talk to us on WhatsApp", href: WHATSAPP_HREF, external: true, id: IDS.whatsapp },
-];
-
-const TEST_IDS = {
-    root: IDS.root,
-    copyright: IDS.copyright,
-    company: IDS.copyrightLink,
-    link: (l) => IDS.link(l.href),
-    contact: (line) => line.id,
-};
-
-const renderLink = (link, props) => <Link to={link.href} {...props} />;
-
-// The footer reports its own clicks, with where they came from; the root
-// carries `data-track-self` so the analytics gate's delegated listener does
-// not count the same press a second time. A WhatsApp link is reported as
-// "whatsapp", never as the number inside it.
-const onLinkClick = (link) =>
+const report = (label, href) => () =>
     track(EVENTS.ctaClick, {
         location: "footer",
-        label: link.label,
-        href: link.href === WHATSAPP_HREF ? "whatsapp" : link.href,
+        label,
+        // The number is in the address, and an analytics event is no place
+        // for one.
+        href: href === WHATSAPP_HREF ? "whatsapp" : href,
     });
+
+/** `external` is an ordinary `<a>`: `/work` is served by the backend, and a
+ * router link to it would be answered by this app's own 404. */
+const FooterLink = ({ label, to, external, testid }) =>
+    external ? (
+        <a href={to} data-testid={testid} onClick={report(label, to)} className={LINK}>
+            {label}
+        </a>
+    ) : (
+        <Link to={to} data-testid={testid} onClick={report(label, to)} className={LINK}>
+            {label}
+        </Link>
+    );
 
 export function MarketingFooter() {
     return (
-        <BeamWordmarkFooter
-            className="font-sans"
-            columns={COLUMNS}
-            // The copyright names WeAre Studios, which overrides an older note
-            // that argued for the old owner name: the entity in a copyright line is
-            // the owner's to name. It also absorbs the studio credit — the
-            // `StudioEndorsement` line is gone, because ownership is already
-            // stated here.
-            companyName={STUDIO_NAME}
-            // Absent is a supported state: `STUDIO_URL` comes from the
-            // environment, and an `<a href="">` reloads the page, so unset
-            // renders the name as text.
-            companyHref={STUDIO_URL || undefined}
-            year={copyrightYear()}
-            contactLines={CONTACT}
-            lead={
-                <>
-                    <Link to="/" data-testid={IDS.wordmark} className="inline-flex" onClick={() => onLinkClick({ label: "Home", href: "/" })}>
-                        <Logo variant="horizontal" height={26} tone="white" />
+        <footer data-testid={IDS.root} data-track-self="" className="mx-auto w-full max-w-[96rem] px-3 pb-6 pt-10 md:px-7 md:pt-14">
+            <div className="flex flex-wrap items-start justify-between gap-10 border-t border-border px-1 pt-9">
+                <div>
+                    <Link
+                        to="/"
+                        data-testid={IDS.wordmark}
+                        onClick={report("Home", "/")}
+                        className={`inline-flex rounded-sm ${FOCUS}`}
+                    >
+                        <Logo variant="horizontal" height={46} />
                     </Link>
-                    <p className="mt-5 max-w-xs">
-                        Influencer marketing across India, run end to end — casting, rates, the shoot and the
-                        report.
+                    <p data-testid={IDS.copyright} className="mt-4 text-body text-muted-foreground">
+                        © {copyrightYear()}{" "}
+                        {/* An unset address leaves the name as plain text: an
+                            empty `href` is a link that reloads the page. */}
+                        {STUDIO_URL ? (
+                            <a
+                                href={STUDIO_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-testid={IDS.copyrightLink}
+                                onClick={report(STUDIO_NAME, STUDIO_URL)}
+                                className={`rounded-sm underline-offset-4 hover:underline ${FOCUS}`}
+                            >
+                                {STUDIO_NAME}
+                            </a>
+                        ) : (
+                            STUDIO_NAME
+                        )}
                     </p>
-                </>
-            }
-            palette={PALETTE}
-            beamStrength={0.7}
-            renderLink={renderLink}
-            onLinkClick={onLinkClick}
-            testIds={TEST_IDS}
-            rootProps={{ "data-track-self": "" }}
-        />
+                </div>
+
+                <nav aria-label="Footer" className="flex flex-wrap gap-x-14 gap-y-8 lg:gap-x-16">
+                    {FOOTER_COLUMNS.map((column) => (
+                        <div key={column.heading}>
+                            <p className="text-body text-muted-foreground">{column.heading}</p>
+                            <ul className="mt-1">
+                                {column.links.map((link) => (
+                                    <li key={link.to}>
+                                        <FooterLink {...link} testid={IDS.link(link.to)} />
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                    <div>
+                        <p className="text-body text-muted-foreground">Talk to us</p>
+                        <ul className="mt-1">
+                            <li>
+                                <FooterLink label="WhatsApp" to={WHATSAPP_HREF} external testid={IDS.whatsapp} />
+                            </li>
+                            <li>
+                                <FooterLink label="Email" to={`mailto:${CONTACT_EMAIL}`} external testid={IDS.contact} />
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            </div>
+        </footer>
     );
 }
 

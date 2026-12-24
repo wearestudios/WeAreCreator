@@ -25,6 +25,8 @@ here — see the note on `test_the_palette_is_verified_in_a_browser_not_here`.
 
 from __future__ import annotations
 
+import json
+import subprocess
 import re
 from pathlib import Path
 
@@ -292,40 +294,39 @@ class TestScope:
         written; the script writes `dark` for the marketing routes and for an
         admin whose cached choice is dark, and for nothing else."""
         html = INDEX_HTML.read_text()
-        assert "/dashboard" in html and "/admin" in html
         assert 'setAttribute("data-theme", "dark")' in html
         assert 'setAttribute("data-theme", "light")' not in html
         assert 'var theme = "light"' in html
 
-    def test_the_pre_paint_script_and_the_module_agree_about_which_routes(self):
-        """**Two implementations of "is this the product" is two answers**, and
-        the one that runs first is the one nobody debugs. The script cannot
-        import the module — nothing has loaded yet — so the duplication is the
-        trade and this is what pays for it.
-        """
-        html = _code(INDEX_HTML.read_text())
-        js = _code((FRONTEND / "lib/surfaceTheme.js").read_text())
-        prefixes = re.findall(r'"(/[a-z/-]+)"', js.split("PRODUCT_PREFIXES = [")[1]
-                              .split("]")[0])
-        assert prefixes, "no product prefixes declared"
-        for prefix in prefixes:
-            assert f'"{prefix}"' in html, f"{prefix} is in the module and not the script"
-        # `/campaigns` used to be the awkward one, split so the feed stayed
-        # public and the brand's authoring screens came inside. The whole
-        # prefix is product now — a creator should not cross a surface on the
-        # way from their dashboard to the brief they came for — so what is
-        # pinned is that the carve-outs are gone from *both* copies rather
-        # than from one.
-        for carve_out in ("/campaigns/new", "campaigns/[^/]+/edit"):
-            assert carve_out not in html, carve_out
-            assert carve_out not in js, carve_out
-        for both in ("/campaigns", "weare:console-theme"):
-            assert both in html, both
-            assert both in js, both
-        # **And neither consults the operating system.** It used to: an admin
-        # on a dark-mode laptop got the navy console without choosing it,
-        # which is dark selected by default.
-        for reader in (html, js):
+    @pytest.mark.parametrize("stored", [None, "light", "dark"])
+    def test_the_pre_paint_script_and_the_module_agree_on_every_path(self, stored):
+        """Two implementations of one answer, and the one that runs first is
+        the one nobody debugs. Both evaluated, path by path."""
+        script = re.search(r"<script>.*?(\(function \(\) \{.*?\}\)\(\);)", INDEX_HTML.read_text(), re.S).group(1)
+        module = (FRONTEND / "lib/surfaceTheme.js").read_text()
+        paths = ["/", "/for-brands", "/login", "/c/abc", "/dashboard", "/campaigns/abc", "/manager",
+                 "/brand/campaigns", "/admin", "/admin/login", "/admin/queue"]
+        out = subprocess.run(["node", "--input-type=module", "-e", module + f"""
+const store = {{ getItem: () => {json.dumps(stored)} }};
+globalThis.localStorage = store; globalThis.window = {{ localStorage: store }};
+const res = {{}};
+for (const path of {json.dumps(paths)}) {{
+  const attrs = {{}};
+  globalThis.location = {{ pathname: path }};
+  globalThis.document = {{ documentElement: {{ setAttribute: (k, v) => {{ attrs[k] = v; }}, style: {{}} }} }};
+  (0, eval)({json.dumps(script)});
+  res[path] = [attrs["data-theme"] || "light", surfaceFor(path, null)];
+}}
+console.log(JSON.stringify(res));"""], capture_output=True, text=True, timeout=60)
+        assert out.returncode == 0, out.stderr
+        for path, (first, then) in json.loads(out.stdout).items():
+            wanted = "dark" if stored == "dark" and path.startswith("/admin") else "light"
+            assert first == then == wanted, (path, first, then)
+
+    def test_neither_consults_the_operating_system(self):
+        """It used to: an admin on a dark-mode laptop got the dark console
+        without choosing it."""
+        for reader in (_code(INDEX_HTML.read_text()), _code((FRONTEND / "lib/surfaceTheme.js").read_text())):
             assert "prefers-color-scheme" not in reader
 
     def test_one_guard_applies_it_on_every_navigation(self):
@@ -362,20 +363,9 @@ class TestScope:
         """An admin's console preference is a preference about their console,
         not a licence to repaint the home page."""
         js = (FRONTEND / "lib/surfaceTheme.js").read_text()
-        # The *body*, not the signature — `accountTheme` is a parameter and
-        # appears first there whatever the function does, which is how the
-        # first version of this test failed on correct code.
         body = js.split("export function surfaceFor")[1].split("{", 1)[1]
-        assert body.index("isProductPath") < body.index("accountTheme"), (
-            "the account preference is read before the surface is decided"
-        )
-        # The marketing branch returns before the account is consulted, and
-        # it answers from the path alone: home, /for-brands and /for-creators are on
-        # the light set, the rest of marketing on the navy one. Neither
-        # answer mentions the account.
-        marketing = [l for l in body.splitlines() if "!isProductPath(pathname)" in l][0]
-        assert '"dark"' in marketing and "isLightMarketingPath(pathname)" in marketing
-        assert "accountTheme" not in marketing
+        first = next(l for l in body.splitlines() if l.strip())
+        assert first.strip() == 'if (!isConsolePath(pathname)) return "light";'
 
 
 # ---------------------------------------------------------------------------

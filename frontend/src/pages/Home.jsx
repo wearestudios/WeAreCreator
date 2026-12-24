@@ -1,61 +1,23 @@
-// The home page. The hero slider, the evidence, how it works, and the footer:
+// The home page: a photograph with the promise on it, a door for each side,
+// the five steps, the two things we promise in writing, then the evidence.
 //
-//   - the hero slider — the deal (the page's only h1), the problem, the
-//     shoot and, while any AI switch is on, what the AI does; the two asks
-//     and the quiet line under them stay put whichever slide is showing
-//     (`components/marketing/HeroSlider.jsx`)
-//   - the counted strip — verified creators, open briefs, cities and the
-//     city the network is deepest in, all four from `GET /public/proof` and
-//     all four behind one floor (`ProofStrip`, `CountedGeography`)
-//   - the brand wall — logos of businesses that have finished a campaign
-//     here, with their written permission and an admin's approval
-//   - the case studies — three published write-ups of campaigns we ran
-//   - how it works — the process spine: five steps a side, brands or
-//     creators, on a navy band, then the feature row
-//     (`components/marketing/ProcessSpine.jsx`)
-//   - the creators — a row of people the work keeps coming back to, ranked
-//     on how they deliver and never on what they charge
+// **The counted sections are absent below their own floors**, so a site with
+// nothing to show is the short page and it grows a section at a time as the
+// evidence becomes real. They come last because a section that turns out to
+// have nothing in it closes up, and above the steps that moved the page under
+// somebody already reading it. They are one lazy chunk, asked for once the browser
+// is idle, because none of them is on the first screen.
 //
-// **The four counted sections are evidence, and the order is the order a
-// sceptical brand reads in**: the figures say there is an operation, the
-// logos say businesses like theirs use it, the write-ups say it works, and
-// the creators say who would shoot it. Each one is absent below its own
-// floor rather than short — so on a deployment with nothing to show, this
-// page is the two sections it was cut to, and it grows a section at a time
-// as the evidence becomes real. That is the whole reason they can be here
-// without the page making a claim it cannot back.
-//
-// **They cost the first paint nothing.** They sit below the fold at every
-// width and between them they import framer-motion, which is 36KB gzip in
-// front of a page whose LCP is its h1 — the one regression this page is
-// measured against. So they are one lazy chunk, asked for at idle, exactly
-// the arrangement the slider uses for slides B–D.
-//
-// **The grounds alternate and nothing shares one.** page, tint, page, tint,
-// navy, page, then the navy footer. The spine used to sit straight on the
-// footer and both were navy — the one deliberate same-ground pair on this
-// site — and the creators' row between them ends it, so home now has none.
-//
-// **Every word is in `HOME` in `content/marketing.js`** or in the counted
-// sections' own `COPY`; this file is layout. **No real business is named
-// here by us**: the only names we write are the invented ones inside the
-// drawn product UI, and every real one on the wall or in a write-up is on
-// the page because the business said it could be.
+// Every word is in `HOME` in `content/marketing.js` or in the counted
+// sections' own `COPY`.
 import React, { Suspense, lazy, useEffect } from "react";
 
-import HeroSlider from "@/components/marketing/HeroSlider";
-import ProcessSpine from "@/components/marketing/ProcessSpine";
+import { Card, Cta, PhotoHero, ROW, RowTitle, SayCard } from "@/components/marketing/PublicParts";
 import { MarketingPage } from "@/components/marketing/Sections";
-import StickyCta from "@/components/marketing/StickyCta";
 import { LANDING_PAGE as IDS } from "@/constants/testIds";
-import { ASK, HOME, aiLive } from "@/content/marketing";
+import { ASK, HOME } from "@/content/marketing";
 import { retryImport } from "@/lib/lazyRoute";
 
-/**
- * The evidence sections, in one chunk. `retryImport` because a chunk that
- * loses a race with a lift must not take a section off the page for good —
- * the same reader the route boundary has.
- */
 const loadProof = () =>
     retryImport(() => import(/* webpackChunkName: "proof" */ "@/components/marketing/proofSections"));
 const proofPart = (name) => lazy(() => loadProof().then((m) => ({ default: m[name] })));
@@ -67,25 +29,19 @@ const CreatorLeaderboard = proofPart("CreatorLeaderboard");
 
 /**
  * `/how-it-works` lands on `/#how-it-works`. The browser scrolls to a hash on
- * a page it loaded itself, but not on one a client-side redirect rendered
- * after it had already looked, so the page does it once on arrival.
+ * a page it loaded itself, but not on one a client-side redirect drew after
+ * it had already looked, so the page does it once on arrival.
  */
 function useScrollToHash() {
     useEffect(() => {
         const id = window.location.hash.slice(1);
         if (!id) return;
-        const el = document.getElementById(id);
-        if (el) el.scrollIntoView();
+        document.getElementById(id)?.scrollIntoView();
     }, []);
 }
 
-/**
- * Ask for the evidence chunk once the browser is idle, never from a bare
- * effect: an effect runs before the LCP is recorded, and the slider measured
- * that costing the h1 157ms. `requestIdleCallback` where it exists, `load`
- * where it does not — the slider's fallback, for the browsers that are the
- * reason it has one.
- */
+/** Fetched at idle rather than from a bare effect, which runs before the
+ * headline has been painted and competes with it. */
 function useIdleProofChunk() {
     useEffect(() => {
         const fetchProof = () => loadProof().catch(() => {});
@@ -102,46 +58,81 @@ function useIdleProofChunk() {
     }, []);
 }
 
+const Door = ({ door, ask, testid, ctaTestid, className }) => (
+    <Card as="section" testid={testid} className={`justify-between gap-8 ${className}`}>
+        <div>
+            <p className="text-body font-medium text-muted-foreground">{door.label}</p>
+            <h2 className="site-h3 mt-3">{door.title}</h2>
+        </div>
+        <Cta ask={ask} look="black" arrow testid={ctaTestid} />
+    </Card>
+);
+
 export default function Home() {
-    const { meta: plainMeta } = HOME;
     useScrollToHash();
     useIdleProofChunk();
-    // The AI features that are on, read through `aiLive` per feature, never
-    // from the switch object. Any one puts the AI slide in the slider.
-    const aiCards = HOME.ai.cards.filter((card) => aiLive(card.key));
-    // "AI-powered" — the badge, the deal's lead, the AI tab and the page's
-    // title — is claimed only when two features are live.
-    const aiPowered = aiCards.length >= 2;
-    const meta = aiPowered
-        ? { title: plainMeta.aiTitle, description: plainMeta.aiDescription }
-        : plainMeta;
+    const { meta, hero, doors, steps, promises, proof } = HOME;
+
     return (
         <MarketingPage testid={IDS.page} title={meta.title} description={meta.description} path="/">
-            <HeroSlider aiCards={aiCards} aiPowered={aiPowered} />
-            {/* **`null` while the chunk is in flight, not a reserved box.**
-                Every one of these holds its own shape from first paint and
-                says in its own file why — the shape is the content's, so a
-                height guessed out here would be wrong at every width between
-                the breakpoints. What is left is the chunk's own arrival, and
-                it is asked for at idle before anybody has scrolled. */}
+            <div className={`${ROW} lg:grid-cols-[2.1fr_1fr]`}>
+                <PhotoHero photo="brands-full-room" title={hero.title} lead={hero.lead} testid={IDS.hero} />
+                <div className={`${ROW} md:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1.25fr_1fr]`}>
+                    <Door
+                        door={doors.brands}
+                        ask={ASK.postBrief}
+                        testid={IDS.doorBrands}
+                        ctaTestid={IDS.ctaBrand}
+                        className="min-h-[16rem]"
+                    />
+                    <Door
+                        door={doors.creators}
+                        ask={ASK.joinFree}
+                        testid={IDS.doorCreators}
+                        ctaTestid={IDS.ctaCreator}
+                        className="min-h-[14rem]"
+                    />
+                </div>
+            </div>
+
+            <section id="how-it-works" data-testid={IDS.steps} data-track-section="how-it-works" className="scroll-mt-20">
+                <RowTitle className="mb-5 md:mb-7">{steps.title}</RowTitle>
+                <ol className={`${ROW} sm:grid-cols-2 lg:grid-cols-5`}>
+                    {steps.items.map(({ title, line }, i) => (
+                        <Card
+                            as="li"
+                            key={title}
+                            testid={IDS.step(i + 1)}
+                            className="flex-row items-start gap-5 sm:min-h-[16rem] sm:flex-col sm:justify-between lg:min-h-[19rem]"
+                        >
+                            <span aria-hidden="true" className="app-figure w-9 shrink-0 text-[2.75rem] sm:w-auto sm:text-[4rem]">
+                                {i + 1}
+                            </span>
+                            <div>
+                                <h3 className="app-name md:text-2xl">{title}</h3>
+                                <p className="mt-2 text-body-lg leading-snug text-muted-foreground">{line}</p>
+                            </div>
+                        </Card>
+                    ))}
+                </ol>
+            </section>
+
+            <ul data-testid={IDS.promises} data-track-section="promises" className={`${ROW} md:grid-cols-[1.4fr_1fr]`}>
+                {promises.map(({ key, title, line }) => (
+                    <SayCard key={key} title={title} line={line} testid={IDS.promise(key)} />
+                ))}
+            </ul>
+
             <Suspense fallback={null}>
-                <ProofStrip ground="tint">
+                <ProofStrip>
                     <CountedGeography>
-                        {(city) => (
-                            <p className="mt-6 text-center text-meta text-muted-foreground">
-                                {HOME.proof.deepest(city)}
-                            </p>
-                        )}
+                        {(city) => <p className="text-body-lg font-medium">{proof.deepest(city)}</p>}
                     </CountedGeography>
                 </ProofStrip>
-                <BrandWall ground="page" />
-                <CaseStudyStrip ground="tint" />
+                <BrandWall />
+                <CaseStudyStrip />
+                <CreatorLeaderboard />
             </Suspense>
-            <ProcessSpine id="how-it-works" />
-            <Suspense fallback={null}>
-                <CreatorLeaderboard ground="page" />
-            </Suspense>
-            <StickyCta ask={ASK.postBrief} heroId="hero" />
         </MarketingPage>
     );
 }

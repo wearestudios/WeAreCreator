@@ -668,7 +668,8 @@ class TestThePageSaysSomethingCheckable:
 
         html = run(body)
         assert 'loading="lazy"' in html
-        assert 'class="cover"' in html
+        assert '<a class="photo tile"' in html
+        assert re.search(r"\.tile\{[^}]*(aspect-ratio|min-height)", html), "the tile has no height of its own"
 
 
 # --- 7. No two pages share a title or a description -------------------------
