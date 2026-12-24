@@ -2358,10 +2358,10 @@ so what the preview promised is what opens.
   the brand's rows and the console's peek. `lib/shareLink.js` mirrors the
   route's conditions, so a link is only offered while the page answers, and
   says why otherwise. `test_share_link.py` holds both halves.
-- **The panel is on every campaign, whatever its state.** It used to be one grey
-  line on a draft and nothing on a finished one, and WeAre read that as the
-  feature missing. A link that does not open yet shows with Copy off, the
-  reason, and the button that fixes it.
+- **`ShareLink` is a button on every campaign, whatever its state**, opening a
+  small window with the link and Copy beside it. WeAre asked for that over a
+  full-width panel. A link that does not open yet shows with Copy off and the
+  reason; hiding it on a draft read as the feature missing.
 - `ShareButton` uses `navigator.share` where it exists — on a phone that is
   WhatsApp and Instagram in one tap — and copies otherwise. Dismissing the sheet
   rejects with `AbortError` and must not raise a toast: that is a decision, not

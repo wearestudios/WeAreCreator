@@ -304,6 +304,17 @@ export default function CampaignDetailPage() {
             subtitle={
                 campaign && (
                     <>
+                        {campaign.staff_can_publish && (
+                            <Button
+                                data-testid={DIDS.action("publish")}
+                                disabled={busy === "publish"}
+                                onClick={publish}
+                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            >
+                                Publish
+                            </Button>
+                        )}
+                        <ShareLink campaign={campaign} />
                         <Pill
                             meta={CAMPAIGN_STATUS_META}
                             value={status}
@@ -470,22 +481,6 @@ export default function CampaignDetailPage() {
             {detail && (
                 <>
                     <CampaignStatusBar campaign={campaign} />
-
-                    <ShareLink
-                        campaign={campaign}
-                        action={
-                            campaign.staff_can_publish && (
-                                <Button
-                                    data-testid={DIDS.action("publish")}
-                                    disabled={busy === "publish"}
-                                    onClick={publish}
-                                    className="h-11 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
-                                >
-                                    Publish
-                                </Button>
-                            )
-                        }
-                    />
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <Stat
