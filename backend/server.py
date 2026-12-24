@@ -45254,7 +45254,8 @@ def _cover_img(cover: str, *, lazy: bool = False) -> str:
     """The picture inside a `.photo` box, whose size the box has already set."""
     if not cover:
         return ""
-    return f'<img src="{html_escape(cover)}" alt=""{" loading=\"lazy\"" if lazy else ""}>'
+    loading = ' loading="lazy"' if lazy else ""
+    return f'<img src="{html_escape(cover)}" alt=""{loading}>'
 
 
 def _photo_fallback(seed: str, cover: str) -> tuple:
