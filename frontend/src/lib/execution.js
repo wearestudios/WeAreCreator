@@ -2,10 +2,9 @@
  * Who runs a campaign — the one place the two words are spelled.
  *
  * `execution_owner` decides where applications are routed, so it is not
- * decoration: a creator reads it to know whose WhatsApp they will be on, a
- * brand reads it to know whether the applicant board is their work or ours,
- * and an admin filters on it. Three audiences, three different sentences about
- * the same field, so the copy lives here rather than being retyped per screen.
+ * decoration: a brand reads it to know whether the applicant board is their
+ * work or ours, and an admin filters on it. It is internal, so no creator
+ * screen shows it and the creator's payload does not carry it.
  *
  * Mirrors EXECUTION_OWNERS on the server, and like `_execution_owner` there,
  * anything unrecognised reads as the default rather than as an empty badge.
@@ -28,19 +27,12 @@ export const DEFAULT_EXECUTION_OWNER = "weare";
 export const EXECUTION_META = {
     brand: {
         label: "Brand-run",
-        // Who the creator deals with, in the creator's own terms.
-        creatorLabel: "Run by the brand",
-        creatorNote:
-            "You'll deal with the brand directly — they review applications and run the day.",
         brandNote: "You're running this one. Applications come to you.",
         adminNote: "The brand runs this. Applications go to their manager.",
         tone: "bg-state-done-wash text-state-done border-state-done/30",
     },
     weare: {
         label: "WeAre-run",
-        creatorLabel: "Run by WeAre",
-        creatorNote:
-            "WeAre runs this one. We review applications, book your slot and settle the payment.",
         brandNote: "WeAre is running this. Applications go to our team, and you're kept posted.",
         adminNote: "Ours to run. Applications come to the assigned manager.",
         tone: "bg-primary/15 text-primary border-primary/40",

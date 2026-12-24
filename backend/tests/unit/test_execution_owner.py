@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 
 import pytest
+from bson import ObjectId
 from fastapi import HTTPException
 
 import server
@@ -285,19 +286,21 @@ def test_the_dead_guard_is_actually_gone():
 # --- Every view is told ------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "fn", [server._serialize_brand_campaign, server._serialize_campaign]
-)
-def test_the_campaign_serializers_carry_it(fn):
-    assert "_execution_owner" in inspect.getsource(fn)
+def test_the_brand_serializer_carries_it():
+    assert "_execution_owner" in inspect.getsource(server._serialize_brand_campaign)
 
 
-def test_the_creator_serializer_carries_it_without_any_contact_detail():
-    """A creator is told which of us runs it, not how to ring them."""
-    source = inspect.getsource(server._serialize_campaign)
+def test_a_creator_is_never_sent_who_runs_it():
+    """Internal, by WeAre's decision. Driven rather than read, so a spread
+    that brought it back would fail here."""
+    row = server._serialize_campaign(
+        campaign(_id=ObjectId(), brand_id=ObjectId(), execution_owner="weare"),
+        payout_default=7,
+    )
 
-    assert '"execution_owner": _execution_owner(doc)' in source
-    assert "manager_phone" not in source
+    assert "execution_owner" not in row
+    assert "weare_run_reason" not in row
+    assert "manager_phone" not in row
 
 
 def test_it_is_read_through_the_reader_everywhere_it_is_emitted():
@@ -375,13 +378,22 @@ def test_the_post_form_offers_no_choice_and_sends_no_value():
     assert "weareRun ? weareRun.line" in source
 
 
-def test_the_creator_is_shown_who_runs_it():
-    """Requirement in its own right: a creator should know before applying
-    whether they will be dealing with us or the brand."""
-    # On the brief, which is where the button to pitch is. The feed's cards
-    # carry a photograph, the money and the date, and nothing else.
-    source = (FRONTEND / "pages" / "CampaignDetail.jsx").read_text()
-    assert '<ExecutionNote campaign={campaign} audience="creator"' in source
+def test_no_creator_screen_says_who_runs_it():
+    """WeAre asked for it off the creator's side, where it is our bookkeeping."""
+    screens = [
+        FRONTEND / "pages" / "CampaignDetail.jsx",
+        FRONTEND / "pages" / "Campaigns.jsx",
+        *(FRONTEND / "components" / "creator").glob("*.jsx"),
+    ]
+    for screen in screens:
+        source = screen.read_text()
+        assert "ExecutionBadge" not in source, screen.name
+        assert "ExecutionNote" not in source, screen.name
+
+    # And the sentences written for them are gone, not merely unmounted.
+    words = (FRONTEND / "lib" / "execution.js").read_text()
+    assert "creatorNote" not in words
+    assert "creatorLabel" not in words
 
 
 def test_both_lists_can_filter_on_it():
