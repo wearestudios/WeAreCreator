@@ -308,11 +308,13 @@ def _campaigns_page():
 
 @pytest.mark.parametrize(
     "testid",
-    ["filter-city-trigger", "filter-area-trigger", "filter-type-trigger",
-     "filter-compensation-trigger"],
+    ["city", "area", "type", "compensation"],
 )
 def test_the_page_has_every_filter(testid):
-    assert testid in _campaigns_page()
+    """One control draws them all and builds its id from the name it is given."""
+    source = _campaigns_page()
+    assert "data-testid={`filter-${name}-trigger`}" in source
+    assert f'name="{testid}"' in source
 
 
 def test_every_filter_starts_unset():
@@ -327,7 +329,7 @@ def test_the_new_filters_refetch_when_they_change():
     """A filter left out of the dependency array does nothing — caught by the
     linter once already on the admin campaign list."""
     source = _campaigns_page()
-    deps = re.search(r"\}, \[city, area, category, campaignType, compensation,", source)
+    deps = re.search(r"\}, \[\s*city,\s*area,\s*category,\s*campaignType,\s*compensation,", source)
 
     assert deps, "the new filters are not in the effect's dependencies"
 

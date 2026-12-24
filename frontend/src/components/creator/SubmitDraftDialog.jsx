@@ -10,13 +10,11 @@
 // unpublished draft is the one thing on this platform that must not be a
 // guessed URL away from the internet.
 import React, { useEffect, useState } from "react";
-import { FileVideo, Link as LinkIcon, Loader2, Send } from "lucide-react";
+import { FileVideo, Link as LinkIcon, Loader2 } from "lucide-react";
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
@@ -26,11 +24,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api, formatApiError } from "@/lib/api";
 import { notifySuccess } from "@/lib/feedback";
+import { PRIMARY_BUTTON } from "./CreatorPage";
+import { DropBox, LabelReminder, WhatWasAsked } from "@/components/collab/SendWork";
 import { CREATOR_DRAFT as IDS } from "@/constants/testIds";
 
 const MODES = [
-    { key: "file", label: "Upload the file", Icon: FileVideo, testid: IDS.modeFile },
-    { key: "link", label: "Share an unlisted link", Icon: LinkIcon, testid: IDS.modeLink },
+    { key: "file", label: "Upload it", Icon: FileVideo, testid: IDS.modeFile },
+    { key: "link", label: "Share a link", Icon: LinkIcon, testid: IDS.modeLink },
 ];
 
 export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmitted }) {
@@ -55,11 +55,11 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
         setErr("");
 
         if (mode === "link" && !/^https?:\/\/.+\..+/i.test(url.trim())) {
-            setErr("The link must start with http:// or https:// and look like a real link.");
+            setErr("The link has to start with https://");
             return;
         }
         if (mode === "file" && !file) {
-            setErr("Pick the video or image you want reviewed.");
+            setErr("Add the video or picture first.");
             return;
         }
 
@@ -80,7 +80,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                     note: note.trim() || null,
                 });
             }
-            notifySuccess("Draft sent for review — we'll let you know the moment it's looked at");
+            notifySuccess("Sent. We'll tell you as soon as it's looked at.");
             onOpenChange(false);
             onSubmitted?.();
         } catch (e2) {
@@ -92,20 +92,11 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                data-testid={IDS.dialog}
-                className="max-h-[90vh] max-w-lg overflow-y-auto rounded-xl bg-card"
-            >
+            <DialogContent data-testid={IDS.dialog} className="max-w-lg">
                 <DialogHeader className="text-left">
-                    <p className="text-label text-foreground">
-                        Draft for review
-                    </p>
-                    <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
-                        {collab?.campaign_title}
-                    </DialogTitle>
-                    <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                        Nothing goes out until this is approved. Send the cut
-                        itself, or an unlisted link if it's a big file.
+                    <DialogTitle className="text-h2">Send your work</DialogTitle>
+                    <DialogDescription className="text-body text-muted-foreground">
+                        {collab?.campaign_title}. Nothing goes out until it is approved.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -113,13 +104,15 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                     reason this dialog is open a second time, so it goes above
                     the fields rather than below them. */}
                 {collab?.draft?.revision_note && (
-                    <p className="mt-4 rounded-md bg-muted px-4 py-3 text-body leading-relaxed text-foreground">
-                        Changes asked for: {collab.draft.revision_note}
+                    <p className="rounded-xl bg-card p-5 text-body shadow-card leading-relaxed text-foreground">
+                        <span className="font-semibold">Changes asked for:</span> {collab.draft.revision_note}
                     </p>
                 )}
 
-                <form onSubmit={submit} noValidate className="mt-4 space-y-4">
-                    <div className="flex flex-col gap-2 sm:flex-row">
+                <form onSubmit={submit} noValidate className="space-y-4">
+                    <WhatWasAsked collab={collab} />
+
+                    <div className="grid grid-cols-2 gap-1 rounded-pill bg-muted p-1">
                         {MODES.map(({ key, label, Icon, testid }) => (
                             <button
                                 key={key}
@@ -131,10 +124,10 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                                     setErr("");
                                 }}
                                 className={
-                                    "inline-flex min-h-[3rem] flex-1 items-center justify-center gap-2 rounded-pill border px-4 text-meta transition-colors duration-150 " +
+                                    "inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-pill px-3 text-meta font-semibold transition-colors duration-150 " +
                                     (mode === key
-                                        ? "border-border bg-muted text-foreground"
-                                        : "border-border bg-transparent text-muted-foreground hover:border-tint/30")
+                                        ? "bg-foreground text-background"
+                                        : "text-muted-foreground hover:text-foreground")
                                 }
                             >
                                 <Icon className="h-4 w-4" />
@@ -144,30 +137,30 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                     </div>
 
                     {mode === "file" ? (
-                        <div className="space-y-1">
-                            <Label
-                                htmlFor="draft-file"
-                                className="text-label text-muted-foreground"
-                            >
-                                Video or image
-                            </Label>
-                            <Input
+                        <div>
+                            <input
                                 id="draft-file"
                                 data-testid={IDS.file}
                                 type="file"
                                 accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp"
                                 onChange={(e) => setFile(e.target.files?.[0] || null)}
-                                className="h-12 border-border bg-card file:mr-3 file:rounded-pill file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-meta file:text-foreground focus-visible:ring-primary"
+                                className="peer sr-only"
                             />
-                            <p className="text-meta text-muted-foreground">
-                                MP4, MOV, WebM or a still. Only the reviewer sees it.
-                            </p>
+                            <DropBox
+                                htmlFor="draft-file"
+                                title={file ? file.name : "Add your video or picture"}
+                                line={
+                                    file
+                                        ? "Tap to choose a different one"
+                                        : "MP4, MOV or WebM. Only the reviewer sees it."
+                                }
+                            />
                         </div>
                     ) : (
-                        <div className="space-y-1">
+                        <div className="space-y-2 rounded-xl bg-card p-5 shadow-card">
                             <Label
                                 htmlFor="draft-url"
-                                className="text-label text-muted-foreground"
+                                className="text-body font-semibold"
                             >
                                 Unlisted link
                             </Label>
@@ -181,21 +174,21 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                                     value={url}
                                     onChange={(e) => setUrl(e.target.value)}
                                     placeholder="https://youtu.be/…"
-                                    className="h-12 border-border bg-card pl-9 focus-visible:ring-primary"
+                                    className="h-12 rounded-lg bg-card pl-9"
                                 />
                             </div>
                             <p className="text-meta text-muted-foreground">
-                                Keep it unlisted or private — this shouldn't be public yet.
+                                Keep it unlisted. It shouldn't be public yet.
                             </p>
                         </div>
                     )}
 
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                         <Label
                             htmlFor="draft-note"
-                            className="text-label text-muted-foreground"
+                            className="text-body font-semibold"
                         >
-                            Anything to flag (optional)
+                            Anything we should know? (optional)
                         </Label>
                         <Textarea
                             id="draft-note"
@@ -204,10 +197,12 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                             maxLength={1000}
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
-                            placeholder="Music is a placeholder, happy to swap it…"
-                            className="min-h-[72px] border-border bg-card focus-visible:ring-primary"
+                            placeholder="The music is a placeholder."
+                            className="min-h-[5rem] rounded-lg bg-card p-4"
                         />
                     </div>
+
+                    <LabelReminder collab={collab} />
 
                     {err && (
                         <p data-testid={IDS.error} className="text-meta text-destructive">
@@ -215,36 +210,15 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                         </p>
                     )}
 
-                    <DialogFooter className="gap-2">
-                        <DialogClose asChild>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                data-testid={IDS.cancel}
-                                className="h-12 rounded-pill border-input bg-transparent hover:bg-muted"
-                            >
-                                Cancel
-                            </Button>
-                        </DialogClose>
-                        <Button
-                            type="submit"
-                            data-testid={IDS.submit}
-                            disabled={busy}
-                            className="h-12 rounded-pill bg-primary text-primary-foreground hover:bg-primary/90"
-                        >
-                            {busy ? (
-                                <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    Sending…
-                                </>
-                            ) : (
-                                <>
-                                    <Send className="mr-2 h-4 w-4" />
-                                    Send for review
-                                </>
-                            )}
-                        </Button>
-                    </DialogFooter>
+                    <Button
+                        type="submit"
+                        data-testid={IDS.submit}
+                        disabled={busy}
+                        className={PRIMARY_BUTTON}
+                    >
+                        {busy && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                        {busy ? "Sending…" : "Send for review"}
+                    </Button>
                 </form>
             </DialogContent>
         </Dialog>

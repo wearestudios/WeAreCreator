@@ -7,7 +7,7 @@ import { Navbar } from "@/components/Navbar";
 import CampaignCover from "@/components/CampaignCover";
 import { cn } from "@/lib/utils";
 
-const FOCUS =
+export const FOCUS =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** The one button to press on a screen. */

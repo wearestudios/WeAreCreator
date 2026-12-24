@@ -60,7 +60,7 @@ export default function InstagramCallback() {
                 notifySuccess("Instagram connected — your numbers are verified");
                 // Long enough to read the confirmation, short enough not to
                 // feel like a dead end.
-                setTimeout(() => navigate("/onboarding/creator", { replace: true }), 1800);
+                setTimeout(() => navigate("/onboarding/creator?step=platforms", { replace: true }), 1800);
             } catch (e) {
                 setState({
                     phase: apiErrorCode(e) === "not_professional" ? "not_professional" : "error",

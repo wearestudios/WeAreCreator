@@ -4,13 +4,9 @@
 // open this standing somewhere, often on the way to a venue, so the venue,
 // the manager's number and the time are never behind a hover or a tab. The
 // second is that motion here is functional — it shows where a number came
-// from and where a stage sits — so every piece of it checks
-// prefers-reduced-motion and simply arrives at the end state instead.
-import React, { useEffect, useRef, useState } from "react";
-// `motion` went with `Reveal` — the settle is CSS now. `useReducedMotion`
-// stays for `CountUp`, which is a JS tween and has to ask.
-import { useReducedMotion } from "framer-motion";
-import { IndianRupee } from "lucide-react";
+// from and where a stage sits — and all of it is the shared CSS settle, which
+// answers prefers-reduced-motion once for the whole product.
+import React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import Settle from "@/components/motion/Settle";
 import { IST } from "@/lib/time";
@@ -221,55 +217,6 @@ export const Reveal = ({ index = 0, className = "", children, ...rest }) => (
     >
         {children}
     </Settle>
-);
-
-/**
- * A number that counts up to its value once.
- *
- * Only worth doing on money: the movement is what makes a creator look at the
- * figure rather than skim past it. It runs on the first real value and not
- * again, so a background refresh doesn't restart the whole thing under
- * somebody's eyes, and reduced motion prints the final number immediately.
- */
-export const CountUp = ({ value = 0, duration = 1100, className = "", testid }) => {
-    const still = useReducedMotion();
-    const target = typeof value === "number" && Number.isFinite(value) ? value : 0;
-    const [shown, setShown] = useState(still ? target : 0);
-    const played = useRef(false);
-
-    useEffect(() => {
-        if (still || played.current || target <= 0) {
-            setShown(target);
-            if (target > 0) played.current = true;
-            return undefined;
-        }
-        played.current = true;
-        let frame;
-        const started = performance.now();
-        const tick = (now) => {
-            const progress = Math.min(1, (now - started) / duration);
-            // Ease-out cubic: fast enough to feel responsive, settling rather
-            // than stopping dead on the final digit.
-            setShown(Math.round(target * (1 - Math.pow(1 - progress, 3))));
-            if (progress < 1) frame = requestAnimationFrame(tick);
-        };
-        frame = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(frame);
-    }, [target, duration, still]);
-
-    return (
-        <span data-testid={testid} className={className}>
-            {formatRupees(shown)}
-        </span>
-    );
-};
-
-/** A rupee figure with the symbol sized to sit on the baseline of the number. */
-export const Money = ({ children, symbolClass = "h-4 w-4", className = "" }) => (
-    <span className={"inline-flex items-baseline " + className}>
-        <IndianRupee className={"translate-y-[0.1em] text-foreground " + symbolClass} />
-        {children}
-    </span>
 );
 
 // ---------------------------------------------------------------------------

@@ -1,17 +1,15 @@
-"""The creator's home, after the redesign.
+"""The creator's home, My work and Payments, after the redesign.
 
-The rule the layout answers to: **status, active work and the next action are
-visible without scrolling.** The header opens with a photo big enough to say
-whose page this is, the money counts up once, the live work sits directly
-below and never goes behind a tab, and everything a creator consults rather
-than acts on — suggestions, past pitches, the ledger — lives in tabbed drawers
-under it.
+Home answers one question: what is next. One card carries the one button that
+moves it, two tiles say what is being paid and what there is to pitch for, and
+below them only what is waiting on this creator. The work itself, the pitches
+and the ledger each have a screen of their own, one tap away.
 
 These are source pins on the frontend, the same way the design-foundation
-tests work: they hold the decisions, and the rendered behaviour (skeleton,
-empty states, reduced motion, CLS 0.0000 at 390 and 1280) was verified by
-driving the built page in a browser.
+tests work: they hold the decisions. The rendered behaviour was checked by
+driving the built pages in a browser at 390 and 1440.
 """
+import re
 from pathlib import Path
 
 import pytest
@@ -19,206 +17,116 @@ import pytest
 import server
 
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend" / "src"
+PAGES = ("CreatorHome.jsx", "CreatorWork.jsx", "CreatorPayments.jsx")
 
 
 def read(*parts):
     return FRONTEND.joinpath(*parts).read_text()
 
 
-# --- The header --------------------------------------------------------------
+def home():
+    src = read("pages", "CreatorHome.jsx")
+    return src[src.index("export default function CreatorHome"):]
 
 
-def test_the_photo_is_the_anchor_of_the_page():
-    """h-28 on a phone rising to h-40 — a portrait, not a thumbnail. Both
-    branches, because most creators start without a photo and the monogram
-    must hold the same space."""
-    src = read("components", "creator", "Hero.jsx")
-
-    assert "h-28 w-28" in src and "md:h-40 md:w-40" in src
-    assert src.count("md:h-40 md:w-40") >= 2, "the monogram fallback shrank"
+# --- Home --------------------------------------------------------------------
 
 
-def test_the_photo_box_is_reserved():
-    """media-frame on the image branch: a slow photo is a surface, not a hole."""
-    src = read("components", "creator", "Hero.jsx")
-
-    assert "media-frame" in src
-
-
-def test_the_headline_stats_are_all_here():
-    """Lifetime earned, campaigns completed, pending — the three numbers the
-    brief names, each with its stable testid."""
-    src = read("components", "creator", "Hero.jsx")
-
-    assert "IDS.lifetime" in src
-    assert "IDS.completed" in src
-    assert "IDS.pending" in src
+def test_home_leads_with_the_situation_then_what_is_next():
+    """A blocked account is not a section, it is the situation, so the banners
+    come before the card. Everything else comes after it."""
+    src = home()
+    order = [src.index(tag) for tag in (
+        "<StatusBanners", "<Focus ", "<Tile", "IDS.needs", "<Completeness")]
+    assert order == sorted(order)
 
 
-def test_the_money_counts_up_and_respects_reduced_motion():
-    hero = read("components", "creator", "Hero.jsx")
+def test_there_is_one_card_with_one_button():
+    src = read("pages", "CreatorHome.jsx")
+    assert home().count("<Focus ") == 1
+    assert src.count("<FocusAction ") == 1
+
+
+def test_home_holds_no_drawers():
+    src = read("pages", "CreatorHome.jsx")
+    for gone in ("<Tabs", "<ActiveCampaigns", "<Applications", "<Earnings"):
+        assert gone not in src, gone
+
+
+def test_the_two_figures_link_to_what_they_counted():
+    src = home()
+    tiles = re.findall(r"<Tile(.*?)/>", src, re.S)
+    assert len(tiles) == 2
+    assert 'to="/dashboard/payments"' in tiles[0] and "pending_earnings" in tiles[0]
+    assert 'to="/campaigns"' in tiles[1] and "suggested_campaigns" in tiles[1]
+
+
+def test_everything_running_or_waiting_is_reachable_from_home():
+    """Home shows one thing at full size; nothing else may go quiet."""
+    src = read("pages", "CreatorHome.jsx")
+    needs = src[src.index("const needsFor"):src.index("export default function CreatorHome")]
+    for source in ("groups.active", "groups.applied", "data.invitations",
+                   "data.held_applications", "can_respond_takedown"):
+        assert source in needs, source
+
+
+def test_each_part_of_home_has_its_own_error_boundary():
+    src = home()
+    for name in ("banners", "focus", "needs", "revalidate", "completeness"):
+        assert f'<SafeSection name="{name}"' in src, name
+
+
+def test_the_skeleton_is_the_shape_of_the_page():
+    """The card and the two tiles, at the heights the page itself uses."""
     shared = read("components", "creator", "shared.jsx")
-
-    assert "<CountUp" in hero
-    count_up = shared[shared.index("export const CountUp"):]
-
-    assert "useReducedMotion" in count_up.split("export const Money")[0]
-    assert "played" in count_up, "a background refresh must not restart it"
-
-
-# --- The shape of the page ---------------------------------------------------
+    skeleton = shared[shared.index("export const HomeSkeleton"):]
+    page = read("pages", "CreatorHome.jsx")
+    for cls in ("min-h-[26rem]", "lg:min-h-[32rem]",
+                "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"):
+        assert cls in skeleton and cls in page, cls
+    assert "min-h-[8.5rem]" in skeleton
+    assert "min-h-[8.5rem]" in read("components", "creator", "CreatorPage.jsx")
 
 
-def test_active_work_never_goes_behind_a_tab():
-    """The tabs hold what a creator consults; the live work is why the page
-    gets opened, and a venue address in a drawer is a creator lost on a
-    footpath. Structurally: ActiveCampaigns mounts before the Tabs block."""
-    src = read("pages", "CreatorHome.jsx")
-
-    assert src.index("<ActiveCampaigns") < src.index("<Tabs ")
+# --- My work -----------------------------------------------------------------
 
 
-def test_the_drawers_are_tabs_not_a_stack():
-    src = read("pages", "CreatorHome.jsx")
+def test_my_work_is_three_lists_with_running_work_first():
+    src = read("pages", "CreatorWork.jsx")
+    order = [src.index(f'<TabsContent value="{t}"') for t in ("now", "waiting", "finished")]
+    assert order == sorted(order)
+    assert ': "now";' in src, "running work is no longer what opens"
 
-    for drawer in ('value="suggested"', 'value="applications"', 'value="earnings"'):
-        assert drawer in src
-    assert "TabsContent" in src
 
-
-def test_each_drawer_keeps_its_own_error_boundary():
-    """A bad earnings row must not blank the suggestions next to it — the rule
-    the stacked layout already lived by, carried into the tabs."""
-    src = read("pages", "CreatorHome.jsx")
-    tabs = src[src.index("<Tabs ") :]
-
-    assert tabs.count("SafeSection") >= 3
+def test_each_list_keeps_its_own_error_boundary():
+    src = read("pages", "CreatorWork.jsx")
+    for name in ("active", "invitations", "held", "applications", "finished"):
+        assert f'<SafeSection name="{name}"' in src, name
 
 
 def test_the_tab_strip_scrolls_rather_than_wraps():
-    """Three labels with counts at 390px: wrapping stacks the strip and eats
-    the fold this redesign exists to protect."""
-    src = read("pages", "CreatorHome.jsx")
-
-    assert "overflow-x-auto" in src
+    assert "overflow-x-auto" in read("pages", "CreatorWork.jsx")
 
 
-def test_status_banners_stay_outside_the_tabs():
-    """A blocked account is not a section, it is the situation."""
-    src = read("pages", "CreatorHome.jsx")
-
-    assert src.index("<StatusBanners") < src.index("<Tabs ")
+def test_every_list_has_an_empty_state():
+    for name in ("ActiveCampaigns.jsx", "Applications.jsx", "Finished.jsx"):
+        assert "<EmptyState" in read("components", "creator", name), name
 
 
-def test_the_completeness_nudge_stays_outside_too():
-    src = read("pages", "CreatorHome.jsx")
-
-    assert src.index("<Completeness") < src.index("<Tabs ")
-
-
-# --- Texture -----------------------------------------------------------------
-
-
-def test_the_active_card_carries_the_campaign_cover():
-    """A slim 16:5 slice, capped on desktop — aspect-ratio yields to
-    max-height, which is what stops a full-width card growing a 350px wall of
-    tint."""
+def test_the_card_carries_the_cover_and_the_brand():
     src = read("components", "creator", "ActiveCampaigns.jsx")
-
     assert "<CampaignCover" in src
-    assert "aspect-[16/5]" in src
-    assert "md:max-h-44" in src
-
-
-def test_the_suggested_tiles_carry_covers_too():
-    assert "<CampaignCover" in read("components", "creator", "Suggested.jsx")
-
-
-def test_the_brand_mark_travels_with_the_brand_name():
-    for name in ("ActiveCampaigns.jsx", "Suggested.jsx"):
-        assert "BrandAvatar" in read("components", "creator", name)
-
-
-# --- Motion ------------------------------------------------------------------
-
-
-def test_entrances_are_staggered_and_reduced_motion_is_respected():
-    """**The rule is the same; where it is enforced moved.**
-
-    `Reveal` used to be this file's own framer-motion tween, asking
-    `useReducedMotion` for itself and computing its own delay — at 450ms with
-    a 70ms stagger, which made the creator's home the one authenticated screen
-    settling at a different speed from every other. It is the shared CSS
-    settle now, so the stagger comes from `settleDelay` and reduced motion is
-    handled once in `index.css`, where the fallback is the end state rather
-    than a faster animation.
-
-    So this asserts the two properties rather than the old implementation of
-    them: still staggered by position, still answering the preference. The
-    band, the cap and the reduced-motion fallback are pinned in
-    `test_ui_fluidity.py`, which is where the shared layer lives.
-    """
-    shared = read("components", "creator", "shared.jsx")
-    reveal = shared[shared.index("export const Reveal"):shared.index("export const CountUp")]
-
-    # Staggered by its position in the page.
-    assert "index={index}" in reveal
-    assert "Settle" in reveal
-
-    # And the preference is answered — once, for the whole product.
-    settle = read("components", "motion", "Settle.jsx")
-    assert "settleDelay" in settle
-    css = (FRONTEND / "index.css").read_text()
-    assert ".weare-settle" in css
-    block = css[css.index("@media (prefers-reduced-motion: reduce) {\n    *,"):]
-    assert "animation: none !important" in block
-
-    # `CountUp` is still a JS tween on the creator's money, so it still has to
-    # ask for itself.
-    assert "useReducedMotion" in shared
+    assert "<BrandAvatar" in src
 
 
 def test_the_card_draws_the_shared_process_flow_rather_than_its_own_bar():
-    """**This replaces a rule about the old tracker.** The card used to draw a
-    six-stage rail with an animated fill — its own copy of the lifecycle, and
-    the third in the repository. The brand and the admin had the other two, so
-    "where has this got to" had a different picture depending on who was asked.
-    One component now, fed by the server."""
+    """The brand, the admin and the creator look at one picture of where a
+    job has got to, fed by the server."""
     src = read("components", "creator", "ActiveCampaigns.jsx")
 
     assert "<ProcessFlow" in src
     assert "scaleX" not in src, "the old animated rail is gone"
     assert "lifecycleFor" not in src
-
-
-def test_nothing_on_the_page_loops():
-    """Entrance-only: no infinite repeat anywhere on the creator home."""
-    for name in ("Hero.jsx", "ActiveCampaigns.jsx", "Suggested.jsx", "shared.jsx"):
-        src = read("components", "creator", name)
-        assert "repeat: Infinity" not in src
-
-
-# --- Loading and empty -------------------------------------------------------
-
-
-def test_the_skeleton_matches_the_new_arrangement():
-    """Big photo box, cover strip on the active card, tab strip — the shapes
-    that now occupy the space."""
-    src = read("components", "creator", "shared.jsx")
-    skeleton = src[src.index("export const HomeSkeleton"):]
-
-    assert "md:h-40 md:w-40" in skeleton, "the photo box kept its old size"
-    assert "aspect-[16/5]" in skeleton, "no cover strip reserved"
-    assert "rounded-full" in skeleton, "no tab strip reserved"
-
-
-def test_every_drawer_has_an_empty_state():
-    for name, marker in (
-        ("ActiveCampaigns.jsx", "EmptyState"),
-        ("Suggested.jsx", "EmptyState"),
-        ("Applications.jsx", "EmptyState"),
-    ):
-        assert marker in read("components", "creator", name)
 
 
 def test_the_next_action_is_one_button():
@@ -228,3 +136,27 @@ def test_the_next_action_is_one_button():
 
     assert src.count("IDS.primary(collab.id)") >= 3, "the action variants share one slot"
     assert "waiting_on" in src, "and the card says whose move it is"
+
+
+# --- Motion ------------------------------------------------------------------
+
+
+def test_entrances_are_the_shared_settle():
+    """Staggered by position, and reduced motion answered once in `index.css`,
+    where the fallback is the end state rather than a faster animation."""
+    shared = read("components", "creator", "shared.jsx")
+    reveal = shared[shared.index("export const Reveal"):shared.index("export const SectionHead")]
+    assert "index={index}" in reveal and "<Settle" in reveal
+    assert "settleDelay" in read("components", "motion", "Settle.jsx")
+    css = (FRONTEND / "index.css").read_text()
+    block = css[css.index("@media (prefers-reduced-motion: reduce) {\n    *,"):]
+    assert "animation: none !important" in block
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_the_creators_pages_carry_no_animation_library_and_nothing_loops(page):
+    sources = [read("pages", page), read("components", "creator", "shared.jsx"),
+               read("components", "creator", "ActiveCampaigns.jsx")]
+    for src in sources:
+        assert 'from "framer-motion"' not in src
+        assert "Infinity" not in src

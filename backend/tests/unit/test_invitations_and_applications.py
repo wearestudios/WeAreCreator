@@ -444,18 +444,18 @@ def test_the_creators_applications_view_carries_the_accept_and_the_decline():
     assert "/creator/invitations/${invite.id}/decline" in src
     assert "invitationAccept" in src and "invitationDecline" in src
 
-    applications = no_comments(
-        FRONTEND / "src" / "components" / "creator" / "Applications.jsx"
-    )
-    assert "<Invitations" in applications, (
-        "the invitations do not appear in the applications view"
-    )
+    # Same list as the pitches, and above them: an invitation is the one row
+    # there that is waiting on the creator.
+    waiting = no_comments(FRONTEND / "src" / "pages" / "CreatorWork.jsx")
+    waiting = waiting[waiting.index('<TabsContent value="waiting"'):]
+    assert waiting.index("<Invitations") < waiting.index("<Applications")
 
 
 def test_the_applications_tab_counts_open_invitations():
-    src = no_comments(FRONTEND / "src" / "pages" / "CreatorHome.jsx")
-    block = src[src.index("const applicationsCount") :][:320]
-    assert "invitations" in block, "the tab badge ignores unanswered invitations"
+    src = no_comments(FRONTEND / "src" / "pages" / "CreatorWork.jsx")
+    assert "const open = (data?.invitations || []).filter((i) => i.open);" in src
+    block = src[src.index("const waitingCount") :][:200]
+    assert "open.length" in block, "the tab badge ignores unanswered invitations"
 
 
 def test_an_answered_invitation_is_not_offered_again_by_the_ui():

@@ -205,7 +205,8 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                 Add your UPI ID and PAN so we can pay you — we can't release a payout
                 without them.{" "}
                 <Link
-                    to="/onboarding/creator"
+                    to="/onboarding/creator?step=pay"
+                    state={{ back: "/dashboard" }}
                     data-testid="payout-missing-link"
                     className="underline underline-offset-4 hover:no-underline"
                 >
@@ -254,7 +255,11 @@ const FocusAction = ({ focus }) => {
 const Focus = ({ focus }) => (
     <section
         data-testid={IDS.focus}
-        className="relative flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-[1.75rem] bg-brand-navy lg:min-h-[32rem]"
+        className={
+            "relative flex flex-col justify-end overflow-hidden rounded-[1.75rem] bg-foreground " +
+            // With no photograph to show, a tall card is an empty one.
+            (focus.campaign ? "min-h-[26rem] lg:min-h-[32rem]" : "min-h-[15rem] lg:min-h-[20rem]")
+        }
     >
         {focus.campaign && (
             <div className="absolute inset-0">

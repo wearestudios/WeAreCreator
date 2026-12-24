@@ -178,6 +178,14 @@ const BADGE = {
     rejected: "Not verified",
 };
 
+/** Pending means two things: ours to check, or theirs to finish and send. */
+const standing = (profile) => {
+    if (profile.verification_status === "pending" && !profile.submitted_for_review_at) {
+        return "Not sent for review yet";
+    }
+    return BADGE[profile.verification_status] || BADGE.pending;
+};
+
 /** Who they are, over their own photo when there is one. */
 const NameCard = ({ profile }) => {
     const photo = profile.profile_image_url;
@@ -192,7 +200,7 @@ const NameCard = ({ profile }) => {
             data-testid={HERO_IDS.section}
             className={
                 "relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 shadow-card md:p-7 " +
-                (photo ? "min-h-[22rem] bg-brand-navy text-brand-white" : "bg-card")
+                (photo ? "min-h-[22rem] bg-foreground text-brand-white" : "bg-card")
             }
         >
             {photo && (
@@ -214,7 +222,7 @@ const NameCard = ({ profile }) => {
                     {profile.verification_status === "verified" && (
                         <BadgeCheck aria-hidden="true" className="h-4 w-4" />
                     )}
-                    {BADGE[profile.verification_status] || BADGE.pending}
+                    {standing(profile)}
                 </span>
                 <Link
                     to="/profile/settings"
@@ -296,7 +304,7 @@ const Hub = ({ profile }) => {
                 </ul>
             </div>
             <SafeSection name="protections">
-                <PlatformProtections protections={data?.protections} />
+                <PlatformProtections protections={data?.platform_protections} />
             </SafeSection>
         </Reveal>
     );
@@ -538,11 +546,12 @@ const Settings = ({ profile, onProfile }) => {
     );
 };
 
-// Each opened from the hub. `edit` is what the button beside the title says.
+// Each opened from the hub. `edit` is what the button beside the title says,
+// and `step` the builder screen it opens.
 const PAGES = {
-    about: { title: "Your profile", edit: "Edit", Body: About },
-    pay: { title: "How you get paid", edit: "Change", Body: Pay },
-    address: { title: "Address", edit: "Change", Body: Address },
+    about: { title: "Your profile", edit: "Edit", step: "review", Body: About },
+    pay: { title: "How you get paid", edit: "Change", step: "pay", Body: Pay },
+    address: { title: "Address", edit: "Change", step: "address", Body: Address },
     settings: { title: "Settings", Body: Settings },
 };
 
@@ -580,7 +589,11 @@ export default function CreatorProfile() {
                             variant="outline"
                             className="h-11 flex-none rounded-pill px-5 text-body font-semibold"
                         >
-                            <Link to="/onboarding/creator" data-testid={IDS.edit}>
+                            <Link
+                                to={`/onboarding/creator?step=${page.step}`}
+                                state={page.step === "review" ? undefined : { back: `/profile/${section}` }}
+                                data-testid={IDS.edit}
+                            >
                                 {page.edit}
                             </Link>
                         </Button>

@@ -98,6 +98,23 @@ export const focusFor = (data) => {
         };
     }
 
+    // Nobody can pitch until we have checked them, so a brief is the wrong
+    // thing to send somebody to while their profile is still theirs to finish.
+    const profile = data.profile || {};
+    if (profile.verification_status === "pending" && !profile.submitted_for_review_at) {
+        const ready = Boolean(data.profile_completeness?.complete);
+        return {
+            id: null,
+            campaign: null,
+            title: ready ? "Send your profile in" : "Finish your profile",
+            line: ready
+                ? "It's complete. We check it, then you can pitch."
+                : "Brands see you once it's complete and we have checked it.",
+            action: ready ? "Send for review" : "Carry on",
+            to: "/onboarding/creator",
+        };
+    }
+
     const [brief] = data.suggested_campaigns || [];
     if (brief) {
         return {

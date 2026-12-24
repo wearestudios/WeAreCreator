@@ -34,7 +34,8 @@ const Method = ({ profile }) => {
                 {ready ? "Your payout details are in" : "Tell us where to pay you"}
             </p>
             <Link
-                to={ready ? "/profile/pay" : "/onboarding/creator"}
+                to={ready ? "/profile/pay" : "/onboarding/creator?step=pay"}
+                state={ready ? undefined : { back: "/dashboard/payments" }}
                 className="inline-flex min-h-[2.75rem] flex-none items-center rounded-pill border border-border px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted"
             >
                 {ready ? "See them" : "Add"}

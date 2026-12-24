@@ -72,12 +72,12 @@ export default function PayoutNote({ campaign, dueAt = null, className = "" }) {
         <div
             data-testid={IDS.note}
             className={
-                "rounded-md border border-border bg-muted px-4 py-3 text-body leading-relaxed " +
+                "rounded-xl bg-card p-5 shadow-card md:p-6 text-body leading-relaxed " +
                 className
             }
         >
-            <p className="flex items-center gap-2 text-label text-primary">
-                <BadgeIndianRupee className="h-3.5 w-3.5" />
+            <p className="flex items-center gap-2 text-body-lg font-semibold">
+                <BadgeIndianRupee className="h-4 w-4" />
                 {barter
                     ? "What you get"
                     : isTravelOnly(campaign)
@@ -87,7 +87,7 @@ export default function PayoutNote({ campaign, dueAt = null, className = "" }) {
 
             {offer && (
                 <p data-testid={IDS.barter} className="mt-2 flex gap-2 text-muted-foreground">
-                    <Gift className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <Gift className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{offer}</span>
                 </p>
             )}
@@ -109,7 +109,7 @@ export default function PayoutNote({ campaign, dueAt = null, className = "" }) {
                 `_travel_block` precisely so this line can be missing. */}
             {travel && (
                 <p data-testid={IDS.travel} className="mt-1 flex gap-2 text-muted-foreground">
-                    <Bus className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <Bus className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{travel}</span>
                 </p>
             )}

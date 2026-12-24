@@ -36,7 +36,7 @@
  * being told not to.
  */
 import React, { useLayoutEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 
 import { MARKETING_PATHS } from "@/lib/siteNav";
 
@@ -56,10 +56,20 @@ export const isAnimatedRoute = (pathname) => !SELF_ANIMATED.has(pathname);
 export const surfaceOf = (pathname) => (pathname || "/").split("/")[1] || "/";
 
 export default function RouteFade({ children }) {
-    const { pathname } = useLocation();
+    const { pathname, hash } = useLocation();
+    const travel = useNavigationType();
     const node = useRef(null);
     const surface = surfaceOf(pathname);
     const animated = isAnimatedRoute(pathname);
+
+    // A page opened from half way down another would open half way down
+    // itself. Going back is the browser's to restore, and a link to a section
+    // goes to that section.
+    useLayoutEffect(() => {
+        if (travel !== "POP" && !hash) window.scrollTo(0, 0);
+        // The path is the trigger; how it was reached only decides.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pathname]);
 
     // Layout effect, so the class is off and on again before the browser
     // paints the new screen. In a plain effect the first frame of the new

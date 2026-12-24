@@ -7,7 +7,7 @@
 // every weekly re-read; one they removed stays removed. Nothing here is free
 // text — every option is a key in `lib/niches.js`, and the server drops
 // anything else.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Sparkles, X } from "lucide-react";
 
 import { api } from "@/lib/api";
@@ -33,7 +33,7 @@ function Chip({ selected, children, onClick, testid }) {
             aria-pressed={selected}
             onClick={onClick}
             data-testid={testid}
-            className={`rounded-pill border px-3 py-1 text-meta transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            className={`min-h-[2.75rem] rounded-pill border px-4 text-body transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                 selected
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground hover:border-foreground/40"
@@ -101,11 +101,16 @@ function Suggestions({ suggestions, onDecide, busy }) {
  * @param decide     whether the Keep/Remove chips post to the creator's own
  *                   suggestion route (the creator) or just add to the set
  *                   being edited (an admin).
+ * @param saveRef    given one, the page's own button saves the set: the ref
+ *                   holds an async save answering whether it worked, and no
+ *                   second button is drawn.
  */
-export default function TagEditor({ endpoint, decide = false, title = "What you post", className = "" }) {
+export default function TagEditor({ endpoint, decide = false, title = "What you post", className = "", saveRef = null }) {
     const [data, setData] = useState(null);
     const [draft, setDraft] = useState(null);
     const [busy, setBusy] = useState(false);
+    // One category of niches at a time: all eight at once is a page of chips.
+    const [group, setGroup] = useState("fnb");
 
     const adopt = useCallback((payload) => {
         setData(payload);
@@ -130,10 +135,19 @@ export default function TagEditor({ endpoint, decide = false, title = "What you 
         });
     }, [data, draft]);
 
-    if (data === false) return null;
-    if (!data || !draft) {
-        return <div aria-hidden className={`h-40 rounded-lg bg-muted ${className}`} />;
-    }
+    // Written after every render so it always saves what is on screen now, and
+    // cleared on the way out or the next screen would save this one's tags.
+    const saver = useRef(null);
+    useEffect(() => {
+        saver.current = async () => (dirty ? save() : true);
+    });
+    useEffect(() => {
+        if (!saveRef) return undefined;
+        saveRef.current = () => saver.current();
+        return () => {
+            saveRef.current = null;
+        };
+    }, [saveRef]);
 
     const toggle = (kind, key) =>
         setDraft((d) => ({
@@ -146,13 +160,20 @@ export default function TagEditor({ endpoint, decide = false, title = "What you 
         try {
             const res = await api.put(endpoint, draft);
             adopt(res.data);
-            notifySuccess("Saved");
+            if (!saveRef) notifySuccess("Saved");
+            return true;
         } catch (e) {
             notifyError(e);
+            return false;
         } finally {
             setBusy(false);
         }
     };
+
+    if (data === false) return null;
+    if (!data || !draft) {
+        return <div aria-hidden className={`h-40 rounded-lg bg-muted ${className}`} />;
+    }
 
     const onDecide = async (kind, tag, decision) => {
         if (!decide) {
@@ -173,10 +194,9 @@ export default function TagEditor({ endpoint, decide = false, title = "What you 
     return (
         <section data-testid="tag-editor" className={`space-y-5 ${className}`}>
             <div>
-                <h2 className="font-bold text-h3">{title}</h2>
+                {!saveRef && <h2 className="font-bold text-h3">{title}</h2>}
                 <p className="mt-1 text-meta text-muted-foreground">
-                    Briefs are matched on these — what you post about, the languages you post in,
-                    and where you shoot.
+                    We match briefs on these.
                     {data.formats?.length
                         ? ` From your posts: mostly ${data.formats.map((f) => labelOf("formats", f)).join(" and ")}.`
                         : ""}
@@ -184,25 +204,49 @@ export default function TagEditor({ endpoint, decide = false, title = "What you 
             </div>
             <Suggestions suggestions={data.suggestions || {}} onDecide={onDecide} busy={busy} />
             {TAG_KINDS.map(({ key, label }) => (
-                <fieldset key={key}>
-                    <legend className="text-meta font-medium">{label}</legend>
+                <fieldset key={key} className="min-w-0">
+                    <legend className="text-body font-semibold">{label}</legend>
                     {key === "niche" ? (
-                        Object.entries(NICHES_BY_CATEGORY).map(([cat, group]) => (
-                            <div key={cat} className="mt-2">
-                                <p className="text-label text-muted-foreground">
-                                    {CATEGORY_NAMES[cat] || cat}
-                                </p>
-                                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                    {Object.entries(group).map(([k, l]) => (
-                                        <Chip key={k} selected={draft.niche.includes(k)} onClick={() => toggle("niche", k)} testid={`tag-niche-${k}`}>
-                                            {l}
+                        <>
+                            {draft.niche.length > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    {draft.niche.map((k) => (
+                                        <Chip key={k} selected onClick={() => toggle("niche", k)} testid={`tag-niche-${k}`}>
+                                            {labelOf("niche", k)}
                                         </Chip>
                                     ))}
                                 </div>
+                            )}
+                            <div className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+                                {Object.keys(NICHES_BY_CATEGORY).map((cat) => (
+                                    <button
+                                        key={cat}
+                                        type="button"
+                                        aria-pressed={group === cat}
+                                        onClick={() => setGroup(cat)}
+                                        data-testid={`tag-group-${cat}`}
+                                        className={`min-h-[2.75rem] flex-none whitespace-nowrap rounded-pill px-4 text-meta font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                                            group === cat
+                                                ? "bg-foreground text-background"
+                                                : "text-muted-foreground hover:text-foreground"
+                                        }`}
+                                    >
+                                        {CATEGORY_NAMES[cat] || cat}
+                                    </button>
+                                ))}
                             </div>
-                        ))
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                {Object.entries(NICHES_BY_CATEGORY[group] || {})
+                                    .filter(([k]) => !draft.niche.includes(k))
+                                    .map(([k, l]) => (
+                                        <Chip key={k} selected={false} onClick={() => toggle("niche", k)} testid={`tag-niche-${k}`}>
+                                            {l}
+                                        </Chip>
+                                    ))}
+                            </div>
+                        </>
                     ) : (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
+                        <div className="mt-2 flex flex-wrap gap-2">
                             {optionsFor(key).map(([k, l]) => (
                                 <Chip key={k} selected={draft[key].includes(k)} onClick={() => toggle(key, k)} testid={`tag-${key}-${k}`}>
                                     {l}
@@ -212,9 +256,11 @@ export default function TagEditor({ endpoint, decide = false, title = "What you 
                     )}
                 </fieldset>
             ))}
-            <Button onClick={save} disabled={busy || !dirty} data-testid="tags-save">
-                {busy ? "Saving…" : "Save tags"}
-            </Button>
+            {!saveRef && (
+                <Button onClick={save} disabled={busy || !dirty} data-testid="tags-save">
+                    {busy ? "Saving…" : "Save tags"}
+                </Button>
+            )}
         </section>
     );
 }

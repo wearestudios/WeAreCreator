@@ -322,7 +322,7 @@ def test_the_footer_links_to_both_pages():
 # one. `test_marketing_pages.py` covers it there.
 @pytest.mark.parametrize(
     "page",
-    ["Legal.jsx", "Campaigns.jsx", "CampaignDetail.jsx"],
+    ["Legal.jsx"],
 )
 def test_the_public_pages_carry_the_footer(page):
     """Every page a signed-out person can land on. Deliberately not the admin
@@ -334,6 +334,22 @@ def test_the_public_pages_carry_the_footer(page):
     src = read("src", "pages", page)
     assert "components/Footer" in src
     assert "<Footer />" in src
+
+
+@pytest.mark.parametrize(
+    "path,page",
+    [("/campaigns", "Campaigns.jsx"), ("/campaigns/:id", "CampaignDetail.jsx")],
+)
+def test_the_brief_feed_is_signed_in_and_reaches_the_documents_another_way(path, page):
+    """These two carried the footer from when a stranger could land on them.
+    Both sit behind a sign-in, so they wear the creator's own frame, and terms
+    and privacy are a tap away under Me, in Settings."""
+    app = read("src", "App.js")
+    route = app[app.index(f'path="{path}"'):][:300]
+    assert "<ProtectedRoute" in route
+    assert "<CreatorPage" in read("src", "pages", page)
+    me = read("src", "pages", "CreatorProfile.jsx")
+    assert "/terms" in me and "/privacy" in me
 
 
 def test_the_marketing_pages_carry_the_marketing_footer():

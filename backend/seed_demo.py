@@ -662,6 +662,12 @@ def _campaign(brand, *, title, brief, items, budget, category, area,
     }
 
 
+def _window(key: str) -> dict:
+    """A shoot window the way the app stores one: the key and its hours."""
+    start, end = server.SHOOT_WINDOW_PRESETS[key]
+    return {"key": key, "start": start, "end": end}
+
+
 async def seed_campaigns(brands: dict, staff: dict) -> dict:
     """Fifteen briefs across every status the product can be in.
 
@@ -695,7 +701,7 @@ async def seed_campaigns(brands: dict, staff: dict) -> dict:
             venue_instructions="Ask for Riya at the counter. Parking is on 12th Main.",
             on_site_contact="Riya Nair",
             # Not during Friday or Saturday service; mornings and afternoons only.
-            restricted_days=[4], shoot_windows=[{"preset": "brunch"}],
+            restricted_days=[4], shoot_windows=[_window("breakfast")],
             **brand_contact(tw), created_at=ago(18),
         )),
         ("tw_roastery", _campaign(
@@ -806,7 +812,7 @@ async def seed_campaigns(brands: dict, staff: dict) -> dict:
             ctype="launch", status="open", compensation_type="negotiated",
             event_date=ahead(6), start_date=ahead(4), end_date=ahead(8),
             venue_address="7 Church Street, Bengaluru 560001",
-            restricted_days=[0, 1], shoot_windows=[{"preset": "evening"}],
+            restricted_days=[0, 1], shoot_windows=[_window("evening")],
             **brand_contact(pr), created_at=ago(7),
         )),
         ("pr_review", _campaign(

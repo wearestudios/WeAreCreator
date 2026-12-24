@@ -92,8 +92,9 @@ def test_it_rides_on_every_campaign_card():
 
 
 def test_the_card_omits_it_rather_than_drawing_a_blank_line():
-    src = read("pages", "Campaigns.jsx")
-    assert "c.brand_tagline &&" in src
+    """On the brief itself now; a feed card is a photograph with three facts."""
+    src = read("pages", "CampaignDetail.jsx")
+    assert "campaign.brand_tagline &&" in src
 
 
 def test_it_is_public_because_it_was_written_to_be_read():

@@ -28,12 +28,12 @@ export default function ShootWindowNote({ campaign, className = "" }) {
         <div
             data-testid={IDS.summary}
             className={
-                "rounded-md border border-border bg-muted px-4 py-3 text-body leading-relaxed " +
+                "rounded-xl bg-card p-5 shadow-card md:p-6 text-body leading-relaxed " +
                 className
             }
         >
-            <p className="flex items-center gap-2 text-label text-primary">
-                <CalendarClock className="h-3.5 w-3.5" />
+            <p className="flex items-center gap-2 text-body-lg font-semibold">
+                <CalendarClock className="h-4 w-4" />
                 When it shoots
             </p>
             {(campaign.restricted_days || []).length > 0 && (

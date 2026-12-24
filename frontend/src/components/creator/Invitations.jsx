@@ -34,7 +34,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import BrandAvatar from "@/components/BrandAvatar";
-import { formatCompensation, isTravelOnly } from "@/lib/compensation";
+import { formatCompensation, isBarter, isTravelOnly } from "@/lib/compensation";
 import { CREATOR_APPLICATIONS as IDS } from "@/constants/testIds";
 
 import BriefPhoto from "@/components/campaign/BriefPhoto";
@@ -65,7 +65,8 @@ export default function Invitations({ invitations, onChanged }) {
         if (!accepting) return;
         const value = Number(rate);
         if (!pitch.trim()) return setError("Say a line about why you're right for it.");
-        if (!Number.isFinite(value) || value < 0) return setError("Give the rate you want.");
+        const lowest = isBarter(accepting) ? 0 : 1;
+        if (!Number.isFinite(value) || value < lowest) return setError("Give the rate you want.");
         setSubmitting(true);
         setError("");
         try {

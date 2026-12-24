@@ -601,7 +601,16 @@ def test_the_detail_skeleton_reserves_a_cover():
     page = component("components", "data", "PageSkeleton.jsx")
 
     assert 'aspect-[16/9] w-full max-w-3xl' in page
-    assert 'cover />' in component("pages", "CampaignDetail.jsx")
+
+    # The brief page draws its own skeleton, because its photograph is a
+    # different shape on each screen. The box it reserves has to be the box
+    # `BriefPhoto` fills, class for class.
+    detail = component("pages", "CampaignDetail.jsx")
+    skeleton = detail[detail.index('data-testid="campaign-detail-skeleton"'):]
+    reserved = re.search(r'<Skeleton className="([^"]*aspect-[^"]*)"', skeleton).group(1)
+    photo = component("components", "campaign", "BriefPhoto.jsx") + detail
+    for cls in re.findall(r"\S*aspect-\S+", reserved):
+        assert photo.replace(reserved, "").count(cls), f"nothing on the page is {cls}"
 
 
 def test_home_reserves_the_space_its_images_will_fill():

@@ -88,7 +88,11 @@ const Row = ({ row, testid, muted, onWithdraw, onRefresh }) => {
                 <span
                     data-testid={IDS.amount(row.id)}
                     data-barter={money.isBarter ? "true" : undefined}
-                    className="max-w-[14rem] text-body font-semibold sm:text-right"
+                    className={`max-w-[14rem] sm:text-right ${
+                        money.isBarter
+                            ? "text-meta text-muted-foreground"
+                            : "text-body font-semibold"
+                    }`}
                 >
                     {money.text}
                 </span>

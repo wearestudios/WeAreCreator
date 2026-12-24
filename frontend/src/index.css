@@ -1396,8 +1396,11 @@
 
 /* A route arriving. Same shape, its own duration so the two can be tuned
    apart — a whole screen and one row inside it are different distances. */
+/* `backwards`, not `both`: held at its end, the transform keeps the whole page a
+   containing block, and a button pinned to the foot of a phone is pinned to the
+   foot of the page instead. */
 .weare-route {
-    animation: weare-settle var(--weare-route) var(--weare-ease) both;
+    animation: weare-settle var(--weare-route) var(--weare-ease) backwards;
 }
 
 /* ---------------------------------------------------------------------------

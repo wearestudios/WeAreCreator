@@ -44,8 +44,8 @@ _SURFACES = {
     "marketing": ("ForBrands", "ForCreators", "Contact", "NotFound", "Legal"),
     "auth": ("Login", "Signup", "AdminLogin", "VerifyEmail", "ForgotPassword",
              "ResetPassword", "ChangePassword", "GoogleReturn"),
-    "creator": ("CreatorHome", "CreatorOnboarding", "CreatorProfile", "SelfCheckIn",
-                "InstagramCallback"),
+    "creator": ("CreatorHome", "CreatorWork", "CreatorPayments", "CreatorOnboarding",
+                "CreatorProfile", "SelfCheckIn", "InstagramCallback"),
     "brand": ("BrandOnboarding", "PostCampaign",
               "BrandCampaignApplicants", "BrandDashboardView"),
     "manager": ("ManagerHome", "ManagerCampaign"),
@@ -132,15 +132,19 @@ class TestDashboardIsTwoSurfacesBehindOnePath:
         assert "<Suspense fallback={<RouteFallback />}>" in src
 
     def test_the_creator_home_still_exists_whole(self):
-        """Extracted, not rewritten: the same component, in a file of its own.
-        Every piece the dashboard is documented as putting above the fold is
-        still mounted by it."""
-        src = read("pages", "CreatorHome.jsx")
-        assert "export default function CreatorHome" in src
-        for piece in ("<Hero", "<ActiveCampaigns", "<Completeness", "<Suggested",
-                      "<Applications", "<Earnings", "<HeldApplications",
-                      "<VerificationExpiry", "StatusBanners"):
-            assert piece in src, piece
+        """In a file of its own, and nothing it used to hold fell off the
+        product when it was split in three: home, My work and Payments."""
+        assert "export default function CreatorHome" in read("pages", "CreatorHome.jsx")
+        for page, pieces in {
+            "CreatorHome.jsx": ("<Focus ", "<Completeness", "<VerificationExpiry",
+                                "<StatusBanners"),
+            "CreatorWork.jsx": ("<ActiveCampaigns", "<Invitations", "<HeldApplications",
+                                "<Applications", "<Finished"),
+            "CreatorPayments.jsx": ("<Earnings",),
+        }.items():
+            src = read("pages", page)
+            for piece in pieces:
+                assert piece in src, (page, piece)
 
 
 class TestTheFallbackIsPartOfTheDesign:

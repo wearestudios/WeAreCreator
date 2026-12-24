@@ -319,7 +319,7 @@ class TestTheAppsOwnFiles:
         names = {p.relative_to(SRC).as_posix() for p in APP_ONLY}
         for must in ("pages/Dashboard.jsx", "pages/BrandDashboardView.jsx", "pages/AdminConsole.jsx",
                      "components/admin/console/CardList.jsx", "pages/ManagerHome.jsx",
-                     "components/creator/Hero.jsx"):
+                     "pages/CreatorHome.jsx"):
             assert must in names, must
         assert len(APP_ONLY) >= 120
 
@@ -381,7 +381,9 @@ TITLE_OWNERS = {
         2, "a record page's opening card, and the name at the top of an open row's detail"),
     "components/admin/console/TopNav.jsx": (1, "the phone's menu, a sheet over the page"),
     "pages/AdminLogin.jsx": (1, "the console's sign-in"),
-    "components/creator/Hero.jsx": (1, "the creator's own name on their home"),
+    "pages/CreatorHome.jsx": (1, "what is next, on the creator's home"),
+    "pages/CreatorPayments.jsx": (1, "the creator's money"),
+    "pages/CreatorWork.jsx": (1, "the creator's work, in three lists"),
     "components/dashboard/CampaignDashboard.jsx": (1, "the campaign on its results page"),
     "components/manager/shared.jsx": (1, "the manager screens' page header"),
     "pages/BrandCampaignApplicants.jsx": (1, "the campaign on its applicant board"),
@@ -390,7 +392,7 @@ TITLE_OWNERS = {
     "pages/CampaignDetail.jsx": (2, "the brief, and 'Campaign not found' — one at a time"),
     "pages/Campaigns.jsx": (1, "the brief feed"),
     "pages/CreatorOnboarding.jsx": (1, "the profile builder"),
-    "pages/CreatorProfile.jsx": (1, "the creator's own profile"),
+    "pages/CreatorProfile.jsx": (2, "the creator's name, or the page opened under it"),
     "pages/InstagramCallback.jsx": (3, "connecting, connected and failed — one at a time"),
     "pages/PostCampaign.jsx": (1, "posting or editing a brief"),
     "pages/SelfCheckIn.jsx": (3, "checking, checked in and refused — one at a time"),

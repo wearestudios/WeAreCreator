@@ -91,20 +91,16 @@ export const CREATOR_SLOT_PICKER = {
 	skeleton: 'creator-slot-skeleton',
 	error: 'creator-slot-error',
 	empty: 'creator-slot-empty',
-	window: 'creator-slot-window',
+	// Keyed by the IST calendar day, `2026-12-30`.
+	days: 'creator-slot-days',
+	day: (key) => `creator-slot-day-${key}`,
 	list: 'creator-slot-list',
 	option: (id) => `creator-slot-option-${id}`,
 	spots: (id) => `creator-slot-spots-${id}`,
-	calendar: 'creator-slot-calendar',
-	timeList: 'creator-slot-times',
 	// Keyed by epoch milliseconds — an ISO string would put colons and
 	// dots in the id and break the kebab-case rule.
 	time: (epochMs) => `creator-slot-time-${epochMs}`,
-	review: 'creator-slot-review',
-	summary: 'creator-slot-summary',
-	back: 'creator-slot-back',
 	confirm: 'creator-slot-confirm',
-	cancel: 'creator-slot-cancel',
 };
 
 export const CREATOR_SUGGESTED = {
@@ -207,6 +203,7 @@ export const CREATOR_ONBOARDING = {
 	nichesInput: 'onboarding-niches-input',
 	nicheChip: (value) => `niche-chip-${value}`,
 	nicheSuggest: (value) => `niche-suggest-${value}`,
+	nichesCopy: 'onboarding-niches-same-btn',
 
 	platform: (value) => `onboarding-platform-${value}`,
 	igHandle: 'onboarding-ig-handle-input',

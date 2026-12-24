@@ -14,13 +14,23 @@
 // ten feet away can do it for them.
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
+import { PRIMARY_BUTTON } from "@/components/creator/CreatorPage";
 import { CHECKIN as IDS } from "@/constants/testIds";
+import { formatTime } from "@/lib/time";
+
+const DARK_BUTTON =
+    "h-[3.25rem] w-full rounded-pill bg-foreground text-body-lg font-semibold text-background hover:bg-foreground/90";
+
+/** The words, held in the middle, so the button lands under a thumb. */
+const Middle = ({ children }) => (
+    <div className="flex flex-1 flex-col justify-center py-10">{children}</div>
+);
 
 export default function SelfCheckIn() {
     const { user } = useAuth();
@@ -28,6 +38,8 @@ export default function SelfCheckIn() {
     const code = params.get("code") || "";
     const [state, setState] = useState("idle");
     const [message, setMessage] = useState("");
+    const [checkedInAt, setCheckedInAt] = useState(null);
+    const firstName = (user?.name || "").trim().split(/\s+/)[0];
 
     const submit = useCallback(async () => {
         if (!code) {
@@ -38,7 +50,8 @@ export default function SelfCheckIn() {
         setState("sending");
         setMessage("");
         try {
-            await api.post("/creator/check-in", { code });
+            const { data } = await api.post("/creator/check-in", { code });
+            setCheckedInAt(data?.checked_in_at || null);
             setState("done");
         } catch (e) {
             setState("failed");
@@ -52,86 +65,78 @@ export default function SelfCheckIn() {
         if (user && user !== false) submit();
     }, [user, submit]);
 
-    return (
-        <div
-            data-testid={IDS.page}
-            className="min-h-screen bg-background text-foreground grain-page"
-        >
-            <Navbar />
-            <main className="mx-auto flex max-w-md flex-col px-6 py-16">
-                <p className="text-label text-primary">
-                    Check in
-                </p>
+    const signedIn = Boolean(user);
+    const waiting = signedIn && (state === "sending" || state === "idle");
 
-                {user === false || !user ? (
+    return (
+        <div data-testid={IDS.page} className="flex min-h-[100dvh] flex-col bg-background">
+            <Navbar />
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                {!signedIn ? (
                     <>
-                        <h1 className="app-title mt-4">
-                            Sign in to check yourself in.
-                        </h1>
-                        <p className="mt-4 text-body leading-relaxed text-muted-foreground">
-                            We need to know which booking is yours. It's the same number
-                            you signed up with.
-                        </p>
-                        {/* Deliberately no "we'll bring you back here": the
-                            code lives ninety seconds and an OTP round trip
-                            takes longer, so carrying it through would land
-                            somebody on an expired one. Say what actually
-                            happens instead. */}
-                        <p className="mt-3 text-body leading-relaxed text-muted-foreground">
-                            Sign in first, then scan the screen again — the code
-                            refreshes every minute, so there will be a fresh one waiting.
-                        </p>
-                        <Link to="/login" className="mt-8">
-                            <Button className="h-12 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary-hover">
-                                Sign in
-                            </Button>
-                        </Link>
+                        <Middle>
+                            <h1 className="app-title">Sign in to check yourself in.</h1>
+                            <p className="mt-4 text-body-lg leading-relaxed text-muted-foreground">
+                                We need to know which booking is yours.
+                            </p>
+                            {/* Deliberately no "we'll bring you back here": the
+                                code lives ninety seconds and signing in takes
+                                longer, so carrying it through would land
+                                somebody on an expired one. */}
+                            <p className="mt-3 text-body-lg leading-relaxed text-muted-foreground">
+                                Then scan the screen again. The code refreshes every minute, so
+                                there will be a fresh one waiting.
+                            </p>
+                        </Middle>
+                        <Button asChild className={PRIMARY_BUTTON}>
+                            <Link to="/login">Sign in</Link>
+                        </Button>
                     </>
-                ) : state === "sending" || state === "idle" ? (
-                    <div
-                        data-testid={IDS.pending}
-                        className="mt-6 flex items-center gap-3 text-meta text-muted-foreground"
-                    >
-                        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                        Checking you in…
-                    </div>
-                ) : state === "done" ? (
-                    <div data-testid={IDS.success} className="mt-6">
-                        <CheckCircle2 className="h-10 w-10 text-state-approved" />
-                        <h1 className="app-title mt-5">
-                            You're checked in.
-                        </h1>
-                        <p className="mt-4 text-body leading-relaxed text-muted-foreground">
-                            That's it — enjoy the shoot. Your next step shows up on your
-                            dashboard when it's yours.
+                ) : waiting ? (
+                    <Middle>
+                        <p
+                            data-testid={IDS.pending}
+                            role="status"
+                            className="flex items-center gap-3 text-body-lg"
+                        >
+                            <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
+                            Checking you in…
                         </p>
-                        <Link to="/dashboard" className="mt-8 block">
-                            <Button className="h-12 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary-hover">
-                                Back to your dashboard
-                            </Button>
-                        </Link>
+                    </Middle>
+                ) : state === "done" ? (
+                    <div data-testid={IDS.success} className="flex flex-1 flex-col">
+                        <Middle>
+                            <Check aria-hidden="true" strokeWidth={3.5} className="h-16 w-16" />
+                            <h1 className="app-title mt-6">
+                                {firstName ? `You're in, ${firstName}.` : "You're in."}
+                            </h1>
+                            <p className="mt-4 text-body-lg leading-relaxed">
+                                {checkedInAt && `${formatTime(checkedInAt)}. `}Have a good shoot.
+                            </p>
+                        </Middle>
+                        <Button asChild className={DARK_BUTTON}>
+                            <Link to="/dashboard/work">See your work</Link>
+                        </Button>
                     </div>
                 ) : (
-                    <div data-testid={IDS.failure} className="mt-6">
-                        <XCircle className="h-10 w-10 text-state-rejected" />
-                        <h1 className="app-title mt-5">
-                            That didn't work.
-                        </h1>
-                        <p className="mt-4 text-body leading-relaxed text-muted-foreground">
-                            {message}
-                        </p>
-                        {/* Naming the fallback rather than leaving somebody
-                            tapping: the person with the clipboard is standing
-                            right there and can do this in one tap. */}
-                        <p className="mt-3 text-body leading-relaxed text-muted-foreground">
-                            The campaign manager can check you in from their screen — it
-                            takes them a second.
-                        </p>
+                    <div data-testid={IDS.failure} className="flex flex-1 flex-col">
+                        <Middle>
+                            <X aria-hidden="true" strokeWidth={3.5} className="h-16 w-16" />
+                            <h1 className="app-title mt-6">That didn't work.</h1>
+                            <p className="mt-4 text-body-lg leading-relaxed">{message}</p>
+                            {/* Naming the fallback rather than leaving somebody
+                                tapping: the person with the clipboard is standing
+                                right there and can do this in one tap. */}
+                            <p className="mt-3 text-body-lg leading-relaxed text-muted-foreground">
+                                The campaign manager can check you in from their screen. It takes
+                                them a second.
+                            </p>
+                        </Middle>
                         <Button
                             type="button"
                             data-testid={IDS.retry}
                             onClick={submit}
-                            className="mt-8 h-12 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className={PRIMARY_BUTTON}
                         >
                             Try again
                         </Button>
