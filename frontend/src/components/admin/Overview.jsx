@@ -35,7 +35,12 @@ import { FilterChips, ListEmptyState, StickyBar } from "@/components/data/DenseV
 import { ConfirmDialog } from "./dialogs";
 import DataTable, { sortRows } from "./console/DataTable";
 import StatusTag from "./console/StatusTag";
-import { BandsSkeleton, MoneyHero, NeedsDoing } from "./console/OverviewBands";
+import {
+    BandsSkeleton,
+    MoneyHero,
+    NeedsDoing,
+    Operating,
+} from "./console/OverviewBands";
 import { CALM, FOCUS } from "./console/tokens";
 import { useAdminConsole } from "@/pages/AdminConsole";
 import {
@@ -94,10 +99,21 @@ export default function Overview({ onChanged }) {
     const { allAccess } = useAdminConsole();
     const [data, setData] = useState(null);
     const [openCampaign, setOpenCampaign] = useState(null);
+    // **Filled from the unscoped answer and then kept.** Narrowing to one
+    // brand returns that brand's briefs alone, so rebuilding the pickers from
+    // every answer would leave each one holding only the thing already picked
+    // — a filter you can set once and never change, which is worse than no
+    // filter because it looks like it works.
+    const [options, setOptions] = useState({ brands: [], campaigns: [] });
 
     // Filters. `statCard` records which card is lit so it can be un-lit.
     const [statCard, setStatCard] = useState("");
     const [brand, setBrand] = useState("");
+    // **The campaign scope, which the endpoint has always had and no screen
+    // ever used.** `/admin/dashboard` took a `campaign_id` from the day it was
+    // written — the same page zoomed in on one brief — and the only way to
+    // reach it was by hand.
+    const [campaign, setCampaign] = useState("");
     const [status, setStatus] = useState("");
     const [type, setType] = useState("");
     const [from, setFrom] = useState(null);
@@ -110,13 +126,38 @@ export default function Overview({ onChanged }) {
         setData(null);
         try {
             const { data: d } = await api.get("/admin/dashboard", {
-                params: { limit: 200 },
+                params: {
+                    limit: 200,
+                    // The narrower wins, matching the server: a campaign
+                    // belongs to exactly one brand, so sending both would ask
+                    // for an intersection nobody means.
+                    ...(campaign
+                        ? { campaign_id: campaign }
+                        : brand
+                          ? { brand_id: brand }
+                          : {}),
+                },
             });
             setData(d);
+            if (!brand && !campaign) {
+                const brands = new Map();
+                const campaigns = [];
+                for (const c of d.campaign_summary || []) {
+                    if (c.brand_id && c.brand_name && !brands.has(c.brand_id)) {
+                        brands.set(c.brand_id, c.brand_name);
+                    }
+                    if (c.id && c.title) campaigns.push({ value: c.id, label: c.title });
+                }
+                setOptions({
+                    brands: [...brands].map(([value, label]) => ({ value, label })),
+                    campaigns,
+                });
+            }
         } catch (e) {
             notifyError(e);
             setData({
                 campaigns: {},
+                operations: {},
                 awaiting: {},
                 totals: {},
                 period: {},
@@ -125,8 +166,11 @@ export default function Overview({ onChanged }) {
                 campaign_summary: [],
             });
         }
-    }, []);
+    }, [brand, campaign]);
 
+    // Re-runs whenever the scope changes, which is what makes the whole page
+    // narrow rather than only the table at the foot of it. The bands keep
+    // their reserved shape while it lands, so nothing below moves.
     useEffect(() => {
         load();
     }, [load]);
@@ -136,15 +180,20 @@ export default function Overview({ onChanged }) {
         onChanged?.();
     }, [load, onChanged]);
 
-    const brandOptions = useMemo(() => {
-        const seen = new Map();
-        for (const c of data?.campaign_summary || []) {
-            if (c.brand_id && c.brand_name && !seen.has(c.brand_id)) {
-                seen.set(c.brand_id, c.brand_name);
-            }
-        }
-        return [...seen].map(([value, label]) => ({ value, label }));
-    }, [data]);
+    const brandOptions = options.brands;
+    // A brand's own briefs where one is picked, so the campaign list is not
+    // every brief on the platform once the page is already narrowed.
+    const campaignOptions = useMemo(() => {
+        if (!brand) return options.campaigns;
+        const mine = new Set(
+            (data?.campaign_summary || [])
+                .filter((c) => c.brand_id === brand)
+                .map((c) => c.id),
+        );
+        // While a brand's answer is in flight `data` is null, so fall back to
+        // the full list rather than emptying the picker mid-load.
+        return mine.size ? options.campaigns.filter((o) => mine.has(o.value)) : options.campaigns;
+    }, [brand, data, options.campaigns]);
 
     const rows = useMemo(() => {
         let list = [...(data?.campaign_summary || [])];
@@ -322,11 +371,12 @@ export default function Overview({ onChanged }) {
 
     const sorted = useMemo(() => sortRows(rows, columns, sort), [rows, columns, sort]);
 
-    const filtered = Boolean(brand || status || type || from || to);
+    const filtered = Boolean(brand || campaign || status || type || from || to);
 
     const clearFilters = () => {
         setStatCard("");
         setBrand("");
+        setCampaign("");
         setStatus("");
         setType("");
         setFrom(null);
@@ -335,6 +385,7 @@ export default function Overview({ onChanged }) {
 
     const chips = [
         { key: "brand", label: "Brand", value: brand ? (brandOptions.find((o) => o.value === brand) || {}).label || brand : "", onRemove: () => setBrand("") },
+        { key: "campaign", label: "Campaign", value: campaign ? (campaignOptions.find((o) => o.value === campaign) || {}).label || campaign : "", onRemove: () => setCampaign("") },
         { key: "status", label: "Status", value: status ? (STATUS_OPTIONS.find((o) => o.value === status) || {}).label || status : "", onRemove: () => { setStatus(""); setStatCard(""); } },
         { key: "type", label: "Type", value: type ? (TYPE_OPTIONS.find((o) => o.value === type) || {}).label || type : "", onRemove: () => setType("") },
         { key: "from", label: "From", value: from ? formatDate(from.toISOString()) : "", onRemove: () => setFrom(null) },
@@ -351,6 +402,7 @@ export default function Overview({ onChanged }) {
         setStatCard(card.key);
         setStatus(card.status || "");
         setBrand("");
+        setCampaign("");
         setType("");
         setFrom(null);
         setTo(null);
@@ -389,6 +441,10 @@ export default function Overview({ onChanged }) {
                         period={data.period}
                         series={data.paid_series}
                         payouts={data.payouts}
+                    />
+                    <Operating
+                        campaigns={data.campaigns}
+                        operations={data.operations}
                     />
                     <NeedsDoing awaiting={data.awaiting} allAccess={allAccess} />
                 </div>
@@ -445,9 +501,23 @@ export default function Overview({ onChanged }) {
                 <FilterSelect
                     label="Any brand"
                     value={brand}
-                    onChange={setBrand}
+                    // Picking a brand drops the campaign: the campaign under
+                    // it may belong to somebody else, and a scope naming a
+                    // brief outside the brand beside it is a page describing
+                    // two different sets at once.
+                    onChange={(v) => {
+                        setBrand(v);
+                        setCampaign("");
+                    }}
                     options={brandOptions}
                     testid={IDS.filterBrand}
+                />
+                <FilterSelect
+                    label="Any campaign"
+                    value={campaign}
+                    onChange={setCampaign}
+                    options={campaignOptions}
+                    testid={IDS.filterCampaign}
                 />
                 <FilterSelect
                     label="Any status"

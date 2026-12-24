@@ -39,14 +39,26 @@ import { formatCompact } from "../shared";
  */
 export const NEEDS_DOING = [
     { key: "disputes_open", label: "Disputes open", to: "/admin/disputes" },
-    { key: "payouts_to_record", label: "Payouts to record", to: "/admin/queue" },
+    {
+        key: "payouts_to_record",
+        label: "Payouts to record",
+        // **A row goes to its own kind, not to the whole queue.** Each of
+        // these three names exactly one of the queue's six row kinds, so
+        // landing on all of them is a narrowing the reader has to repeat by
+        // hand against a count that was already specific.
+        to: "/admin/queue?kind=payment",
+    },
     { key: "campaigns_to_review", label: "Campaign reviews", to: "/admin/campaign-reviews" },
     {
         key: "campaigns_to_spot_check",
         label: "Live briefs to spot-check",
         to: "/admin/campaign-reviews",
     },
-    { key: "collaborations_to_move", label: "Collaborations to move", to: "/admin/queue" },
+    {
+        key: "collaborations_to_move",
+        label: "Collaborations to move",
+        to: "/admin/queue?kind=collaboration",
+    },
     { key: "brands_to_verify", label: "Brand reviews", to: "/admin/brand-reviews" },
     {
         key: "creators_to_review",
@@ -60,7 +72,11 @@ export const NEEDS_DOING = [
         to: "/admin/creator-reviews",
         adminOnly: true,
     },
-    { key: "questions_unanswered", label: "Questions unanswered", to: "/admin/queue" },
+    {
+        key: "questions_unanswered",
+        label: "Questions unanswered",
+        to: "/admin/queue?kind=question",
+    },
     {
         key: "circumvention_open",
         label: "Off-platform reports",
@@ -182,7 +198,32 @@ export function MoneyHero({ period, series, payouts, allAccess }) {
     // because they find out by pressing it. The action queue is where they
     // would record the payout anyway, so it is the right door rather than a
     // consolation one.
-    const stuckTo = allAccess ? "/admin/health" : "/admin/queue";
+    // **And nothing stuck is no link at all.** "₹0 · nothing past the window"
+    // is not a problem, so a tile offering the list behind it would offer a
+    // list with nothing in it — the approximate-destination fault in its
+    // mildest form, and the reader still believes the list.
+    const stuckTo = !stuck
+        ? undefined
+        : allAccess
+          ? "/admin/health"
+          : "/admin/queue?kind=payment";
+    // Where each figure leads, named together so the four can be read against
+    // each other.
+    //
+    // **Two of them land on the same list, and that is the honest answer.**
+    // Stuck is money past `PAYOUT_STUCK_DAYS` and the queue's own overdue
+    // marker is each brief's own payout window — three payout numbers that
+    // deliberately differ (see `PAYOUT_ALERT_DAYS` beside them) — so a link
+    // labelled "stuck" landing on a list built from the other bar would be two
+    // definitions of late wearing one word. The queue is where the payout gets
+    // recorded either way, so it is the right door rather than a consolation.
+    //
+    // **"Paid out" goes to the audit log**, which is the only list of money
+    // that has already gone, and it is admin-only — so for a scoped console
+    // the tile is a readout rather than a link to a screen the reader cannot
+    // open, the same split `stuckTo` makes.
+    const paidTo = allAccess ? "/admin/audit?family=payment" : undefined;
+    const owedTo = "/admin/queue?kind=payment";
     return (
         <section data-testid={IDS.hero} className={`${PANEL} p-inner`}>
             {/* **Whose money, said once.** Every figure here is already
@@ -203,6 +244,8 @@ export function MoneyHero({ period, series, payouts, allAccess }) {
                 <Figure
                     label={`Paid out · last ${period?.days ?? 30} days`}
                     testid={IDS.heroFigure("paid")}
+                    to={paidTo}
+                    title={paidTo ? "Open the payment log" : undefined}
                     big
                 >
                     <span className="inline-flex items-baseline">
@@ -216,7 +259,12 @@ export function MoneyHero({ period, series, payouts, allAccess }) {
                     />
                 </Figure>
 
-                <Figure label="Owed to creators" testid={IDS.heroFigure("pending")}>
+                <Figure
+                    label="Owed to creators"
+                    testid={IDS.heroFigure("pending")}
+                    to={owedTo}
+                    title="Open the payouts to record"
+                >
                     <span className="inline-flex items-baseline">
                         <span aria-hidden="true">₹</span>
                         <AnimatedNumber value={payouts?.pending ?? 0} format={GROUPED} />
@@ -234,7 +282,12 @@ export function MoneyHero({ period, series, payouts, allAccess }) {
                     who cannot separate it — and nothing at all in a
                     screenshot. At zero it is muted: a quiet number in the
                     danger colour is how a warning stops being read. */}
-                <Figure label={`Stuck · over ${bar ?? 15} days`} testid={IDS.heroFigure("stuck")}>
+                <Figure
+                    label={`Stuck · over ${bar ?? 15} days`}
+                    testid={IDS.heroFigure("stuck")}
+                    to={stuckTo}
+                    title={allAccess ? "Open the health checks" : "Open the payouts to record"}
+                >
                     <span
                         className={
                             "inline-flex items-baseline " + (stuck ? "text-state-rejected" : "")
@@ -243,24 +296,33 @@ export function MoneyHero({ period, series, payouts, allAccess }) {
                         <span aria-hidden="true">₹</span>
                         <AnimatedNumber value={stuck} format={GROUPED} />
                     </span>
-                    {stuck ? (
-                        <Link
-                            to={stuckTo}
-                            className={`text-meta text-state-rejected underline-offset-4 hover:underline ${CALM} ${FOCUS}`}
-                        >
-                            {payouts.stuck_count} past the window
-                        </Link>
-                    ) : (
-                        <span className="text-meta text-muted-foreground">
-                            nothing past the window
-                        </span>
-                    )}
+                    {/* **Plain text now that the tile itself is the link.**
+                        An anchor inside an anchor is invalid markup browsers
+                        resolve by dropping one of them — the rule the campaign
+                        card already holds — so the count keeps the danger tone
+                        and loses the second link, which went to the same
+                        place. */}
+                    <span
+                        className={
+                            "text-meta " +
+                            (stuck ? "text-state-rejected" : "text-muted-foreground")
+                        }
+                    >
+                        {stuck
+                            ? `${payouts.stuck_count} past the window`
+                            : "nothing past the window"}
+                    </span>
                 </Figure>
 
                 {/* An age rather than an amount, which is the one thing the
                     three figures beside it cannot say: ₹40,000 owed is a
                     different problem at three days and at three months. */}
-                <Figure label="Oldest approval unpaid" testid={IDS.heroFigure("oldest")}>
+                <Figure
+                    label="Oldest approval unpaid"
+                    testid={IDS.heroFigure("oldest")}
+                    to={owedTo}
+                    title="Open the payouts to record"
+                >
                     <span>
                         {payouts?.oldest_days == null ? (
                             "—"
@@ -288,21 +350,153 @@ export function MoneyHero({ period, series, payouts, allAccess }) {
     );
 }
 
-function Figure({ label, children, big, testid }) {
+/**
+ * One figure, and where it leads.
+ *
+ * **WeAre: "overview should be clickable tiles".** A count is a description
+ * of a set, and the whole reason somebody reads it is to go and look at that
+ * set — so where a list of exactly those records exists in this console, the
+ * tile is a link to it and says so on hover. The ones with `to` left off are
+ * left off deliberately rather than pointed somewhere approximate: a tile
+ * that lands on a list which is not what it counted is worse than a tile that
+ * does nothing, because the reader believes the list.
+ *
+ * `title` carries the destination's own words, so the promise is readable
+ * before the press and legible to a screen reader, which gets the link text
+ * and not the hover.
+ */
+function Figure({ label, children, big, testid, to, title }) {
     const [value, note] = React.Children.toArray(children);
-    return (
-        <div data-testid={testid} className="lg:px-5 lg:first:pl-0 lg:last:pr-0">
+    const body = (
+        <>
             <p className="text-label text-muted-foreground">{label}</p>
             <p className={"mt-2 app-figure leading-none " + (big ? "text-h2" : "text-h3")}>
                 {value}
             </p>
             <p className="mt-2">{note}</p>
-        </div>
+        </>
+    );
+    // **The hover tint is on the tile and the divider is not.** These sit in a
+    // `divide-x` row, so a background on the padded box would paint over the
+    // hairline beside it; `rounded-sm` and the negative inset keep the tint
+    // inside the figure's own column.
+    const frame = "lg:px-5 lg:first:pl-0 lg:last:pr-0";
+    if (!to) {
+        return (
+            <div data-testid={testid} className={frame}>
+                {body}
+            </div>
+        );
+    }
+    return (
+        <Link
+            to={to}
+            data-testid={testid}
+            title={title}
+            className={`group block rounded-sm ${frame} ${CALM} ${FOCUS} hover:bg-muted`}
+        >
+            {body}
+            <span className="sr-only">{title ? ` — ${title}` : ""}</span>
+        </Link>
     );
 }
 
 /**
- * Band two: what is waiting on somebody.
+ * Band two: what is actually running.
+ *
+ * **WeAre, looking at the reworked page: "overview need better metrics like
+ * live campaigns".** The money hero answers what the operation earned, which
+ * is a question about the past; this answers what it is carrying, which is the
+ * one somebody acts on today. Three of these figures were already in the
+ * payload and thrown away by the screen.
+ *
+ * Four figures of four kinds again — a count, a fraction, a count, a count —
+ * because four of a kind is a table and the hero's rule is the reason this is
+ * a second band rather than four more columns on the first.
+ */
+export function Operating({ campaigns, operations }) {
+    const c = campaigns || {};
+    const o = operations || {};
+    const needed = Number(o.seats_needed || 0);
+    const filled = Number(o.seats_filled || 0);
+    const short = Number(o.briefs_short || 0);
+    const horizon = o.shoot_horizon_days || 7;
+    return (
+        <section data-testid={IDS.operating} className="mt-6">
+            <h3 className="text-label text-muted-foreground">Running now</h3>
+            <div
+                className={`${PANEL} mt-2 grid gap-6 p-inner sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-divider`}
+            >
+                {/* **Both brief figures land on the live list, and the
+                    second is not given a narrower one.** "4 briefs short" is a
+                    fill shortfall computed on the server from
+                    `_filled_counts_for`, and the campaigns list has no fill
+                    filter to receive it — inventing one in the browser would
+                    be the second definition of "nearly full" that the
+                    shortfall is counted server-side to prevent. */}
+                <Figure
+                    label="Live briefs"
+                    testid={IDS.operatingFigure("live")}
+                    to="/admin/campaigns?status=open"
+                    title="Open the live briefs"
+                >
+                    <AnimatedNumber value={Number(c.live || 0)} format={INT} />
+                    <span className="text-label text-muted-foreground">
+                        {Number(c.upcoming || 0)} upcoming
+                    </span>
+                </Figure>
+                <Figure
+                    label="Seats filled"
+                    testid={IDS.operatingFigure("seats")}
+                    to="/admin/campaigns?status=open"
+                    title="Open the live briefs"
+                >
+                    {/* A fraction, not a percentage. At a glance "11 of 18"
+                        says how many people are still to be found; "61%" has
+                        to be converted back before it means anything, and the
+                        thing being asked is how much work is left. */}
+                    {needed ? `${INT(filled)} of ${INT(needed)}` : "—"}
+                    <span className="text-label text-muted-foreground">
+                        {needed === 0
+                            ? "no live briefs"
+                            : short === 0
+                              ? "every brief is full"
+                              : `${INT(short)} ${short === 1 ? "brief" : "briefs"} short`}
+                    </span>
+                </Figure>
+                {/* **No link, deliberately.** This counts creators part-way
+                    through a collaboration, and no list in this console holds
+                    that set: the creator directory is everybody, and the
+                    queue's collaboration rows are the ones needing a move,
+                    which is a different question. A tile landing on a list
+                    that is not what it counted is worse than a tile that does
+                    nothing, because the reader believes the list. */}
+                <Figure label="Creators working" testid={IDS.operatingFigure("working")}>
+                    <AnimatedNumber value={Number(o.creators_working || 0)} format={INT} />
+                    <span className="text-label text-muted-foreground">
+                        mid-campaign right now
+                    </span>
+                </Figure>
+                <Figure
+                    label="Shoots booked"
+                    testid={IDS.operatingFigure("shoots")}
+                    to="/calendar"
+                    title="Open the calendar"
+                >
+                    <AnimatedNumber value={Number(o.shoots_ahead || 0)} format={INT} />
+                    {/* The link moved up to the tile, so the note is plain —
+                        an anchor inside an anchor is invalid markup. */}
+                    <span className="text-label text-muted-foreground">
+                        next {horizon} days
+                    </span>
+                </Figure>
+            </div>
+        </section>
+    );
+}
+
+/**
+ * Band three: what is waiting on somebody.
  *
  * **Only the queues with something in them.** A list of eleven rows that are
  * mostly zero is a list nobody reads, and a zero is not a job. With nothing
@@ -358,6 +552,18 @@ export function BandsSkeleton() {
                     ))}
                 </div>
                 <Skeleton className="mt-5 h-16 w-full" />
+            </div>
+            <div className="mt-6">
+                <Skeleton className="h-3 w-24" />
+                <div className={`${PANEL} mt-2 grid gap-6 p-inner sm:grid-cols-2 lg:grid-cols-4`}>
+                    {[0, 1, 2, 3].map((i) => (
+                        <div key={i}>
+                            <Skeleton className="h-3 w-24" />
+                            <Skeleton className="mt-2 h-7 w-24" />
+                            <Skeleton className="mt-2 h-3 w-28" />
+                        </div>
+                    ))}
+                </div>
             </div>
             <div className="mt-6">
                 <Skeleton className="h-3 w-20" />

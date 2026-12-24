@@ -26,6 +26,7 @@ import {
 
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { api } from "@/lib/api";
+import { useArrivingFilter, useClearArrivingFilter } from "@/lib/arrivingFilter";
 import { compensationLabel, feeFigure, isBarter, isTravelOnly } from "@/lib/compensation";
 import { EXECUTION_FILTERS } from "@/lib/execution";
 import { canShare, shareCode } from "@/lib/shareLink";
@@ -147,6 +148,14 @@ export default function AdminCampaigns({
     useEffect(() => {
         if (location.state?.savedFilter) apply(location.state.savedFilter);
     }, [location.state, apply]);
+
+    // **Arrived from the Overview's "Live briefs".** That figure counts
+    // exactly `LIVE_CAMPAIGN_STATUSES`, so the link it offers has to land on
+    // the same set — a figure whose one next step opens an unfiltered list is
+    // the health panel's `?panel=suggested` fault again, where the control
+    // existed and the screen read nothing.
+    useArrivingFilter(["status"], (next) => patch({ ...next, page: 1 }));
+    const dropArriving = useClearArrivingFilter(["status"]);
 
     useEffect(() => {
         const t = setTimeout(() => {
@@ -551,6 +560,7 @@ export default function AdminCampaigns({
     const clearFilters = () => {
         setTyped("");
         reset();
+        dropArriving();
         onClearBrand?.();
     };
 

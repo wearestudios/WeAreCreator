@@ -10,7 +10,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 
-import { MoneyHero, NeedsDoing, NEEDS_DOING } from "@/components/admin/console/OverviewBands";
+import {
+    MoneyHero,
+    NeedsDoing,
+    Operating,
+    NEEDS_DOING,
+} from "@/components/admin/console/OverviewBands";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -55,16 +60,19 @@ describe("the stuck figure leads somewhere its reader can go", () => {
         />
     );
 
+    // The destination carries the narrowing now ("₹2.4L owed across 9
+    // approvals" is a count of exactly the queue's payment rows), so these
+    // match on the path and the filter rather than on an exact href.
+    const stuckHref = () => testid("admin-overview-hero-stuck")?.getAttribute("href");
+
     it("sends an admin to the health panel", () => {
         draw(hero(true));
-        expect(q('a[href="/admin/health"]')).not.toBeNull();
-        expect(q('a[href="/admin/queue"]')).toBeNull();
+        expect(stuckHref()).toBe("/admin/health");
     });
 
     it("sends a scoped console to the action queue instead", () => {
         draw(hero(false));
-        expect(q('a[href="/admin/health"]')).toBeNull();
-        expect(q('a[href="/admin/queue"]')).not.toBeNull();
+        expect(stuckHref()).toBe("/admin/queue?kind=payment");
     });
 
     it("offers no link at all when nothing is stuck", () => {
@@ -77,6 +85,7 @@ describe("the stuck figure leads somewhere its reader can go", () => {
             />,
         );
         expect(q('a[href="/admin/health"]')).toBeNull();
+        expect(testid("admin-overview-hero-stuck").tagName).toBe("DIV");
         expect(container.textContent).toContain("nothing past the window");
     });
 });
@@ -139,5 +148,49 @@ describe("needs doing draws the queues with something in them", () => {
 
     it("gives every row somewhere to go", () => {
         expect(NEEDS_DOING.every((r) => r.to.startsWith("/admin/"))).toBe(true);
+    });
+});
+
+describe("running now, and which figures are doors", () => {
+    // WeAre asked for clickable tiles. The rule that keeps that honest is the
+    // health panel's: a figure leads to the list it counted, or it leads
+    // nowhere — a tile landing somewhere approximate is worse than one that
+    // does nothing, because the reader believes the list.
+    const band = () => (
+        <Operating
+            campaigns={{ live: 4, upcoming: 2, filled: 11, needed: 18, short: 4 }}
+            operations={{ creators_working: 7, shoots_booked: 3 }}
+        />
+    );
+    const href = (key) =>
+        testid(`admin-overview-operating-${key}`)?.getAttribute("href") ?? null;
+
+    it("sends both brief figures to the live list", () => {
+        draw(band());
+        expect(href("live")).toBe("/admin/campaigns?status=open");
+        expect(href("seats")).toBe("/admin/campaigns?status=open");
+    });
+
+    it("sends the booked shoots to the calendar", () => {
+        draw(band());
+        expect(href("shoots")).toBe("/calendar");
+    });
+
+    it("leaves creators working as a readout", () => {
+        // No list in this console holds creators mid-collaboration: the
+        // directory is everybody and the queue's rows are the ones needing a
+        // move, which is a different question.
+        draw(band());
+        expect(href("working")).toBeNull();
+        expect(testid("admin-overview-operating-working").tagName).toBe("DIV");
+    });
+
+    it("never nests one link inside another", () => {
+        // An anchor inside an anchor is invalid markup, which browsers
+        // resolve by dropping one of them — the campaign card's rule.
+        draw(band());
+        for (const a of container.querySelectorAll("a")) {
+            expect(a.querySelector("a")).toBeNull();
+        }
     });
 });

@@ -9,6 +9,7 @@
 // from 64px to 201px, which turns a log you scan into one you scroll.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { useArrivingFilter, useClearArrivingFilter } from "@/lib/arrivingFilter";
 import { ScrollText } from "lucide-react";
 
 import { notifyError } from "@/lib/feedback";
@@ -102,6 +103,12 @@ export default function AdminAudit() {
     useEffect(() => {
         if (location.state?.savedFilter) apply(location.state.savedFilter);
     }, [location.state, apply]);
+
+    // Arrived from the Overview's "Paid out" figure, which is money that has
+    // already gone — and the only list of that in the console is this log,
+    // narrowed to the payment family.
+    useArrivingFilter(["family"], (next) => patch(next));
+    const dropArriving = useClearArrivingFilter(["family"]);
 
     useEffect(() => {
         const t = setTimeout(() => {
@@ -243,6 +250,7 @@ export default function AdminAudit() {
     const clearAll = () => {
         setTypedActor("");
         reset();
+        dropArriving();
     };
 
     const chips = [

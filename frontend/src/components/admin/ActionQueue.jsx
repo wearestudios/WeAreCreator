@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
+import { useArrivingFilter, useClearArrivingFilter } from "@/lib/arrivingFilter";
 import { ADMIN_PEEK, ADMIN_QUEUE as IDS } from "@/constants/testIds";
 import { ListEmptyState } from "@/components/data/DenseView";
 import { AdvanceDialog, ConfirmDialog } from "./dialogs";
@@ -91,6 +92,21 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
     const [suspensions, setSuspensions] = useState(null);
     const [waiting, setWaiting] = useState([]);
     const [kind, setKind] = useState("");
+    // **Arrived here from a figure on the Overview.** "₹2.4L owed across 9
+    // approvals" is a count of exactly the payment rows below, so the link
+    // that offers it lands on them rather than on the whole queue and a
+    // narrowing somebody has to repeat by hand.
+    useArrivingFilter(["kind"], ({ kind: k }) => {
+        if (KINDS.includes(k)) setKind(k);
+    });
+    const dropArriving = useClearArrivingFilter(["kind"]);
+    // Clearing has to take the query parameter with it: the reader dismissed
+    // the filter, the address bar did not, and the address bar wins on the
+    // next reload.
+    const clearKind = () => {
+        setKind("");
+        dropArriving();
+    };
     const [showWaiting, setShowWaiting] = useState(false);
     const [busyId, setBusyId] = useState(null);
     const [submitting, setSubmitting] = useState(false);
@@ -722,7 +738,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                 >
                     <KindChip
                         on={!kind}
-                        onClick={() => setKind("")}
+                        onClick={clearKind}
                         testid={IDS.filter("all")}
                         label={`All ${total}`}
                     />
@@ -765,7 +781,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                         Icon={CheckCircle2}
                         testid={IDS.empty}
                         filtered={Boolean(kind)}
-                        onClearFilters={() => setKind("")}
+                        onClearFilters={clearKind}
                         emptyTitle="Inbox zero."
                         emptyBody="Nothing is waiting on a decision from you."
                         filteredTitle="Nothing of that kind is waiting."
