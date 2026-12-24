@@ -378,8 +378,8 @@ function Person({ row, sub, testid, children }) {
             <div className="min-w-0 flex-1">
                 <p className="truncate text-body-lg font-semibold">{row.name || "No name"}</p>
                 <p className="truncate text-meta text-muted-foreground">{sub}</p>
+                <StaffAccessTag row={row} />
             </div>
-            <StaffAccessTag row={row} />
             {children}
         </li>
     );
