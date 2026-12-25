@@ -295,7 +295,7 @@ export default function CollaborationDetailPage() {
                         )}
                     </div>
                     <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-border pt-5 lg:grid-cols-4">
-                        <Field label="Our fee">₹{formatRupees(payment.platform_fee)}</Field>
+                        <Field label="Our commission">₹{formatRupees(payment.platform_fee)}</Field>
                         <Field label="Charged to the brand">
                             ₹{formatRupees(payment.brand_invoice_amount)}
                         </Field>
@@ -350,7 +350,7 @@ export default function CollaborationDetailPage() {
         },
         {
             key: "history",
-            label: "What happened",
+            label: "Activity",
             node: (
                 <Panel>
                     <ol>
@@ -496,10 +496,10 @@ export default function CollaborationDetailPage() {
             <ConfirmDialog
                 open={dialog.kind === "decline"}
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
-                kicker="Say no"
+                kicker="Decline"
                 title={`Decline ${collab?.creator?.name || "this creator"}?`}
                 description="The creator is told why. No fee was agreed, so no payment is due."
-                confirmLabel="Say no"
+                confirmLabel="Decline"
                 submitting={busy === "decline"}
                 onSubmit={(body) =>
                     act(

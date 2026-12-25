@@ -189,7 +189,7 @@ export default function TakedownPanel({
                             className="h-12 px-6"
                         >
                             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                            Ask for it to come down
+                            Request takedown
                         </Button>
                         <Button
                             variant="ghost"

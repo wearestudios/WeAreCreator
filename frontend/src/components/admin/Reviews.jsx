@@ -592,7 +592,7 @@ export function CampaignReviews({ onChanged }) {
                 altPrimary: (r) =>
                     r.auto_published
                         ? {
-                              label: "Looks fine",
+                              label: "Mark as checked",
                               path: `/admin/campaigns/${r.id}/spot-check`,
                               message: `“${r.title}” marked as checked`,
                               testid: TRUST.spotCheck,

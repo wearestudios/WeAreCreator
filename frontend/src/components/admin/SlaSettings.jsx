@@ -58,7 +58,7 @@ export default function SlaSettings() {
                 )
             );
         } catch (err) {
-            notifyError(err, { fallback: "The SLA settings couldn't load." });
+            notifyError(err, { fallback: "The deadlines couldn't load." });
         }
     }, []);
 

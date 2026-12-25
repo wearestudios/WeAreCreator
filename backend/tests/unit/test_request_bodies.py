@@ -1,6 +1,6 @@
 """A call that sends nothing to a route that needs a body.
 
-"Take on" on the shared application page posted to `/accept` with no body.
+"Accept" on the shared application page posted to `/accept` with no body.
 The route's payload is all optional, but FastAPI still refuses a request that
 carries none, so the button answered "Field required" for the brand and for an
 admin alike. Every caller test passed, because the caller was there.

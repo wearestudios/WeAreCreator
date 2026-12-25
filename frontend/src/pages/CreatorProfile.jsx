@@ -373,7 +373,7 @@ const About = ({ profile }) => (
                 <Row label="Genres">
                     <Chips values={profile.genres} testid={IDS.genres} />
                 </Row>
-                <Row label="Work you take on">
+                <Row label="Types of campaign">
                     <Chips values={profile.niches} testid={IDS.niches} />
                 </Row>
                 <Row label="Platforms">

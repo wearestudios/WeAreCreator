@@ -203,7 +203,7 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
             {(dispute || raising) && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="app-name">
-                        {open ? "They disagree" : dispute ? "They disagreed" : "Raise a dispute"}
+                        {open ? "Dispute open" : dispute ? "Dispute settled" : "Raise a dispute"}
                     </h2>
                     {/* **The freeze is said, not implied.** Somebody wondering
                         why their payment has not moved is owed the reason on
@@ -321,7 +321,7 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
                             className="h-12 px-6"
                         >
                             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                            Raise it
+                            Raise dispute
                         </Button>
                         <Button
                             variant="ghost"

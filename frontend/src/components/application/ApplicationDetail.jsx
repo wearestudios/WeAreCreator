@@ -21,6 +21,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
+import { categoryLabel } from "@/lib/categories";
 import { formatCompensation, formatRupees, isBarter, isTravelOnly } from "@/lib/compensation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -291,7 +292,7 @@ export default function ApplicationDetail({
     const takeOn =
         commercial?.amount_locked && commercial.locked_amount != null
             ? `Accept at ₹${formatRupees(commercial.locked_amount)}`
-            : "Take on";
+            : "Accept";
     const deskNow = desk?.primary?.(actions, app?.state);
 
     const spinner = (key) => busy === key && <Loader2 className="mr-2 h-4 w-4 animate-spin" />;
@@ -323,7 +324,7 @@ export default function ApplicationDetail({
                             }
                         >
                             {spinner("decline")}
-                            Say no
+                            Decline
                         </Button>
                     )}
                     {actions.can_approve_profile && (
@@ -668,7 +669,7 @@ export default function ApplicationDetail({
                     line: [
                         app?.creator?.follower_count != null &&
                             `${compact(app.creator.follower_count)} followers`,
-                        (app?.creator?.niches || [])[0],
+                        categoryLabel((app?.creator?.niches || [])[0] || ""),
                         app?.creator?.city,
                     ]
                         .filter(Boolean)
@@ -708,7 +709,7 @@ export default function ApplicationDetail({
                                         data-testid={APPLICATION.commercialType}
                                         className="text-meta text-muted-foreground"
                                     >
-                                        Campaign fee: ₹ {pays}
+                                        Campaign fee: {pays}
                                     </p>
                                 </div>
                                 {fee != null && (

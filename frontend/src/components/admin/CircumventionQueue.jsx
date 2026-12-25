@@ -123,7 +123,7 @@ export default function CircumventionQueue({ onChanged }) {
                     title: `Did ${r.creator_name || "this creator"} take work outside WeAre?`,
                     said: [{ name: r.reported_by_name, text: r.evidence }],
                     checks: [
-                        { label: "What happened", value: r.reason_label || "Not said" },
+                        { label: "Type of activity", value: r.reason_label || "Not stated" },
                         {
                             label: "Campaign",
                             value: (

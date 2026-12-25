@@ -107,7 +107,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
 
                     <div className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="circumvention-reason">What happened</Label>
+                            <Label htmlFor="circumvention-reason">Type of activity</Label>
                             <select
                                 id="circumvention-reason"
                                 data-testid={IDS.reportReason}
@@ -125,7 +125,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
 
                         <div className="space-y-1.5">
                             <Label htmlFor="circumvention-evidence">
-                                What happened, and where
+                                Describe what happened and where
                             </Label>
                             <Textarea
                                 id="circumvention-evidence"
@@ -159,7 +159,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
                             className="min-h-[2.75rem]"
                         >
                             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Send for review
+                            Submit for review
                         </Button>
                     </DialogFooter>
                 </DialogContent>

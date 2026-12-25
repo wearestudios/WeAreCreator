@@ -1,7 +1,7 @@
 // Why this brief cannot go out yet, said before the button is pressed.
 //
 // **Drafting was always open to an unverified brand; the wall was silent.**
-// They filled the form, pressed "Send for review", and got a toast — which
+// They filled the form, pressed "Submit for review", and got a toast — which
 // arrives after the work, names the state rather than the fix, and is gone in
 // four seconds. The refusal was correct and the moment was wrong.
 //

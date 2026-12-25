@@ -144,7 +144,7 @@ export const sectionsFor = (role) =>
 export const topSectionsFor = (role) => sectionsFor(role).filter((s) => s.top);
 
 export const MORE_GROUPS = [
-    ["sort", "Sort out"],
+    ["sort", "Issues and requests"],
     ["doing", "Performance"],
     ["setup", "Set up"],
 ];

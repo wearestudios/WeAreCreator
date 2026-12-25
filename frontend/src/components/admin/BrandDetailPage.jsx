@@ -164,7 +164,7 @@ export default function BrandDetailPage() {
                         title="Agreed with them"
                         facts={[
                             brand.commission_effective?.percent != null && {
-                                label: "Our fee",
+                                label: "Our commission",
                                 value: `${brand.commission_effective.percent}% on top of creator fees`,
                             },
                             {
@@ -479,7 +479,7 @@ export default function BrandDetailPage() {
                             },
                             {
                                 key: "team",
-                                label: "Our side",
+                                label: "Internal",
                                 node: (
                                     <>
                                         <Section id="team" title="WeAre team on this brand">

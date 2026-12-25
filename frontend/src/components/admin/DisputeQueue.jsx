@@ -20,7 +20,7 @@ import Inbox from "./console/Inbox";
 const TABS = [
     { key: "open", label: "Open" },
     { key: "resolved", label: "Settled" },
-    { key: "withdrawn", label: "Taken back" },
+    { key: "withdrawn", label: "Withdrawn" },
 ];
 
 const EMPTY = {

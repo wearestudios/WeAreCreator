@@ -58,7 +58,7 @@ const SAID = {
     "campaign.budget_override": "Approved a fee over budget on",
     "campaign.refund": "Decided the refund for",
     "campaign.fee": "Set our fee for",
-    "collaboration.accept": "Took on",
+    "collaboration.accept": "Accepted",
     "collaboration.decline": "Declined",
     "collaboration.advance": "Moved forward",
     "collaboration.revert": "Moved back one step",

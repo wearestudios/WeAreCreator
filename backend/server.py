@@ -24422,7 +24422,7 @@ async def _overdue_check(targets: dict, now: datetime) -> dict:
     return {
         "key": "overdue",
         "presorted": True,
-        "label": "Past their target",
+        "label": "Overdue",
         "blurb": "Records past their target time, longest overdue first.",
         "items": rows[:100],
         # The full number, because the list is capped and a panel that shows
@@ -24868,7 +24868,7 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
     checks.append(
         {
             "key": "invoices_overdue",
-            "label": "Brands owing us",
+            "label": "Overdue brand invoices",
             "blurb": f"Invoices past their {await payment_terms_days()}-day terms.",
             "items": [
                 {
@@ -24934,7 +24934,7 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
     checks.append(
         {
             "key": "verification_expiring",
-            "label": "Checks running out",
+            "label": "Verification expiring",
             "blurb": (
                 f"Verified more than {validity} days ago, or within "
                 f"{VERIFICATION_WARNING_DAYS} days of it."

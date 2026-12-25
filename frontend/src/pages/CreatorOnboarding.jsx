@@ -85,7 +85,7 @@ const STEPS = [
     { key: "make", name: "Your topics", title: "Which topics do you post about?", fields: ["genres"] },
     {
         key: "cover",
-        name: "Work you take on",
+        name: "Types of campaign",
         title: "What type of work do you want from brands?",
         fields: ["niches"],
     },

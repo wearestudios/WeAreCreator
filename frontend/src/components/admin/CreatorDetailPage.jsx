@@ -42,6 +42,7 @@ import { CampaignLink, CollaborationLink } from "@/components/admin/links";
 import { ViewAsButton } from "@/components/admin/ViewAsButton";
 import TagEditor from "@/components/tags/TagEditor";
 import { FactsCard, WorkRow } from "@/components/admin/console/ListDetail";
+import { categoryLabel } from "@/lib/categories";
 import { formatDate as shortDate } from "@/lib/time";
 import { isBarter } from "@/lib/compensation";
 import { useAdminConsole } from "@/pages/AdminConsole";
@@ -186,7 +187,7 @@ export default function CreatorDetailPage() {
                         </>
                     ),
                     line: [
-                        creator.niches?.slice(0, 2).join(" and "),
+                        creator.niches?.slice(0, 2).map(categoryLabel).join(" and "),
                         creator.address || creator.city,
                     ]
                         .filter(Boolean)
@@ -454,7 +455,7 @@ export default function CreatorDetailPage() {
                                                         : "Self-reported"}
                                                 </Field>
                                                 <Field label="Niches">
-                                                    {creator.niches?.join(", ")}
+                                                    {creator.niches?.map(categoryLabel).join(", ")}
                                                 </Field>
                                                 <Field label="Genres">
                                                     {creator.genres?.join(", ")}

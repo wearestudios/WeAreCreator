@@ -234,7 +234,7 @@ function AddSomeone({ open, onClose, onAdded }) {
                                         setMade(true);
                                     }}
                                 >
-                                    Make one
+                                    Generate password
                                 </Button>
                             </div>
                         ) : (
