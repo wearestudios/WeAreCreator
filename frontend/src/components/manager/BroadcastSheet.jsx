@@ -25,7 +25,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
 
     const toReview = () => {
         if (message.trim().length < 3) {
-            setErr("Write something first.");
+            setErr("Enter a message first.");
             return;
         }
         setErr("");
@@ -47,8 +47,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                             Sent
                         </SheetTitle>
                         <SheetDescription className="mt-2 text-meta text-muted-foreground">
-                            {report.delivered} delivered · {report.failed} didn't go through.
-                            Everyone got it in the app either way.
+                            {report.delivered} delivered · {report.failed} not delivered on WhatsApp. Everyone received it in the app.
                         </SheetDescription>
 
                         <ul data-testid={IDS.report} className="mt-5 divide-y divide-divider">
@@ -90,8 +89,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                             Send to {count} {count === 1 ? "creator" : "creators"}?
                         </SheetTitle>
                         <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                            This goes out on WhatsApp and can't be taken back. Read it once
-                            more.
+                            This is sent on WhatsApp and can't be recalled. Please check it.
                         </SheetDescription>
 
                         <blockquote
@@ -118,7 +116,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                                 className="bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 <Send className="mr-2 h-4 w-4" />
-                                Send it
+                                Send message
                             </BigButton>
                             <BigButton
                                 type="button"
@@ -137,7 +135,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                             Message everyone
                         </SheetTitle>
                         <SheetDescription className="mt-2 text-meta text-muted-foreground">
-                            Goes to the {count} {count === 1 ? "creator" : "creators"} still
+                            Sent to the {count} {count === 1 ? "creator" : "creators"} still
                             expected on this campaign.
                         </SheetDescription>
 
@@ -147,7 +145,7 @@ export default function BroadcastSheet({ open, onClose, recipients, onSend, busy
                             rows={5}
                             maxLength={1000}
                             data-testid={IDS.message}
-                            placeholder="e.g. Parking is round the back today — ask for Riya at the events desk."
+                            placeholder="For example: parking is at the back today. Ask for Riya at the events desk."
                             className="mt-5 rounded-lg border-border text-body focus-visible:ring-ring"
                         />
                         <p className="mt-2 text-right text-meta text-muted-foreground">

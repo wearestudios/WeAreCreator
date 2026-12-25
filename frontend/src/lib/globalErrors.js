@@ -69,7 +69,7 @@ function reportCrash(error, source) {
     logError(error, { source });
     // No stack, no "TypeError", no endpoint. The person reading this cannot act
     // on any of it, and a UI that shows its own internals reads as broken twice.
-    const message = "Something went wrong. Try that again.";
+    const message = "Something went wrong. Please try again.";
     toast.error(message, { id: toastId(message), duration: TOAST_DURATION.error });
 }
 

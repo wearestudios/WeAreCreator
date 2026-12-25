@@ -43,22 +43,22 @@ export function describeFailure(err) {
     // server could have told us and nothing wrong with what was asked.
     if (err && !err.response) {
         return {
-            message: "That didn't reach us — check your connection and try again.",
+            message: "We couldn't reach the server. Check your connection and try again.",
             retryable: true,
         };
     }
     if (status === 401) {
         return {
-            message: "Your session has expired. Sign in again to carry on.",
+            message: "Your session has expired. Sign in again to continue.",
             retryable: false,
         };
     }
     if (status === 403 && !detail) {
-        return { message: "You don't have access to that.", retryable: false };
+        return { message: "You don't have access to this.", retryable: false };
     }
     if (status === 404 && !detail) {
         return {
-            message: "That's no longer there — reload and try again.",
+            message: "This no longer exists. Reload and try again.",
             retryable: false,
         };
     }
@@ -66,7 +66,7 @@ export function describeFailure(err) {
         // Somebody else moved it. Retrying the same call would fail the same
         // way; what is needed is a fresh look at the current state.
         return {
-            message: formatApiError(err) || "That just changed — reload and try again.",
+            message: formatApiError(err) || "This was just updated. Reload and try again.",
             retryable: false,
         };
     }
@@ -78,7 +78,7 @@ export function describeFailure(err) {
     }
     if (status >= 500) {
         return {
-            message: "Something broke on our side. Try again in a moment.",
+            message: "Something went wrong on our side. Try again in a moment.",
             retryable: true,
         };
     }

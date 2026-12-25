@@ -38,7 +38,7 @@ const INVOICE_WORDS = {
 const INVOICE_STATES = [
     { value: "sent", label: "Mark sent", done: "Invoice sent" },
     { value: "settled", label: "Mark paid", done: "Invoice paid" },
-    { value: "pending", label: "Take it back", done: "Invoice taken back" },
+    { value: "pending", label: "Mark as not sent", done: "Invoice marked as not sent" },
 ];
 
 export default function CollaborationDetailPage() {
@@ -119,7 +119,7 @@ export default function CollaborationDetailPage() {
             mark_received: "Marked received on their behalf. The creator has been told",
             accept: "Accepted for the brand. The brand has been told",
             approve_draft: "Draft approved for the brand. The brand has been told",
-            request_draft_changes: "Sent back for the brand. The brand has been told",
+            request_draft_changes: "Returned for the brand. The brand has been told",
             approve_content: "Content approved for the brand. The brand has been told",
         }[action.key];
         const request = () => {
@@ -193,7 +193,7 @@ export default function CollaborationDetailPage() {
                 onClick={advance}
                 className="h-14 w-full text-body-lg"
             >
-                {ADVANCE_VERB[collab.next_state] || "Move it on"}
+                {ADVANCE_VERB[collab.next_state] || "Move to next step"}
             </Button>
         );
     };
@@ -223,18 +223,18 @@ export default function CollaborationDetailPage() {
                 items={[
                     collab.creator?.id && {
                         key: "creator",
-                        label: "Open their page",
+                        label: "Open creator profile",
                         to: `/admin/creators/${collab.creator.id}`,
                         "data-testid": IDS.creatorLink,
                     },
                     collab.can_cancel && {
                         key: "revert",
-                        label: "Go back one step",
+                        label: "Move back one step",
                         onSelect: () => setDialog({ kind: "revert" }),
                     },
                     collab.can_cancel && {
                         key: "cancel",
-                        label: "Call it off",
+                        label: "Cancel collaboration",
                         danger: true,
                         onSelect: () => setDialog({ kind: "cancel" }),
                     },
@@ -275,7 +275,7 @@ export default function CollaborationDetailPage() {
                             <p className="text-meta text-muted-foreground">
                                 {payment.state === "paid"
                                     ? "Paid to the creator"
-                                    : "To pay the creator"}
+                                    : "Due to the creator"}
                             </p>
                             <p
                                 data-testid={DIDS.stat("payout")}
@@ -296,7 +296,7 @@ export default function CollaborationDetailPage() {
                     </div>
                     <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-border pt-5 lg:grid-cols-4">
                         <Field label="Our fee">₹{formatRupees(payment.platform_fee)}</Field>
-                        <Field label="The brand pays">
+                        <Field label="Charged to the brand">
                             ₹{formatRupees(payment.brand_invoice_amount)}
                         </Field>
                         <Field label="Reference">{payment.reference || "None yet"}</Field>
@@ -388,9 +388,9 @@ export default function CollaborationDetailPage() {
                             {collab.no_show &&
                                 reason(
                                     IDS.noShow,
-                                    "Didn't turn up",
+                                    "No-show",
                                     collab.no_show.reported_at,
-                                    collab.no_show.note || "No note was left.",
+                                    collab.no_show.note || "No note added.",
                                 )}
                             {collab.reschedule_reason &&
                                 reason(
@@ -404,7 +404,7 @@ export default function CollaborationDetailPage() {
                             {collab.slot_cancel_reason &&
                                 reason(
                                     IDS.slotCancelReason,
-                                    "The creator gave back their time",
+                                    "The creator released their time",
                                     collab.slot_cancelled_at,
                                     collab.slot_cancel_reason,
                                 )}
@@ -477,10 +477,10 @@ export default function CollaborationDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="On the creator's behalf"
                 title={`Confirm ${collab?.creator?.name || "the creator"}'s address`}
-                description="Confirms the delivery address already on their profile. There is nothing to type, and a profile with no address is refused. The creator reads your reason, on their card and in a message, and is told to say now if the address is wrong."
+                description="Confirms the delivery address already on their profile. If the profile has no address, this is refused. The creator reads your reason and is asked to tell us if the address is wrong."
                 reasonLabel="Why (the creator reads this)"
-                placeholder="e.g. You confirmed it with us on the phone"
-                confirmLabel="Confirm it for them"
+                placeholder="For example: you confirmed it with us by phone"
+                confirmLabel="Confirm address"
                 submitting={busy === "address-on-behalf"}
                 onSubmit={(body) =>
                     act(
@@ -497,15 +497,15 @@ export default function CollaborationDetailPage() {
                 open={dialog.kind === "decline"}
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Say no"
-                title={`Turn down ${collab?.creator?.name || "this creator"}?`}
-                description="They are told why. Nothing was agreed, so nothing is owed."
+                title={`Decline ${collab?.creator?.name || "this creator"}?`}
+                description="The creator is told why. No fee was agreed, so no payment is due."
                 confirmLabel="Say no"
                 submitting={busy === "decline"}
                 onSubmit={(body) =>
                     act(
                         "decline",
                         () => api.post(`/admin/collaborations/${id}/decline`, body),
-                        "Turned down. The creator has been told",
+                        "Declined. The creator has been told",
                     )
                 }
             />
@@ -530,8 +530,8 @@ export default function CollaborationDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Cancel"
                 title={collab?.creator?.name}
-                description="Ends this collaboration. The creator is told, their slot is released, and this cannot be undone. How much notice this gives is recorded for you, so count back from the shoot before deciding on a fee."
-                confirmLabel="Cancel it"
+                description="Ends this collaboration. The creator is told and their booking is released. This cannot be undone. The amount of notice given is recorded, so check the shoot date before setting a fee."
+                confirmLabel="Cancel collaboration"
                 destructive
                 submitting={busy === "cancel"}
                 extras={[
@@ -543,8 +543,8 @@ export default function CollaborationDetailPage() {
                         // There is no schedule of notice periods in this
                         // product; inventing one would apply it to
                         // arrangements nobody agreed it against.
-                        hint: "Leave blank if none is owed. Raises a payable row and tells the creator the amount.",
-                        placeholder: "e.g. 2000",
+                        hint: "Leave blank if no fee is due. Creates a payment and tells the creator the amount.",
+                        placeholder: "For example: 2000",
                     },
                 ]}
                 onSubmit={(body) =>
@@ -583,8 +583,8 @@ export default function CollaborationDetailPage() {
                         // and whether this creator is under the threshold this
                         // year change by finance act and by creator; a rate in
                         // code would be quietly wrong for somebody.
-                        hint: "Leave blank if none applies. We record what you enter; the platform doesn't work the rate out.",
-                        placeholder: "e.g. 800",
+                        hint: "Leave blank if none applies. The platform records the amount you enter and does not calculate it.",
+                        placeholder: "For example: 800",
                     },
                 ]}
                 onSubmit={(body) =>

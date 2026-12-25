@@ -84,19 +84,19 @@ const QUIET = "bg-muted hover:bg-border";
 const STATE_PRESENTATION = {
     unsubmitted: {
         title: "What happens next",
-        body: "We check it, usually within 48 hours. You can write briefs meanwhile.",
+        body: "We review it, usually within 48 hours. You can prepare campaigns in the meantime.",
     },
     pending_verification: {
-        title: "We are checking it",
-        body: "You can write briefs meanwhile. They go out once this clears.",
+        title: "In review",
+        body: "You can prepare campaigns now. They go live once you are verified.",
     },
     verified: {
-        title: "You are checked",
-        body: "Your briefs can go live.",
+        title: "Verified",
+        body: "Your campaigns can go live.",
     },
     rejected: {
-        title: "We couldn't check this yet",
-        body: "Fix this and send it again.",
+        title: "Verification needs changes",
+        body: "Correct this and resubmit.",
     },
 };
 
@@ -118,7 +118,7 @@ function StateBanner({ state, reason, submittedAt }) {
             <p className="mt-2 text-body text-muted-foreground">{p.body}</p>
             {state === "pending_verification" && submittedAt && (
                 <p className="mt-1 text-meta text-muted-foreground">
-                    Sent {formatDate(submittedAt)}
+                    Submitted {formatDate(submittedAt)}
                 </p>
             )}
         </div>
@@ -316,7 +316,7 @@ export default function BrandOnboarding() {
 
     const emailProblem =
         contactEmail.trim() && !looksLikeEmail(contactEmail)
-            ? "That doesn't look like an email address."
+            ? "Enter a valid email address."
             : null;
 
     const state = verification?.state || "unsubmitted";
@@ -353,15 +353,15 @@ export default function BrandOnboarding() {
         setError("");
         if (!businessName.trim()) {
             touch("business_name");
-            setError("Please enter your business name.");
+            setError("Enter your business name.");
             return false;
         }
         if (!category) {
-            setError("Please pick a category.");
+            setError("Choose a category.");
             return false;
         }
         if (areas.length === 0) {
-            setError("Add at least one area or city you operate in.");
+            setError("Add at least one city or area.");
             return false;
         }
         if (emailProblem) {
@@ -437,13 +437,13 @@ export default function BrandOnboarding() {
             // empty. The Save button is two hundred pixels up the page in a
             // different section; noticing it is not the price of submitting.
             if (!(await saveProfile({ silent: true }))) {
-                setSubmitError("Fix the details above, then send it.");
+                setSubmitError("Correct the details above, then resubmit.");
                 return;
             }
             // The route answers with the verification block itself.
             const { data } = await api.post("/brand/verification/submit");
             setVerification(data || null);
-            notifySuccess("Sent for verification");
+            notifySuccess("Submitted for verification");
         } catch (err) {
             // The server names what is still missing; that sentence is more
             // use than anything this screen could reconstruct.
@@ -489,7 +489,7 @@ export default function BrandOnboarding() {
     // rather than an error after it.
     const missing = areas.length
         ? unfilled
-        : [...unfilled, { field: "areas", label: "Where you work" }];
+        : [...unfilled, { field: "areas", label: "Operating areas" }];
     // Filled on screen, not yet on the server. `Send for verification` saves
     // these first rather than refusing on their account.
     const unsavedCount = required.length - unfilled.length;
@@ -549,7 +549,7 @@ export default function BrandOnboarding() {
                                 }
                                 maxLength={140}
                                 disabled={fieldsLocked}
-                                placeholder="The name on your door"
+                                placeholder="The name customers know"
                             />
                             <Field
                                 name="legal_entity_name"
@@ -558,7 +558,7 @@ export default function BrandOnboarding() {
                                 onChange={setLegalName}
                                 maxLength={200}
                                 disabled={fieldsLocked}
-                                placeholder="The name on your papers"
+                                placeholder="As written on your documents"
                             />
                             <SelectCard
                                 label="Category"
@@ -590,7 +590,7 @@ export default function BrandOnboarding() {
                                 rows={2}
                                 maxLength={500}
                                 disabled={fieldsLocked}
-                                placeholder="The address on your papers"
+                                placeholder="As written on your documents"
                                 className="sm:col-span-2"
                             />
                             <Field
@@ -655,7 +655,7 @@ export default function BrandOnboarding() {
 
                         <div data-testid="brand-onb-areas-editor" className={CARD}>
                             <label htmlFor="brand-areas" className="block text-meta text-muted-foreground">
-                                Where you work
+                                Operating areas
                             </label>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                                 {areas.map((a) => (
@@ -727,14 +727,14 @@ export default function BrandOnboarding() {
                     )}
 
                     <div className="space-y-3 pt-2">
-                        <h2 className="px-1 text-h3 font-semibold">Extra, whenever you like</h2>
+                        <h2 className="px-1 text-h3 font-semibold">Optional details</h2>
 
                         <More
                             title="What creators see"
                             now={
                                 logoUrl && tagline
-                                    ? "Logo, one line and your places"
-                                    : "Add your logo and one line about you"
+                                    ? "Logo, one line and your locations"
+                                    : "Add your logo and a one-line description"
                             }
                             testid="brand-onb-more-page"
                         >
@@ -760,10 +760,10 @@ export default function BrandOnboarding() {
                                 }}
                             />
                             <FieldCard
-                                label="In one line"
+                                label="One-line description"
                                 hint={
                                     <span className="flex justify-between gap-3">
-                                        <span>On every campaign card you post.</span>
+                                        <span>Shown on each of your campaigns.</span>
                                         <span className="flex-none">{tagline.length}/90</span>
                                     </span>
                                 }
@@ -785,7 +785,7 @@ export default function BrandOnboarding() {
                                     value={about}
                                     onChange={(e) => setAbout(e.target.value)}
                                     className={`${FIELD} resize-y`}
-                                    placeholder="What you make, and what you're known for"
+                                    placeholder="What you make and what you are known for"
                                 />
                             </FieldCard>
 
@@ -796,7 +796,7 @@ export default function BrandOnboarding() {
                                     className="space-y-3 rounded-lg bg-muted p-4"
                                 >
                                     <div className="flex items-center gap-2">
-                                        <FieldCard label="Name of this place" className="flex-1">
+                                        <FieldCard label="Location name" className="flex-1">
                                             <input
                                                 data-testid={BRAND_PAGE.outletName(i)}
                                                 value={o.name || ""}
@@ -810,7 +810,7 @@ export default function BrandOnboarding() {
                                             type="button"
                                             data-testid={BRAND_PAGE.outletRemove(i)}
                                             onClick={() => removeOutlet(i)}
-                                            aria-label={`Remove outlet ${i + 1}`}
+                                            aria-label={`Remove location ${i + 1}`}
                                             className={`grid h-11 w-11 flex-none place-items-center rounded-pill transition-colors duration-150 hover:bg-border ${FOCUS}`}
                                         >
                                             <X aria-hidden="true" className="h-4 w-4" />
@@ -825,7 +825,7 @@ export default function BrandOnboarding() {
                                         lng={o.lng ?? null}
                                         placeId={o.place_id || null}
                                         testid={BRAND_PAGE.outletAddress(i)}
-                                        note="Shown on your public page, so creators know where to turn up."
+                                        note="Shown on your public page, so that creators can find you."
                                         onChange={(patch) =>
                                             patchOutlet(i, {
                                                 ...("address" in patch ? { address: patch.address } : {}),
@@ -860,23 +860,23 @@ export default function BrandOnboarding() {
                                 onClick={addOutlet}
                                 className={`flex h-12 items-center gap-2 rounded-pill bg-muted px-5 text-body font-semibold transition-colors duration-150 hover:bg-border ${FOCUS}`}
                             >
-                                <Plus aria-hidden="true" className="h-4 w-4" /> Add a place creators visit
+                                <Plus aria-hidden="true" className="h-4 w-4" /> Add a location
                             </button>
                         </More>
 
                         {/* Not evidence of anything and never required: it is what
                             the ranking uses on every brief this brand posts. */}
                         <More
-                            title="Creators you look for"
+                            title="Preferred creators"
                             now={
                                 contentTypes.length || followerTier || budgetBand
-                                    ? "We use this to rank who we show you"
-                                    : "Tell us and we match better"
+                                    ? "Used to rank the creators we suggest"
+                                    : "Add your preferences for better matches"
                             }
                             testid="brand-onb-more-creators"
                         >
                             <div>
-                                <p className="text-meta text-muted-foreground">What you need made</p>
+                                <p className="text-meta text-muted-foreground">Content you usually need</p>
                                 <div className="mt-2 flex flex-wrap gap-2">
                                     {(prefOptions?.content_types || CONTENT_TYPES).map((c) => {
                                         const on = contentTypes.includes(c.value);
@@ -925,10 +925,10 @@ export default function BrandOnboarding() {
                                 {/* A band, not a number: a figure here would read as
                                     a commitment and get argued about. */}
                                 <SelectCard
-                                    label="Usual fee for each creator"
+                                    label="Usual fee per creator"
                                     value={budgetBand}
                                     onChange={setBudgetBand}
-                                    placeholder="Not sure yet"
+                                    placeholder="No preference"
                                     testid="brand-onb-budget-trigger"
                                     optionTestid={(v) => `brand-onb-budget-${v}`}
                                     options={prefOptions?.budget_bands || BUDGET_BANDS}
@@ -940,7 +940,7 @@ export default function BrandOnboarding() {
                             different kind of ask, so it stands on its own. */}
                         <More
                             title="Your logo on our website"
-                            now={logoOptIn ? "You said yes" : "Off"}
+                            now={logoOptIn ? "On" : "Off"}
                             testid="brand-onb-more-logo"
                         >
                             <HomepageLogoConsent
@@ -970,7 +970,7 @@ export default function BrandOnboarding() {
                             explanation is how a form becomes a support ticket. */}
                         {!isVerified && missing.length > 0 && (
                             <div data-testid={IDS.missingList}>
-                                <p className="text-meta text-muted-foreground">Still needed</p>
+                                <p className="text-meta text-muted-foreground">Required</p>
                                 <ul className="mt-2 flex flex-wrap gap-1.5">
                                     {missing.map((m) => (
                                         <li
@@ -986,16 +986,16 @@ export default function BrandOnboarding() {
                         )}
                         {!isVerified && missing.length === 0 && papers === 0 && (
                             <p data-testid={IDS.submitBlocked} className="text-body">
-                                Add one paper and you can send it.
+                                Add one document to submit.
                             </p>
                         )}
                         {/* Filled on screen, not yet on the server. */}
                         {!isVerified && unsavedCount > 0 && (
                             <p data-testid={IDS.unsavedNote} className="text-meta text-muted-foreground">
                                 {unsavedCount === 1
-                                    ? "One answer is not saved yet."
-                                    : `${unsavedCount} answers are not saved yet.`}{" "}
-                                Sending saves them.
+                                    ? "1 change is not saved."
+                                    : `${unsavedCount} changes are not saved.`}{" "}
+                                They are saved when you submit.
                             </p>
                         )}
 
@@ -1011,7 +1011,7 @@ export default function BrandOnboarding() {
                                     disabled={!canSubmit}
                                     className={`${BIG_PILL} ${isPending ? QUIET : RED}`}
                                 >
-                                    {submitting ? "Sending…" : isPending ? "Send again" : "Send for checking"}
+                                    {submitting ? "Sending…" : isPending ? "Resubmit" : "Submit for verification"}
                                 </button>
                             )}
                             {/* Here for a checked brand too: its papers are locked,

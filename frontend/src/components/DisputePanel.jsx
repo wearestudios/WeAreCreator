@@ -31,9 +31,9 @@ import { formatInr } from "@/lib/compensation";
  */
 const RESOLUTIONS = [
     { key: "release", label: "Pay in full", line: ({ amount }) => amount || "The whole fee" },
-    { key: "partial_release", label: "Pay part", line: () => "You type the amount" },
-    { key: "refund", label: "Refund", line: ({ name }) => `Nothing to ${name || "the creator"}` },
-    { key: "cancelled", label: "Call it off", line: () => "Nobody is paid" },
+    { key: "partial_release", label: "Pay part", line: () => "You enter the amount" },
+    { key: "refund", label: "Refund", line: ({ name }) => `No payment to ${name || "the creator"}` },
+    { key: "cancelled", label: "Cancel the collaboration", line: () => "No payment is made" },
 ];
 
 const WHO = { creator: "the creator", runner: "the campaign runner" };
@@ -58,10 +58,10 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
                 note: note.trim(),
                 amount: resolution === "partial_release" && amount !== "" ? Number(amount) : null,
             });
-            notifySuccess("Settled, and both sides told.");
+            notifySuccess("Dispute settled. Both sides have been told.");
             onDone?.();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be recorded." });
+            notifyError(err, { fallback: "The decision couldn't be recorded." });
         } finally {
             setBusy(false);
         }
@@ -69,7 +69,7 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
 
     return (
         <div className="space-y-3">
-            <p className="text-body-lg font-semibold">How should this end?</p>
+            <p className="text-body-lg font-semibold">Choose an outcome</p>
             <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
                 {RESOLUTIONS.map((r) => (
                     <button
@@ -103,7 +103,7 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
                     min={0}
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    aria-label="How much goes to the creator"
+                    aria-label="Amount to pay the creator"
                     placeholder="How much goes to the creator"
                     data-testid={IDS.resolveAmount}
                     className="h-12 text-body-lg tabular-nums"
@@ -116,7 +116,7 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 aria-label="Why"
-                placeholder="Why. Both sides read this."
+                placeholder="Reason. Both sides read this."
                 data-testid={IDS.resolveNote}
                 className="rounded-lg text-body-lg"
             />
@@ -140,7 +140,7 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
                     className="h-14 flex-[2] rounded-pill text-body-lg font-semibold"
                 >
                     {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-                    Settle it
+                    Settle dispute
                 </Button>
             </div>
         </div>
@@ -185,13 +185,13 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
     const raise = () =>
         call(
             () => api.post(`/disputes/${collaborationId}`, { reason: reason.trim() }),
-            "Raised — WeAre will look at it.",
+            "Dispute raised. WeAre will review it.",
         );
 
     const withdraw = () =>
         call(
             () => api.post(`/disputes/${collaborationId}/withdraw`),
-            "Taken back — this carries on.",
+            "Dispute withdrawn. Work continues.",
         );
 
     return (
@@ -250,7 +250,7 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
                     )}
                     {dispute.state === "withdrawn" && (
                         <p className="text-meta text-muted-foreground">
-                            Taken back. Nothing is held.
+                            Withdrawn. Nothing is on hold.
                         </p>
                     )}
                 </div>
@@ -258,8 +258,7 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
 
             {open && !dispute?.resolution && (
                 <p className="mt-3 text-body text-muted-foreground">
-                    WeAre is mediating. Nothing moves until it's decided, and both sides hear the
-                    outcome and why.
+                    WeAre is reviewing this. Nothing changes until it is decided, and both sides will be told the outcome and the reason.
                 </p>
             )}
 
@@ -286,7 +285,7 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
                         className="h-12 px-5"
                     >
                         {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                        Take it back
+                        Withdraw dispute
                     </Button>
                 )}
                 {actions.can_resolve_dispute && !resolving && (
@@ -295,7 +294,7 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
                         data-testid={IDS.resolve}
                         className="h-12 px-6"
                     >
-                        Decide it
+                        Decide
                     </Button>
                 )}
             </div>
@@ -307,13 +306,12 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
                         maxLength={2000}
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
-                        placeholder="What happened, and what you think should happen about it."
+                        placeholder="What happened, and the outcome you are asking for."
                         data-testid={IDS.reason}
                         className="rounded-lg text-body-lg"
                     />
                     <p className="text-meta text-muted-foreground">
-                        This freezes the collaboration and any payment on it until WeAre decides.
-                        The other side is told straight away.
+                        This pauses the collaboration and any payment on it until WeAre decides. The other side is notified.
                     </p>
                     <div className="flex flex-wrap gap-2">
                         <Button

@@ -28,7 +28,7 @@ const TABS = [
     { key: "requested", label: "Waiting" },
     { key: "erased", label: "Erased" },
     { key: "declined", label: "Declined" },
-    { key: "withdrawn", label: "Taken back" },
+    { key: "withdrawn", label: "Withdrawn" },
 ];
 
 const ROLE = {
@@ -40,10 +40,10 @@ const ROLE = {
 };
 
 const EMPTY = {
-    requested: ["Nobody is waiting", "Requests show here when somebody asks to be deleted."],
-    erased: ["Nobody erased yet", "Accounts you erase are listed here."],
-    declined: ["None declined", "Requests you decline are kept here."],
-    withdrawn: ["None taken back", "Requests somebody cancelled are kept here."],
+    requested: ["No open requests", "Account deletion requests appear here."],
+    erased: ["No accounts erased", "Accounts you erase are listed here."],
+    declined: ["No declined requests", "Requests you decline are kept here."],
+    withdrawn: ["No withdrawn requests", "Requests withdrawn by the account holder are kept here."],
 };
 
 export default function AdminDeletions({ onChanged }) {
@@ -60,7 +60,7 @@ export default function AdminDeletions({ onChanged }) {
             });
             setRows(data);
         } catch (err) {
-            notifyError(err, { fallback: "The erasure queue couldn't load." });
+            notifyError(err, { fallback: "The deletion requests couldn't load." });
             setRows([]);
         }
     }, [state]);
@@ -73,7 +73,7 @@ export default function AdminDeletions({ onChanged }) {
         setBusy(true);
         try {
             await api.post(`/admin/deletion-requests/${row.id}/${kind}`, { note });
-            notifySuccess(kind === "erase" ? "Erased" : "Declined, and they've been told");
+            notifySuccess(kind === "erase" ? "Erased" : "Declined. They have been told.");
             setDialog({ kind: null });
             await load();
             onChanged?.();
@@ -110,9 +110,9 @@ export default function AdminDeletions({ onChanged }) {
                     checks: [
                         // The consequential sentence: "erased" here does not
                         // mean everything vanishes.
-                        { label: "Goes for good", value: "Name, numbers, address, payout details" },
+                        { label: "Permanently erased", value: "Name, numbers, address, payout details" },
                         {
-                            label: "Stays, without their name",
+                            label: "Kept without their name",
                             value: "Campaigns, amounts, activity log",
                         },
                         r.decision_note && {
@@ -132,7 +132,7 @@ export default function AdminDeletions({ onChanged }) {
                         >
                             <p className="flex items-center gap-2 text-body-lg font-semibold">
                                 <AlertTriangle aria-hidden className="h-4 w-4 flex-none" />
-                                Finish this work first
+                                Complete this work first
                             </p>
                             <ul className="mt-1.5 space-y-1 text-body">
                                 {r.blocking.map((b) => (
@@ -166,7 +166,7 @@ export default function AdminDeletions({ onChanged }) {
                                 onClick={() => setDialog({ kind: "erase", row: r })}
                                 data-testid={IDS.erase(r.id)}
                             >
-                                Erase them
+                                Erase account
                             </DecisionButton>
                         </>
                     )
@@ -190,8 +190,8 @@ export default function AdminDeletions({ onChanged }) {
                 }
                 description={
                     dialog.kind === "erase"
-                        ? "Their personal details go for good. Campaigns and amounts stay without their name. This cannot be undone."
-                        : "They're told what you write here."
+                        ? "Their personal details are permanently erased. Campaigns and amounts are kept without their name. This cannot be undone."
+                        : "They will read what you write here."
                 }
                 reasonLabel={dialog.kind === "erase" ? "Note" : "Why not"}
                 confirmLabel={dialog.kind === "erase" ? "Erase permanently" : "Decline the request"}

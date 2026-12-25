@@ -74,7 +74,7 @@ export default function CampaignTemplates({ onUse }) {
         }
         onUse?.(template.brief_fields || {});
         setOpen(false);
-        notifySuccess(`Started from “${template.name}”`);
+        notifySuccess(`Copied from “${template.name}”`);
     };
 
     const remove = async (template) => {
@@ -98,14 +98,14 @@ export default function CampaignTemplates({ onUse }) {
                 data-testid={IDS.open}
                 className={`${SECOND_PILL} h-12 bg-card px-5`}
             >
-                Use an old brief
+                Copy a previous campaign
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent data-testid={IDS.picker} className="rounded-xl">
                     <DialogHeader>
-                        <DialogTitle className="text-h3">Your old briefs</DialogTitle>
+                        <DialogTitle className="text-h3">Saved campaigns</DialogTitle>
                         <DialogDescription className="text-body">
-                            Pick one and the form fills itself, all but the dates.
+                            Choose one to fill in the form. Dates are not copied.
                         </DialogDescription>
                     </DialogHeader>
                     <ul className="max-h-[60vh] space-y-2.5 overflow-y-auto">
@@ -176,7 +176,7 @@ export function SaveAsTemplate({ campaign, onClose }) {
             await api.post(`/brand/campaigns/${campaign.id}/save-as-template`, {
                 name: name.trim(),
             });
-            notifySuccess("Saved. You'll find it under old briefs when you post the next one.");
+            notifySuccess("Saved. You can copy it when you create your next campaign.");
             onClose();
         } catch (err) {
             notifyError(err, { fallback: "That couldn't be saved." });
@@ -190,16 +190,16 @@ export function SaveAsTemplate({ campaign, onClose }) {
             <DialogContent data-testid={IDS.save} className="rounded-xl">
                 <form onSubmit={save} className="space-y-5">
                     <DialogHeader>
-                        <DialogTitle className="text-h3">Keep this brief to use again</DialogTitle>
+                        <DialogTitle className="text-h3">Save for reuse</DialogTitle>
                         <DialogDescription className="text-body">
-                            Everything but the dates is kept. Give it a name you'll recognise.
+                            Everything except the dates is saved. Give it a name.
                         </DialogDescription>
                     </DialogHeader>
                     <Input
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         aria-label="Name"
-                        placeholder="e.g. Monthly in-store shoot"
+                        placeholder="For example: monthly in-store shoot"
                         maxLength={80}
                         data-testid={IDS.saveName}
                         className="h-12 rounded-lg text-body md:h-12 md:text-body"

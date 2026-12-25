@@ -53,7 +53,7 @@ export default function CreatorLists({ campaignId, onInvited }) {
             notifySuccess("List created");
             await load();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be created." });
+            notifyError(err, { fallback: "The list couldn't be created." });
         } finally {
             setCreating(false);
         }
@@ -71,11 +71,11 @@ export default function CreatorLists({ campaignId, onInvited }) {
             notifySuccess(
                 sent
                     ? `Invited ${sent} from “${list.name}”`
-                    : `Nobody new to invite from “${list.name}”`
+                    : `No new creators to invite from “${list.name}”`
             );
             onInvited?.();
         } catch (err) {
-            notifyError(err, { fallback: "Those invitations couldn't go out." });
+            notifyError(err, { fallback: "The invitations couldn't be sent." });
         } finally {
             setBusy(null);
         }
@@ -88,7 +88,7 @@ export default function CreatorLists({ campaignId, onInvited }) {
             notifySuccess("List removed");
             await load();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be removed." });
+            notifyError(err, { fallback: "The list couldn't be removed." });
         } finally {
             setBusy(null);
         }
@@ -107,7 +107,7 @@ export default function CreatorLists({ campaignId, onInvited }) {
                 <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Worked well at launches"
+                    placeholder="For example: Worked well at launches"
                     maxLength={80}
                     data-testid={IDS.name}
                     className="h-10 w-64 border-border bg-background/60"
@@ -127,8 +127,7 @@ export default function CreatorLists({ campaignId, onInvited }) {
 
             {lists && lists.length === 0 ? (
                 <p data-testid={IDS.empty} className="text-meta text-muted-foreground">
-                    No lists yet. Make one, then add creators to it from the directory or an
-                    applicant board — next time you brief, they're already together.
+                    No saved lists yet. Create one, then add creators from the directory or an applicant list so they are ready for your next campaign.
                 </p>
             ) : (
                 <ul className="space-y-3">

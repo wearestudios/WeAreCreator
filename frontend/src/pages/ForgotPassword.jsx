@@ -9,7 +9,7 @@ import { readNext, withNext } from "@/lib/nextPath";
 import { emailProblem } from "@/lib/passwords";
 import { rememberResetNext } from "@/lib/resetNext";
 
-const FRAME = { testId: IDS.forgotPage, photo: "auth-login", line: "It happens." };
+const FRAME = { testId: IDS.forgotPage, photo: "auth-login", line: "Password reset" };
 
 export default function ForgotPassword() {
     const { requestPasswordReset } = useAuth();
@@ -38,7 +38,7 @@ export default function ForgotPassword() {
             title={sent ? "Check your email" : "Reset your password"}
             lead={
                 sent ||
-                "We'll email you a link that works once."
+                "We email you a link that works once."
             }
         >
             {!sent && (
@@ -72,7 +72,7 @@ export default function ForgotPassword() {
                         onClick={() => setSent("")}
                         className={AUTH_LINK}
                     >
-                        Try a different address
+                        Use a different address
                     </button>
                 )}
                 <Link to={withNext("/login", next)} className={AUTH_LINK}>

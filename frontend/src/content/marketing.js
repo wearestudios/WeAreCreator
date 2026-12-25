@@ -51,63 +51,63 @@ export const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, "")
 
 /** The asks, spelled once each. `cta` is the id `cta_click` reports. */
 export const ASK = {
-    postBrief: { label: "Post a brief", to: "/signup?role=brand", cta: "post-brief" },
-    joinFree: { label: "Join free", to: "/signup?role=creator", cta: "join-free" },
+    postBrief: { label: "Post a campaign", to: "/signup?role=brand", cta: "post-brief" },
+    joinFree: { label: "Join as a creator", to: "/signup?role=creator", cta: "join-free" },
     chatWhatsapp: { label: "Chat on WhatsApp", href: WHATSAPP_HREF, cta: "talk-whatsapp" },
 };
 
 export const HOME = {
     meta: {
-        title: "Influencer marketing, minus the chasing",
+        title: "Influencer marketing, managed end to end",
         description:
-            "Verified creators, every fee agreed in writing, and the work approved before anyone is paid. Free to post a brief, and no retainer.",
+            "Verified creators, every fee agreed in writing, and the work approved before anyone is paid. Free to post a campaign, with no retainer.",
     },
     hero: {
-        title: "Creator campaigns, minus the chasing.",
+        title: "Creator campaigns for brands, managed end to end",
         // Paid, not published: a draft is only reviewed before it goes live
         // on a brief that asks for one, and every brief is approved before
         // the money moves.
-        lead: "Verified creators, the fee agreed in writing, and the work approved before anyone is paid.",
+        lead: "WeAre finds and verifies the creators, agrees each fee in writing, runs the shoot and reports the results.",
     },
     doors: {
-        brands: { label: "For brands", title: "Tell us who you want in the room." },
-        creators: { label: "For creators", title: "Keep 100% of the fee you agree." },
+        brands: { label: "For brands", title: "Post a campaign and review a shortlist." },
+        creators: { label: "For creators", title: "Apply to paid campaigns and keep your full fee." },
     },
     steps: {
-        title: "From the brief to the results",
+        title: "How a campaign runs",
         items: [
-            { title: "Post a brief", line: "Tell us the place, the budget and the day." },
-            { title: "Get a shortlist", line: "We check who applies and agree the fee." },
-            { title: "Shoot", line: "They come to you, on a time they booked." },
-            { title: "Approve", line: "You see the content and ask for changes." },
-            { title: "See the numbers", line: "Views and shares, creator by creator." },
+            { title: "Create the campaign", line: "Add the venue, the budget and the date." },
+            { title: "Review the shortlist", line: "We verify each creator and agree the fee." },
+            { title: "Host the shoot", line: "Creators arrive at the time they booked." },
+            { title: "Content is reviewed", line: "Changes are requested where they are needed." },
+            { title: "See the results", line: "Views and shares for each creator." },
         ],
     },
     promises: [
         {
             key: "writing",
-            title: "Every fee in writing",
-            line: "Both sides see the same number before anyone shoots.",
+            title: "Terms are in writing",
+            line: "Both sides see the same fee before the shoot.",
         },
         {
             key: "paid",
-            title: "Paid within 7 days",
+            title: "Payment within 7 days",
             line: "Counted from the day the content is approved.",
         },
     ],
     // Drawn under the counted figures, and only once a city has been counted.
-    proof: { deepest: (city) => `More of our creators are in ${city} than anywhere else.` },
+    proof: { deepest: (city) => `${city} has more of our verified creators than any other city.` },
 };
 
 export const BRANDS = {
     meta: {
         title: "Influencer campaigns for brands",
         description:
-            "Post a brief for free. We find verified creators, agree every fee in writing and run the campaign with you. Our fee sits on top of the creator's, with no retainer.",
+            "Post a campaign for free. We find verified creators, agree every fee in writing and run the campaign with you. Our commission is added to the creator's fee, with no retainer.",
     },
     hero: {
-        title: "Fill the room with the right people.",
-        lead: "Tell us the place and the day. We find the creators, agree the fees and run it with you.",
+        title: "Verified creators for your next campaign",
+        lead: "Add the venue and the date. We find the creators, agree the fees and manage the campaign.",
     },
     shortlist: {
         label: "Your shortlist",
@@ -122,24 +122,24 @@ export const BRANDS = {
     promises: [
         {
             key: "fee",
-            title: "Our fee is on top",
-            line: "The creator keeps all of theirs, so good ones come back.",
+            title: "Commission is added on top",
+            line: "The creator receives the full fee they agreed.",
         },
         {
             // `_refund_reckoning`: the fee stands only where accepting
             // everybody we shortlisted would have filled the brief.
             key: "refund",
-            title: "We cannot fill it? Money back",
-            line: "The campaign fee is refunded, unless the creators we shortlisted would have filled it.",
+            title: "Refund if we cannot fill it",
+            line: "The campaign fee is refunded, unless the creators we shortlisted would have filled the campaign.",
         },
         {
             key: "approve",
             title: "You approve the work",
-            line: "Changes are agreed up front, so nobody argues later.",
+            line: "The number of revisions is agreed before the shoot.",
         },
     ],
     result: {
-        title: "Know what it did.",
+        title: "Results for every campaign",
         label: "Example campaign",
         views: 184200,
         line: "views from six creators",
@@ -148,59 +148,59 @@ export const BRANDS = {
 
 export const CREATORS = {
     meta: {
-        title: "Paid briefs for creators",
+        title: "Paid campaigns for creators",
         description:
-            "Real briefs from checked brands. The fee is agreed before you shoot, you keep 100% of it, and it is paid within 7 days of approval. Free to join.",
+            "Paid campaigns from verified brands. The fee is agreed before you shoot, you keep 100% of it, and it is paid within 7 days of approval. Free to join.",
     },
     hero: {
-        title: "Get paid for the table you'd post anyway.",
-        lead: "Real briefs from checked brands, with the fee agreed before you shoot.",
+        title: "Paid campaigns from verified brands",
+        lead: "Apply for free, agree the fee before you shoot and keep all of it.",
     },
-    money: { agreed: "You agreed", get: "You get", amount: 12500 },
+    money: { agreed: "You agreed", get: "You receive", amount: 12500 },
     protections: [
         {
             key: "number",
-            title: "Your number stays yours",
-            line: "A brand never gets your phone, email or address.",
+            title: "Your contact details stay private",
+            line: "A brand never sees your phone number, email or address.",
         },
         {
             key: "paid",
-            title: "Paid within 7 days",
+            title: "Payment within 7 days",
             line: "Counted from the day your content is approved.",
         },
         {
             // Drawn only while the matching behind it is on.
             key: "fit",
             aiKey: "nicheMatching",
-            title: "Pick briefs that fit",
+            title: "Campaigns that suit you",
             line: "Matched to what you post, your language and your area.",
         },
     ],
     record: {
-        title: "Good work follows you",
-        line: "Every campaign you finish on time builds your record here.",
+        title: "Your record grows with you",
+        line: "Each campaign completed on time is added to your record.",
     },
 };
 
 export const ABOUT = {
     meta: {
-        title: "About WeAre Studios, who built it",
+        title: "About WeAre Studios",
         description:
-            "WeAre Creators is the tool WeAre Studios built for its own creator campaigns, and the team that runs every brief posted on it.",
+            "WeAre Creators is the platform WeAre Studios built for its own creator campaigns, and the team that manages every campaign posted on it.",
     },
     hero: {
-        title: "Built by a studio that runs shoots.",
+        title: "Built by a studio that runs campaigns",
         // Read after the studio's name, which links out when it has an address.
-        lead: "made this for its own campaigns first.",
+        lead: "built this platform for its own campaigns.",
     },
     studio: {
         title: "What the studio does",
-        line: "Plans, shoots and runs creator campaigns for brands. This is the tool we use to do it.",
+        line: "Plans and runs creator campaigns for brands, using this platform.",
     },
-    ask: { title: "Have something in mind?" },
+    ask: { title: "Start a campaign" },
 };
 
 export const NOT_FOUND = {
-    title: "This table isn't taken.",
-    line: "The page has moved, or that brief has closed.",
+    title: "Page not found",
+    line: "The page may have moved, or the campaign may have closed.",
 };

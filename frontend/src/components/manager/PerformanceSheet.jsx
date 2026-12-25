@@ -61,7 +61,7 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
             if (raw !== "") body[m.key] = Number(raw);
         }
         if (Object.keys(body).length === 0) {
-            setErr("Put in at least one number — a record of nothing is not a record.");
+            setErr("Enter at least one figure.");
             return;
         }
         if (form.note.trim()) body.note = form.note.trim();
@@ -77,7 +77,7 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
             onClose();
             await onSaved?.();
         } catch (e) {
-            notifyError(e, { fallback: "That couldn't be saved." });
+            notifyError(e, { fallback: "The results couldn't be saved." });
         } finally {
             setBusy(false);
         }
@@ -91,12 +91,10 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
                 className="max-h-[90dvh] overflow-y-auto rounded-t-xl border-t border-border bg-card"
             >
                 <SheetTitle className="text-h3 font-bold leading-tight">
-                    How did {row?.name || "it"} do?
+                    Results for {row?.name || "it"} do?
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                    Read off the post's own insights. Leave anything you cannot see
-                    blank — a blank is "not known", which is different from zero, and
-                    the report treats it that way.
+                    Take these from the post's insights. Leave a box blank if you can't see the figure. Blank means not known, which is different from zero.
                 </SheetDescription>
 
                 <div className="mt-5 grid grid-cols-2 gap-3">
@@ -128,7 +126,7 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
                         value={form.note}
                         onChange={set("note")}
                         data-testid={IDS.note}
-                        placeholder="e.g. Read 4 days after posting"
+                        placeholder="For example: read 4 days after posting"
                         className="mt-1 rounded-lg border-border text-body focus-visible:ring-ring"
                     />
                 </label>
@@ -147,7 +145,7 @@ export default function PerformanceSheet({ row, onClose, onSaved }) {
                         data-testid={IDS.submit}
                         className="bg-primary text-primary-foreground hover:bg-primary-hover"
                     >
-                        Save the numbers
+                        Save results
                     </BigButton>
                     <BigButton
                         type="button"

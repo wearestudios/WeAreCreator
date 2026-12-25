@@ -238,7 +238,7 @@ class TestTheUnderfillRefund:
             self.FEE, targeted=8, finalised=6, shortlisted=10, rejected=4
         )
         assert out["eligible"] is False
-        assert "would have fill" in out["reason"]
+        assert "could have filled" in out["reason"]
 
     def test_a_filled_campaign_refunds_nothing_and_says_why(self):
         out = server._refund_reckoning(
@@ -255,9 +255,9 @@ class TestTheUnderfillRefund:
             self.FEE, targeted=8, finalised=5, shortlisted=5, rejected=0
         )
         reason = out["reason"]
-        assert "Underfilled by 3" in reason
-        assert "rejected 0 of 5 shortlisted" in reason
-        assert "refund eligible" in reason
+        assert "Short by 3" in reason
+        assert "declined 0 of 5 shortlisted" in reason
+        assert "Eligible for a refund" in reason
 
     def test_no_campaign_fee_means_nothing_to_refund_rather_than_a_refund_of_zero(self):
         """Or every brief that ever closed puts a decision in front of
@@ -380,7 +380,7 @@ class TestTheUnderfillRefund:
 
     def test_the_brand_facing_wording_does_not_drift_from_the_server(self):
         mirror = read("lib", "execution.js")
-        for phrase in ("campaign fee is refundable", "the fee stands"):
+        for phrase in ("campaign fee is refundable", "the fee is kept"):
             assert phrase in mirror
             assert phrase in server.REFUND_POLICY_TERMS
 

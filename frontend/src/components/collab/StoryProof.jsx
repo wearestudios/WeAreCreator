@@ -200,11 +200,11 @@ export function StoryProofUpload({ collabId, proof, onChanged }) {
                 data-testid={IDS.pick}
                 busy={busy}
                 disabled={full}
-                title={full ? "That's the most we can take" : "Add story screenshots"}
+                title={full ? "Maximum reached" : "Add story screenshots"}
                 line={
                     <span data-testid={IDS.required}>
-                        A story link is dead within a day, so a screenshot is what gets reviewed.{" "}
-                        {short > 0 ? `${short} still to add.` : "That's all of them, thank you."}
+                        Story links expire after 24 hours, so a screenshot is reviewed instead.{" "}
+                        {short > 0 ? `${short} more needed.` : "All screenshots added."}
                     </span>
                 }
             />

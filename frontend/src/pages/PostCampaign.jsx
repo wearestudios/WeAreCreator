@@ -87,10 +87,10 @@ import {
 const toDateInput = (iso) => dayKey(iso);
 
 const KINDS = [
-    { value: "launch", label: "Launch", line: "One day, everyone together" },
-    { value: "group_event", label: "Group event", line: "One day, in timed sittings" },
-    { value: "personal_table", label: "Personal table", line: "Creators pick a time" },
-    { value: "delivery", label: "Delivery", line: "You send it, they shoot at home" },
+    { value: "launch", label: "Launch", line: "One date, all creators together" },
+    { value: "group_event", label: "Group event", line: "Several time slots on one date" },
+    { value: "personal_table", label: "Personal table", line: "Each creator chooses a time" },
+    { value: "delivery", label: "Delivery", line: "You send the product and they shoot at home" },
 ];
 
 const DELIVERABLE_NAMES = {
@@ -573,16 +573,16 @@ export default function PostCampaign() {
     });
 
     const validateBase = () => {
-        if (!title.trim()) return "Please enter a campaign title.";
-        if (!brief.trim()) return "Please add a brief.";
+        if (!title.trim()) return "Enter a campaign title.";
+        if (!brief.trim()) return "Enter a description.";
         if (toDeliverableItems(deliverables).length === 0)
-            return "What are you asking for? Pick at least one deliverable.";
+            return "Choose at least one deliverable.";
         // A draft that heard "barter" leaves this unselected on purpose.
-        if (!lockedBarter && !compensationType) return "Choose how this brief pays.";
+        if (!lockedBarter && !compensationType) return "Choose the compensation type.";
         if (!isBarter) {
             const budgetNum = Number(budget);
             if (!Number.isFinite(budgetNum) || budgetNum < 0)
-                return "Please enter a valid budget per creator.";
+                return "Enter a valid budget per creator.";
             // `Number("")` is `0`, which is finite and not negative — so an
             // empty box used to post a fixed-fee brief that pays nothing.
             // There is exactly one way to say "no money" here and it is
@@ -590,42 +590,42 @@ export default function PostCampaign() {
             // *negotiated* brief with no guide price is ordinary and stays
             // allowed; every surface reads that zero as "no figure named".
             if (isTravel && budgetNum <= 0)
-                return "Enter the travel allowance each creator gets.";
+                return "Enter the travel allowance for each creator.";
             if (compensationType === "fixed" && budgetNum <= 0)
-                return "A fixed-fee brief needs a fee. Enter what each creator is paid, or switch to negotiated or barter.";
+                return "Enter the fee for each creator, or choose negotiated or barter.";
         } else if (!barterDescription.trim()) {
             // The server refuses this too (`_refuse_unstated_barter`), on
             // every write path. Here so a brand hears it with the box in
             // front of them rather than after pressing Post — and the
             // sentence is the form's own, because the server's is written
             // for an API response.
-            return "Say what the creator gets — the meal, the stay, the product, and roughly what it is worth.";
+            return "Describe what the creator receives and its approximate value.";
         }
         if (needsDuration(usageRights) && !Number(usageDuration))
-            return "Paid usage runs for a set period — say how many days.";
-        if (!category) return "Please pick a category.";
-        if (!area) return "Please pick an area.";
+            return "Enter the number of days for paid usage.";
+        if (!category) return "Choose a category.";
+        if (!area) return "Choose an area.";
         const needed = Number(creatorsNeeded);
         if (!Number.isFinite(needed) || needed < 1)
-            return "How many creators do you need?";
+            return "Enter how many creators you need.";
         if (usesWindow) {
             if (!startDate || !endDate)
                 return isDelivery
-                    ? "A delivery runs over a window — pick both dates."
-                    : "A personal table runs over a window — pick both dates.";
+                    ? "Choose the first and last sending dates."
+                    : "Choose the first and last dates.";
             if (new Date(endDate) < new Date(startDate))
-                return "End date cannot be before the start date.";
+                return "The end date must be after the start date.";
         } else if (!eventDate) {
-            return "Pick the day the event happens.";
+            return "Choose the date.";
         } else if (campaignType === "launch" && !eventTime) {
             // Everybody arrives at once, so the hour is the arrangement.
-            return "Pick the time it starts.";
+            return "Choose the start time.";
         } else if (campaignType === "group_event") {
             const filled = sittings.filter((r) => r.time);
             if (!filled.length)
-                return "A group event runs in sittings — add at least one time.";
+                return "Add at least one time slot.";
             if (new Set(filled.map((r) => r.time)).size !== filled.length)
-                return "Two sittings can't start at the same time.";
+                return "Two time slots can't start at the same time.";
         }
         return null;
     };
@@ -784,7 +784,7 @@ export default function PostCampaign() {
                 // Saving an edit on a draft and submitting should do both.
                 if (!isDraft && existing?.status === "draft") {
                     await api.post(`/brand/campaigns/${editingId}/publish`);
-                    notifySuccess("Sent for review — we'll publish it once we've read it");
+                    notifySuccess("Submitted for review. We publish it once it is approved");
                 } else {
                     notifySuccess("Campaign updated");
                 }
@@ -805,13 +805,13 @@ export default function PostCampaign() {
                     // it over a picture, and making somebody retype the whole
                     // form, would be the wrong trade — the cover can be added
                     // from the edit screen.
-                    notifyError("Campaign saved, but the cover image didn't upload. Add it from Edit.");
+                    notifyError("The campaign was saved, but the cover image wasn't. Add it from Edit.");
                 }
             }
             notifySuccess(
                 isDraft
                     ? "Draft saved"
-                    : "Sent for review — we'll publish it once we've read it",
+                    : "Submitted for review. We publish it once it is approved",
             );
             navigate("/brand/campaigns", { replace: true, state: { newCampaignId: data.id } });
         } catch (err) {
@@ -828,13 +828,13 @@ export default function PostCampaign() {
         isBarter || rate <= 0
             ? null
             : compensationType === "negotiated"
-              ? `About ${formatInr(needed * rate)} for ${people}, once each fee is agreed. Our fee is on top.`
-              : `${formatInr(needed * rate)} for ${people}. Our fee is on top.`;
+              ? `About ${formatInr(needed * rate)} for ${people}, once each fee is agreed. Our commission is added on top.`
+              : `${formatInr(needed * rate)} for ${people}. Our commission is added on top.`;
     const day = usesWindow ? startDate : eventDate;
     const pay = isBarter
         ? "Barter"
         : rate > 0
-          ? `${formatInr(rate)}${isTravel ? " for travel" : ""}`
+          ? `${formatInr(rate)}${isTravel ? " travel allowance" : ""}`
           : null;
     const isDraftOrNew = !isEditing || existing?.status === "draft";
     const blocked =
@@ -886,7 +886,7 @@ export default function PostCampaign() {
                     />
                 )}
                 <h1 className="app-title min-w-0">
-                    {isEditing ? "Change the brief" : "Post a brief"}
+                    {isEditing ? "Edit campaign" : "Create campaign"}
                 </h1>
                 {/* **Above the form, and only on a new brief.** Below the
                     fields it is found after they are filled in, and on an edit
@@ -899,18 +899,17 @@ export default function PostCampaign() {
             </div>
             {isEditing && existing?.status !== "draft" && (
                 <p className="-mt-2 mb-5 text-body text-muted-foreground">
-                    This brief is live. Creators see your changes straight away.
+                    This campaign is live. Creators see your changes immediately.
                 </p>
             )}
 
             <AlertDialog open={Boolean(draftConflicts)} onOpenChange={(o) => !o && setDraftConflicts(null)}>
                 <AlertDialogContent data-testid="brief-writer-conflicts">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Replace what you changed?</AlertDialogTitle>
+                        <AlertDialogTitle>Replace your changes?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            The new draft has different{" "}
-                            {(draftConflicts?.conflicts || []).map((k) => DRAFT_FIELDS[k]).join(", ")}.
-                            Everything else has been updated already.
+                            The new draft has a different{" "}
+                            {(draftConflicts?.conflicts || []).map((k) => DRAFT_FIELDS[k]).join(", ")}. Everything else is already updated.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -939,7 +938,7 @@ export default function PostCampaign() {
                     <FieldCard
                         label={
                             <>
-                                Name
+                                Title
                                 <AiMark on={ai("title")} testid="pc-ai-title" />
                             </>
                         }
@@ -949,14 +948,14 @@ export default function PostCampaign() {
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             maxLength={140}
-                            placeholder="What creators will see"
+                            placeholder="Creators will see"
                             className={FIELD}
                         />
                     </FieldCard>
 
                     <div
                         role="radiogroup"
-                        aria-label="Kind of campaign"
+                        aria-label="Campaign type"
                         data-testid="pc-type-picker"
                         className="grid grid-cols-2 gap-3"
                     >
@@ -982,7 +981,7 @@ export default function PostCampaign() {
                             <FieldCard
                                 label={
                                     <>
-                                        {isDelivery ? "Sending from" : "First day"}
+                                        {isDelivery ? "First sending date" : "Start date"}
                                         <AiMark on={ai("start_date")} testid="pc-ai-start_date" />
                                     </>
                                 }
@@ -998,7 +997,7 @@ export default function PostCampaign() {
                             <FieldCard
                                 label={
                                     <>
-                                        {isDelivery ? "Sent by" : "Last day"}
+                                        {isDelivery ? "Last sending date" : "End date"}
                                         <AiMark on={ai("end_date")} testid="pc-ai-end_date" />
                                     </>
                                 }
@@ -1023,7 +1022,7 @@ export default function PostCampaign() {
                             <FieldCard
                                 label={
                                     <>
-                                        Day
+                                        Date
                                         <AiMark on={ai("event_date")} testid="pc-ai-event_date" />
                                     </>
                                 }
@@ -1043,7 +1042,7 @@ export default function PostCampaign() {
                                     <FieldCard
                                         label={
                                             <>
-                                                Starts
+                                                Start time
                                                 <AiMark on={ai("event_time")} testid="pc-ai-event_time" />
                                             </>
                                         }
@@ -1056,7 +1055,7 @@ export default function PostCampaign() {
                                             className={FIELD}
                                         />
                                     </FieldCard>
-                                    <FieldCard label="Minutes long (optional)">
+                                    <FieldCard label="Length in minutes (optional)">
                                         <input
                                             type="number"
                                             inputMode="numeric"
@@ -1083,7 +1082,7 @@ export default function PostCampaign() {
                                 <div key={i} className={`${CARD} flex items-center gap-3`}>
                                     <label className="min-w-0 flex-1">
                                         <span className="block text-meta text-muted-foreground">
-                                            Sitting {i + 1}
+                                            Time slot {i + 1}
                                         </span>
                                         <input
                                             type="time"
@@ -1118,7 +1117,7 @@ export default function PostCampaign() {
                                     {sittings.length > 1 && (
                                         <button
                                             type="button"
-                                            aria-label={`Remove sitting ${i + 1}`}
+                                            aria-label={`Remove time slot ${i + 1}`}
                                             data-testid={`pc-sitting-remove-${i}`}
                                             onClick={() => setSittings(sittings.filter((_, j) => j !== i))}
                                             className={`-mr-2 grid h-11 w-11 flex-none place-items-center rounded-pill hover:bg-muted ${FOCUS}`}
@@ -1134,7 +1133,7 @@ export default function PostCampaign() {
                                 onClick={() => setSittings([...sittings, { time: "", capacity: "4" }])}
                                 className={`flex min-h-[4.75rem] items-center justify-center gap-2 rounded-xl bg-muted text-body font-semibold transition-colors duration-150 hover:bg-border ${FOCUS}`}
                             >
-                                <Plus aria-hidden="true" className="h-4 w-4" /> Another sitting
+                                <Plus aria-hidden="true" className="h-4 w-4" /> Add a time slot
                             </button>
                         </div>
                     )}
@@ -1146,12 +1145,12 @@ export default function PostCampaign() {
                         <div data-testid="pc-compensation-barter-note" className={CARD}>
                             <p className="text-body-lg font-semibold">Barter</p>
                             <p className="mt-0.5 text-meta text-muted-foreground">
-                                This brief is set up as barter. Talk to us if you want it paid.
+                                This campaign is barter. Contact us if you want to change it to paid.
                             </p>
                         </div>
                     ) : (
                         <PillChoice
-                            label="How it pays"
+                            label="Compensation"
                             options={BRAND_COMPENSATION_OPTIONS}
                             value={compensationType}
                             onChange={setCompensationType}
@@ -1168,8 +1167,8 @@ export default function PostCampaign() {
                     {isBarter ? (
                         <>
                             <FieldCard
-                                label="What each creator gets"
-                                hint="Name it, and roughly what it is worth."
+                                label="What each creator receives"
+                                hint="Describe it and give its approximate value."
                             >
                                 <textarea
                                     rows={2}
@@ -1195,7 +1194,7 @@ export default function PostCampaign() {
                                 testid={PAYOUT_IDS.travelToggle}
                             />
                             {travelAllowance === true && (
-                                <FieldCard label="Travel money for each creator (optional)">
+                                <FieldCard label="Travel amount per creator (optional)">
                                     <span className="flex items-baseline gap-0.5 text-[1.125rem] font-medium">
                                         ₹
                                         <input
@@ -1217,10 +1216,10 @@ export default function PostCampaign() {
                                 label={
                                     <>
                                         {compensationType === "negotiated"
-                                            ? "Guide fee for each creator"
+                                            ? "Guide fee per creator"
                                             : isTravel
-                                              ? "Travel allowance for each creator"
-                                              : "Fee for each creator"}
+                                              ? "Travel allowance per creator"
+                                              : "Fee per creator"}
                                         <AiMark
                                             on={ai("budget_per_creator")}
                                             testid="pc-ai-budget_per_creator"
@@ -1247,11 +1246,11 @@ export default function PostCampaign() {
                             <FieldCard
                                 label={
                                     <>
-                                        Most to spend in all (optional)
+                                        Total budget (optional)
                                         <AiMark on={ai("total_budget")} testid="pc-ai-total_budget" />
                                     </>
                                 }
-                                hint="We stop you going past it."
+                                hint="Fees above this total are blocked."
                             >
                                 <span className="flex items-baseline gap-0.5 text-[1.125rem] font-medium">
                                     ₹
@@ -1299,7 +1298,7 @@ export default function PostCampaign() {
                     <FieldCard
                         label={
                             <>
-                                The brief
+                                Description
                                 <AiMark on={ai("brief")} testid="pc-ai-brief" />
                             </>
                         }
@@ -1310,7 +1309,7 @@ export default function PostCampaign() {
                             maxLength={5000}
                             value={brief}
                             onChange={(e) => setBrief(e.target.value)}
-                            placeholder="What to shoot, the feel you want, and what matters most."
+                            placeholder="What to film or photograph, the style and the key message."
                             className={LONG_FIELD}
                         />
                     </FieldCard>
@@ -1346,7 +1345,7 @@ export default function PostCampaign() {
                             data-testid="pc-delivery-note"
                             className="px-5 text-body text-muted-foreground"
                         >
-                            Each creator confirms their own address before you send anything.
+                            Each creator confirms their address before you send anything.
                         </p>
                     ) : (
                         <FieldCard
@@ -1362,7 +1361,7 @@ export default function PostCampaign() {
                                 value={venueAddress}
                                 onChange={(e) => setVenueAddress(e.target.value)}
                                 maxLength={500}
-                                placeholder="Where creators should come"
+                                placeholder="Venue"
                                 className={FIELD}
                             />
                         </FieldCard>
@@ -1375,8 +1374,7 @@ export default function PostCampaign() {
 
                         {detailsDrafted ? (
                             <p data-testid="pc-ai-brief-details" className="px-1 text-meta text-muted-foreground">
-                                <AiMark on testid="pc-ai-brief-details-mark" /> The do&apos;s, don&apos;ts
-                                and tags came from the draft. The disclosure line and #ad are always added.
+                                <AiMark on testid="pc-ai-brief-details-mark" /> Filled in from your draft. The disclosure line and #ad are always added.
                             </p>
                         ) : null}
                         <BriefDetailsEditor value={briefDetails} onChange={setBriefDetails} />
@@ -1386,10 +1384,10 @@ export default function PostCampaign() {
                             "afternoons only" have an answer. */}
                         {campaignType === "personal_table" && (
                             <More
-                                title="Days and hours that work"
+                                title="Available days and hours"
                                 now={
                                     restrictedDays.length || shootWindows.length
-                                        ? "Only the times you picked"
+                                        ? "Selected times only"
                                         : "Any day, any time"
                                 }
                                 testid="pc-more-hours"
@@ -1407,7 +1405,7 @@ export default function PostCampaign() {
 
                         {!isDelivery && (
                             <More
-                                title="When they arrive"
+                                title="Arrival details"
                                 now={
                                     [
                                         venueInstructions.trim() || onSiteContact.trim()
@@ -1415,23 +1413,23 @@ export default function PostCampaign() {
                                             : "No notes yet",
                                         requiresSlotConfirmation
                                             ? "you confirm each booking"
-                                            : "bookings confirm themselves",
+                                            : "bookings are confirmed automatically",
                                     ].join(", ")
                                 }
                                 testid="pc-more-venue"
                             >
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <FieldCard label="What to do on arrival">
+                                    <FieldCard label="Arrival instructions">
                                         <input
                                             data-testid="pc-venue-instructions-input"
                                             value={venueInstructions}
                                             onChange={(e) => setVenueInstructions(e.target.value)}
                                             maxLength={1000}
-                                            placeholder="Ask for the events desk"
+                                            placeholder="For example: ask for the events desk"
                                             className={FIELD}
                                         />
                                     </FieldCard>
-                                    <FieldCard label="Who to ask for">
+                                    <FieldCard label="On-site contact">
                                         <input
                                             data-testid="pc-onsite-contact-input"
                                             value={onSiteContact}
@@ -1445,8 +1443,8 @@ export default function PostCampaign() {
                                 <ToggleCard
                                     id="pc-slot-confirmation"
                                     testid="pc-slot-confirmation"
-                                    label="Confirm each booking yourself"
-                                    line="Leave this off and a creator who books a time is booked. Turn it on if the venue has to check the day first."
+                                    label="Confirm each booking manually"
+                                    line="Off: a creator who books a time is confirmed. On: you approve each booking first."
                                     checked={requiresSlotConfirmation}
                                     onChange={setRequiresSlotConfirmation}
                                 />
@@ -1454,19 +1452,19 @@ export default function PostCampaign() {
                         )}
 
                         <More
-                            title="Checking the work"
+                            title="Content review"
                             now={`${
                                 requiresDraft
-                                    ? `Drafts first, ${draftReviewDays || DEFAULT_DRAFT_REVIEW_DAYS} days to review`
-                                    : "No draft, they post and send the link"
+                                    ? `Draft review within ${draftReviewDays || DEFAULT_DRAFT_REVIEW_DAYS} days`
+                                    : "No draft review"
                             }, ${revisionsIncluded || 0} rounds of changes`}
                             testid="pc-more-review"
                         >
                             <ToggleCard
                                 id="pc-requires-draft"
                                 testid="pc-requires-draft"
-                                label="Review the draft first"
-                                line="The creator sends the cut for approval. Nothing goes live until it is approved."
+                                label="Review a draft first"
+                                line="The creator sends a draft and publishes only after it is approved."
                                 checked={requiresDraft}
                                 onChange={setRequiresDraft}
                             />
@@ -1481,8 +1479,7 @@ export default function PostCampaign() {
                                         testid={REVIEW_WINDOW.days}
                                     />
                                     <p className="mt-2 px-1 text-meta text-muted-foreground">
-                                        If nobody approves or asks for changes in that time, the draft
-                                        is approved automatically.
+                                        If there is no response in that time, the draft is approved automatically.
                                     </p>
                                 </div>
                             )}
@@ -1499,8 +1496,7 @@ export default function PostCampaign() {
                                 />
                                 <AiMark on={ai("revisions_included")} testid="pc-ai-revisions_included" />
                                 <p className="mt-2 px-1 text-meta text-muted-foreground">
-                                    Creators see this before applying, and it is fixed once they are
-                                    taken on. After that you can ask for one more and they decide.
+                                    Creators see this before applying, and it can't change once they are accepted. You can ask a creator for one extra round.
                                 </p>
                             </div>
                         </More>
@@ -1508,20 +1504,20 @@ export default function PostCampaign() {
                         {/* Two of the three things that decide whether a creator
                             takes the job, so both are printed on the closed row. */}
                         <More
-                            title="Label and rights"
+                            title="Disclosure and usage rights"
                             now={`${DISCLOSURE_LABELS[requiredDisclosure]}, ${USAGE_RIGHTS[usageRights]}`}
                             testid="pc-more-terms"
                         >
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <SelectCard
-                                    label="Label the post must carry"
+                                    label="Disclosure label"
                                     value={requiredDisclosure}
                                     onChange={setRequiredDisclosure}
                                     options={asOptions(DISCLOSURE_LABELS)}
                                     testid="pc-disclosure"
                                 />
                                 <SelectCard
-                                    label="What you may do with it"
+                                    label="Usage rights"
                                     value={usageRights}
                                     onChange={(v) => {
                                         setUsageRights(v);
@@ -1535,7 +1531,7 @@ export default function PostCampaign() {
                             {/* Open-ended paid usage is a buyout under a smaller
                                 name, so the server refuses it and the form asks. */}
                             {needsDuration(usageRights) && (
-                                <FieldCard label="For how many days">
+                                <FieldCard label="Number of days">
                                     <input
                                         type="number"
                                         inputMode="numeric"
@@ -1550,17 +1546,17 @@ export default function PostCampaign() {
                                 </FieldCard>
                             )}
                             <p className="px-1 text-meta text-muted-foreground">
-                                Every brief needs a label. A gifted post is an ad too.
+                                Every campaign needs a label, including gifted ones.
                             </p>
                         </More>
 
                         <More
-                            title="Who can see it"
+                            title="Visibility"
                             now={VISIBILITY_OPTIONS.find((o) => o.value === visibility)?.label}
                             testid="pc-more-visibility"
                         >
                             <PillChoice
-                                label="Who can find this brief"
+                                label="Visibility"
                                 options={VISIBILITY_OPTIONS}
                                 value={visibility}
                                 onChange={setVisibility}
@@ -1579,7 +1575,7 @@ export default function PostCampaign() {
                     <BriefPhoto
                         campaign={{
                             id: editingId || "new",
-                            title: title || "Brief",
+                            title: title || "Campaign",
                             brand_name: brandProfile?.business_name,
                             cover_image_url: pendingPreview || coverUrl,
                         }}
@@ -1587,7 +1583,7 @@ export default function PostCampaign() {
                     >
                         <p className="truncate text-body">{brandProfile?.business_name}</p>
                         <p className="app-name mt-1 line-clamp-3 break-words text-[2rem] leading-[1.05]">
-                            {title.trim() || "Its name"}
+                            {title.trim() || "Title"}
                         </p>
                         {(day || pay) && (
                             <p className="mt-4 flex flex-wrap gap-2">
@@ -1665,7 +1661,7 @@ export default function PostCampaign() {
                                     ? "Sending…"
                                     : "Saving…"
                                 : isDraftOrNew
-                                  ? "Send for review"
+                                  ? "Submit for review"
                                   : "Save changes"}
                         </button>
                     </div>

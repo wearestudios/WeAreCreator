@@ -31,14 +31,14 @@ const toVerify = (b) => b.verification_state === "pending_verification";
 const TABS = [
     { key: "active", label: "Active", match: (b) => b.verified && !b.quiet },
     { key: "verify", label: "To verify", match: toVerify },
-    { key: "quiet", label: "Gone quiet", match: (b) => b.quiet },
+    { key: "quiet", label: "Inactive", match: (b) => b.quiet },
 ];
 
 const SORTS = [
     { key: "business_name", header: "Name", sortable: true, value: (b) => b.business_name || "" },
     { key: "active_campaign_count", header: "Most live", sortable: true, dir: "desc", value: (b) => b.active_campaign_count ?? null },
-    { key: "to_collect", header: "Most to collect", sortable: true, dir: "desc", value: (b) => b.to_collect ?? null },
-    { key: "total_spend", header: "Most spent", sortable: true, dir: "desc", value: (b) => b.total_spend ?? null },
+    { key: "to_collect", header: "Highest outstanding", sortable: true, dir: "desc", value: (b) => b.to_collect ?? null },
+    { key: "total_spend", header: "Highest spend", sortable: true, dir: "desc", value: (b) => b.total_spend ?? null },
     { key: "created_at", header: "Newest", sortable: true, dir: "desc", value: (b) => new Date(b.created_at || 0).getTime() },
     { key: "reference", header: "ID", sortable: true, value: (r) => r.reference || "" },
 ];
@@ -66,12 +66,12 @@ function BrandCard({ brand: b, onViewCampaigns }) {
                 <div className="mt-3 flex min-h-8 items-center justify-between gap-3">
                     {toVerify(b) ? (
                         <>
-                            <span className="text-body text-muted-foreground">Papers sent</span>
-                            <span className="text-body font-semibold">Check papers</span>
+                            <span className="text-body text-muted-foreground">Documents submitted</span>
+                            <span className="text-body font-semibold">Check documents</span>
                         </>
                     ) : !b.verified ? (
                         <span data-testid={IDS.rowStatus(b.user_id)} className="text-body text-muted-foreground">
-                            {b.verification_state === "rejected" ? "Sent back" : "No papers yet"}
+                            {b.verification_state === "rejected" ? "Returned" : "No documents yet"}
                         </span>
                     ) : (
                         <>
@@ -87,7 +87,7 @@ function BrandCard({ brand: b, onViewCampaigns }) {
                                 {b.active_campaign_count || 0} live
                             </button>
                             <span data-testid={IDS.collect(b.user_id)} className="truncate text-body text-muted-foreground">
-                                {b.to_collect > 0 ? `${rupees(b.to_collect)} to collect` : "Nothing owed"}
+                                {b.to_collect > 0 ? `${rupees(b.to_collect)} due` : "₹0 due"}
                             </span>
                         </>
                     )}
@@ -266,9 +266,9 @@ export default function AdminBrands({ onViewCampaigns, allAccess = true }) {
                         filtered={filtered}
                         onClearFilters={clearFilters}
                         emptyTitle="No brands yet."
-                        emptyBody="Every business that signs up appears here with its verification state and what it has actually paid out."
-                        filteredTitle="No brand matches that."
-                        filteredBody="Clear the search, or look at all brands."
+                        emptyBody="Every business that signs up appears here with its verification status and total paid."
+                        filteredTitle="No matching brands."
+                        filteredBody="Clear the search, or view all brands."
                     />
                 }
             />

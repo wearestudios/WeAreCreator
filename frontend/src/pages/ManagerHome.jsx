@@ -117,9 +117,9 @@ export default function ManagerHome() {
                             data-testid={IDS.empty}
                             className="rounded-xl bg-card px-6 py-16 text-center shadow-card"
                         >
-                            <h1 className="app-title">Nothing coming up</h1>
+                            <h1 className="app-title">No upcoming campaigns</h1>
                             <p className="mx-auto mt-2 max-w-sm text-body text-muted-foreground">
-                                We tell you the moment a campaign is yours to run.
+                                We tell you as soon as a campaign is assigned to you.
                             </p>
                         </div>
                     )
@@ -131,7 +131,7 @@ export default function ManagerHome() {
                         <div className="space-y-3">
                             <div className="grid grid-cols-2 gap-3">
                                 <div data-testid={IDS.dayBand} className={TILE}>
-                                    <span className="text-body font-medium">Coming today</span>
+                                    <span className="text-body font-medium">Expected today</span>
                                     <span>
                                         <span
                                             data-testid={IDS.dayFigure("expected")}
@@ -143,14 +143,14 @@ export default function ManagerHome() {
                                             is read at a door, "29%" is worked out. */}
                                         {arrived > 0 && (
                                             <span className="mt-2 block text-meta text-muted-foreground">
-                                                {arrived} here
+                                                {arrived} checked in
                                             </span>
                                         )}
                                     </span>
                                 </div>
                                 <div className={cn(TILE, waiting > 0 && "bg-state-pending-wash")}>
                                     <span className="text-body font-medium">
-                                        {waiting > 0 ? "Waiting for you" : "Nothing to answer"}
+                                        {waiting > 0 ? "Tasks" : "No open tasks"}
                                     </span>
                                     <span
                                         data-testid={waiting > 0 ? IDS.dayFigure("waiting") : IDS.awaitingClear}

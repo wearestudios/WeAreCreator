@@ -213,8 +213,8 @@ def verification_email(*, name: str, link: str, hours: int) -> tuple[str, str, s
         heading="Confirm your email address",
         body_html=(
             f"<p style='margin:0 0 12px 0;'>{greeting}</p>"
-            "<p style='margin:0;'>Confirming your address is what lets you reset "
-            "your own password later, and it is how we reach you about a brief.</p>"
+            "<p style='margin:0;'>Confirming your address lets you reset "
+            "your password later, and it is how we contact you about a campaign.</p>"
         ),
         button_label="Confirm my email",
         button_url=link,
@@ -241,7 +241,7 @@ def password_reset_email(*, name: str, link: str, minutes: int) -> tuple[str, st
         heading="Set a new password",
         body_html=(
             f"<p style='margin:0 0 12px 0;'>{greeting}</p>"
-            "<p style='margin:0;'>Somebody asked to reset the password on this "
+            "<p style='margin:0;'>A password reset was requested on this "
             "account. Use the link below to choose a new one.</p>"
         ),
         button_label="Set a new password",
@@ -272,24 +272,24 @@ def staff_invite_email(*, name: str, link: str, hours: int) -> tuple[str, str, s
         body_html=(
             f"<p style='margin:0 0 12px 0;'>{greeting}</p>"
             "<p style='margin:0;'>WeAre has set up a team account for you. "
-            "Choose a password and you're in. After that you sign in with this "
+            "Choose a password to activate it. You will sign in with this "
             "email address.</p>"
         ),
         button_label="Choose my password",
         button_url=link,
         footer=(
             f"This link works for {within} and can only be used once. If it has "
-            "run out, ask WeAre to send another. If you weren't expecting this, "
-            "you can ignore it."
+            "expired, ask WeAre to send another. If you were not expecting this "
+            "email, you can ignore it."
         ),
     )
     text = (
         f"Hi{' ' + name if name else ''},\n\n"
         "WeAre has set up a team account for you on WeAre Creators. Choose your "
         f"password here:\n\n{link}\n\n"
-        f"This link works for {within} and can only be used once. If it has run "
-        "out, ask WeAre to send another. If you weren't expecting this, you can "
-        "ignore it."
+        f"This link works for {within} and can only be used once. If it has "
+        "expired, ask WeAre to send another. If you were not expecting this "
+        "email, you can ignore it."
     )
     return subject, html, text
 
@@ -310,19 +310,19 @@ def password_changed_email(*, name: str, link: str) -> tuple[str, str, str]:
         body_html=(
             f"<p style='margin:0 0 12px 0;'>{greeting}</p>"
             "<p style='margin:0;'>The password on your WeAre Creators account "
-            "has just been changed. If that was you, there is nothing to do.</p>"
+            "has been changed. If you made this change, no action is needed.</p>"
         ),
         button_label="It wasn't me",
         button_url=link,
         footer=(
-            "If it wasn't you, set a new password straight away. That signs "
-            "everybody else out of the account."
+            "If you did not make this change, set a new password now. This signs "
+            "out all other devices."
         ),
     )
     text = (
         f"Hi{' ' + name if name else ''},\n\n"
-        "The password on your WeAre Creators account has just been changed.\n\n"
-        "If that was you, there is nothing to do. If it wasn't, reset your "
-        f"password here straight away:\n\n{link}"
+        "The password on your WeAre Creators account has been changed.\n\n"
+        "If you made this change, no action is needed. If you did not, reset "
+        f"your password now:\n\n{link}"
     )
     return subject, html, text

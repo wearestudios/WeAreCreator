@@ -261,14 +261,14 @@ def test_every_viewer_sees_the_same_stages_in_the_same_place(viewer):
 
 def test_the_party_who_must_act_reads_an_instruction():
     creator = server._process_flow({"state": "commercial_agreed"}, DRAFT, viewer=CREATOR)
-    assert creator["next_action"]["label"] == "Pick your slot"
+    assert creator["next_action"]["label"] == "Choose your time"
     assert creator["next_action"]["owner"] == "creator"
 
 
 def test_everybody_else_reads_the_wait():
     for viewer in (BRAND, ADMIN, None):
         flow = server._process_flow({"state": "commercial_agreed"}, DRAFT, viewer=viewer)
-        assert flow["next_action"]["label"] == "Waiting for the creator to pick a slot"
+        assert flow["next_action"]["label"] == "Waiting for the creator to choose a time"
 
 
 def test_the_instruction_names_the_thing_and_not_the_state():
@@ -278,7 +278,7 @@ def test_the_instruction_names_the_thing_and_not_the_state():
         server._process_flow({"state": s}, DRAFT, viewer=CREATOR)["next_action"]["label"]
         for s in ("attended", "draft_approved")
     }
-    assert said == {"Upload your draft", "Publish and send the live link"}
+    assert said == {"Upload your draft", "Publish and submit the live link"}
     assert not any("_" in phrase for phrase in said)
 
 

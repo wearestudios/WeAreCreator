@@ -153,48 +153,48 @@ export default function PlatformSettings() {
                         endpoint="/admin/settings/creator-payout"
                         field="days"
                         label="Pay creators within"
-                        blurb="Days after approval. Work already agreed keeps its own date."
+                        blurb="Days after approval. Existing agreements keep their own date."
                     />
                     <NumberSetting
                         settingKey="payment-terms"
                         endpoint="/admin/settings/payment-terms"
                         field="days"
                         label="Brands pay us within"
-                        blurb="Days after the invoice. Sent invoices keep their date."
+                        blurb="Days after the invoice. Invoices already sent keep their date."
                     />
                     <NumberSetting
                         settingKey="reschedule-limit"
                         endpoint="/admin/settings/reschedule-limit"
                         field="limit"
-                        label="Times a creator can move a booking"
-                        blurb="After that they must ask us"
+                        label="Reschedules allowed per creator"
+                        blurb="After that, they must contact us"
                     />
                     <NumberSetting
                         settingKey="verification-validity"
                         endpoint="/admin/settings/verification-validity"
                         field="days"
-                        label="Ask people to confirm their details every"
-                        blurb="Days. Running work is not affected."
+                        label="Confirm account details every"
+                        blurb="Days. Work already under way is not affected."
                     />
                     <NumberSetting
                         settingKey="trusted-brands"
                         endpoint="/admin/settings/trusted-brands"
                         field="approvals"
-                        label="Approved campaigns before a brand goes live by itself"
-                        blurb="And none sent back"
+                        label="Approvals before a brand publishes automatically"
+                        blurb="With none returned"
                     />
                     <NumberSetting
                         settingKey="large-campaign"
                         endpoint="/admin/settings/large-campaign"
                         field="creators"
-                        label="We always run campaigns with more than"
+                        label="WeAre manages campaigns with more than"
                         blurb="Creators"
                     />
                 </div>
 
                 <div className="flex flex-col gap-4">
                     <div className="app-card flex min-h-[15rem] flex-col justify-between">
-                        <p className="text-body font-medium">Our usual fee</p>
+                        <p className="text-body font-medium">Standard commission</p>
                         <div>
                             <p className="app-figure text-[5rem] leading-none">{feePercent}%</p>
                             <p className="mt-2 text-body">on top of creator fees</p>
@@ -212,15 +212,15 @@ export default function PlatformSettings() {
                                 endpoint="/admin/settings/brand-wall"
                                 field="minimum"
                                 label="Show brand logos from"
-                                blurb="Brands that said yes"
+                                blurb="Brands that have given permission"
                             />
                             <NumberSetting
                                 bare
                                 settingKey="brand-wall-size"
                                 endpoint="/admin/settings/brand-wall"
                                 field="size"
-                                label="Most logos"
-                                blurb="At one time"
+                                label="Maximum logos"
+                                blurb="Shown at one time"
                             />
                             <NumberSetting
                                 bare
@@ -228,14 +228,14 @@ export default function PlatformSettings() {
                                 endpoint="/admin/settings/leaderboard"
                                 field="minimum"
                                 label="Show creators from"
-                                blurb="Creators who said yes"
+                                blurb="Creators who have given permission"
                             />
                             <NumberSetting
                                 bare
                                 settingKey="leaderboard-size"
                                 endpoint="/admin/settings/leaderboard"
                                 field="size"
-                                label="Most creators"
+                                label="Maximum creators"
                                 blurb="At one time"
                             />
                         </div>

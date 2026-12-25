@@ -16,7 +16,7 @@ export const QuietTabs = ({ value, counts = {} }) => {
     const { allAccess } = useAdminConsole();
     return (
         <PillTabs
-            label="Who has gone quiet"
+            label="Inactive brands and creators"
             value={value}
             testid={IDS.tab}
             onChange={(key) =>
@@ -32,7 +32,7 @@ export const QuietTabs = ({ value, counts = {} }) => {
                 { key: "creators", label: "Creators", count: counts.creators },
                 // The global roster, so not a scoped team member's to read.
                 ...(allAccess
-                    ? [{ key: "unfinished", label: "Unfinished", count: counts.unfinished }]
+                    ? [{ key: "unfinished", label: "Incomplete", count: counts.unfinished }]
                     : []),
             ]}
         />

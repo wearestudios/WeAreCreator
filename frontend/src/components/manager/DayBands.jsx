@@ -12,11 +12,11 @@ import { MANAGER_HOME as IDS } from "@/constants/testIds";
 // holding a seat on our word; a draft is a creator who has shot the thing and
 // cannot publish it; a brief with no slots is a shoot nobody can turn up to.
 export const AWAITING_ROWS = [
-    { key: "slots_to_answer", label: "Bookings to answer", Icon: CalendarCheck },
+    { key: "slots_to_answer", label: "Bookings to confirm", Icon: CalendarCheck },
     { key: "drafts_to_review", label: "Drafts to review", Icon: FileText },
     { key: "content_overdue", label: "Content overdue", Icon: Clock },
     { key: "questions_unanswered", label: "Questions to answer", Icon: MessageCircle },
-    { key: "campaigns_without_slots", label: "Campaigns with no times", Icon: CalendarX },
+    { key: "campaigns_without_slots", label: "Campaigns without times", Icon: CalendarX },
 ];
 
 /** Everything waiting, as one number for the tile. */

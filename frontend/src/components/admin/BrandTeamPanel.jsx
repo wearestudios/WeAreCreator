@@ -74,7 +74,7 @@ export default function BrandTeamPanel({ brandId, canAssign }) {
         setBusy(member.id);
         try {
             await api.delete(`/admin/brands/${brandId}/team/${member.id}`);
-            notifySuccess(`${member.name || "They"} no longer sees this brand`);
+            notifySuccess(`${member.name || "They"} no longer has access to this brand`);
             load();
         } catch (err) {
             notifyError(err, { fallback: "They couldn't be removed." });
@@ -97,8 +97,7 @@ export default function BrandTeamPanel({ brandId, canAssign }) {
                     data-testid={IDS.empty}
                     className="px-5 py-4 text-meta text-muted-foreground"
                 >
-                    Nobody at WeAre is on this brand. Its campaigns reach admins
-                    only.
+                    No one on the WeAre team is assigned to this brand. Only admins can see its campaigns.
                 </p>
             ) : (
                 <ul className="divide-y divide-divider">
@@ -124,7 +123,7 @@ export default function BrandTeamPanel({ brandId, canAssign }) {
                                     onClick={() => remove(m)}
                                     disabled={busy === m.id}
                                     data-testid={IDS.remove(m.id)}
-                                    aria-label={`Take ${m.name || "them"} off this brand`}
+                                    aria-label={`Remove ${m.name || "this person"} from this brand`}
                                     className={`grid h-8 w-8 flex-none place-items-center rounded ${CALM} text-muted-foreground hover:bg-tint/5 hover:text-foreground disabled:opacity-50 ${FOCUS}`}
                                 >
                                     <X className="h-4 w-4" />
@@ -141,10 +140,10 @@ export default function BrandTeamPanel({ brandId, canAssign }) {
                         value={picked}
                         onChange={(e) => setPicked(e.target.value)}
                         data-testid={IDS.picker}
-                        aria-label="Put somebody on this brand"
+                        aria-label="Assign a team member"
                         className={`h-9 min-w-0 flex-1 rounded border border-border bg-background px-2 text-meta ${CALM} ${FOCUS}`}
                     >
-                        <option value="">Put somebody on this brand…</option>
+                        <option value="">Assign a team member…</option>
                         {available.map((m) => (
                             <option key={m.id} value={m.id}>
                                 {m.name || m.email}
@@ -165,7 +164,7 @@ export default function BrandTeamPanel({ brandId, canAssign }) {
 
             {canAssign && everyone.length === 0 && (
                 <p className={`border-t border-border px-5 py-3 ${TEXT.meta} text-muted-foreground`}>
-                    No team accounts exist yet — create one under Team.
+                    No team accounts yet. Create one under Team.
                 </p>
             )}
         </div>

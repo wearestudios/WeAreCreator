@@ -16,15 +16,15 @@
 // The fields a draft can fill, with the label the confirmation names.
 export const DRAFT_FIELDS = {
     title: "Campaign title",
-    brief: "Brief",
-    campaign_type: "Kind of campaign",
+    brief: "Description",
+    campaign_type: "Campaign type",
     category: "Category",
     deliverable_items: "Deliverables",
     budget_per_creator: "Budget per creator",
     total_budget: "Total budget",
     creators_needed: "Creators needed",
     revisions_included: "Revisions included",
-    event_date: "Which day",
+    event_date: "Date",
     event_time: "Start time",
     start_date: "Start date",
     end_date: "End date",
@@ -34,7 +34,7 @@ export const DRAFT_FIELDS = {
     mandatory_mentions: "Accounts to tag",
     caption_guidance: "Caption",
     required_disclosure: "Disclosure",
-    compensation_type: "How it pays",
+    compensation_type: "Compensation",
     venue_address: "Venue address",
     area: "Area",
 };

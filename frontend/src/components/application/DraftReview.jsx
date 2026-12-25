@@ -22,8 +22,8 @@ import { IST } from "@/lib/time";
 import { ReviewWindowControls, ReviewWindowNote } from "./ReviewWindow";
 
 const STATUS = {
-    draft_submitted: "Waiting for your review.",
-    draft_approved: "Approved. The creator is publishing it now.",
+    draft_submitted: "Awaiting your review.",
+    draft_approved: "Approved. The creator can now publish it.",
     // Everything after it: the draft was approved and the post is up.
     content_submitted: "Approved.",
     content_approved: "Approved.",
@@ -99,8 +99,8 @@ export default function DraftReview({
             <p data-testid={IDS.state} className="text-body leading-relaxed text-muted-foreground">
                 {submitted
                     ? STATUS[draft.state] ||
-                      "The creator hasn't sent a new draft since the last round."
-                    : "Nothing sent yet — the creator submits a draft after the shoot."}
+                      "The creator hasn't sent a new draft since the last review."
+                    : "No draft yet. The creator submits one after the shoot."}
             </p>
 
             {/* The countdown, for whoever reads this without a decision to
@@ -178,7 +178,7 @@ export default function DraftReview({
                     data-testid={IDS.revisionNote}
                     className="rounded-lg bg-state-pending-wash px-4 py-3 text-body leading-relaxed text-state-pending"
                 >
-                    You asked for: {draft.revision_note}
+                    Changes requested: {draft.revision_note}
                 </p>
             )}
 
@@ -202,9 +202,8 @@ export default function DraftReview({
                                 className="mt-0.5 h-4 w-4 flex-none accent-[color:hsl(var(--primary))]"
                             />
                             <span>
-                                I've checked this draft carries{" "}
-                                <span className="text-foreground">{disclosureLabel}</span>,
-                                up front rather than in the comments.
+                                I have checked that this draft carries{" "}
+                                <span className="text-foreground">{disclosureLabel}</span>, up front and not in the comments.
                             </span>
                         </label>
                     )}
@@ -220,7 +219,7 @@ export default function DraftReview({
                                         api.post(`/drafts/${collaborationId}/approve`, {
                                             disclosure_confirmed: true,
                                         }),
-                                    "Draft approved — the creator can publish",
+                                    "Draft approved. The creator can publish",
                                 )
                             }
                         >
@@ -254,7 +253,7 @@ export default function DraftReview({
                                 maxLength={1000}
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
-                                placeholder="What needs to change? The creator sees this word for word."
+                                placeholder="What needs to change? The creator reads this exactly as written."
                                 className="min-h-[88px] border-border focus-visible:ring-ring"
                             />
                             <Button
@@ -269,14 +268,14 @@ export default function DraftReview({
                                                 `/drafts/${collaborationId}/request-changes`,
                                                 { note: note.trim() },
                                             ),
-                                        "Sent back with your note",
+                                        "Returned with your note",
                                     )
                                 }
                             >
                                 {busy === "changes" && (
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                 )}
-                                Send it back
+                                Request changes
                             </Button>
                         </div>
                     )}

@@ -37,7 +37,7 @@ export function validatePhone(raw) {
         // people type the number they dial, not the one the world routes.
         return "Start with the country code, like +91 for India.";
     }
-    if (!/^\+[1-9]\d{7,14}$/.test(v)) return "That doesn't look like a complete number.";
+    if (!/^\+[1-9]\d{7,14}$/.test(v)) return "That number is incomplete.";
     // +91 then exactly ten digits, first of which is 6–9. Checked as advice
     // rather than as a refusal, because the field is open to every country.
     if (v.startsWith("+91") && !/^\+91[6-9]\d{9}$/.test(v)) {
@@ -89,7 +89,7 @@ export default function OtpForm({
     onVerified,
     canSubmitPhoneStep = true,
     blockedReason = null,
-    hint = "We'll WhatsApp a 6-digit code to this number.",
+    hint = "We will send a 6-digit code to this number on WhatsApp.",
     extraTop = null,
 }) {
     const [step, setStep] = useState("phone");
@@ -121,7 +121,7 @@ export default function OtpForm({
         setNotice("");
         setFailure({
             message: res.offline
-                ? "That didn't reach us. Check your connection and try again."
+                ? "We couldn't reach the server. Check your connection and try again."
                 : res.error || "Something went wrong. Try again.",
             code: res.code,
             // A network failure is always worth retrying; a refusal is only
@@ -152,9 +152,9 @@ export default function OtpForm({
                 // plain simulation notice would otherwise win and send somebody
                 // to the log to read a code they were told at setup.
                 res.test_mode
-                    ? "Test mode — this environment issues one fixed code. Never enabled in production."
+                    ? "Test mode: this environment uses one fixed code. Never enabled in production."
                     : res.mode === "simulation"
-                      ? "Simulation mode — the code is in the server log, not on WhatsApp."
+                      ? "Simulation mode: the code is in the server log, not on WhatsApp."
                       : isResend
                         ? "New code sent."
                         : "Code sent.",

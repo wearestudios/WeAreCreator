@@ -89,7 +89,7 @@ function CreatorCard({ creator: c }) {
                             data-testid={IDS.rowStatus(c.user_id)}
                             className={c.ageing ? "font-semibold" : "text-muted-foreground"}
                         >
-                            {c.ageing ? "To verify" : c.verification_status === "rejected" ? "Rejected" : "Not finished"}
+                            {c.ageing ? "To verify" : c.verification_status === "rejected" ? "Rejected" : "Incomplete"}
                         </span>
                     )}
                 </span>
@@ -346,8 +346,8 @@ export default function AdminCreators() {
                         filtered={filtered}
                         emptyTitle="No creators yet"
                         emptyBody="Creators appear here as soon as they sign up."
-                        filteredTitle="No creators match those filters."
-                        filteredBody="Widen the search, or clear them to see the roster."
+                        filteredTitle="No matching creators."
+                        filteredBody="Change the search, or clear the filters."
                         onClearFilters={() => {
                             setTyped("");
                             reset();

@@ -155,31 +155,31 @@ export default function Results() {
                             value={count(data.views)}
                             note={
                                 data.views === null
-                                    ? "none recorded in this time"
+                                    ? "none recorded in this period"
                                     : `from ${data.campaigns} ${data.campaigns === 1 ? "campaign" : "campaigns"}`
                             }
                             testid={IDS.views}
                         />
                         <Tile label="Shares" value={count(data.shares)} testid={IDS.shares} />
                         <Tile
-                            label="Cost for 1,000 views"
+                            label="Cost per 1,000 views"
                             value={formatInr(data.cost_per_thousand_views)}
-                            note="paid work only"
+                            note="paid campaigns only"
                             testid={IDS.cost}
                         />
                     </div>
                     <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
                         <div className="app-card min-w-0" data-testid={IDS.months}>
                             <h2 className="app-name text-[1.75rem]">
-                                Campaigns finished each month
+                                Campaigns completed each month
                             </h2>
                             <Months rows={data.finished_by_month} />
                         </div>
                         <div className="app-card min-w-0">
-                            <h2 className="app-name text-[1.75rem]">Best campaigns</h2>
+                            <h2 className="app-name text-[1.75rem]">Top campaigns</h2>
                             {data.best.length === 0 ? (
                                 <p className="mt-4 text-body text-muted-foreground">
-                                    No views recorded in this time.
+                                    No views recorded in this period.
                                 </p>
                             ) : (
                                 <ul className="mt-4 divide-y divide-divider border-t border-divider">

@@ -170,20 +170,19 @@ export function CommandPalette({ triggerClassName }) {
                                 data-testid={IDS.hint}
                                 className="px-6 py-8 text-body text-muted-foreground"
                             >
-                                Type at least {MIN_CHARS} letters. Phone numbers and ids like
-                                CR10984738 work too.
+                                Type at least {MIN_CHARS} characters. Phone numbers and IDs like CR10984738 work too.
                             </p>
                         ) : loading && !data ? (
-                            <p className="px-6 py-8 text-body text-muted-foreground">Looking…</p>
+                            <p className="px-6 py-8 text-body text-muted-foreground">Searching…</p>
                         ) : flat.length === 0 ? (
                             <p
                                 data-testid={IDS.empty}
                                 className="px-6 py-8 text-body text-muted-foreground"
                             >
-                                Nothing matches “{term}”.
+                                No results for “{term}”.
                                 {data && data.matched_phone === false && /^\+?[\d\s-]+$/.test(term)
-                                    ? " A phone number needs its last 10 digits."
-                                    : " Try a name, a business, or a campaign title."}
+                                    ? " Enter the last 10 digits of a phone number."
+                                    : " Try a name, a business or a campaign title."}
                             </p>
                         ) : (
                             (data?.groups || []).map((g) => {

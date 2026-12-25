@@ -6,6 +6,7 @@ regression re-breaks a named flow rather than an anonymous assertion.
 import asyncio
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -1220,7 +1221,7 @@ class TestRejectionsCarryAReason:
         src = inspect.getsource(getattr(server, fn_name))
         # A refusal the brand can't act on is worse than no refusal.
         assert "status_code=422" in src
-        assert "Give a reason" in src
+        assert "Enter a reason" in src
 
     def test_approval_writes_the_state_with_a_precondition(self):
         import inspect
@@ -1867,7 +1868,7 @@ class TestBarterIsPostableAndHasToSayWhatItIs:
                 None, {"compensation_type": "barter", "barter_description": ""}
             )
         assert exc.value.status_code == 422
-        assert "what the creator actually gets" in exc.value.detail.lower()
+        assert "describe what the creator receives" in exc.value.detail.lower()
 
     def test_switching_an_existing_brief_to_barter_is_checked_too(self):
         """**The campaign under the update, not the update alone.** An edit
@@ -2093,7 +2094,7 @@ class TestSlots:
         import inspect
 
         src = inspect.getsource(server._claim_slot)
-        assert "just filled up" in src
+        assert "This time is now full" in src
 
     def test_a_claimed_seat_is_given_back_if_the_collaboration_moved(self):
         import inspect
@@ -2475,7 +2476,7 @@ class TestBroadcast:
         import inspect
 
         src = inspect.getsource(server.broadcast_to_campaign)
-        assert "Nobody is confirmed" in src
+        assert "No creators are confirmed" in src
 
     def test_a_message_is_required(self):
         with pytest.raises(Exception):
@@ -2912,7 +2913,7 @@ class TestCreatorNextAction:
         action = server._creator_next_action(
             {"state": "commercial_agreed"}, {"campaign_type": "personal_table"}, True
         )
-        assert "window" in action["label"]
+        assert "Choose a time within the campaign dates" in action["label"]
 
     @pytest.mark.parametrize(
         "state,expected",
@@ -3471,15 +3472,15 @@ class TestApplyingIsGatedServerSide:
 
     def test_someone_still_building_is_told_what_is_left(self):
         message = server._why_you_cannot_apply({"platforms": ["instagram"]})
-        assert "Finish your profile" in message
+        assert "Complete your profile" in message
         assert "Instagram handle" in message
 
     def test_someone_waiting_on_us_is_told_that_instead(self):
         message = server._why_you_cannot_apply(
             {"verification_status": "pending", "submitted_for_review_at": "2026-08-01T00:00:00Z"}
         )
-        assert "with the WeAre team" in message
-        assert "Finish your profile" not in message
+        assert "under review" in message
+        assert "Complete your profile" not in message
 
     def test_a_rejected_creator_gets_the_reason_back(self):
         message = server._why_you_cannot_apply(
@@ -3671,7 +3672,7 @@ class TestInstagramWorksWithoutCredentials:
     def test_connecting_while_off_is_a_503_that_explains_itself(self):
         exc = server._instagram_unavailable()
         assert exc.status_code == 503
-        assert "review" in exc.detail
+        assert "not available yet" in exc.detail
         assert "self-reported" in exc.detail
 
     def test_the_jobs_no_op_rather_than_erroring(self):
@@ -4343,7 +4344,7 @@ class TestBrandSubmission:
     def test_the_refusal_names_the_documents_we_accept(self):
         import inspect
 
-        src = inspect.getsource(server.submit_brand_for_verification)
+        src = re.sub(r'"\s+"', "", inspect.getsource(server.submit_brand_for_verification))
         for name in ("GST certificate", "business registration", "FSSAI"):
             assert name in src
 
@@ -4489,7 +4490,7 @@ class TestUnverifiedBrandsCannotReachCreators:
             {"verification_state": "rejected", "verification_reason": "Licence was illegible."}
         )
         assert "Verify your business" in never
-        assert "with the WeAre team" in waiting
+        assert "under review" in waiting
         assert "Licence was illegible." in refused
         assert len({never, waiting, refused}) == 3
 
@@ -4553,7 +4554,7 @@ class TestAdminBrandReview:
 
         src = inspect.getsource(server.reject_brand)
         assert "422" in src
-        assert "the brand is told what to fix" in src
+        assert "The brand receives it" in src
 
     def test_both_decisions_reach_the_brand_on_whatsapp(self):
         import inspect
@@ -4568,7 +4569,7 @@ class TestAdminBrandReview:
 
         src = inspect.getsource(server.review_brand_document)
         assert "422" in src
-        assert "re-upload" in src
+        assert "what is wrong with the document" in src
 
     def test_a_verified_brand_cannot_delete_the_evidence(self):
         import inspect

@@ -97,41 +97,41 @@ const COPY = {
     mark_received: {
         title: (name) => `Mark ${name}'s delivery received`,
         description:
-            "Moves it to received and starts their content clock. Only with evidence: a courier tracking link showing it was delivered, or a photo of the parcel. The creator reads your reason and is told to say now if it never reached them.",
+            "Marks the delivery received and starts the creator's content deadline. Evidence is required: a courier tracking link showing it was delivered, or a photo of the parcel. The creator reads your reason and is asked to tell us if it never arrived.",
         reader: "the creator",
-        placeholder: "e.g. The courier shows it delivered on the 12th and you confirmed on the phone",
-        confirm: "Mark it received",
+        placeholder: "For example: the courier shows it delivered on the 12th and you confirmed by phone",
+        confirm: "Mark as received",
     },
     accept: {
         title: (name) => `Accept ${name} for the brand`,
         description:
-            "Takes the brand's own step: the fee, the budget cap, the capacity check and the terms are exactly what the brand's Accept would record. The brand is told who did it and why.",
+            "Accepts the creator exactly as the brand would, with the same fee, budget, capacity and terms checks. The brand is told who did it and why.",
         reader: "the brand",
-        placeholder: "e.g. The brand approved them on our call this morning",
+        placeholder: "For example: the brand approved them on our call this morning",
         confirm: "Accept for the brand",
     },
     approve_draft: {
         title: () => "Approve the draft for the brand",
         description:
-            "The brand's approval, on the brand's terms — including confirming the disclosure label is on it. The brand is told who did it and why.",
+            "Approves the draft as the brand would, including the disclosure label check. The brand is told who did it and why.",
         reader: "the brand",
-        placeholder: "e.g. The brand signed this off on WhatsApp",
+        placeholder: "For example: the brand approved this on WhatsApp",
         confirm: "Approve for the brand",
     },
     request_draft_changes: {
         title: () => "Ask for changes to the draft, for the brand",
         description:
-            "Sends the draft back with a note the creator reads, and counts the round trip. The brand reads your reason.",
+            "Returns the draft with a note the creator reads, and counts as one round of changes. The brand reads your reason.",
         reader: "the brand",
-        placeholder: "e.g. The brand sent their notes to us by email",
-        confirm: "Send it back for the brand",
+        placeholder: "For example: the brand sent their notes by email",
+        confirm: "Return for the brand",
     },
     approve_content: {
         title: () => "Approve the content for the brand",
         description:
-            "The brand's sign-off on the live post — including confirming the disclosure label is on it. The brand is told who did it and why.",
+            "Approves the published post as the brand would, including the disclosure label check. The brand is told who did it and why.",
         reader: "the brand",
-        placeholder: "e.g. The brand approved the live reel on our call",
+        placeholder: "For example: the brand approved the live reel on our call",
         confirm: "Approve for the brand",
     },
 };
@@ -167,7 +167,7 @@ export function OnBehalfActDialog({ open, onOpenChange, action, creatorName, sub
     const submit = (e) => {
         e.preventDefault();
         if (reason.trim().length < MIN_REASON) {
-            setErr(`Say why — ${copy.reader} reads it.`);
+            setErr(`Enter a reason for ${copy.reader}.`);
             return;
         }
         if (action.needs_note && !note.trim()) {
@@ -175,7 +175,7 @@ export function OnBehalfActDialog({ open, onOpenChange, action, creatorName, sub
             return;
         }
         if (action.needs_disclosure && !disclosure) {
-            setErr("Confirm the disclosure label is on it — the brand's approval asks the same.");
+            setErr("Confirm that the disclosure label is on the post.");
             return;
         }
         const url = trackingUrl.trim();
@@ -255,7 +255,7 @@ export function OnBehalfActDialog({ open, onOpenChange, action, creatorName, sub
                                     className="mt-2 rounded-md border-border bg-background/60"
                                 />
                                 <p className="mt-1.5 text-meta text-muted-foreground">
-                                    Kept privately with the record — only the WeAre team can open it.
+                                    Kept privately with the record. Only the WeAre team can open it.
                                 </p>
                             </div>
                         </div>
@@ -267,7 +267,7 @@ export function OnBehalfActDialog({ open, onOpenChange, action, creatorName, sub
                                 htmlFor="on-behalf-note"
                                 className="text-label text-muted-foreground"
                             >
-                                What needs to change — the creator reads this
+                                What needs to change? The creator reads this.
                             </Label>
                             <Textarea
                                 id="on-behalf-note"
@@ -286,7 +286,7 @@ export function OnBehalfActDialog({ open, onOpenChange, action, creatorName, sub
                             htmlFor="on-behalf-reason"
                             className="text-label text-muted-foreground"
                         >
-                            Why — {copy.reader} reads this
+                            Reason ({copy.reader} reads this)
                         </Label>
                         <Textarea
                             id="on-behalf-reason"
@@ -308,7 +308,7 @@ export function OnBehalfActDialog({ open, onOpenChange, action, creatorName, sub
                                 onCheckedChange={(v) => setDisclosure(v === true)}
                                 className="mt-1"
                             />
-                            <span>The disclosure label is on it, where the brief says it has to be.</span>
+                            <span>The disclosure label is on the post, as the campaign requires.</span>
                         </label>
                     )}
 

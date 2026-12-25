@@ -32,11 +32,11 @@ import { formatDate, formatTime } from "@/lib/time";
 import { isPrivate } from "@/lib/visibility";
 
 const STATE_LABEL = {
-    applied: "With the WeAre team",
-    verified: "With the brand",
+    applied: "In review with WeAre",
+    verified: "In review with the brand",
     accepted: "Accepted",
     commercial_agreed: "Fee agreed",
-    slot_booked: "Slot booked",
+    slot_booked: "Time booked",
     attended: "Attended",
     draft_submitted: "Draft in review",
     draft_approved: "Draft approved",
@@ -44,11 +44,11 @@ const STATE_LABEL = {
     content_approved: "Approved",
     in_payment: "Payment in progress",
     closed: "Paid",
-    declined: "Not taken forward",
+    declined: "Not selected",
     cancelled: "Cancelled",
     // Not a collaboration state — a pitch taken while we finish checking them.
     // See `held_applications` on the server.
-    held: "Waiting on your verification",
+    held: "Waiting for your verification",
 };
 
 const DAY = { day: "numeric", month: "short", year: undefined };
@@ -57,27 +57,27 @@ const DAY = { day: "numeric", month: "short", year: undefined };
 const payOf = (campaign) => {
     if (isBarter(campaign)) {
         return {
-            label: "What you get",
+            label: "Compensation",
             figure: "Barter",
-            line: "No fee on this one. What's offered is below.",
+            line: "No fee. What is offered is described below.",
         };
     }
     const amount = feeFigure(campaign.budget_per_creator);
     if (isTravelOnly(campaign)) {
         return {
             label: "Travel allowance",
-            figure: amount == null ? "To agree" : formatInr(amount),
-            line: "Covers getting there. There is no fee on this one.",
+            figure: amount == null ? "To be agreed" : formatInr(amount),
+            line: "Covers your travel. This campaign pays no fee.",
         };
     }
     // No figure was ever named. A ₹0 here is the one reading that is
     // certainly false.
     if (amount == null) {
-        return { label: "Fee", figure: "To agree", line: "You name it, and it's agreed first." };
+        return { label: "Fee", figure: "To be agreed", line: "You propose a fee, and it is agreed before the shoot." };
     }
     return compensationType(campaign) === "negotiated"
-        ? { label: "Guide fee", figure: formatInr(amount), line: "You name yours when you pitch." }
-        : { label: "Fee", figure: formatInr(amount), line: "All of it paid to you." };
+        ? { label: "Guide fee", figure: formatInr(amount), line: "You propose your fee when you apply." }
+        : { label: "Fee", figure: formatInr(amount), line: "You receive 100% of it." };
 };
 
 /** An event has one day; everything else has a window. */
@@ -94,7 +94,7 @@ const whenOf = (campaign) => {
             line: campaign.start_date ? `From ${formatDate(campaign.start_date, DAY)}` : "",
         };
     }
-    return { figure: "To agree", line: "" };
+    return { figure: "To be agreed", line: "" };
 };
 
 const Fact = ({ label, figure, line, testid }) => (
@@ -125,15 +125,15 @@ function AppliedCard({ application, outstanding }) {
         <div data-testid="applied-status-card" className="rounded-xl bg-card p-5 shadow-card">
             <p className="flex items-center gap-2.5 text-h3">
                 <Check aria-hidden="true" className="h-5 w-5 flex-none" />
-                {held ? "We have your pitch" : "Your pitch is in"}
+                {held ? "Application on hold" : "Application sent"}
             </p>
             <p className="mt-2 text-body leading-relaxed">
                 {held
                     ? outstanding?.message ||
-                      "It goes to the brand the moment your profile is verified."
+                      "It goes to the brand as soon as your profile is verified."
                     : application.state === "applied"
-                      ? "Our team reads it before it goes to the brand."
-                      : "It's with the brand."}
+                      ? "Our team reviews it before it goes to the brand."
+                      : "The brand is reviewing it."}
             </p>
             {held && outstanding?.waiting_on === "you" && (
                 <Link
@@ -141,19 +141,19 @@ function AppliedCard({ application, outstanding }) {
                     data-testid="applied-held-finish-link"
                     className="mt-3 inline-block text-body font-semibold underline underline-offset-4"
                 >
-                    Finish your profile
+                    Complete your profile
                 </Link>
             )}
             <dl className="mt-4 space-y-3 border-t border-border pt-4 text-body">
                 <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">Where it is</dt>
+                    <dt className="text-muted-foreground">Status</dt>
                     <dd data-testid="applied-state" className="text-right font-semibold">
                         {STATE_LABEL[application.state] || application.state}
                     </dd>
                 </div>
                 {application.quoted_rate != null && (
                     <div className="flex justify-between gap-4">
-                        <dt className="text-muted-foreground">You asked for</dt>
+                        <dt className="text-muted-foreground">Your fee</dt>
                         <dd data-testid="applied-rate" className="app-figure">
                             {formatInr(application.quoted_rate)}
                         </dd>
@@ -165,7 +165,7 @@ function AppliedCard({ application, outstanding }) {
                 </div>
                 {application.pitch && (
                     <div>
-                        <dt className="text-muted-foreground">You said</dt>
+                        <dt className="text-muted-foreground">Your message</dt>
                         <dd
                             data-testid="applied-pitch"
                             className="mt-1 whitespace-pre-line leading-relaxed"
@@ -249,7 +249,7 @@ export default function CampaignDetail() {
     if (loading) {
         return (
             <CreatorPage testid="campaign-detail-loading">
-                <LoadingAnnouncement>Loading the brief…</LoadingAnnouncement>
+                <LoadingAnnouncement>Loading the campaign…</LoadingAnnouncement>
                 {/* The same boxes as the page: photograph, two facts, the card. */}
                 <div
                     data-testid="campaign-detail-skeleton"
@@ -273,13 +273,13 @@ export default function CampaignDetail() {
                 <Card className="mt-6">
                     <h1 className="app-title">Campaign not found</h1>
                     <p className="mt-3 text-body text-muted-foreground">
-                        {error || "It may have been closed or moved."}
+                        {error || "It may have been closed or removed."}
                     </p>
                     <Button
                         onClick={() => navigate("/campaigns")}
                         className={`mt-6 ${PRIMARY_BUTTON}`}
                     >
-                        See open briefs
+                        Browse campaigns
                     </Button>
                 </Card>
             </CreatorPage>
@@ -301,7 +301,7 @@ export default function CampaignDetail() {
                 className="md:p-6"
                 top={
                     <>
-                        <BackLink to="/campaigns" label="All briefs" testid="detail-back-link" />
+                        <BackLink to="/campaigns" label="All campaigns" testid="detail-back-link" />
                         {/* No share on a private brief: its public page doesn't
                             exist, so the button would copy a dead link. */}
                         {!isPrivate(campaign) && (
@@ -330,7 +330,7 @@ export default function CampaignDetail() {
                             data-testid={`detail-status-${campaign.status}`}
                             className="rounded-pill bg-card px-3 py-1.5 text-label text-foreground"
                         >
-                            {campaign.status === "upcoming" ? "Opens soon" : "Not taking pitches"}
+                            {campaign.status === "upcoming" ? "Opens soon" : "Closed for applications"}
                         </span>
                     )}
                 </div>
@@ -358,7 +358,7 @@ export default function CampaignDetail() {
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
                 <div className="min-w-0 space-y-4 lg:col-span-7">
                     <Card>
-                        <h2 className="text-h3">What you make</h2>
+                        <h2 className="text-h3">Deliverables</h2>
                         {/* Counted pieces rather than a paragraph. A brief
                             posted before the counted field existed still
                             renders its sentence: see DeliverableList. */}
@@ -396,7 +396,7 @@ export default function CampaignDetail() {
                         it afterwards: two of the things that decide whether
                         this work is worth doing. */}
                     <Card>
-                        <h2 className="text-h3">Before you say yes</h2>
+                        <h2 className="text-h3">Terms</h2>
                         <div className="mt-4">
                             <BriefTerms
                                 disclosure={
@@ -433,13 +433,13 @@ export default function CampaignDetail() {
                 <aside className="order-first min-w-0 space-y-4 lg:sticky lg:top-24 lg:order-none lg:col-span-5">
                     <div className="grid grid-cols-2 gap-4">
                         <Fact {...pay} testid="detail-budget" />
-                        <Fact {...when} label="When" />
+                        <Fact {...when} label="Dates" />
                     </div>
 
                     {!isCreator && (
                         <p className="flex items-start gap-3 rounded-xl bg-card p-5 text-body shadow-card">
                             <Info className="mt-0.5 h-5 w-5 flex-none" aria-hidden="true" />
-                            This is what a creator sees. Only creators can pitch.
+                            This is the creator's view. Only creators can apply.
                         </p>
                     )}
 
@@ -461,7 +461,7 @@ export default function CampaignDetail() {
                                 data-testid="detail-apply-blocked-link"
                                 className="mt-3 block font-semibold underline underline-offset-4"
                             >
-                                Look at your profile
+                                View your profile
                             </Link>
                         </div>
                     )}
@@ -477,14 +477,13 @@ export default function CampaignDetail() {
                                 Add a delivery address to be shortlisted
                             </p>
                             <p className="mt-1">
-                                This brief sends you the product, so we need somewhere to send it.
-                                Only the WeAre team sees it. The brand never does, at any stage.{" "}
+                                This campaign sends you a product, so we need a delivery address. Only the WeAre team sees it, never the brand.{" "}
                                 <Link
                                     to="/onboarding/creator?step=address"
                                     state={{ back: `/campaigns/${campaign.id}` }}
                                     className="font-semibold underline underline-offset-4"
                                 >
-                                    Add it to your profile
+                                    Add your address
                                 </Link>
                             </p>
                         </div>
@@ -498,8 +497,7 @@ export default function CampaignDetail() {
                             data-testid="detail-apply-holds"
                             className="rounded-xl bg-card p-5 text-body leading-relaxed shadow-card"
                         >
-                            You can pitch now. It waits with us and goes to the brand the moment
-                            you're verified, so you won't need to send it again.
+                            You can apply now. Your application goes to the brand as soon as you are verified.
                         </p>
                     )}
 
@@ -512,7 +510,7 @@ export default function CampaignDetail() {
                                 onClick={() => setDialogOpen(true)}
                                 className={`${PRIMARY_BUTTON} shadow-lg lg:shadow-none`}
                             >
-                                Pitch for this
+                                Apply
                             </Button>
                         </div>
                     )}

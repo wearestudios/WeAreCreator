@@ -294,10 +294,10 @@ export function DetailShell({
                     data-testid={IDS.notFound}
                     className="mt-10 rounded-md border border-border bg-card px-6 py-12"
                 >
-                    <p className="font-bold text-h3">Nothing here.</p>
+                    <p className="font-bold text-h3">Not found</p>
                     <p className="mt-3 max-w-md text-body leading-relaxed text-muted-foreground">
                         {notFoundMessage ||
-                            "This record doesn't exist, or it was removed. The link may be out of date."}
+                            "This record doesn't exist, or it was removed."}
                     </p>
                     <Link to={backTo} className="mt-6 inline-block">
                         <Button variant="outline">{backLabel}</Button>
@@ -397,7 +397,7 @@ export const AuditTrail = ({ rows, emptyMessage, formatWhen }) => {
                 data-testid={IDS.timelineEmpty}
                 className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
             >
-                {emptyMessage || "Nothing has happened to this yet."}
+                {emptyMessage || "No activity yet."}
             </p>
         );
     }

@@ -40,7 +40,7 @@ const WHAT_HAPPENS = [
     "Your name, number, email, address and photo are erased.",
     "Your payout details and PAN are erased.",
     "Your Instagram connection is removed and its token deleted.",
-    "Records of completed work stay, without your name on them — a brand's proof of what it paid for, and ours for accounting.",
+    "Records of completed work are kept without your name, as proof of delivery for the brand and for our accounts.",
 ];
 
 export default function DeleteAccount() {
@@ -76,7 +76,7 @@ export default function DeleteAccount() {
             await api.post("/account/deletion-request", {
                 reason: reason.trim() || null,
             });
-            notifySuccess("Asked — we'll come back to you");
+            notifySuccess("Request received. We will contact you once it is reviewed.");
             setOpen(false);
             await load();
         } catch (err) {
@@ -103,10 +103,10 @@ export default function DeleteAccount() {
         setBusy(true);
         try {
             await api.delete("/account/deletion-request");
-            notifySuccess("Request withdrawn — your account stays");
+            notifySuccess("Request withdrawn. Your account remains open.");
             await load();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be withdrawn." });
+            notifyError(err, { fallback: "The request couldn't be withdrawn." });
         } finally {
             setBusy(false);
         }
@@ -124,9 +124,7 @@ export default function DeleteAccount() {
                     Deletion requested
                 </p>
                 <p className="mt-3 text-body leading-relaxed text-foreground">
-                    You asked on {formatDateTime(request.requested_at)}. We'll come back
-                    to you once somebody has been through your account. You can change
-                    your mind until then.
+                    Requested on {formatDateTime(request.requested_at)}. We will contact you once your account has been reviewed. You can change your mind until then.
                 </p>
                 <Button
                     variant="outline"
@@ -150,9 +148,7 @@ export default function DeleteAccount() {
                 Delete your account
             </p>
             <p className="mt-3 text-body leading-relaxed text-muted-foreground">
-                You can ask us to erase your personal details at any time. Somebody
-                reads every request — it isn't automatic — and we'll tell you when it's
-                done.
+                You can ask us to erase your personal details at any time. A member of our team reviews every request and tells you when it is done.
             </p>
 
             {/* The blocking list, when the server has just refused. Above the
@@ -198,7 +194,7 @@ export default function DeleteAccount() {
                     <DialogHeader className="text-left">
                         <DialogTitle>Delete your account?</DialogTitle>
                         <DialogDescription className="text-body leading-relaxed text-muted-foreground">
-                            Here's exactly what happens.
+                            This is what happens.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -215,7 +211,7 @@ export default function DeleteAccount() {
 
                     <label className="block">
                         <span className="text-label text-muted-foreground">
-                            Anything you'd like to tell us{" "}
+                            Reason{" "}
                             <span className="opacity-60">(optional)</span>
                         </span>
                         {/* Optional, deliberately. Nobody has to justify
@@ -246,7 +242,7 @@ export default function DeleteAccount() {
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
                             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Ask to be deleted
+                            Request deletion
                         </Button>
                     </DialogFooter>
                 </DialogContent>

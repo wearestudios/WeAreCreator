@@ -213,7 +213,7 @@ class TestReliability:
             band = server._reliability_band(stats)
             assert band["band"] == "new"
             assert band["enough_history"] is False
-            assert "most people at the start" in band["blurb"]
+            assert "Not enough completed campaigns" in band["blurb"]
 
     def test_a_tiny_sample_does_not_earn_a_verdict(self):
         """One campaign delivered on time is not "consistently delivers"."""

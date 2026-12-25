@@ -78,10 +78,9 @@ export default function PartialDeliveryDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent data-testid={IDS.dialog} className="sm:max-w-lg">
                 <DialogHeader className="text-left">
-                    <DialogTitle>What arrived?</DialogTitle>
+                    <DialogTitle>Partial delivery</DialogTitle>
                     <DialogDescription className="text-body leading-relaxed text-muted-foreground">
-                        Count what is actually up. The creator is told what was accepted and
-                        what it was agreed at, and the shortfall goes on the record.
+                        Enter what has been published. The creator is told what was accepted and the fee, and the shortfall is recorded.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -130,9 +129,7 @@ export default function PartialDeliveryDialog({
                                 data-testid={IDS.suggestion}
                                 className="mt-1.5 block text-meta text-muted-foreground"
                             >
-                                Pro-rata would be {formatInr(suggestion)} —
-                                a suggestion, not a rule. Two of three stories is not
-                                two-thirds of the value if the reel was the point.
+                                Pro rata amount: {formatInr(suggestion)} . This is a suggestion. Adjust it if some deliverables are worth more than others.
                             </span>
                         )}
                     </label>
@@ -153,7 +150,7 @@ export default function PartialDeliveryDialog({
                         maxLength={1000}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        placeholder="e.g. Two stories went up, the third clashed with their own launch."
+                        placeholder="For example: two stories were published, the third was not."
                         data-testid={IDS.note}
                         className="mt-2 rounded-lg border-border text-body focus-visible:ring-ring"
                     />

@@ -46,7 +46,7 @@ export function BriefTerms({ disclosure, usage }) {
                 <div className="rounded-lg bg-muted p-4">
                     <p className="flex items-center gap-2 text-label text-muted-foreground">
                         <Megaphone aria-hidden="true" className="h-3.5 w-3.5" />
-                        Must carry
+                        Required label
                     </p>
                     <p
                         data-testid={IDS.disclosure}
@@ -55,7 +55,7 @@ export function BriefTerms({ disclosure, usage }) {
                         {disclosure.label}
                     </p>
                     <p className="mt-1 text-meta leading-relaxed text-muted-foreground">
-                        Up front in the post itself, not in the comments.
+                        At the start of the post, not in the comments.
                     </p>
                 </div>
             )}
@@ -73,10 +73,10 @@ export function BriefTerms({ disclosure, usage }) {
                     </p>
                     <p className="mt-1 text-meta leading-relaxed text-muted-foreground">
                         {usage.kind === "organic_only"
-                            ? "They can repost it. Running it as an ad needs a separate agreement."
+                            ? "The brand may repost it. Using it as an advertisement needs a separate agreement."
                             : usage.kind === "full_buyout"
-                            ? "They own the content outright once it's approved."
-                            : "Paid promotion is included for the period above, then it lapses."}
+                            ? "The brand owns the content once it is approved."
+                            : "Paid promotion is included for this period only."}
                     </p>
                 </div>
             )}
@@ -139,8 +139,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted, toCr
                 What was agreed
             </p>
             <p className="mt-2 text-meta leading-relaxed text-muted-foreground">
-                Frozen when this was accepted on {formatDate(terms.issued_at)}. The
-                campaign can be edited afterwards; this cannot.
+                Recorded on acceptance, {formatDate(terms.issued_at)}. Later changes to the campaign do not affect these terms.
             </p>
 
             <div className="mt-4 space-y-3">
@@ -163,7 +162,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted, toCr
                 <Line label="Disclosure" testId={IDS.termsDisclosure}>
                     {terms.disclosure?.label}
                 </Line>
-                <Line label="If it's called off" testId={IDS.cancellation}>
+                <Line label="Cancellation policy" testId={IDS.cancellation}>
                     {terms.cancellation_terms}
                 </Line>
                 {/* **In the terms the creator is being asked to accept, not
@@ -174,7 +173,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted, toCr
                     before the clause existed, which is the usual rule: those
                     creators agreed to what was in front of them. */}
                 {terms.platform_terms && (
-                    <Line label="Keeping it here" testId={CIRCUMVENTION.terms}>
+                    <Line label="Off-platform work" testId={CIRCUMVENTION.terms}>
                         {terms.platform_terms}
                     </Line>
                 )}
@@ -190,8 +189,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted, toCr
                     you"), which read to a creator as a bill. */}
                 {terms.commission_terms && (toCreator ? (
                     <Line label="WeAre's commission" testId={IDS.termsCommission}>
-                        The brand pays it on top of your fee. Nothing is taken out
-                        of what you are paid.
+                        Charged to the brand on top of your fee. Nothing is deducted from what you are paid.
                     </Line>
                 ) : (
                     <Line label="Our fee" testId={IDS.termsCommission}>
@@ -220,8 +218,7 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted, toCr
                         I agree to these terms
                     </Button>
                     <p className="mt-2 text-meta leading-relaxed text-muted-foreground">
-                        One tap, timestamped. It records that you read this — anything
-                        you want changed is a message to whoever runs the campaign.
+                        This records that you have read the terms. To change anything, contact the campaign team before accepting.
                     </p>
                 </div>
             ) : (
@@ -245,8 +242,8 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted, toCr
  */
 export function DisclosureChecks({ disclosure }) {
     const rows = [
-        ["At draft review", disclosure?.draft_check],
-        ["At the live post", disclosure?.content_check],
+        ["Draft review", disclosure?.draft_check],
+        ["Published post", disclosure?.content_check],
     ].filter(([, row]) => row);
     if (!rows.length) return null;
     return (
@@ -298,11 +295,10 @@ export function DisclosureConfirmDialog({ open, onOpenChange, label, busy, onCon
                         Approve the content
                     </p>
                     <DialogTitle className="mt-2 text-h3 leading-tight">
-                        One check before you sign this off
+                        Disclosure check
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
-                        Approving releases payment, and nobody looks at the post
-                        again afterwards.
+                        Approval releases the payment, and the post is not checked again.
                     </DialogDescription>
                 </DialogHeader>
                 <label
@@ -316,7 +312,7 @@ export function DisclosureConfirmDialog({ open, onOpenChange, label, busy, onCon
                         className="mt-0.5 h-4 w-4 flex-none accent-[color:hsl(var(--primary))]"
                     />
                     <span>
-                        I've checked the live post carries{" "}
+                        I have checked that the published post carries{" "}
                         <span className="text-foreground">
                             {label || "the required disclosure"}
                         </span>

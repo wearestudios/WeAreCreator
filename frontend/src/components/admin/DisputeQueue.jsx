@@ -24,9 +24,9 @@ const TABS = [
 ];
 
 const EMPTY = {
-    open: ["No open disputes", "Either side can raise one while a campaign is running."],
-    resolved: ["Nothing settled yet", "Disputes you settle are kept here."],
-    withdrawn: ["Nothing taken back", "Disputes somebody called off are kept here."],
+    open: ["No open disputes", "Either side can raise a dispute while a campaign is running."],
+    resolved: ["No settled disputes", "Disputes you settle are listed here."],
+    withdrawn: ["No withdrawn disputes", "Withdrawn disputes are listed here."],
 };
 
 export default function DisputeQueue({ allAccess = true, onChanged }) {
@@ -67,7 +67,7 @@ export default function DisputeQueue({ allAccess = true, onChanged }) {
             note={
                 !allAccess && (
                     <p data-testid={IDS.teamNote} className="pb-4 text-body text-muted-foreground">
-                        You can follow your brands&apos; disputes here. An admin settles them.
+                        You can follow disputes on your brands here. An admin settles them.
                     </p>
                 )
             }
@@ -104,7 +104,7 @@ export default function DisputeQueue({ allAccess = true, onChanged }) {
                     checks: [
                         {
                             label: "Raised by",
-                            value: `${d.raised_by_name || "Somebody"}, ${formatDate(d.raised_at)}`,
+                            value: `${d.raised_by_name || "Someone"}, ${formatDate(d.raised_at)}`,
                         },
                         d.resolution && {
                             label: d.resolution_label || "Settled",

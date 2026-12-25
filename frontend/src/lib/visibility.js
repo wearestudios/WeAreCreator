@@ -9,12 +9,12 @@ export const VISIBILITY_OPTIONS = [
     {
         value: "public",
         label: "Public",
-        hint: "Every verified creator can find and pitch on this brief.",
+        hint: "Every verified creator can find this campaign and apply.",
     },
     {
         value: "private",
         label: "Invite-only",
-        hint: "Hidden from browse and search. Only creators you invite can see it or apply.",
+        hint: "Hidden from the feed and search. Only creators you invite can see it or apply.",
     },
 ];
 

@@ -46,7 +46,7 @@ export default function ShareButton({
                         // sheet announcing money on a brief that offers a
                         // product is the one place the claim is read before
                         // the page that corrects it.
-                        title: title || "A brief on WeAre Creators",
+                        title: title || "A campaign on WeAre Creators",
                         text: summary || undefined,
                         url,
                     });
@@ -64,7 +64,7 @@ export default function ShareButton({
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
             } catch {
-                notifyError("Couldn't copy the link. Long-press the address bar instead.");
+                notifyError("The link couldn't be copied. Copy it from the address bar instead.");
             }
         },
         [code, title, summary],
@@ -79,7 +79,7 @@ export default function ShareButton({
                 type="button"
                 onClick={share}
                 data-testid={SHARE.button(code)}
-                aria-label={copied ? "Link copied" : "Share this brief"}
+                aria-label={copied ? "Link copied" : "Share this campaign"}
                 title={label}
                 className={
                     "grid h-11 w-11 flex-none place-items-center rounded-pill border border-border bg-card text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background" +

@@ -100,7 +100,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
         setReleasing(true);
         try {
             await api.post(`/creator/collaborations/${collab.id}/cancel-slot`, {});
-            notifySuccess("Slot released — pick another when you're ready");
+            notifySuccess("Booking released. You can book another time");
             onRefresh?.();
         } catch (e) {
             notifyError(e);
@@ -126,8 +126,8 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
             );
             notifySuccess(
                 what === "address"
-                    ? "Address confirmed — we'll send it shortly"
-                    : "Thanks — you can shoot whenever you're ready",
+                    ? "Address confirmed. We will send the parcel shortly"
+                    : "Marked as received. You can start whenever you are ready",
             );
             onRefresh?.();
         } catch (e) {
@@ -160,7 +160,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     className="h-[3.25rem] w-full rounded-pill text-body font-semibold"
                 >
                     <Icon className="mr-2 h-4 w-4" />
-                    {confirming === "received" ? "Confirming…" : "It arrived"}
+                    {confirming === "received" ? "Confirming…" : "Mark as received"}
                 </Button>
             );
         }
@@ -172,7 +172,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     className="h-[3.25rem] w-full rounded-pill text-body font-semibold"
                 >
                     <Icon className="mr-2 h-4 w-4" />
-                    Pick a time
+                    Book a time
                 </Button>
             );
         }
@@ -184,7 +184,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     className="h-[3.25rem] w-full rounded-pill text-body font-semibold"
                 >
                     <Icon className="mr-2 h-4 w-4" />
-                    {next.action === "resubmit_draft" ? "Replace your draft" : "Send your draft"}
+                    {next.action === "resubmit_draft" ? "Replace draft" : "Submit draft"}
                 </Button>
             );
         }
@@ -203,10 +203,10 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                         `link_optional` is the server's answer, like every
                         other flag on this card. */}
                     {next.action === "resubmit_content"
-                        ? "Update what you delivered"
+                        ? "Update submitted links"
                         : collab.proof?.link_optional
-                          ? "Send your screenshots"
-                          : "Send your work"}
+                          ? "Submit screenshots"
+                          : "Submit content"}
                 </Button>
             );
         }
@@ -400,7 +400,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                                         {collab.manager.name}, {collab.manager.phone}
                                     </a>
                                 ) : (
-                                    <>{collab.manager.name} · no number on file</>
+                                    <>{collab.manager.name} · no phone number on file</>
                                 )}
                             </Detail>
                         )}
@@ -414,7 +414,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                         data-testid={IDS.rescheduleReason(collab.id)}
                         className="text-meta leading-relaxed text-muted-foreground"
                     >
-                        Your booking was moved
+                        Your booking was rescheduled
                         {collab.rescheduled_at
                             ? ` on ${formatDateTime(collab.rescheduled_at)}`
                             : ""}
@@ -459,7 +459,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                                 {releasing && <Loader2 className="h-4 w-4 animate-spin" />}
                                 {/* Up to the cutoff. The server refuses inside it and
                                 says so, rather than us guessing at the clock. */}
-                                Can't make it? Release this slot
+                                Release this booking
                                 {/* How many of their moves are left, from the
                                 same numbers the cap is checked against. */}
                                 {collab.reschedule_limit > 0 && (
@@ -468,7 +468,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                                         className="text-muted-foreground/80"
                                     >
                                         ({collab.reschedule_count} of {collab.reschedule_limit}{" "}
-                                        moves used)
+                                        reschedules used)
                                     </span>
                                 )}
                             </button>
@@ -487,7 +487,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                             onClick={() => setMore((v) => !v)}
                             className="flex min-h-[2.75rem] w-full items-center justify-between gap-3 text-body font-semibold"
                         >
-                            More about this job
+                            More details
                             <ChevronDown
                                 aria-hidden="true"
                                 className={
@@ -505,7 +505,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     after the shoot, when the fix is a reshoot. */}
                                 <BriefChecklist
                                     details={collab.brief_details}
-                                    title="What this brief asks for"
+                                    title="Deliverables"
                                 />
                                 {/* **What they sent, and what became of it.** `draft` was on
                     the row with the submission time, the file or link, the
@@ -518,7 +518,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                                         className="rounded-lg bg-muted px-4 py-3 text-meta leading-relaxed text-muted-foreground"
                                     >
                                         <p className="text-foreground">
-                                            Draft sent {formatDateTime(collab.draft.submitted_at)}
+                                            Draft submitted {formatDateTime(collab.draft.submitted_at)}
                                             {collab.draft.kind === "link" &&
                                             collab.draft.draft_url ? (
                                                 <>
@@ -529,7 +529,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                                                         rel="noopener noreferrer"
                                                         className="underline underline-offset-4"
                                                     >
-                                                        the link you sent
+                                                        the link you submitted
                                                     </a>
                                                 </>
                                             ) : collab.draft.original_name ? (
@@ -538,8 +538,8 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                                         </p>
                                         <p className="mt-1">
                                             {collab.draft.revision_count > 0
-                                                ? `Sent back ${collab.draft.revision_count} time${collab.draft.revision_count === 1 ? "" : "s"}`
-                                                : "Not sent back"}
+                                                ? `${collab.draft.revision_count} ${collab.draft.revision_count === 1 ? "round" : "rounds"} of changes requested`
+                                                : "No changes requested"}
                                             {collab.draft.approved_at
                                                 ? ` · approved ${formatDateTime(collab.draft.approved_at)}`
                                                 : ""}
@@ -551,7 +551,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                                 {collab.negotiation?.entries?.length > 0 && (
                                     <div>
                                         <p className="mb-3 text-label text-muted-foreground">
-                                            How the fee was agreed
+                                            Fee history
                                         </p>
                                         <NegotiationHistory
                                             negotiation={collab.negotiation}
@@ -618,17 +618,16 @@ export default function ActiveCampaigns({ collaborations, onRefresh, openJob, on
                 <EmptyState
                     testid={IDS.empty}
                     Icon={Rocket}
-                    title="Nothing on right now"
+                    title="No active campaigns"
                     action={
                         <Link to="/campaigns" className="mt-2">
                             <Button className="h-12 rounded-pill px-6 font-semibold">
-                                Find a brief
+                                Browse campaigns
                             </Button>
                         </Link>
                     }
                 >
-                    When you're picked for a brief it shows up here, with the venue, the time and
-                    who to call.
+                    Campaigns you are accepted for appear here, with the venue, the time and your contact.
                 </EmptyState>
             ) : (
                 <ul data-testid={IDS.list} className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">

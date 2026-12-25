@@ -37,7 +37,7 @@ export default function AdminDormant() {
         api.get("/admin/dormant")
             .then(({ data: payload }) => setData(payload))
             .catch((err) => {
-                notifyError(err, { fallback: "That list couldn't load." });
+                notifyError(err, { fallback: "The list couldn't load." });
                 setData({});
             });
         if (allAccess) {
@@ -64,7 +64,7 @@ export default function AdminDormant() {
             .join(", "),
         a: r.never_active
             ? kind === "brands"
-                ? "Never posted"
+                ? "Never created a campaign"
                 : "Never worked"
             : formatDate(r.last_active_at),
         b: r.never_active ? "Always" : `${r.days_quiet} days`,
@@ -72,7 +72,7 @@ export default function AdminDormant() {
 
     return (
         <div data-testid={IDS.page}>
-            <PageHead title="Gone quiet">
+            <PageHead title="Inactive">
                 <QuietTabs
                     value={kind}
                     counts={{
@@ -86,13 +86,13 @@ export default function AdminDormant() {
                 <ListEmptyState
                     Icon={MoonStar}
                     testid={IDS.empty}
-                    emptyTitle="Everybody is active"
-                    emptyBody={`No ${kind} have been quiet for ${data.window_days || 60} days.`}
+                    emptyTitle="Everyone is active"
+                    emptyBody={`No ${kind} have been inactive for ${data.window_days || 60} days.`}
                 />
             ) : (
                 <QuietList
                     rows={rows}
-                    heads={[kind === "brands" ? "Last posted" : "Last worked", "Quiet for"]}
+                    heads={[kind === "brands" ? "Last campaign" : "Last campaign", "Inactive for"]}
                     rowTestId={IDS.row}
                 />
             )}
@@ -101,10 +101,10 @@ export default function AdminDormant() {
                     <div>
                         <p className="text-body-lg font-semibold">
                             {stopped === 1
-                                ? "1 creator stopped halfway through their profile"
-                                : `${stopped} creators stopped halfway through their profile`}
+                                ? "1 creator has an incomplete profile"
+                                : `${stopped} creators have incomplete profiles`}
                         </p>
-                        <p className="text-body">A reminder goes out once, by itself</p>
+                        <p className="text-body">One reminder is sent automatically</p>
                     </div>
                     <Link
                         to="/admin/unfinished"

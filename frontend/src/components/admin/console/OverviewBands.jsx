@@ -46,7 +46,7 @@ export const NEEDS_DOING = [
     { key: "disputes_open", label: "Disputes to settle", to: "/admin/disputes" },
     {
         key: "payouts_to_record",
-        label: "Payments to send",
+        label: "Payments to make",
         to: "/admin/payments",
     },
     { key: "campaigns_to_review", label: "Campaigns to approve", to: "/admin/campaign-reviews" },
@@ -57,7 +57,7 @@ export const NEEDS_DOING = [
     },
     {
         key: "collaborations_to_move",
-        label: "Creators to move forward",
+        label: "Applications to move forward",
         to: "/admin/queue?kind=collaboration",
     },
     { key: "brands_to_verify", label: "Brands to verify", to: "/admin/brand-reviews" },
@@ -69,7 +69,7 @@ export const NEEDS_DOING = [
     },
     {
         key: "creator_edits_to_review",
-        label: "Changed profiles to check",
+        label: "Updated profiles to check",
         to: "/admin/creator-reviews",
         adminOnly: true,
     },
@@ -149,7 +149,7 @@ export function PaidTile({ period, series }) {
                 role="img"
                 aria-label={
                     max > 0
-                        ? `Payments week by week. The most was ₹${formatRupees(Math.round(max))}, in the week of ${formatDate(bars[best].from, { year: undefined })}.`
+                        ? `Payments by week. The highest was ₹${formatRupees(Math.round(max))}, in the week of ${formatDate(bars[best].from, { year: undefined })}.`
                         : "No payments in the last twelve weeks."
                 }
                 className="mt-auto pt-8"
@@ -279,12 +279,12 @@ export function NeedsTile({ awaiting, due, allAccess = true }) {
     return (
         <section data-testid={IDS.needs} className="app-card flex min-w-0 flex-col">
             <Link to="/admin/queue" className={`rounded-sm ${FOCUS}`}>
-                <TileHead title="Needs you today" />
+                <TileHead title="Tasks" />
             </Link>
             <div className="mt-auto pt-6">
                 {rows.length === 0 && (
                     <p data-testid={IDS.needsEmpty} className="app-figure text-h2">
-                        Nothing waiting.
+                        No open tasks.
                     </p>
                 )}
                 {shown.map((row) => (
@@ -306,7 +306,7 @@ export function NeedsTile({ awaiting, due, allAccess = true }) {
                         <span className="app-figure min-w-[1.5rem] text-[1.75rem] leading-none">
                             {rest}
                         </span>
-                        <span className="min-w-0 flex-1 truncate font-medium">Everything else</span>
+                        <span className="min-w-0 flex-1 truncate font-medium">More tasks</span>
                         <ArrowRight className="h-[1.125rem] w-[1.125rem] flex-none" aria-hidden />
                     </Link>
                 )}
@@ -396,7 +396,7 @@ export function NextShootTile({ shoot }) {
         return (
             <Link to="/admin/calendar" data-testid={IDS.nextShoot} className={TILE}>
                 <TileHead title="Next shoot" />
-                <p className="app-figure mt-auto pt-6 text-h2">Nothing booked yet.</p>
+                <p className="app-figure mt-auto pt-6 text-h2">No shoots booked.</p>
             </Link>
         );
     }

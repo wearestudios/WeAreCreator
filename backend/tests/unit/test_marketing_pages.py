@@ -203,14 +203,14 @@ def test_the_managed_offer_is_stated_rather_than_offered_as_a_choice():
                  "have us run it"):
         assert gone not in text, gone
     assert "no retainer" in text
-    assert "we find the creators, agree the fees and run it with you" in text
+    assert "we find the creators, agree the fees and manage the campaign" in text
 
 
 def test_the_brand_page_states_the_two_commercial_terms():
     """Where our margin sits, and the refund with the one thing that
     forfeits it."""
     text = page_text("brands").lower()
-    assert "our fee is on top" in text and "the creator keeps all of theirs" in text
+    assert "commission is added on top" in text and "the creator receives the full fee" in text
     assert "the campaign fee is refunded, unless" in text
 
 
@@ -241,7 +241,7 @@ def test_the_headline_direction_is_carried():
     """The h1 says what the product takes off a brand's hands, and the
     category term the business needs to rank for is in home's title."""
     home = content()["HOME"]
-    assert home["hero"]["title"] == "Creator campaigns, minus the chasing."
+    assert home["hero"]["title"] == "Creator campaigns for brands, managed end to end"
     assert "influencer marketing" in home["meta"]["title"].lower()
 
 
@@ -252,13 +252,13 @@ def test_the_creator_page_says_the_six_things_a_creator_needs():
     """Looks for the idea rather than the sentence it sits in. That joining is
     free is on the button."""
     text = page_text("creators").lower()
-    assert "real briefs" in text                       # real work
+    assert "paid campaigns" in text                     # real work
     assert "agreed before you shoot" in text           # the fee, first
-    assert "you agreed" in text and "you get" in text  # and they keep all of it
+    assert "you agreed" in text and "you receive" in text # and they keep all of it
     assert "you keep 100%" in text
-    assert "paid within 7 days" in text                # paid on approval
-    assert "checked brands" in text                    # brands are checked
-    assert "join free" in text                         # and it is free
+    assert "payment within 7 days" in text               # paid on approval
+    assert "verified brands" in text                   # brands are checked
+    assert "join as a creator" in text                       # and it is free
 
 
 def test_the_creator_page_does_not_imply_a_cut_of_their_rate():
@@ -279,7 +279,7 @@ def test_the_brand_page_says_the_six_things_a_brand_needs():
     assert "agree the fees" in text                    # the fee, settled first
     assert "free to post" in text and "no retainer" in text
     assert "you approve the work" in text              # the yes stays theirs
-    assert "know what it did" in text                  # proof at the end
+    assert "results for every campaign" in text                # proof at the end
     # Not true of a brief we run, where a brand's yes comes on delivered work.
     assert "nothing goes live until you say yes" not in text
 
@@ -289,7 +289,7 @@ def test_the_brand_page_says_the_six_things_a_brand_needs():
 
 @pytest.mark.parametrize(
     "name,ask,label",
-    [("brands", "postBrief", "Post a brief"), ("creators", "joinFree", "Join free")],
+    [("brands", "postBrief", "Post a campaign"), ("creators", "joinFree", "Join as a creator")],
 )
 def test_each_audience_page_asks_for_one_thing_in_the_same_words(name, ask, label):
     """Every button on the page spreads one constant, which is what makes "the
@@ -575,7 +575,8 @@ def test_how_it_works_is_five_steps():
     on the page carries a number."""
     steps = content()["HOME"]["steps"]["items"]
     assert [s["title"] for s in steps] == [
-        "Post a brief", "Get a shortlist", "Shoot", "Approve", "See the numbers",
+        "Create the campaign", "Review the shortlist", "Host the shoot", "Content is reviewed",
+        "See the results",
     ]
     assert "<ol" in copy_of(*PAGES["home"])
 

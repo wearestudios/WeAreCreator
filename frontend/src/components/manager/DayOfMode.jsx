@@ -167,7 +167,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                 // Keyed on the action, so a second tap replaces rather than
                 // stacks — the same rule the check-in queue holds.
                 enqueue({ key: `${url}`, url, body, label: `${message} for ${row.name || "a creator"}` });
-                notifySuccess(`${message}. Saved, and sent when the signal is back`);
+                notifySuccess(`${message}. Saved, and sent when you are back online`);
                 setNoShowFor(null);
                 setRescheduleFor(null);
                 setOpenId(null);
@@ -221,7 +221,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                 // The override stays until a refreshed roster shows `attended`,
                 // so the row reads as done for as long as the queue holds it.
                 setQueued((s) => ({ ...s, [id]: true }));
-                notifySuccess(`${row.name || "Creator"} checked in. Saved, and sent when the signal is back`);
+                notifySuccess(`${row.name || "Creator"} checked in. Saved, and sent when you are back online`);
                 setOpenId(null);
             } else {
                 drop();
@@ -251,14 +251,14 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                     {here} of {total}
                 </p>
                 <p className="text-right text-body text-muted-foreground">
-                    {finished ? "that's everyone" : "here now"}
-                    {missing > 0 && <span className="block">{missing} didn&apos;t come</span>}
+                    {finished ? "everyone has arrived" : "checked in"}
+                    {missing > 0 && <span className="block">{missing} no-show</span>}
                 </p>
             </div>
 
             {total === 0 ? (
                 <EmptyState testid={IDS.empty} Icon={CalendarClock}>
-                    Nobody is booked on this campaign yet.
+                    No bookings on this campaign yet.
                 </EmptyState>
             ) : (
                 <ul className="divide-y divide-divider rounded-xl bg-card px-4 shadow-card">
@@ -294,7 +294,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                                 {row.name}
                                             </span>
                                             <span className="flex items-center gap-1 text-meta tabular-nums text-muted-foreground">
-                                                {row.slot_time ? formatTime(row.slot_time) : "No time yet"}
+                                                {row.slot_time ? formatTime(row.slot_time) : "No time booked"}
                                                 {canOpen && (
                                                     <ChevronDown
                                                         aria-hidden="true"
@@ -327,11 +327,11 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                                     Saved
                                                 </span>
                                             ) : row.attendance === "no_show" ? (
-                                                "Didn't come"
+                                                "No-show"
                                             ) : (
                                                 <>
                                                     <Check className="h-4 w-4" aria-hidden="true" />
-                                                    Here
+                                                    Checked in
                                                 </>
                                             )}
                                         </span>
@@ -347,7 +347,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                                 FOCUS,
                                             )}
                                         >
-                                            Here
+                                            Check in
                                         </button>
                                     )}
                                 </div>
@@ -374,7 +374,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                                     data-testid={IDS.reschedule(id)}
                                                     className={EXTRA}
                                                 >
-                                                    Change time
+                                                    Reschedule
                                                 </button>
                                                 <button
                                                     type="button"
@@ -383,7 +383,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                                     data-testid={IDS.noShow(id)}
                                                     className={EXTRA}
                                                 >
-                                                    Didn&apos;t come
+                                                    No-show
                                                 </button>
                                             </>
                                         )}
@@ -406,7 +406,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                         FOCUS,
                     )}
                 >
-                    {everyone ? "Only today's people" : `${others} more, not booked for today`}
+                    {everyone ? "Showing today's creators only" : `${others} more on other days`}
                 </button>
             )}
 
@@ -421,7 +421,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                         data-testid={IDS.showCode}
                         className={cn(SECOND_BUTTON, "w-full", FOCUS)}
                     >
-                        Show the code to scan
+                        Show check-in code
                     </button>
                 </div>
             )}
@@ -491,7 +491,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                             url: `/manager/collaborations/${rescheduleFor.collaboration_id}/reschedule`,
                             body,
                         },
-                        "Moved",
+                        "Rescheduled",
                     )
                 }
             />
@@ -516,7 +516,7 @@ function NoShowSheet({ row, busy, onClose, onSubmit }) {
 
     const submit = () => {
         if (note.trim().length < 3) {
-            setErr("Say what happened — the team reads this before deciding anything.");
+            setErr("Describe what happened. The WeAre team reads this before deciding.");
             return;
         }
         onSubmit(note.trim());
@@ -530,11 +530,10 @@ function NoShowSheet({ row, busy, onClose, onSubmit }) {
                 className="rounded-t-xl border-t border-border bg-card"
             >
                 <SheetTitle className="text-h3 font-bold leading-tight">
-                    {row?.name} didn't come?
+                    {row?.name} as a no-show?
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                    This flags it for the WeAre team. It doesn't cancel anything — they
-                    decide what happens to the booking and the fee.
+                    This tells the WeAre team. It does not cancel the booking. They decide what happens to the booking and the fee.
                 </SheetDescription>
 
                 <Textarea
@@ -543,7 +542,7 @@ function NoShowSheet({ row, busy, onClose, onSubmit }) {
                     rows={3}
                     maxLength={500}
                     data-testid={NO_SHOW_IDS.note}
-                    placeholder="e.g. Waited an hour, no answer on the phone"
+                    placeholder="For example: waited an hour and no answer by phone"
                     className="mt-5 rounded-lg border-border text-body focus-visible:ring-ring"
                 />
                 {err && (
@@ -560,7 +559,7 @@ function NoShowSheet({ row, busy, onClose, onSubmit }) {
                         data-testid={NO_SHOW_IDS.submit}
                         className="bg-primary text-primary-foreground hover:bg-primary-hover"
                     >
-                        Report it
+                        Report no-show
                     </BigButton>
                     <BigButton
                         type="button"
@@ -601,11 +600,10 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
                 className="max-h-[85vh] overflow-y-auto rounded-t-xl border-t border-border bg-card"
             >
                 <SheetTitle className="text-h3 font-bold leading-tight">
-                    Move {row?.name}
+                    Reschedule {row?.name}
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-meta text-muted-foreground">
-                    Currently at {formatTime(row?.slot_time)}. Only times with room are
-                    listed.
+                    Current time: {formatTime(row?.slot_time)}. Only times with places left are listed.
                 </SheetDescription>
 
                 {options.length === 0 ? (
@@ -613,7 +611,7 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
                         data-testid={RESCHEDULE_IDS.empty}
                         className="mt-6 rounded-lg bg-muted px-5 py-8 text-center text-meta text-muted-foreground"
                     >
-                        Every other slot is full. Add one, or free a place first.
+                        All other times are full. Add a time or free a place first.
                     </p>
                 ) : (
                     <ul className="mt-5 space-y-2">
@@ -654,7 +652,7 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
                     rows={2}
                     maxLength={500}
                     data-testid={RESCHEDULE_IDS.reason}
-                    placeholder="Why (optional) — e.g. stuck in traffic"
+                    placeholder="Reason (optional). For example: stuck in traffic"
                     className="mt-5 rounded-lg border-border text-body focus-visible:ring-ring"
                 />
 
@@ -667,7 +665,7 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
                         data-testid={RESCHEDULE_IDS.submit}
                         className="bg-primary text-primary-foreground hover:bg-primary-hover"
                     >
-                        Move them
+                        Reschedule
                     </BigButton>
                     <BigButton
                         type="button"

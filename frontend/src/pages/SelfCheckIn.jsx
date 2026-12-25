@@ -44,7 +44,7 @@ export default function SelfCheckIn() {
     const submit = useCallback(async () => {
         if (!code) {
             setState("failed");
-            setMessage("That link is missing its code. Scan the screen again.");
+            setMessage("The link has no code. Scan the screen again.");
             return;
         }
         setState("sending");
@@ -75,17 +75,16 @@ export default function SelfCheckIn() {
                 {!signedIn ? (
                     <>
                         <Middle>
-                            <h1 className="app-title">Sign in to check yourself in.</h1>
+                            <h1 className="app-title">Sign in to check in.</h1>
                             <p className="mt-4 text-body-lg leading-relaxed text-muted-foreground">
-                                We need to know which booking is yours.
+                                We need to find your booking.
                             </p>
                             {/* Deliberately no "we'll bring you back here": the
                                 code lives ninety seconds and signing in takes
                                 longer, so carrying it through would land
                                 somebody on an expired one. */}
                             <p className="mt-3 text-body-lg leading-relaxed text-muted-foreground">
-                                Then scan the screen again. The code refreshes every minute, so
-                                there will be a fresh one waiting.
+                                Then scan the screen again. The code changes every minute.
                             </p>
                         </Middle>
                         <Button asChild className={PRIMARY_BUTTON}>
@@ -108,28 +107,27 @@ export default function SelfCheckIn() {
                         <Middle>
                             <Check aria-hidden="true" strokeWidth={3.5} className="h-16 w-16" />
                             <h1 className="app-title mt-6">
-                                {firstName ? `You're in, ${firstName}.` : "You're in."}
+                                {firstName ? `You are checked in, ${firstName}.` : "You are checked in."}
                             </h1>
                             <p className="mt-4 text-body-lg leading-relaxed">
-                                {checkedInAt && `${formatTime(checkedInAt)}. `}Have a good shoot.
+                                {checkedInAt && `${formatTime(checkedInAt)}. `}Enjoy the shoot.
                             </p>
                         </Middle>
                         <Button asChild className={DARK_BUTTON}>
-                            <Link to="/dashboard/work">See your work</Link>
+                            <Link to="/dashboard/work">View your work</Link>
                         </Button>
                     </div>
                 ) : (
                     <div data-testid={IDS.failure} className="flex flex-1 flex-col">
                         <Middle>
                             <X aria-hidden="true" strokeWidth={3.5} className="h-16 w-16" />
-                            <h1 className="app-title mt-6">That didn't work.</h1>
+                            <h1 className="app-title mt-6">Check-in was not completed.</h1>
                             <p className="mt-4 text-body-lg leading-relaxed">{message}</p>
                             {/* Naming the fallback rather than leaving somebody
                                 tapping: the person with the clipboard is standing
                                 right there and can do this in one tap. */}
                             <p className="mt-3 text-body-lg leading-relaxed text-muted-foreground">
-                                The campaign manager can check you in from their screen. It takes
-                                them a second.
+                                Ask the campaign manager to check you in from their screen.
                             </p>
                         </Middle>
                         <Button

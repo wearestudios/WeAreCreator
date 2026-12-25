@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/auth/Fields";
 import { EMAIL_AUTH as IDS } from "@/constants/testIds";
 import { homePathFor, useAuth } from "@/context/AuthContext";
 
-const FRAME = { testId: IDS.verifyPage, photo: "auth-signup", line: "Good to meet you." };
+const FRAME = { testId: IDS.verifyPage, photo: "auth-signup", line: "Email confirmation" };
 
 /**
  * Where the link in the confirmation email lands.
@@ -62,7 +62,7 @@ export default function VerifyEmail() {
         return (
             <AuthFrame
                 {...FRAME}
-                title="That didn't reach us"
+                title="We couldn't reach the server"
                 lead="Check your connection and try again. Your link still works."
             >
                 <form
@@ -82,7 +82,7 @@ export default function VerifyEmail() {
             <AuthFrame
                 {...FRAME}
                 title="Email confirmed"
-                lead="If you ever forget your password, this is the address we'll use to let you back in."
+                lead="We use this address if you need to reset your password."
             >
                 {onward}
             </AuthFrame>
@@ -91,8 +91,8 @@ export default function VerifyEmail() {
     return (
         <AuthFrame
             {...FRAME}
-            title="This link has run out"
-            lead="Confirmation links work once, so if you've already opened it your email may be confirmed. Sign in and we'll offer you a new link if you still need one."
+            title="This link has expired"
+            lead="Confirmation links work once. If you have already opened it, your email may be confirmed. Sign in and we will offer you a new link if you need one."
         >
             {onward}
         </AuthFrame>

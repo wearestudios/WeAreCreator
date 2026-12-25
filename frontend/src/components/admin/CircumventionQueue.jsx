@@ -30,8 +30,8 @@ const TABS = [
 
 const EMPTY = {
     open: ["No reports", "A brand or a manager can report one from the application page."],
-    confirmed: ["None confirmed", "Reports you confirm are kept here."],
-    dismissed: ["None dismissed", "Reports you dismiss are kept here."],
+    confirmed: ["None confirmed", "Reports you confirm are listed here."],
+    dismissed: ["None dismissed", "Reports you dismiss are listed here."],
 };
 
 const DECIDE = {
@@ -81,13 +81,13 @@ export default function CircumventionQueue({ onChanged }) {
     const decide = async (note) => {
         const { id, action } = deciding;
         const ok = await run(() => api.post(DECIDE[action](id), { note }), {
-            onError: (err) => notifyError(err, { fallback: "That didn't go through." }),
+            onError: (err) => notifyError(err, { fallback: "The decision couldn't be saved." }),
         });
         if (!ok) return;
         notifySuccess(
             action === "confirm"
-                ? "Confirmed. The creator's account is on hold."
-                : "Dismissed. Nothing happens to the creator.",
+                ? "Report confirmed. The creator's account is suspended."
+                : "Report dismissed. The creator's account is not affected.",
         );
         setDeciding(null);
         load();
@@ -116,7 +116,7 @@ export default function CircumventionQueue({ onChanged }) {
                 row={(r) => ({
                     kind: "report",
                     title: r.creator_name || "Unnamed creator",
-                    sub: `Reported by ${r.reported_by_name || "somebody"}`,
+                    sub: `Reported by ${r.reported_by_name || "unknown"}`,
                     wait: state === "open" ? waited(null, r.created_at) : null,
                 })}
                 detail={(r) => ({
@@ -146,7 +146,7 @@ export default function CircumventionQueue({ onChanged }) {
                 foot={() =>
                     state === "open" && (
                         <p className="mt-4 text-body text-muted-foreground">
-                            Nothing happens to the account until you decide.
+                            The account is not affected until you decide.
                         </p>
                     )
                 }
@@ -181,8 +181,8 @@ export default function CircumventionQueue({ onChanged }) {
                 }
                 description={
                     deciding?.action === "confirm"
-                        ? "This suspends the creator's account. Their work, ratings and payments are kept. You can let them back in later, but they stay off the homepage for good."
-                        : "The report is closed and nothing happens to the creator. Say what you found, so nobody raises it again."
+                        ? "This suspends the creator's account. Their work, ratings and payments are kept. The account can be reinstated later, but the creator will not appear on the home page again."
+                        : "The report is closed and the creator's account is not affected. Record what you found, in case it is raised again."
                 }
                 confirmLabel={deciding?.action === "confirm" ? "Confirm and suspend" : "Dismiss"}
                 destructive={deciding?.action === "confirm"}
@@ -193,7 +193,7 @@ export default function CircumventionQueue({ onChanged }) {
                 // make without saying why.
                 reasonLabel={
                     deciding?.action === "confirm"
-                        ? "What you decided, and on what"
+                        ? "The decision and the reason for it"
                         : "What you found"
                 }
                 onSubmit={({ reason }) => decide(reason)}

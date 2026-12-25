@@ -11,7 +11,7 @@ export default function useCopyLink(url) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            notifyError("Couldn't copy the link. Open the campaign and copy it by hand.");
+            notifyError("The link couldn't be copied. Open the campaign and copy it there.");
         }
     };
     return [copied, copy];

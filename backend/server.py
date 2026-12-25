@@ -1396,7 +1396,7 @@ def _clean_restricted_days(rows) -> list:
     if len(days) == 7:
         raise HTTPException(
             status_code=422,
-            detail="That rules out every day of the week — leave at least one open.",
+            detail="All seven days are ruled out. Leave at least one day available.",
         )
     return sorted(days)
 
@@ -1685,7 +1685,7 @@ def _resolve_deliverables(items, text: Optional[str], required: bool) -> dict:
     if required:
         raise HTTPException(
             status_code=422,
-            detail="Say what you're asking for — pick at least one deliverable.",
+            detail="Choose at least one deliverable.",
         )
     return {}
 
@@ -2012,17 +2012,17 @@ def _content_submission_states(campaign: Optional[dict]) -> tuple:
     if _requires_draft_approval(campaign):
         return ("draft_approved", "content_submitted"), (
             "This campaign reviews drafts before publication. Submit your draft "
-            "first — the live link goes in once it's approved."
+            "first, then add the live link once it is approved."
         )
     ready = _ready_to_shoot_state(campaign)
     if ready == "received":
         return (ready, "content_submitted"), (
-            "Content can be submitted once you've confirmed the delivery "
-            "arrived, and changed any time before it's approved."
+            "You can submit content once you have confirmed the delivery, and "
+            "replace it any time before it is approved."
         )
     return (ready, "content_submitted"), (
-        "Content can be submitted once the collaboration is marked attended, "
-        "and changed any time before it's approved."
+        "You can submit content once your attendance is marked, and replace it "
+        "any time before it is approved."
     )
 
 
@@ -2040,9 +2040,8 @@ def _content_submission_refusal(
         n = _story_quantity(campaign)
         return {
             "message": (
-                f"This brief asks for {n} {'story' if n == 1 else 'stories'}, and a "
-                "story link is dead within a day. Add a screenshot of each one — "
-                "that is what gets reviewed."
+                f"This campaign asks for {n} {'story' if n == 1 else 'stories'}. Story "
+                "links expire within a day, so add a screenshot of each one for review."
             ),
             "code": "story_proof_required",
         }
@@ -2433,7 +2432,7 @@ def _usage_text(campaign: Optional[dict]) -> str:
             # The field is required with this option, so this is a campaign
             # written before the rule. Saying "unspecified" is the honest
             # reading and the one a mediator can act on.
-            return f"{label} — period not recorded"
+            return f"{label}: period not recorded"
         months = round(days / 30)
         span = f"{days} days" if days < 60 else f"about {months} months"
         return f"{label} ({span})"
@@ -2562,9 +2561,9 @@ NEW_CAMPAIGN_EXECUTION_OWNER = "weare"
 # and the campaign row all quote the same sentence.
 MANAGED_BY_DEFAULT_REASON = "managed"
 MANAGED_BY_DEFAULT_SENTENCE = (
-    "Our team runs this campaign end to end — shortlisting creators, agreeing "
-    "their fees, booking the shoot and chasing delivery. You write the brief, "
-    "approve the work and pay once. Nothing here needs managing by you."
+    "Our team manages this campaign from start to finish: shortlisting "
+    "creators, agreeing their fees, booking the shoot and following up on "
+    "delivery. You describe the campaign, approve the work and pay once."
 )
 
 
@@ -2888,7 +2887,7 @@ class PostCampaignPayload(BriefDetailFields):
         needs = self.usage_rights in USAGE_NEEDS_DURATION
         if needs and self.usage_duration_days is None:
             raise ValueError(
-                "Paid usage runs for a set period — say how many days."
+                "Paid usage runs for a set period. Enter the number of days."
             )
         if not needs and self.usage_duration_days is not None:
             raise ValueError(
@@ -3057,7 +3056,7 @@ class SlotPayload(BaseModel):
     @model_validator(mode="after")
     def _window_runs_forward(self):
         if self.ends_at is not None and self.ends_at <= self.starts_at:
-            raise ValueError("A slot has to end after it starts.")
+            raise ValueError("The end time must be after the start time.")
         return self
 
 
@@ -3302,12 +3301,12 @@ class MarkPaidPayload(BaseModel):
     def _withholding_is_coherent(self):
         if self.tds_applicable is False and self.tds_amount:
             raise ValueError(
-                "You've said no TDS applies but entered an amount. Pick one."
+                "You selected no TDS but entered an amount. Correct one of them."
             )
         if self.tds_applicable and self.tds_amount is None:
             raise ValueError(
-                "Enter the amount withheld — the platform records it rather "
-                "than working it out."
+                "Enter the amount withheld. The platform records it and does not "
+                "calculate it."
             )
         return self
 
@@ -3850,15 +3849,15 @@ SLA_DEFAULT_HOURS = {
 # measures. The wording matters: half of these are *our* delay and half are
 # somebody else's, and an operator reading the list has to be able to tell.
 SLA_LABELS = {
-    "creator_verification": ("Creator verification", "A creator submitted a profile and is waiting on us."),
-    "brand_verification": ("Brand verification", "A business sent documents and is waiting on us."),
-    "campaign_review": ("Campaign review", "A brief is written and waiting on us to let it go live."),
-    "application_response": ("Application response", "A creator pitched and nobody has answered."),
+    "creator_verification": ("Creator verification", "A creator has submitted a profile for review."),
+    "brand_verification": ("Brand verification", "A business has submitted documents for review."),
+    "campaign_review": ("Campaign review", "A campaign has been submitted for review."),
+    "application_response": ("Application response", "A creator has applied and has not had an answer."),
     "commercial_agreement": ("Commercial agreement", "Accepted, with no fee agreed yet."),
-    "slot_booking": ("Slot booking", "The fee is agreed and the creator has not picked a time."),
-    "draft_review": ("Draft review", "A draft is up and nobody has reviewed it."),
-    "content_submission": ("Content submission", "They turned up and the live post hasn't landed."),
-    "payment": ("Payment", "Approved work with the money still here."),
+    "slot_booking": ("Booking", "The fee is agreed and the creator has not chosen a time."),
+    "draft_review": ("Draft review", "A draft has been submitted and not yet reviewed."),
+    "content_submission": ("Content submission", "The creator attended and has not submitted the live post."),
+    "payment": ("Payment", "Work is approved and the payout has not been sent."),
 }
 
 # Which target a collaboration is measured against, by the state it is in.
@@ -4514,80 +4513,80 @@ def _campaign_audit_context(campaign: Optional[dict]) -> dict:
 # AISENSY_TEMPLATE_<EVENT>; when the env var is missing the event is still
 # recorded and readable in-app, it just isn't pushed to WhatsApp.
 NOTIFY_EVENTS = {
-    "application_declined": "Your application wasn't taken forward",
+    "application_declined": "Your application was not selected",
     # The delivery half of the lifecycle. Three events because three different
     # people need to hear three different things: the runner that an address
     # is ready, the creator that it has been sent, the runner that it landed.
     "delivery_address_confirmed": "A creator confirmed their delivery address",
     "delivery_dispatched": "Your delivery is on its way",
     "delivery_received": "A creator confirmed their delivery arrived",
-    "application_accepted": "A brand accepted your pitch",
+    "application_accepted": "A brand accepted your application",
     "commercial_agreed": "Your fee has been agreed",
-    "slot_booked": "Your slot is confirmed",
+    "slot_booked": "Your booking is confirmed",
     "content_changes_requested": "The brand asked for a change",
     "content_approved": "Your content was approved",
     "payment_sent": "Your payment has been sent",
     # The barter close: there is no payment to send, so the end of the work
     # is its own message rather than a payment notice with no money in it.
-    "collaboration_closed": "Your collaboration is wrapped up",
+    "collaboration_closed": "Your collaboration is complete",
     # The revision cap. The reviewer has used the rounds the brief included
     # and asks for one more; the creator decides, and whoever asked is told.
-    "extra_revision_requested": "You've been asked for an extra round of changes",
+    "extra_revision_requested": "An extra round of changes was requested",
     "extra_revision_answered": "A creator answered your request for an extra round",
     "new_applicant": "A creator applied to your campaign",
     "application_withdrawn": "A creator withdrew their application",
     "collaboration_cancelled": "A collaboration you were on was cancelled",
-    "account_deletion_requested": "Somebody asked for their account to be deleted",
+    "account_deletion_requested": "An account deletion was requested",
     "account_deleted": "Your account has been deleted",
-    "held_applications_released": "Your held pitches went in",
-    "held_application_withdrawn": "A held pitch was taken back",
-    "creator_verified": "You're verified — briefs are open to you",
-    "creator_rejected": "We couldn't approve your profile yet",
+    "held_applications_released": "Your saved applications were submitted",
+    "held_application_withdrawn": "A saved application was withdrawn",
+    "creator_verified": "Your profile is verified. You can now apply to campaigns",
+    "creator_rejected": "Your profile was not approved",
     # Suspension is not a verification decision — see suspend_creator.
     "creator_suspended": "Your account is on hold",
     "creator_reinstated": "Your account is active again",
     "campaign_invite": "A brand invited you to a campaign",
     "brand_verified": "Your brand is verified",
-    "brand_rejected": "We couldn't verify your brand yet",
+    "brand_rejected": "Your brand was not verified",
     "campaign_approved": "Your campaign is live",
-    "campaign_rejected": "Your campaign needs a change before it goes live",
+    "campaign_rejected": "Changes are needed before your campaign goes live",
     "manager_assigned": "You've been assigned a campaign",
-    "slot_confirmed": "Your slot is booked",
-    "manager_slot_booked": "A creator booked a slot",
-    "manager_slot_released": "A creator gave up a slot",
+    "slot_confirmed": "Your time is booked",
+    "manager_slot_booked": "A creator booked a time",
+    "manager_slot_released": "A creator released a booking",
     # The booking handshake. A creator asks; whoever runs the campaign answers.
-    "slot_requested": "Your slot is waiting to be confirmed",
-    "slot_declined": "Your slot time didn't work — pick another",
+    "slot_requested": "Your booking is awaiting confirmation",
+    "slot_declined": "Your booking was declined. Choose another time",
     # An admin doing the creator's step for them. Its own event rather than
     # `slot_confirmed` / `delivery_address_confirmed` reworded, because the
     # creator is being told about something done *to* their collaboration
     # and has to be able to object to it — the message names who and why.
-    "slot_booked_for_you": "WeAre booked a slot for you",
+    "slot_booked_for_you": "WeAre booked a time for you",
     "address_confirmed_for_you": "WeAre confirmed your delivery address for you",
     "received_for_you": "WeAre marked your delivery as received",
     # The brand's half: a step that was the brand's, taken by WeAre on a
     # brand-run brief. The brand is the party it was done *for*, so the brand
     # is told — with who and why — and the creator hears the ordinary outcome.
-    "brand_step_taken_for_you": "WeAre took a step on your campaign for you",
-    "manager_slot_pending": "A slot needs confirming",
+    "brand_step_taken_for_you": "WeAre completed a step on your campaign for you",
+    "manager_slot_pending": "A booking needs confirmation",
     "campaign_broadcast": "A message from your campaign manager",
-    "profile_submitted": "Your profile is with the team",
-    "profile_nudge": "Your profile is still half-finished",
+    "profile_submitted": "Your profile is under review",
+    "profile_nudge": "Your profile is incomplete",
     "instagram_disconnected": "Reconnect Instagram to keep your verified stats",
-    "brand_verification_submitted": "Your business details are with the team",
+    "brand_verification_submitted": "Your business details are under review",
     # The brand manager's own feed. A brand runs its campaigns from a phone
     # between other work, so anything that changes what they have to do next
     # reaches them rather than waiting to be discovered on a dashboard.
     "brand_new_application": "A creator applied to your campaign",
-    "brand_slot_booked": "A creator booked a slot",
-    "brand_slot_pending": "A slot needs confirming",
-    "brand_slot_cancelled": "A creator gave up their slot",
-    "brand_slot_rescheduled": "A creator's slot moved",
-    "brand_content_submitted": "Content is waiting for your review",
-    "brand_creator_shortlisted": "A creator is on your campaign",
-    "brand_creator_cancelled": "A creator dropped off your campaign",
-    "brand_creator_no_show": "A creator didn't turn up",
-    "brand_campaign_updated": "WeAre changed something on your campaign",
+    "brand_slot_booked": "A creator booked a time",
+    "brand_slot_pending": "A booking needs confirmation",
+    "brand_slot_cancelled": "A creator released their booking",
+    "brand_slot_rescheduled": "A creator's booking moved",
+    "brand_content_submitted": "Content is ready for your review",
+    "brand_creator_shortlisted": "A creator joined your campaign",
+    "brand_creator_cancelled": "A creator left your campaign",
+    "brand_creator_no_show": "A creator was marked as a no-show",
+    "brand_campaign_updated": "WeAre changed your campaign",
     # A brief that crossed into WeAre-run territory. Sent to the brand, whose
     # dashboard just lost its buttons, and to us, because the campaign is now
     # ours and nobody is staffed on it.
@@ -4595,7 +4594,7 @@ NOTIFY_EVENTS = {
     # The budget, at four fifths. Sent once per brief and to whoever runs it —
     # early enough that topping up or taking one fewer creator is still a
     # choice, rather than arriving as a refusal at the eleventh acceptance.
-    "campaign_budget_warning": "This brief is nearly at its budget",
+    "campaign_budget_warning": "This campaign is close to its budget",
     # A collaboration flagged as having gone off-platform. To every admin,
     # because it is a decision about an account rather than about a campaign.
     "circumvention_reported": "A collaboration was flagged as off-platform",
@@ -4614,27 +4613,27 @@ NOTIFY_EVENTS = {
     # Somebody wrote in through the public contact form. Every admin
     # hears it: an enquiry is attached to no brand and no campaign, so
     # there is nobody narrower to tell.
-    "contact_enquiry": "Somebody got in touch",
+    "contact_enquiry": "New enquiry",
     # Draft review. `draft_submitted` routes on execution_owner like an
     # application does; the other two are the creator being told the outcome,
     # and the second of them carries the note that says what to change.
-    "draft_submitted": "A draft is waiting for your review",
+    "draft_submitted": "A draft is ready for your review",
     "draft_approved": "Your draft was approved",
-    "draft_changes_requested": "Changes were asked for on your draft",
+    "draft_changes_requested": "Changes were requested on your draft",
     # The review window: a day's warning to the reviewer, and the outcome to
     # both sides — worded as the window elapsing, never as an approval.
-    "draft_review_due_soon": "A draft approves itself tomorrow",
+    "draft_review_due_soon": "A draft will be approved automatically tomorrow",
     "draft_auto_approved": "A draft review window closed",
     # The clock's own messages. Five reminders and the things that lapse —
     # each named here so a template can be configured for it, because a
     # reminder with no template is one that only ever reaches the in-app bell.
-    "reminder_book_slot": "Pick a time for your shoot",
+    "reminder_book_slot": "Choose a time for your shoot",
     "reminder_shoot_tomorrow": "Your shoot is coming up",
     "reminder_content_due": "Your post is due",
-    "reminder_draft_review": "A draft is waiting for review",
-    "reminder_applications_waiting": "Creators are waiting to hear from you",
+    "reminder_draft_review": "A draft is ready for review",
+    "reminder_applications_waiting": "Applications are awaiting your answer",
     "content_overdue": "Content is overdue on a campaign",
-    "application_expired": "A brief started before your pitch was answered",
+    "application_expired": "A campaign started before your application was answered",
     # When it goes wrong, and when somebody has decided. Both sides get both,
     # because a mediation where one party hears about a step and the other does
     # not is one the second party finds out about from an outcome.
@@ -4644,7 +4643,7 @@ NOTIFY_EVENTS = {
     "takedown_requested": "A post needs taking down",
     "takedown_actioned": "A takedown was actioned",
     # The check that has run out, and the confirmation that restarts it.
-    "verification_expiring": "Confirm your details are still current",
+    "verification_expiring": "Confirm your details are still correct",
 }
 
 
@@ -5710,11 +5709,10 @@ def fee_at(amount, percent: float) -> float:
 # would be a rule nobody checked.
 
 REFUND_POLICY_TERMS = (
-    "If we don't fill your campaign, the campaign fee is refundable. The one "
-    "exception is creators you turn down: where we shortlisted enough people "
-    "and the brief would have filled had you taken them, the fee stands — the "
-    "shortfall was a decision rather than a delivery. Either way a person here "
-    "reviews it when the campaign closes and tells you the outcome."
+    "If we don't fill your campaign, the campaign fee is refundable. There is "
+    "one exception. If we shortlisted enough creators to fill it and you "
+    "declined them, the fee is kept. In both cases our team reviews the "
+    "campaign when it closes and tells you the outcome."
 )
 
 # **Where our margin comes from, said to the brand in its own words.**
@@ -5741,10 +5739,10 @@ REFUND_POLICY_TERMS = (
 # post-campaign form renders it before a campaign exists, so there is nothing
 # to fetch it from at the moment it matters most.
 COMMISSION_TERMS = (
-    "Our commission is charged to you on top of the creator's rate, never "
-    "taken out of it. A creator who quotes ₹20,000 is paid ₹20,000, and you "
-    "see both numbers before you confirm. There is no retainer and no markup "
-    "on what the creator charges."
+    "Our commission is charged to you on top of the creator's fee and is "
+    "never deducted from it. A creator who quotes ₹20,000 is paid ₹20,000, "
+    "and you see both amounts before you confirm. There is no retainer and no "
+    "markup on the creator's fee."
 )
 
 # Where a refund has got to. `none` is the ordinary end of a campaign that
@@ -5791,7 +5789,7 @@ def _refund_reckoning(
         return {
             "state": "none",
             "eligible": False,
-            "reason": f"Filled — {finalised} of {targeted} creators finalised.",
+            "reason": f"Filled. {finalised} of {targeted} creators finalised.",
             "targeted": targeted,
             "finalised": finalised,
             "shortlisted": shortlisted,
@@ -5806,14 +5804,14 @@ def _refund_reckoning(
     eligible = could_have_had < targeted
     if eligible:
         reason = (
-            f"Underfilled by {short}; brand rejected {rejected} of {shortlisted} "
-            "shortlisted — refund eligible."
+            f"Short by {short}. The brand declined {rejected} of {shortlisted} "
+            "shortlisted creators. Eligible for a refund."
         )
     else:
         reason = (
-            f"Underfilled by {short}, but the brand rejected {rejected} of "
-            f"{shortlisted} shortlisted — it would have filled at "
-            f"{could_have_had} of {targeted}. Fee stands."
+            f"Short by {short}, but the brand declined {rejected} of {shortlisted} "
+            f"shortlisted creators. It could have filled {could_have_had} of "
+            f"{targeted} places, so the fee stands."
         )
     return {
         "state": "eligible" if eligible else "forfeited",
@@ -5889,7 +5887,7 @@ async def _raise_refund_decision(campaign: Optional[dict]) -> Optional[dict]:
             admin_id,
             "campaign_fee_decision",
             title="A campaign fee needs a decision",
-            body=f"“{campaign.get('title')}” — {assessment['reason']}",
+            body=f"“{campaign.get('title')}”: {assessment['reason']}",
             link=f"/admin/campaigns/{str(campaign['_id'])}",
         )
     return assessment
@@ -6157,8 +6155,8 @@ def _payout_promise(days: int) -> str:
 # brand shortening it would be committing us to a payment run we do not
 # control. The brand still *reads* it on every brief it posts.
 PAYOUT_WINDOW_IS_OURS = (
-    "When creators are paid is set by the WeAre team — it's our commitment, not "
-    "a field on the brief. Talk to us if this campaign needs a different window."
+    "The WeAre team sets when creators are paid. Contact us if this "
+    "campaign needs a different period."
 )
 
 
@@ -6657,8 +6655,8 @@ async def _reject_impersonated_writes(request: Request, call_next):
                 status_code=403,
                 content={
                     "detail": (
-                        "You're viewing as somebody else. This is read-only — "
-                        "stop viewing as them to make changes."
+                        "You are viewing the site as another user. This view is read-only. "
+                        "Exit it to make changes."
                     ),
                     "code": "impersonation_read_only",
                 },
@@ -6763,7 +6761,7 @@ def _password_refusal(password: str, *, email: str = "", name: str = "") -> Opti
         return "Passwords can't start or end with a space."
     lowered = value.lower()
     if lowered in _WORST_PASSWORDS:
-        return "That is one of the most-guessed passwords. Pick another."
+        return "This password is too common. Choose another."
     local = (email or "").split("@")[0].strip().lower()
     if local and len(local) >= 4 and lowered == local:
         return "Don't use your email address as your password."
@@ -7234,7 +7232,7 @@ def _read_google_cookie(request: Request, name: str) -> Optional[dict]:
 
 def _google_expired_error() -> HTTPException:
     return _auth_error(
-        400, "google_expired", "That Google sign-in ran out. Please try again."
+        400, "google_expired", "The Google sign-in expired. Try again."
     )
 
 
@@ -7289,8 +7287,8 @@ async def _open_with_google(user: dict, identity: dict, now: datetime) -> dict:
         raise _auth_error(
             409,
             "use_password",
-            "There's already an account with that email. Log in with your "
-            "password, or reset it.",
+            ("There is already an account with that email. Log in with your "
+             "password, or reset it."),
         )
 
     update = {
@@ -7488,8 +7486,8 @@ async def login(payload: LoginInput, response: Response):
         raise _auth_error(
             403,
             "account_off",
-            "This account has been switched off. Ask whoever runs your team at "
-            "WeAre if you still need it.",
+            ("This account has been switched off. Contact the WeAre team if you "
+             "still need access."),
         )
 
     await _clear_failed_logins(user)
@@ -7519,8 +7517,8 @@ async def verify_email_address(payload: EmailTokenPayload):
         raise _auth_error(
             400,
             "invalid_token",
-            "That confirmation link has expired or has already been used. "
-            "Sign in and we'll send you another.",
+            ("This confirmation link has expired or has already been used. Sign in "
+             "to request a new one."),
         )
     if not user.get("email_verified"):
         await db.users.update_one(
@@ -7555,7 +7553,7 @@ async def resend_verification_email(user: dict = Depends(get_current_user)):
         raise _auth_error(
             400,
             "no_email",
-            "There's no email address on this account yet.",
+            "This account has no email address yet.",
         )
     if user.get("email_verified"):
         return {"success": True, "already_verified": True, "delivery": None}
@@ -7589,8 +7587,8 @@ async def resend_verification_email(user: dict = Depends(get_current_user)):
         raise _auth_error(
             429,
             "hourly_limit",
-            "That's a few confirmation emails in an hour. Try again later, or "
-            "write to us if none of them arrived.",
+            ("You have requested several confirmation emails in the last hour. Try "
+             "again later, or contact us if none arrived."),
         )
 
     delivery = await _send_verification_email(user, now)
@@ -7635,7 +7633,7 @@ def _reset_rate_refusal(ip: Optional[str], now: Optional[float] = None) -> Optio
         _RESET_RATE.pop(ip, None)
     if len(seen) >= RESET_MAX_PER_HOUR_PER_IP:
         return (
-            "That is a lot of reset requests from this connection. Please try "
+            "There have been too many reset requests from this connection. Try "
             "again later."
         )
     return None
@@ -7652,7 +7650,7 @@ class ResetPasswordPayload(BaseModel):
 
 # The same sentence whatever happened, which is the whole design of the route.
 _RESET_SENT_MESSAGE = (
-    "If there's an account for that address, a reset link is on its way. "
+    "If an account exists for this address, a reset link has been sent. "
     "Check your spam folder too."
 )
 
@@ -7705,8 +7703,8 @@ async def forgot_password(
         raise _auth_error(
             503,
             "email_unavailable",
-            "We can't send reset emails right now. Please write to us and we'll "
-            "get you back in.",
+            ("Reset emails are unavailable right now. Contact us and we will "
+             "restore your access."),
         )
 
     ip = _client_ip(request)
@@ -7782,7 +7780,8 @@ async def reset_password(payload: ResetPasswordPayload, response: Response):
     expired = _auth_error(
         400,
         "invalid_token",
-        "That reset link has expired or has already been used. Ask for a new one.",
+        ("This reset link has expired or has already been used. Request a new "
+         "one."),
     )
     now = datetime.now(timezone.utc)
     for purpose in PASSWORD_LINK_PURPOSES:
@@ -7848,7 +7847,7 @@ async def change_password(
     if not verify_password(payload.current_password, stored):
         await _record_failed_login(user, now)
         # 400 rather than 401: the session is fine, the box is wrong.
-        raise _auth_error(400, "bad_credentials", "That current password isn't right.")
+        raise _auth_error(400, "bad_credentials", "Your current password is incorrect.")
 
     refusal = _password_refusal(
         payload.password, email=user.get("email") or "", name=user.get("name") or ""
@@ -8306,7 +8305,7 @@ async def _send_aisensy_otp(phone: str, name: str, code: str) -> str:
             )
             raise _otp_error(
                 503, "send_failed",
-                "We couldn't send your code. Try again.",
+                "The code couldn't be sent. Try again.",
             )
         logger.warning(
             "AISENSY simulation mode — OTP for %s is %s (do NOT enable in prod)",
@@ -8333,7 +8332,7 @@ async def _send_aisensy_otp(phone: str, name: str, code: str) -> str:
     except httpx.HTTPError as exc:
         logger.error("AiSensy request failed: %s", exc)
         raise _otp_error(
-            503, "send_failed", "We couldn't send your code. Try again."
+            503, "send_failed", "The code couldn't be sent. Try again."
         )
 
     if resp.status_code == 200:
@@ -8347,11 +8346,11 @@ async def _send_aisensy_otp(phone: str, name: str, code: str) -> str:
     )
     if resp.status_code in (408, 425, 429) or resp.status_code >= 500:
         raise _otp_error(
-            503, "send_failed", "We couldn't send your code. Try again."
+            503, "send_failed", "The code couldn't be sent. Try again."
         )
     raise _otp_error(
         502, "send_failed",
-        "We couldn't send your code. Try again, or use a different number.",
+        "The code couldn't be sent. Try again, or use a different number.",
     )
 
 
@@ -8501,15 +8500,16 @@ async def _tell_manager_a_seat_freed(collab: dict, how: str) -> None:
     await notify_campaign_manager(
         campaign,
         "manager_slot_released",
-        title="A slot opened up",
-        body=f"{name}'s booking on {campaign.get('title')} was {how} — their place is free again.",
+        title="A place is available again",
+        body=(f"{name}'s booking on {campaign.get('title')} was {how}. The place is "
+              "available again."),
     )
     await _tell_brand_manager_unless_managed(
         campaign,
         "brand_slot_cancelled",
-        title="A slot opened up",
-        body=f"{name}'s booking on “{campaign.get('title')}” was {how} — "
-        "their place is free again.",
+        title="A place is available again",
+        body=(f"{name}'s booking on “{campaign.get('title')}” was {how}. The place is "
+              "available again."),
     )
 
 
@@ -8815,8 +8815,8 @@ async def request_otp(payload: OtpRequestInput):
         # session, so it says "try later" rather than ticking down to nothing.
         raise _otp_error(
             429, "hourly_limit",
-            f"That's {hourly_limit} codes for this number in an hour. "
-            "Try again later, or contact us if you're stuck.",
+            (f"This number has received {hourly_limit} codes in the last hour. Try "
+             "again later, or contact us."),
         )
 
     # Generate + send -----------------------------------------------------
@@ -8880,20 +8880,20 @@ async def verify_otp(payload: OtpVerifyInput, response: Response):
     )
     if not record:
         raise _otp_error(
-            400, "no_active_code", "That code has expired. Ask for a new one."
+            400, "no_active_code", "This code has expired. Request a new one."
         )
 
     expires_at = record["expires_at"]
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at <= now:
-        raise _otp_error(400, "expired", "That code has expired. Ask for a new one.")
+        raise _otp_error(400, "expired", "This code has expired. Request a new one.")
 
     max_attempts = _otp_max_attempts()
     if record["attempts"] >= max_attempts:
         raise _otp_error(
             429, "locked_out",
-            "Too many wrong attempts. Ask for a new code to try again.",
+            "Too many incorrect attempts. Request a new code.",
         )
 
     if not _verify_otp_code(phone, payload.code, record["code_hash"]):
@@ -8902,14 +8902,14 @@ async def verify_otp(payload: OtpVerifyInput, response: Response):
         if remaining <= 0:
             raise _otp_error(
                 429, "locked_out",
-                "Too many wrong attempts. Ask for a new code to try again.",
+                "Too many incorrect attempts. Request a new code.",
             )
         # `remaining` travels separately so the form can say "2 tries
         # left" in its own words and colour it as it likes.
         raise _otp_error(
             400, "wrong_code",
-            f"That code isn't right. {remaining} "
-            f"{'try' if remaining == 1 else 'tries'} left.",
+            (f"Incorrect code. {remaining} {('try' if remaining == 1 else 'tries')} "
+             "left."),
             remaining=remaining,
         )
 
@@ -9118,15 +9118,15 @@ async def request_account_deletion(
         raise HTTPException(
             status_code=403,
             detail=(
-                "Staff accounts are created and removed by an admin — ask the "
-                "team rather than this form."
+                "Staff accounts are created and removed by an admin. Contact the WeAre "
+                "team."
             ),
         )
 
     oid = ObjectId(user["_id"])
     if await db.deletion_requests.find_one({"user_id": oid, "state": "requested"}):
         raise HTTPException(
-            status_code=409, detail="You've already asked. We're looking at it."
+            status_code=409, detail="Your request has already been received and is under review."
         )
 
     blocking = await _blocking_collaborations(user)
@@ -9136,9 +9136,9 @@ async def request_account_deletion(
             detail={
                 "code": "work_in_flight",
                 "message": (
-                    "There's still work under way on your account. We can't erase "
-                    "your details while somebody is owed a shoot or a payment for "
-                    "one — finish or cancel these and ask again."
+                    "You still have work in progress. Your details can't be erased while a "
+                    "shoot or a payment is outstanding. Complete or cancel these, then "
+                    "request again."
                 ),
                 "blocking": blocking,
             },
@@ -9167,7 +9167,7 @@ async def request_account_deletion(
         await notify(
             admin_id,
             "account_deletion_requested",
-            title="Somebody asked to be deleted",
+            title="Account deletion requested",
             body=f"{user.get('name') or 'A user'} requested account deletion.",
             link="/admin/deletions",
         )
@@ -9412,7 +9412,7 @@ MATERIAL_PROFILE_FIELDS = {
     "youtube_url": "your YouTube link",
     "facebook_url": "your Facebook link",
     "city": "your city",
-    "payout_method": "how you're paid",
+    "payout_method": "your payout details",
     "payout_upi": "your UPI ID",
     "payout_account_name": "your payout account name",
     "payout_account_number": "your account number",
@@ -9473,7 +9473,7 @@ def _creator_block(profile: Optional[dict], account: Optional[dict]) -> Optional
             "message": (
                 f"Your account is on hold: {reason}"
                 if reason
-                else "Your account is on hold. Get in touch and we'll go through it."
+                else "Your account is on hold. Contact us to resolve this."
             ),
         }
 
@@ -9481,9 +9481,9 @@ def _creator_block(profile: Optional[dict], account: Optional[dict]) -> Optional
         return {
             "code": "verification_lapsed",
             "message": (
-                "It's been a while since we checked your profile. Confirm your "
-                "details are still right and we'll put you straight back on the "
-                "directory — nothing you're already booked on is affected."
+                "Your profile was last verified some time ago. Confirm your details "
+                "are still correct to keep applying. Your current bookings are not "
+                "affected."
             ),
         }
 
@@ -9513,9 +9513,9 @@ def _recheck_message(profile: Optional[dict]) -> str:
     fields = (profile or {}).get("pending_review_fields") or []
     what = ", ".join(fields) if fields else "something on your profile"
     return (
-        f"You changed {what}, so we're taking another look before you pitch on "
-        "anything new. Reviews usually finish within 48 hours. Work you've "
-        "already been accepted for carries on as normal."
+        f"You changed {what}, so your profile is being reviewed again before "
+        "you apply to new campaigns. Reviews usually finish within 48 hours. "
+        "Work you have already been accepted for is not affected."
     )
 
 
@@ -9541,8 +9541,8 @@ def _canonical_city(raw: Optional[str]) -> Optional[str]:
     raise HTTPException(
         status_code=422,
         detail=(
-            f"We don't have {value!r} on the list yet. Pick the closest city — "
-            f"currently {', '.join(INDIAN_CITIES[:6])} and more."
+            f"{value!r} is not on the list yet. Choose the closest city, for "
+            f"example {', '.join(INDIAN_CITIES[:6])}."
         ),
     )
 
@@ -9562,7 +9562,8 @@ def _clean_youtube_url(raw: Optional[str]) -> Optional[str]:
     if not YOUTUBE_URL_RE.match(url):
         raise HTTPException(
             status_code=422,
-            detail="That doesn't look like a YouTube channel link, e.g. https://youtube.com/@yourchannel.",
+            detail=("Enter a YouTube channel link, for example "
+                    "https://youtube.com/@yourchannel."),
         )
     return url
 
@@ -9607,7 +9608,7 @@ def _clean_payout_fields(payload, only: Optional[set] = None) -> dict:
         if not ACCOUNT_RE.match(account):
             raise HTTPException(
                 status_code=422,
-                detail="An account number is 9 to 18 digits, and nothing else.",
+                detail="An account number is 9 to 18 digits.",
             )
         out["payout_account_number"] = account
     else:
@@ -9788,8 +9789,8 @@ def _instagram_unavailable() -> HTTPException:
     return HTTPException(
         status_code=503,
         detail=(
-            "Instagram connection isn't switched on yet — our Meta app is still "
-            "in review. Your self-reported follower count is fine in the meantime."
+            "Instagram connection is not available yet. Your self-reported "
+            "follower count is used until it is."
         ),
     )
 
@@ -9895,7 +9896,7 @@ async def _instagram_get(path: str, params: dict) -> dict:
     try:
         data = resp.json()
     except Exception:
-        raise HTTPException(status_code=502, detail="Instagram returned something we couldn't read.")
+        raise HTTPException(status_code=502, detail="Instagram returned a response we couldn't read.")
     if isinstance(data, dict) and data.get("error"):
         err = data["error"]
         raise HTTPException(
@@ -10147,11 +10148,11 @@ async def finish_instagram_connect(
     if not consumed:
         raise HTTPException(
             status_code=400,
-            detail="That Instagram link has already been used or has expired. Start again.",
+            detail="This Instagram link has expired or has already been used. Start again.",
         )
     expires_at = consumed.get("expires_at")
     if expires_at and _as_utc(expires_at) < now:
-        raise HTTPException(status_code=400, detail="That Instagram link expired. Start again.")
+        raise HTTPException(status_code=400, detail="This Instagram link has expired. Start again.")
 
     # 1. Code -> short-lived token (one hour).
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0)) as http:
@@ -10168,7 +10169,7 @@ async def finish_instagram_connect(
     try:
         token_body = resp.json()
     except Exception:
-        raise HTTPException(status_code=502, detail="Instagram returned something we couldn't read.")
+        raise HTTPException(status_code=502, detail="Instagram returned a response we couldn't read.")
     if resp.status_code >= 400 or token_body.get("error_type") or token_body.get("error"):
         message = (
             token_body.get("error_message")
@@ -10202,7 +10203,7 @@ async def finish_instagram_connect(
     except HTTPException as exc:
         raise HTTPException(
             status_code=400,
-            detail=f"Connected, but Instagram wouldn't give us your stats: {exc.detail}",
+            detail=f"Connected, but Instagram did not return your stats: {exc.detail}",
         )
 
     account_type = (stats.get("account_type") or "").upper()
@@ -10214,11 +10215,11 @@ async def finish_instagram_connect(
             detail={
                 "code": "not_professional",
                 "message": (
-                    "Instagram only shares stats with Professional accounts, and yours "
-                    "is still a personal one. In Instagram: Settings → Account type and "
-                    "tools → Switch to professional account → pick Creator. It's free, "
-                    "it keeps your account public and nothing about your posts changes. "
-                    "Then come back and connect again."
+                    "Instagram shares stats only with Professional accounts, and yours is "
+                    "a personal account. In Instagram, open Settings, then Account type "
+                    "and tools, then Switch to professional account, and choose Creator. "
+                    "It is free and your account stays public. Then return here and "
+                    "connect again."
                 ),
                 "account_type": account_type,
             },
@@ -10310,7 +10311,8 @@ async def refresh_instagram_now(user: dict = Depends(require_roles("creator"))):
     if doc.get("status") != "connected":
         raise HTTPException(
             status_code=409,
-            detail="Your Instagram connection needs renewing — reconnect and we'll pick up again.",
+            detail=("Your Instagram connection has expired. Reconnect to keep your stats "
+                    "up to date."),
         )
 
     fetched_at = _as_utc(doc.get("stats_fetched_at"))
@@ -10380,7 +10382,8 @@ async def update_creator_profile(
             if not handle:
                 raise HTTPException(
                     status_code=422,
-                    detail="That doesn't look like an Instagram handle. Use letters, numbers, dots or underscores.",
+                    detail=("Enter a valid Instagram handle. Use letters, numbers, dots or "
+                            "underscores."),
                 )
             update["instagram_handle"] = handle
         else:
@@ -10487,7 +10490,7 @@ async def update_creator_profile(
         await notify(
             ObjectId(user["_id"]),
             "profile_submitted",
-            title="We'll take another look",
+            title="Your profile will be reviewed again",
             body=_recheck_message(result),
             link="/profile",
         )
@@ -10787,7 +10790,8 @@ async def submit_profile_for_review(user: dict = Depends(require_roles("creator"
     if status == "verified":
         raise HTTPException(
             status_code=409,
-            detail="You're already verified. Edits go for a second look on their own.",
+            detail=("Your profile is already verified. Any changes are reviewed "
+                    "automatically."),
         )
 
     completeness = _profile_completeness(profile)
@@ -10878,9 +10882,9 @@ def _creator_next_action(collab: dict, campaign: Optional[dict], can_be_paid: bo
         return {
             "action": "book_slot",
             "label": (
-                "Pick a time inside the window."
+                "Choose a time within the campaign dates."
                 if kind == "personal_table"
-                else "Book your slot."
+                else "Choose a time for your shoot."
             ),
             "waiting_on": "you",
         }
@@ -10893,11 +10897,11 @@ def _creator_next_action(collab: dict, campaign: Optional[dict], can_be_paid: bo
         return {
             "action": "await_slot_confirmation",
             "label": (
-                "WeAre booked this slot for you — waiting for the venue to "
-                "confirm it. Release it if it doesn't work."
+                ("WeAre booked this time for you and the venue is yet to confirm it. "
+                 "Release it if it doesn't suit you.")
                 if on_behalf.get("slot_booked")
-                else "Waiting for the venue to confirm your slot. We'll message "
-                "you the moment they do."
+                else ("Awaiting confirmation from the venue. We will message you when it is "
+                      "confirmed.")
             ),
             "waiting_on": "weare" if _execution_owner(campaign) == "weare" else "brand",
         }
@@ -10910,12 +10914,12 @@ def _creator_next_action(collab: dict, campaign: Optional[dict], can_be_paid: bo
             return {
                 "action": "attend",
                 "label": (
-                    "WeAre booked this slot for you. Turn up at the venue at "
-                    "the time shown — or release it if it doesn't work."
+                    "WeAre booked this time for you. Arrive at the venue at the time "
+                    "shown, or release it if it doesn't suit you."
                 ),
                 "waiting_on": "you",
             }
-        return {"action": "attend", "label": "Turn up at the venue at your slot time.", "waiting_on": "you"}
+        return {"action": "attend", "label": "Arrive at the venue at your booked time.", "waiting_on": "you"}
     # The delivery half, before the shared branch below: these three have no
     # venue equivalent, and the last of them lands on `received`, which is the
     # same "now shoot it" moment `attended` is.
@@ -10923,10 +10927,10 @@ def _creator_next_action(collab: dict, campaign: Optional[dict], can_be_paid: bo
         return {
             "action": "await_dispatch",
             "label": (
-                "WeAre confirmed your delivery address for you. Waiting for it "
-                "to be sent — tell us now if the address on your profile is wrong."
+                ("WeAre confirmed your delivery address for you, and it is yet to be "
+                 "dispatched. Contact us if the address on your profile is wrong.")
                 if on_behalf.get("address_confirmed")
-                else "Your address is confirmed. Waiting for it to be sent."
+                else "Your address is confirmed. The delivery is yet to be dispatched."
             ),
             "waiting_on": "brand",
         }
@@ -10935,9 +10939,9 @@ def _creator_next_action(collab: dict, campaign: Optional[dict], can_be_paid: bo
         return {
             "action": "confirm_received",
             "label": (
-                f"On its way — tracking {tracking}. Tell us when it arrives."
+                f"Dispatched. Tracking: {tracking}. Confirm when it arrives."
                 if tracking
-                else "On its way. Tell us when it arrives."
+                else "Dispatched. Confirm when it arrives."
             ),
             "waiting_on": "you",
         }
@@ -10965,19 +10969,19 @@ def _creator_next_action(collab: dict, campaign: Optional[dict], can_be_paid: bo
     if state == "draft_submitted":
         return {
             "action": "resubmit_draft",
-            "label": "Your draft is being reviewed. You can still replace it.",
+            "label": "Your draft is under review. You can still replace it.",
             "waiting_on": "brand",
         }
     if state == "draft_approved":
         return {
             "action": "submit_content",
-            "label": "Draft approved — publish it, then drop the live link.",
+            "label": "Draft approved. Publish it, then submit the live link.",
             "waiting_on": "you",
         }
     if state == "content_submitted":
         return {
             "action": "resubmit_content",
-            "label": "The brand is reviewing your content. You can still replace it.",
+            "label": "Your content is under review. You can still replace it.",
             "waiting_on": "brand",
         }
     if state == "content_approved" and barter:
@@ -10985,7 +10989,7 @@ def _creator_next_action(collab: dict, campaign: Optional[dict], can_be_paid: bo
         # here would be asking somebody for bank details to receive nothing.
         return {
             "action": None,
-            "label": "Approved — that's everything. We'll close this out.",
+            "label": "Approved. WeAre will close this collaboration.",
             "waiting_on": "weare",
         }
     if state in ("content_approved", "in_payment"):
@@ -11342,8 +11346,8 @@ async def get_creator_dashboard(
         if suspended and active_rows[-1]["next_action"].get("action") == "book_slot":
             active_rows[-1]["next_action"] = {
                 "action": None,
-                "label": "Booking is paused while your account is on hold. "
-                "Get in touch and we'll go through it.",
+                "label": ("Booking is paused while your account is on hold. Contact us to "
+                          "resolve this."),
                 "waiting_on": "weare",
             }
     grouped["active"] = active_rows
@@ -11521,7 +11525,7 @@ async def submit_collab_content(
             title="Content submitted for review",
             body=(
                 f"{user.get('name') or 'A creator'} submitted content for "
-                f"“{campaign.get('title')}”. It's waiting on your approval."
+                f"“{campaign.get('title')}”. It is ready for your review."
             ),
             link=f"/brand/campaigns/{campaign['_id']}/applicants",
         )
@@ -11588,7 +11592,7 @@ async def add_content_proof(
     if len(_content_proofs(collab)) >= MAX_CONTENT_PROOFS:
         raise HTTPException(
             status_code=409,
-            detail=f"That's {MAX_CONTENT_PROOFS} screenshots — remove one first.",
+            detail=f"You can add up to {MAX_CONTENT_PROOFS} screenshots. Remove one first.",
         )
     stored = await _store_private_upload(
         file, prefix=f"proof-{collab_id}", sniffer=sniff_image_type, kind="Screenshots"
@@ -11720,7 +11724,7 @@ def _slot_window_note(campaign: dict) -> Optional[str]:
     for, so the API says which it is rather than leaving the UI to infer it.
     """
     if campaign.get("campaign_type") == "personal_table":
-        return "Pick the time inside the window that suits you."
+        return "Choose a time within the campaign dates."
     return "The time is fixed by the campaign manager."
 
 
@@ -11820,7 +11824,7 @@ async def creator_accept_terms(
     if not collab.get("terms"):
         raise HTTPException(
             status_code=409,
-            detail="There are no terms on this one yet — they're issued when a brand takes you on.",
+            detail="The terms are issued when the brand accepts you.",
         )
     if collab["terms"].get("accepted_at"):
         return {"id": collab_id, "terms": _serialize_terms(collab)}
@@ -11846,7 +11850,7 @@ async def creator_accept_terms(
         "collaboration",
         collab["_id"],
         after={"accepted_at": _iso(now)},
-        note="Creator acknowledged the agreed terms.",
+        note="Creator accepted the agreed terms.",
         campaign_id=collab.get("campaign_id"),
     )
     return {"id": collab_id, "terms": _serialize_terms(updated)}
@@ -11863,14 +11867,14 @@ async def creator_book_slot(
     _refuse_if_disputed(collab)
     state = collab.get("state")
     if state == "slot_booked":
-        raise HTTPException(status_code=409, detail="You already have a slot booked.")
+        raise HTTPException(status_code=409, detail="You already have a booking.")
     if state != "commercial_agreed":
         raise HTTPException(
             status_code=409,
             detail=(
                 "Booking opens once your fee is agreed."
                 if state in ("applied", "verified", "accepted")
-                else f"Your collaboration is {state} — there's nothing to book."
+                else f"Your collaboration is {state}, so there is nothing to book."
             ),
         )
 
@@ -11883,25 +11887,25 @@ async def creator_book_slot(
     try:
         soid = ObjectId(payload.slot_id)
     except Exception:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
     slot = await db.campaign_slots.find_one({"_id": soid})
     # Another campaign's slot is not a slot as far as this collaboration goes.
     if not slot or slot["campaign_id"] != collab["campaign_id"]:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
 
     preferred = None
     if campaign.get("campaign_type") == "personal_table":
         if payload.preferred_time is None:
             raise HTTPException(
                 status_code=422,
-                detail="Pick the time you want inside the window.",
+                detail="Choose a time within the campaign dates.",
             )
         preferred = _as_utc(payload.preferred_time)
         starts, ends = _as_utc(slot.get("starts_at")), _as_utc(slot.get("ends_at"))
         if (starts and preferred < starts) or (ends and preferred > ends):
             raise HTTPException(
                 status_code=422,
-                detail="That time is outside the window you picked.",
+                detail="This time is outside the campaign dates.",
             )
         # The brand's days and hours are checked in `_claim_slot`, which both
         # booking routes go through — a copy here would be a second place for
@@ -11911,7 +11915,7 @@ async def creator_book_slot(
         # creator write their own time would put them at the venue alone.
         raise HTTPException(
             status_code=422,
-            detail="The time on this campaign is set by the manager — you can't choose one.",
+            detail="The campaign manager sets the time for this campaign.",
         )
 
     return await _claim_slot(user, collab, campaign, slot, preferred_time=preferred)
@@ -11952,7 +11956,7 @@ async def creator_self_check_in(
 
     slot = await db.campaign_slots.find_one({"_id": soid})
     if not slot:
-        raise HTTPException(status_code=404, detail="That slot no longer exists.")
+        raise HTTPException(status_code=404, detail="This booking time no longer exists.")
 
     collab = await db.collaborations.find_one(
         {
@@ -11966,14 +11970,14 @@ async def creator_self_check_in(
         raise HTTPException(
             status_code=404,
             detail=(
-                "You don't have a booking on this one. If you're in the right "
-                "place, ask the campaign manager to check you in."
+                "You don't have a booking for this shoot. If you are at the right "
+                "venue, ask the campaign manager to check you in."
             ),
         )
 
     campaign = await db.campaigns.find_one({"_id": collab["campaign_id"]})
     if not campaign or str(campaign["_id"]) != str(claims.get("campaign")):
-        raise HTTPException(status_code=404, detail="That slot no longer exists.")
+        raise HTTPException(status_code=404, detail="This booking time no longer exists.")
 
     refusal = _checkin_window_refusal(collab, slot, campaign)
     if refusal:
@@ -12011,7 +12015,8 @@ async def _delivery_collab_or_409(collab_id: str, user: dict, *, expected: str):
     if not _is_delivery(campaign):
         raise HTTPException(
             status_code=409,
-            detail="This campaign has a venue — book a slot rather than a delivery.",
+            detail=("This campaign has a venue. Choose a time instead of confirming an "
+                    "address."),
         )
     state = collab.get("state")
     if state != expected:
@@ -12019,7 +12024,7 @@ async def _delivery_collab_or_409(collab_id: str, user: dict, *, expected: str):
             status_code=409,
             detail=_DELIVERY_WRONG_STATE.get(
                 (expected, state),
-                f"Your collaboration is {state} — there's nothing to do here.",
+                f"Your collaboration is {state}, so there is nothing to confirm.",
             ),
         )
     return collab, campaign
@@ -12028,12 +12033,12 @@ async def _delivery_collab_or_409(collab_id: str, user: dict, *, expected: str):
 # The refusals worth spelling out, because "wrong state" is not something
 # anybody can act on. Keyed by (what we wanted, what it actually is).
 _DELIVERY_WRONG_STATE = {
-    ("commercial_agreed", "address_confirmed"): "You've already confirmed your address.",
-    ("commercial_agreed", "dispatched"): "This is already on its way to you.",
-    ("commercial_agreed", "received"): "You've already confirmed this arrived.",
-    ("dispatched", "address_confirmed"): "This hasn't been sent yet — we'll tell you when it is.",
+    ("commercial_agreed", "address_confirmed"): "You have already confirmed your address.",
+    ("commercial_agreed", "dispatched"): "This has already been dispatched.",
+    ("commercial_agreed", "received"): "You have already confirmed this delivery.",
+    ("dispatched", "address_confirmed"): "This has not been dispatched yet. We will notify you when it is.",
     ("dispatched", "commercial_agreed"): "Confirm your delivery address first.",
-    ("dispatched", "received"): "You've already confirmed this arrived.",
+    ("dispatched", "received"): "You have already confirmed this delivery.",
 }
 
 
@@ -12065,8 +12070,7 @@ async def creator_confirm_delivery_address(
             status_code=422,
             detail={
                 "message": (
-                    "Add your delivery address to your profile first — that's "
-                    "where this will be sent."
+                    "Add a delivery address to your profile first."
                 ),
                 "code": "no_delivery_address",
                 "missing_fields": ["full_address"],
@@ -12093,7 +12097,7 @@ async def creator_confirm_delivery_address(
     )
     if not updated:
         raise HTTPException(
-            status_code=409, detail="That moved while you were confirming. Reload."
+            status_code=409, detail="This record has changed. Reload the page and try again."
         )
 
     await audit(
@@ -12172,7 +12176,7 @@ async def _record_delivery_received(
     )
     if not updated:
         raise HTTPException(
-            status_code=409, detail="That moved while you were confirming. Reload."
+            status_code=409, detail="This record has changed. Reload the page and try again."
         )
 
     evidence = (on_behalf or {}).get("evidence") or {}
@@ -12206,7 +12210,7 @@ async def _record_delivery_received(
             "(WeAre) on their behalf, with proof on file."
         )
     else:
-        body = f"{user.get('name') or 'A creator'} confirmed their delivery arrived."
+        body = f"{user.get('name') or 'A creator'} confirmed the delivery arrived."
     await _escalate_to_whoever_runs_it(
         campaign, "delivery_received", title="A delivery arrived", body=body
     )
@@ -12274,8 +12278,8 @@ async def withdraw_application(
         raise HTTPException(
             status_code=409,
             detail=(
-                "You've already been taken on for this one. Message the team and "
-                "we'll sort it out — there may be a venue booked around you."
+                "You have already been accepted for this campaign. Contact the WeAre "
+                "team to cancel."
             ),
         )
 
@@ -12302,7 +12306,7 @@ async def withdraw_application(
     if not updated:
         raise HTTPException(
             status_code=409,
-            detail="This just moved — reload and see where it got to.",
+            detail="This record has changed. Reload the page to see its current status.",
         )
 
     await audit(
@@ -12362,7 +12366,8 @@ async def creator_cancel_slot(
     if collab.get("state") != "slot_booked" or not collab.get("slot_id"):
         raise HTTPException(
             status_code=409,
-            detail=f"Your collaboration is {collab.get('state')} — there's no booking to cancel.",
+            detail=(f"Your collaboration is {collab.get('state')}, so there is no booking "
+                    "to cancel."),
         )
 
     now = datetime.now(timezone.utc)
@@ -12399,7 +12404,7 @@ async def creator_cancel_slot(
     )
     if not updated:
         raise HTTPException(
-            status_code=409, detail="This just changed — reload and try again."
+            status_code=409, detail="This record has changed. Reload the page and try again."
         )
 
     await db.campaign_slots.update_one(
@@ -12428,7 +12433,7 @@ async def creator_cancel_slot(
         "state": "commercial_agreed",
         "slot_id": None,
         "scheduled_at": None,
-        "next_step": "Pick another slot when you're ready.",
+        "next_step": "Choose another time when you are ready.",
     }
 
 
@@ -12546,8 +12551,8 @@ def _slot_cancel_refusal(collab: Optional[dict], limit: int, now: datetime) -> O
         return {
             "code": "cancel_cutoff",
             "message": (
-                f"It's inside {SLOT_CANCEL_CUTOFF_HOURS} hours of your slot — "
-                "message the campaign manager instead."
+                f"Bookings can't be changed within {SLOT_CANCEL_CUTOFF_HOURS} hours of "
+                "the shoot. Contact the campaign manager."
             ),
         }
     # **The cap, and the way through it.** A venue rearranges its staffing
@@ -12559,9 +12564,9 @@ def _slot_cancel_refusal(collab: Optional[dict], limit: int, now: datetime) -> O
     if moved >= limit:
         return {
             "message": (
-                f"You've already moved this booking {moved} "
-                f"time{'' if moved == 1 else 's'}. Message whoever runs the "
-                "campaign and they can move it for you."
+                f"You have already moved this booking {moved} "
+                f"time{('' if moved == 1 else 's')}. Contact the campaign manager to "
+                "move it again."
             ),
             "code": "reschedule_limit",
             "limit": limit,
@@ -12698,15 +12703,15 @@ def _refuse_unanswerable_invitation(invite: dict) -> None:
     if _invitation_state(invite) not in INVITATION_OPEN_STATES:
         raise HTTPException(
             status_code=409,
-            detail="You've already answered this invitation.",
+            detail="You have already answered this invitation.",
         )
     if _invitation_lapsed(invite):
         raise HTTPException(
             status_code=409,
             detail={
                 "message": (
-                    "This invitation ran out. The brief may still be open — "
-                    "have a look and apply if it is."
+                    "This invitation has expired. If the campaign is still open, you can "
+                    "apply to it."
                 ),
                 "code": "invitation_lapsed",
             },
@@ -12958,7 +12963,7 @@ async def _answer_extra_revision(collab_id: str, user: dict, accept: bool, note)
     collab = await _own_collab_or_404(collab_id, user)
     _refuse_if_disputed(collab)
     if not _revision_allowance(collab)["extra_pending"]:
-        raise HTTPException(status_code=409, detail="There's no request waiting for your answer.")
+        raise HTTPException(status_code=409, detail="There is no request awaiting your answer.")
     campaign = await db.campaigns.find_one({"_id": collab["campaign_id"]}) or {}
     now = datetime.now(timezone.utc)
     note = (note or "").strip() or None
@@ -12976,7 +12981,7 @@ async def _answer_extra_revision(collab_id: str, user: dict, accept: bool, note)
         update["$inc"] = {"revisions_extra": 1}
         update["$push"] = {"negotiation_history": _negotiation_step(
             kind="extra_revision", amount=None, user=user,
-            note=note or "One extra round of changes, beyond what the brief included.",
+            note=note or "One extra round of changes, beyond what the campaign included.",
             source="in_app", campaign=campaign, at=now,
         )}
     updated = await db.collaborations.find_one_and_update(
@@ -12985,7 +12990,7 @@ async def _answer_extra_revision(collab_id: str, user: dict, accept: bool, note)
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This was just answered — reload.")
+        raise HTTPException(status_code=409, detail="This has already been answered. Reload the page.")
     await audit(
         user,
         "collaboration.extra_revision_accepted" if accept else "collaboration.extra_revision_declined",
@@ -13004,8 +13009,8 @@ async def _answer_extra_revision(collab_id: str, user: dict, accept: bool, note)
         body=(
             f"{who} agreed to one more round of changes on {campaign.get('title')}."
             if accept
-            else f"{who} declined an extra round of changes on {campaign.get('title')} — "
-            "approve the work as it stands, or talk to us."
+            else (f"{who} declined an extra round of changes on {campaign.get('title')}. "
+                  "Approve the work as it stands, or contact us.")
         ),
     )
     return {"revisions": _revision_allowance(updated)}
@@ -13285,25 +13290,25 @@ def _why_brand_is_blocked(profile: Optional[dict]) -> str:
     if state == "rejected":
         reason = (profile or {}).get("verification_reason")
         return (
-            f"Your brand wasn't verified: {reason} Fix that and submit again."
+            f"Your brand was not verified: {reason} Correct this and submit again."
             if reason
-            else "Your brand wasn't verified. Update your details and submit again."
+            else "Your brand was not verified. Update your details and submit again."
         )
     if state == "pending_verification":
         return (
-            "Your business details are with the WeAre team. You can keep drafting — "
-            "we'll be in touch as soon as you're verified, usually within 48 hours."
+            "Your business details are under review. You can save drafts in the "
+            "meantime. Reviews usually finish within 48 hours."
         )
     missing = _brand_missing_fields(profile or {})
     if missing:
         return (
-            "Verify your business first — still needed: "
+            "Verify your business first. Still needed: "
             + ", ".join(row["label"] for row in missing)
-            + ", plus a document proving you represent it."
+            + ", plus a business document."
         )
     return (
-        "Verify your business first — upload a document proving you represent it, "
-        "then submit for verification."
+        "Verify your business first. Upload a business document, then submit "
+        "for verification."
     )
 
 
@@ -13357,9 +13362,9 @@ async def _brand_publish_block(profile: Optional[dict]) -> Optional[dict]:
     if _verification_lapsed(profile, await verification_validity_days()):
         return {
             "message": (
-                "It's been a while since we checked your business details. "
-                "Confirm they're still right and you can post again — "
-                "campaigns already running are not affected."
+                "Your business was last verified some time ago. Confirm your details "
+                "are still correct to post again. Campaigns already running are not "
+                "affected."
             ),
             "code": "verification_lapsed",
         }
@@ -13376,12 +13381,10 @@ async def _brand_publish_block(profile: Optional[dict]) -> Optional[dict]:
         if owing:
             return {
                 "message": (
-                    f"{owing['count']} invoice"
-                    f"{'' if owing['count'] == 1 else 's'} "
-                    f"(₹{owing['total']:,.0f}) "
-                    f"{'is' if owing['count'] == 1 else 'are'} past due. "
-                    "Settle them and you can post again — campaigns already "
-                    "running carry on either way."
+                    f"{owing['count']} invoice{('' if owing['count'] == 1 else 's')} "
+                    f"(₹{owing['total']:,.0f}) {('is' if owing['count'] == 1 else 'are')} "
+                    f"overdue. Pay {('it' if owing['count'] == 1 else 'them')} to post new "
+                    "campaigns. Campaigns already running are not affected."
                 ),
                 "code": "invoice_overdue",
                 "count": owing["count"],
@@ -13501,7 +13504,7 @@ def _refuse_dates_foreign_to_type(campaign: dict, update: dict) -> None:
         if "event_date" in update and update["event_date"] is None:
             raise HTTPException(
                 status_code=422,
-                detail="An event campaign needs its event_date — set a new one instead.",
+                detail="An event campaign needs a date. Set a new date instead of removing it.",
             )
     elif ctype == "personal_table":
         if update.get("event_date") is not None:
@@ -13513,7 +13516,8 @@ def _refuse_dates_foreign_to_type(campaign: dict, update: dict) -> None:
             if field in update and update[field] is None:
                 raise HTTPException(
                     status_code=422,
-                    detail="A personal table needs its window — set new dates instead.",
+                    detail=("A personal table needs a date range. Set new dates instead of "
+                            "removing them."),
                 )
 
 
@@ -13528,12 +13532,11 @@ def _refuse_dates_foreign_to_type(campaign: dict, update: dict) -> None:
 # mistake. `admin_update_campaign` and `admin_create_campaign` skip the guard,
 # the asymmetry that lets us convert a brief in either direction.
 TRAVEL_NEEDS_AN_AMOUNT = (
-    "Say how much the travel allowance is. A creator decides whether to come on that number."
+    "Enter the travel allowance amount."
 )
 BARTER_NEEDS_A_DESCRIPTION = (
-    "Say what the creator actually gets — the meal, the stay, the product and "
-    "roughly what it is worth. A barter brief with nothing on offer written "
-    "down is the one creators tell us they skip."
+    "Describe what the creator receives, such as the meal, stay or "
+    "product, and its approximate value."
 )
 
 # The three keys that describe a barter arrangement. Spread into the
@@ -13644,8 +13647,8 @@ def _refuse_brand_barter(campaign: Optional[dict], update: dict) -> None:
         raise HTTPException(
             status_code=422,
             detail=(
-                "We set this campaign up as barter. Ask us to change it to paid "
-                "— the rest of the brief is still yours to edit."
+                "WeAre set this campaign up as barter. Contact us to change the "
+                "payment type. You can edit everything else."
             ),
         )
 
@@ -13720,10 +13723,9 @@ def _weare_run_reason(campaign_type: Optional[str], creators_needed, threshold: 
     if campaign_type == "launch":
         return (
             "launch",
-            "A launch is one evening and there is no second attempt, so our "
-            "team runs it — booking the creators, briefing them and standing "
-            "at the door on the night. You post it and approve the work as "
-            "usual.",
+            ("WeAre manages every launch. A launch is one evening, so our team "
+             "books and briefs the creators and is at the venue on the night. You "
+             "post the campaign and approve the work."),
         )
     try:
         needed = int(creators_needed or 0)
@@ -13732,10 +13734,9 @@ def _weare_run_reason(campaign_type: Optional[str], creators_needed, threshold: 
     if needed > threshold:
         return (
             "large",
-            f"Briefs for more than {threshold} creators are run by our team — "
-            f"{needed} creators is {needed} bookings, {needed} briefings and "
-            f"{needed} people to get through a door. You post it and approve "
-            "the work as usual.",
+            (f"WeAre manages campaigns with more than {threshold} creators. Our team "
+             f"handles the {needed} bookings and briefings and is at the venue. You "
+             "post the campaign and approve the work."),
         )
     return None
 
@@ -13764,10 +13765,8 @@ def _refuse_brand_execution_choice(campaign: Optional[dict], update: dict) -> No
         status_code=409,
         detail={
             "message": (
-                "Our team runs every campaign posted here — shortlisting, fees, "
-                "booking and delivery. That isn't something to switch off, and "
-                "it's why there's nothing to manage on your side. If you need a "
-                "different arrangement, talk to us."
+                "WeAre manages every campaign: shortlisting, fees, booking and "
+                "delivery. Contact us if you need a different arrangement."
             ),
             "code": "managed_by_weare",
         },
@@ -13829,7 +13828,7 @@ def _clean_web_url(raw: Optional[str], *, label: str) -> Optional[str]:
         value = f"https://{value}"
     if not re.match(r"^https?://[\w.-]+\.[a-z]{2,}(/.*)?$", value, re.IGNORECASE):
         raise HTTPException(
-            status_code=422, detail=f"That doesn't look like a {label} URL."
+            status_code=422, detail=f"Enter a valid {label} URL."
         )
     return value
 
@@ -14101,7 +14100,7 @@ async def update_brand_profile(
             if not handle:
                 raise HTTPException(
                     status_code=422,
-                    detail="That doesn't look like an Instagram handle.",
+                    detail="Enter a valid Instagram handle.",
                 )
             update["instagram_handle"] = handle
         else:
@@ -14208,7 +14207,7 @@ async def upload_brand_document(
     if existing >= MAX_BRAND_DOCUMENTS:
         raise HTTPException(
             status_code=409,
-            detail="That's a lot of documents. Remove one before adding another.",
+            detail="You have reached the document limit. Remove one before adding another.",
         )
 
     stored = await _store_private_upload(file, prefix=f"brand-{brand_oid}")
@@ -14254,7 +14253,7 @@ async def delete_brand_document(
     if profile and profile.get("verified"):
         raise HTTPException(
             status_code=409,
-            detail="Your brand is verified — get in touch if a document needs changing.",
+            detail="Your brand is verified. Contact us if a document needs changing.",
         )
     try:
         oid = ObjectId(document_id)
@@ -14296,9 +14295,8 @@ async def submit_brand_for_verification(user: dict = Depends(require_roles(*BRAN
         raise HTTPException(
             status_code=409,
             detail=(
-                "Upload at least one document proving you represent this business — "
-                "a GST certificate, business registration, FSSAI licence or shop "
-                "establishment licence."
+                "Upload at least one business document: a GST certificate, business "
+                "registration, FSSAI licence or shop establishment licence."
             ),
         )
 
@@ -14342,7 +14340,8 @@ async def submit_brand_for_verification(user: dict = Depends(require_roles(*BRAN
         brand_oid,
         "brand_verification_submitted",
         title="Verification submitted",
-        body="Your business details are with the WeAre team. We usually come back within 48 hours.",
+        body=("Your business details are under review. Reviews usually finish within "
+              "48 hours."),
         link="/brand/profile",
     )
     return (await _brand_profile_response(updated))["verification"]
@@ -14625,8 +14624,8 @@ async def create_brand_campaign(
         raise HTTPException(
             status_code=422,
             detail=(
-                "Campaigns go live after a WeAre review. Save it as a draft, or "
-                "submit it for review — you can't publish directly."
+                "WeAre reviews every campaign before it goes live. Save it as a draft "
+                "or submit it for review."
             ),
         )
     if payload.status == CAMPAIGN_REVIEW_STATUS:
@@ -14809,7 +14808,7 @@ async def create_brand_campaign(
             "campaign",
             result.inserted_id,
             after={"status": doc["status"], "trusted": True},
-            note="Published without review — the brand is trusted.",
+            note="Published without review because the brand is trusted.",
             **_campaign_audit_context(doc),
         )
     # Tags for matching, suggested in the background. Nothing applies until
@@ -14846,7 +14845,7 @@ async def update_brand_campaign(
     ):
         raise HTTPException(
             status_code=409,
-            detail="This campaign can no longer be edited — close it and post a new one.",
+            detail="This campaign can no longer be edited. Close it and post a new one.",
         )
 
     fields = payload.model_dump(exclude_unset=True)
@@ -15008,7 +15007,7 @@ async def update_brand_campaign(
             doc.get("brand_id"),
             "campaign_handed_to_weare",
             title="We're running this one",
-            body=f"“{updated.get('title')}” — {weare_run[1]}",
+            body=f"“{updated.get('title')}”: {weare_run[1]}",
             link=f"/brand/campaigns/{doc['_id']}/applicants",
         )
         # **`notify_weare_team` on a campaign with no manager is every
@@ -15020,8 +15019,8 @@ async def update_brand_campaign(
             "campaign_handed_to_weare",
             title="A campaign needs a manager",
             body=(
-                f"“{updated.get('title')}” is now WeAre-run "
-                f"({weare_run[0]}) and has nobody assigned to it."
+                f"“{updated.get('title')}” is now managed by WeAre ({weare_run[0]}) and "
+                "has no manager assigned."
             ),
         )
 
@@ -15074,7 +15073,8 @@ async def publish_brand_campaign(
     if missing:
         raise HTTPException(
             status_code=422,
-            detail=f"Finish the brief before submitting — missing: {', '.join(missing)}.",
+            detail=("Complete the campaign before submitting it. Missing: "
+                    f"{', '.join(missing)}."),
         )
 
     now = datetime.now(timezone.utc)
@@ -15090,7 +15090,7 @@ async def publish_brand_campaign(
         },
     )
     if not updated.modified_count:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -15104,7 +15104,7 @@ async def publish_brand_campaign(
     return {
         "id": campaign_id,
         "status": CAMPAIGN_REVIEW_STATUS,
-        "message": "Submitted for review. We'll publish it once we've read it.",
+        "message": "Submitted for review. It goes live once approved.",
     }
 
 
@@ -15462,8 +15462,8 @@ def _against_their_own_history(this: dict, others: list) -> Optional[dict]:
 # What a creator who has not posted yet is doing, in words. The empty state
 # lists people and where they are rather than a dashboard of zeros.
 _DASHBOARD_STATUS = {
-    "accepted": "Agreed, picking a slot",
-    "commercial_agreed": "Agreed, picking a slot",
+    "accepted": "Agreed, time not chosen",
+    "commercial_agreed": "Agreed, time not chosen",
     "slot_booked": "Shoot booked",
     "address_confirmed": "Product on its way",
     "dispatched": "Product on its way",
@@ -16196,7 +16196,7 @@ async def regenerate_campaign_summary(
             detail={
                 "code": "regenerate_limit",
                 "message": (
-                    f"A summary can be rewritten {campaign_summary.REGENERATIONS_PER_DAY} "
+                    f"A summary can be updated {campaign_summary.REGENERATIONS_PER_DAY} "
                     "times a day. Try again tomorrow."
                 ),
             },
@@ -16222,7 +16222,7 @@ async def regenerate_campaign_summary(
             status_code=503,
             detail={
                 "code": "summary_unavailable",
-                "message": "We couldn't write a summary we could check. Nothing was changed.",
+                "message": "The summary couldn't be written. Nothing was changed.",
                 "regenerations_left": out["regenerations_left"],
             },
         )
@@ -16262,8 +16262,7 @@ async def export_brand_campaign(
             status_code=409,
             detail={
                 "message": (
-                    "The report is ready once the campaign closes — "
-                    "until then the delivery columns are still being filled in."
+                    "The report is available once the campaign closes."
                 ),
                 "code": "campaign_not_closed",
                 "status": doc.get("status"),
@@ -17036,7 +17035,7 @@ async def _draft_brief_fields(text: str, user: dict, account_id, profile: dict) 
     if not ai.ai_configured():
         raise HTTPException(
             status_code=503,
-            detail={"code": "ai_off", "message": "Drafting isn't available right now — fill the brief in below."},
+            detail={"code": "ai_off", "message": "Drafting is unavailable right now. Fill in the campaign below."},
         )
     day = brief_writer.day_key()
     # Claimed before the call, so a slow failure still counts and two tabs
@@ -17054,7 +17053,8 @@ async def _draft_brief_fields(text: str, user: dict, account_id, profile: dict) 
             status_code=429,
             detail={
                 "code": "draft_limit",
-                "message": f"That's today's {brief_writer.DRAFTS_PER_DAY} drafts. Fill the brief in below, or draft again tomorrow.",
+                "message": (f"You have used today's {brief_writer.DRAFTS_PER_DAY} drafts. Fill in "
+                            "the campaign below, or try again tomorrow."),
             },
         )
     text = text.strip()
@@ -17078,7 +17078,7 @@ async def _draft_brief_fields(text: str, user: dict, account_id, profile: dict) 
         reason = "timeout" if isinstance(exc, asyncio.TimeoutError) else exc.reason
         raise HTTPException(
             status_code=503,
-            detail={"code": "draft_failed", "reason": reason, "message": "Couldn't draft this — fill it in below."},
+            detail={"code": "draft_failed", "reason": reason, "message": "The draft couldn't be written. Please fill in the form below."},
         )
     out = brief_writer.finalise(draft, text, today=today, venue=_brief_writer_venue(profile))
     await audit(
@@ -17452,7 +17452,7 @@ async def _accept_applicant(
     if collab.get("state") != "verified":
         raise HTTPException(
             status_code=409,
-            detail="This applicant isn't waiting on your decision right now.",
+            detail="This application is not awaiting your decision.",
         )
 
     needed = int(campaign.get("creators_needed") or 1)
@@ -17477,7 +17477,7 @@ async def _accept_applicant(
         amount = _resolve_agreed_amount(campaign, payload.agreed_amount)
     elif amount is None:
         raise HTTPException(
-            status_code=422, detail="Set the fee you're accepting at."
+            status_code=422, detail="Enter the fee you are accepting."
         )
 
     # **Checked here and not only at `commercial_agreed`.** This write records
@@ -17512,7 +17512,7 @@ async def _accept_applicant(
     )
     if not accepted:
         raise HTTPException(
-            status_code=409, detail="This applicant just moved — reload and try again."
+            status_code=409, detail="This application has changed. Reload the page and try again."
         )
 
     await audit(
@@ -17539,14 +17539,14 @@ async def _accept_applicant(
     await notify(
         collab["creator_id"],
         "application_accepted",
-        title="You're in",
+        title="Your application was accepted",
         body=(
-            f"{campaign.get('title')} — accepted "
-            f"{'with a' if _is_travel_only(campaign) else 'at'} ₹{amount:,.0f}"
-            f"{' travel allowance' if _is_travel_only(campaign) else ''}. "
-            "We'll confirm your slot next."
+            (f"{campaign.get('title')}: accepted "
+             f"{('with a' if _is_travel_only(campaign) else 'at')} "
+             f"₹{amount:,.0f}{(' travel allowance' if _is_travel_only(campaign) else '')}. "
+             "Your booking comes next.")
             if amount is not None
-            else f"{campaign.get('title')} — accepted. We'll confirm your slot next."
+            else f"{campaign.get('title')}: accepted. Your booking comes next."
         ),
         link="/dashboard",
     )
@@ -17567,7 +17567,7 @@ async def brand_decline_applicant(
     if collab.get("state") not in ("applied", "verified", "accepted"):
         raise HTTPException(
             status_code=409,
-            detail="This collaboration has gone too far to decline — cancel it instead.",
+            detail="This collaboration can no longer be declined. Cancel it instead.",
         )
 
     now = datetime.now(timezone.utc)
@@ -17589,7 +17589,7 @@ async def brand_decline_applicant(
     )
     if result.modified_count == 0:
         raise HTTPException(
-            status_code=409, detail="This applicant just moved — reload and try again."
+            status_code=409, detail="This application has changed. Reload the page and try again."
         )
 
     await audit(
@@ -17608,7 +17608,7 @@ async def brand_decline_applicant(
         "application_declined",
         title="Not this time",
         body=(
-            f"{campaign.get('title')} — the brand went another way."
+            f"{campaign.get('title')}: the brand selected other creators."
             + (f" {payload.reason}" if payload.reason else "")
         ),
         link="/campaigns",
@@ -17653,7 +17653,7 @@ async def _approve_content_decision(
     collab_id = str(collab["_id"])
     if collab.get("state") != "content_submitted":
         raise HTTPException(
-            status_code=409, detail="There's no content waiting for review here."
+            status_code=409, detail="There is no content to review."
         )
     _refuse_unconfirmed_disclosure(campaign, disclosure_confirmed)
 
@@ -17674,7 +17674,7 @@ async def _approve_content_decision(
         }},
     )
     if result.modified_count == 0:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -17686,7 +17686,8 @@ async def _approve_content_decision(
                "disclosure_confirmed": _required_disclosure(campaign),
                **({"on_behalf": True, "on_behalf_of": "brand"} if on_behalf else {})},
         note=(
-            f"{on_behalf['reason']} — disclosure confirmed: {_disclosure_text(campaign)}."
+            (f"{on_behalf['reason']} Disclosure confirmed: "
+             f"{_disclosure_text(campaign)}.")
             if on_behalf
             else f"Disclosure confirmed: {_disclosure_text(campaign)}."
         ),
@@ -17696,7 +17697,7 @@ async def _approve_content_decision(
     # out from here, and telling somebody money is coming for a dinner is the
     # message this used to send.
     next_line = (
-        "We'll close it out from here."
+        "WeAre will close the collaboration."
         if _compensation_type(campaign) == "barter"
         else "Payment is next."
     )
@@ -17704,7 +17705,7 @@ async def _approve_content_decision(
         collab["creator_id"],
         "content_approved",
         title="Content approved",
-        body=f"{campaign.get('title')} — your work was approved. {next_line}",
+        body=f"{campaign.get('title')}: your work was approved. {next_line}",
         link="/dashboard",
     )
     return {"id": collab_id, "state": "content_approved"}
@@ -17748,7 +17749,7 @@ async def accept_partial_delivery(
     await _verified_brand_or_403(user)
     if collab.get("state") != "content_submitted":
         raise HTTPException(
-            status_code=409, detail="There's no content waiting for review here."
+            status_code=409, detail="There is no content to review."
         )
 
     asked = _deliverable_items(campaign)
@@ -17757,8 +17758,8 @@ async def accept_partial_delivery(
             status_code=409,
             detail={
                 "message": (
-                    "This brief has no counted deliverables, so there is nothing "
-                    "to be short of. Approve it or ask for changes."
+                    "This campaign has no counted deliverables, so a partial delivery "
+                    "can't be recorded. Approve it or request changes."
                 ),
                 "code": "no_structured_ask",
             },
@@ -17821,7 +17822,7 @@ async def accept_partial_delivery(
         },
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -17843,8 +17844,8 @@ async def accept_partial_delivery(
         "content_approved",
         title="Content approved",
         body=(
-            f"{campaign.get('title')} — accepted with "
-            f"{(shortfall or {}).get('summary', 'a change to the ask')}. "
+            (f"{campaign.get('title')}: accepted with "
+             f"{(shortfall or {}).get('summary', 'a change to the deliverables')}. ")
             + (f"Agreed at ₹{amount:,.0f}. " if amount is not None else "")
             + "Payment is next."
         ),
@@ -17873,11 +17874,11 @@ async def brand_request_changes(
     await _verified_brand_or_403(user)
     if collab.get("state") != "content_submitted":
         raise HTTPException(
-            status_code=409, detail="There's no content waiting for review here."
+            status_code=409, detail="There is no content to review."
         )
     if not (payload.reason or "").strip():
         raise HTTPException(
-            status_code=422, detail="Tell the creator what needs to change."
+            status_code=422, detail="Tell the creator what to change."
         )
     # The agreed number of rounds, shared with the draft send-back.
     _refuse_if_no_revisions_left(collab)
@@ -17897,7 +17898,7 @@ async def brand_request_changes(
         },
     )
     if result.modified_count == 0:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -17913,7 +17914,7 @@ async def brand_request_changes(
         collab["creator_id"],
         "content_changes_requested",
         title="Changes requested",
-        body=f"{campaign.get('title')} — {payload.reason.strip()}",
+        body=f"{campaign.get('title')}: {payload.reason.strip()}",
         link="/dashboard",
     )
     return {"id": collab_id, "state": back_to, "revision_note": payload.reason.strip()}
@@ -18485,14 +18486,14 @@ RELIABILITY_MIN_SAMPLE = 3
 # sorting them below somebody with one late delivery would make the directory
 # a ranking of who got here first.
 RELIABILITY_BANDS = (
-    ("strong", 0.95, "Consistently delivers", "Turns up and posts on time, every time so far."),
-    ("steady", 0.80, "Reliable", "Turns up and posts on time on nearly every campaign."),
-    ("mixed", 0.0, "Some missed commitments", "Has missed or been late on some campaigns."),
+    ("strong", 0.95, "Consistently delivers", "Attended and delivered on time on every campaign so far."),
+    ("steady", 0.80, "Reliable", "Attended and delivered on time on nearly every campaign."),
+    ("mixed", 0.0, "Some missed commitments", "Missed or delivered late on some campaigns."),
 )
 _RELIABILITY_NEW = (
     "new",
     "New here",
-    "Not enough campaigns with us yet to say — which is true of most people at the start.",
+    "Not enough completed campaigns to rate yet.",
 )
 
 
@@ -19258,12 +19259,12 @@ _BRAND_WALL_SETTINGS_ID = "brand_wall"
 # `_brand_wall_eligible` is re-read on every request, so the sentence is a
 # description of the mechanism rather than a promise on top of it.
 BRAND_LOGO_CONSENT_TERMS = (
-    "You give WeAre Creators permission to show your business name and logo on "
-    "its public website as a customer, including on the home page. Nothing "
-    "else about your account is published: no contact details, no addresses, "
+    "You give WeAre Creators permission to show your business name and logo "
+    "on its public website as a customer, including on the home page. Nothing "
+    "else about your account is published: no contact details, no addresses "
     "and no commercial terms in either direction. You can withdraw this "
     "permission at any time from your brand profile, and it takes effect "
-    "immediately — the next page load will not include you."
+    "immediately."
 )
 
 # Named so the leak test can look for them by name as well as by value.
@@ -20030,7 +20031,7 @@ async def invite_creator_list(
     if not members:
         raise HTTPException(
             status_code=409,
-            detail=f"“{row.get('name')}” has nobody in it yet.",
+            detail=f"“{row.get('name')}” has no creators in it yet.",
         )
     return await _invite_creators(
         campaign,
@@ -20097,14 +20098,13 @@ async def brand_record_agreed_amount(
     if state in TERMINAL_COLLAB_STATES:
         raise HTTPException(
             status_code=409,
-            detail=f"This application is {state} — there's no fee left to agree.",
+            detail=f"This application is {state}, so there is no fee to agree.",
         )
     if state not in ("accepted", "commercial_agreed"):
         raise HTTPException(
             status_code=409,
             detail=(
-                "Accept the creator first — the fee is agreed with somebody who "
-                "is on the campaign."
+                "Accept the creator before agreeing the fee."
             ),
         )
 
@@ -20143,7 +20143,7 @@ async def brand_record_agreed_amount(
         now=now,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -20403,12 +20403,12 @@ _CREATOR_OWNED_TRANSITIONS = {"slot_booked", "address_confirmed", "received"}
 # next state: at `slot_booked` we are waiting for the shoot to happen, and the
 # record is then updated by whoever is at the door.
 _NEXT_ACTION = {
-    "applied": ("admin", "Approve the profile", "We check the creator before any brand sees them."),
-    "verified": ("brand", "Accept or decline", "Approved by us. The brand decides."),
-    "accepted": ("admin", "Agree the amount", "Record what was negotiated offline."),
-    "commercial_agreed": ("creator", "Book a slot", "The creator picks their place."),
-    "slot_booked": ("creator", "Turn up", "Attendance is marked on the day."),
-    "attended": ("creator", "Submit the content", "Links to what they published."),
+    "applied": ("admin", "Approve the profile", "WeAre checks the creator before the brand sees them."),
+    "verified": ("brand", "Accept or decline", "Verified by WeAre. The brand decides."),
+    "accepted": ("admin", "Agree the amount", "Record the fee agreed with the creator."),
+    "commercial_agreed": ("creator", "Book a time", "The creator chooses a time."),
+    "slot_booked": ("creator", "Attend the shoot", "Attendance is marked on the day."),
+    "attended": ("creator", "Submit the content", "Links to the published content."),
     # The delivery half. The owner column is what makes these worth having
     # separately: confirming an address and confirming arrival are both the
     # creator's, and the send in between is the runner's, so a screen can say
@@ -20416,26 +20416,28 @@ _NEXT_ACTION = {
     "address_confirmed": (
         "brand",
         "Send it",
-        "The address is confirmed — dispatch it and record the tracking reference.",
+        ("The address is confirmed. Dispatch the delivery and record the "
+         "tracking reference."),
     ),
     "dispatched": (
         "creator",
         "Confirm it arrived",
-        "On its way. Tell us when it lands so the clock for content starts.",
+        "Dispatched. Confirm when it arrives.",
     ),
-    "received": ("creator", "Submit the content", "Links to what they published."),
+    "received": ("creator", "Submit the content", "Links to the published content."),
     # The reviewer here follows execution_owner, like content review does —
     # "brand" is the owner vocabulary for "not us and not the creator".
-    "draft_submitted": ("brand", "Review the draft", "Approve it, or send it back with a note, before anything goes live."),
-    "draft_approved": ("creator", "Publish and submit the live link", "The draft is approved — post it, then drop the link."),
+    "draft_submitted": ("brand", "Review the draft", ("Approve it, or request changes with a note, before anything is "
+                                                      "published.")),
+    "draft_approved": ("creator", "Publish and submit the live link", "The draft is approved. Publish it, then submit the live link."),
     "content_submitted": ("brand", "Approve or request changes", "The brand reviews the content."),
     "content_approved": ("admin", "Move into payment", "Raise the payout."),
-    "in_payment": ("admin", "Record the payout", "Mark it paid to close this out."),
-    "closed": (None, "Nothing — this is finished", ""),
-    "declined": (None, "Nothing — the brand passed", ""),
-    "cancelled": (None, "Nothing — this was cancelled", ""),
-    "withdrawn": (None, "Nothing — the creator withdrew", ""),
-    "expired": (None, "Nothing — this was never answered", ""),
+    "in_payment": ("admin", "Record the payout", "Mark the payout as paid to close this collaboration."),
+    "closed": (None, "No action needed. This is complete", ""),
+    "declined": (None, "No action needed. The application was declined", ""),
+    "cancelled": (None, "No action needed. This was cancelled", ""),
+    "withdrawn": (None, "No action needed. The creator withdrew", ""),
+    "expired": (None, "No action needed. This expired without an answer", ""),
 }
 
 
@@ -20448,8 +20450,8 @@ def _next_action(collab: dict, campaign: Optional[dict] = None) -> dict:
     # has one time everybody shares. Same step, different instruction, and the
     # creator is the one who has to act on the difference.
     if state == "commercial_agreed" and (campaign or {}).get("campaign_type") == "personal_table":
-        label = "Pick a time"
-        detail = "The creator chooses a time inside the campaign's window."
+        label = "Choose a time"
+        detail = "The creator chooses a time within the campaign dates."
 
     # **On a delivery brief there is no slot to book at all.** Telling a
     # creator to pick their place when the thing is being posted to them is
@@ -20459,13 +20461,14 @@ def _next_action(collab: dict, campaign: Optional[dict] = None) -> dict:
         detail = "Check the delivery address on your profile, then confirm it."
 
     # **Booked is not agreed** where the campaign asks the venue to confirm.
-    # The table's "Turn up" was unconditional, so every screen reading this
+    # The table's "Attend the shoot" was unconditional, so every screen reading this
     # told the creator to go before anybody had said yes. Until the runner
     # answers, the move is theirs.
     if state == "slot_booked" and not _slot_confirmed(collab):
         owner = "brand"
         label = "Confirm the booking"
-        detail = "The creator picked a time. Whoever runs the campaign confirms or declines it."
+        detail = ("The creator chose a time. The campaign manager confirms or declines "
+                  "it.")
 
     # On a campaign that reviews drafts, what follows attendance is a draft,
     # not a live link. The state is the same; the instruction is not, and the
@@ -20480,13 +20483,13 @@ def _next_action(collab: dict, campaign: Optional[dict] = None) -> dict:
     if _compensation_type(campaign) == "barter":
         if state == "accepted":
             label = "Confirm the terms"
-            detail = "Barter — record that the terms are agreed. There is no fee."
+            detail = "Barter. Record that the terms are agreed. There is no fee."
         elif state == "content_approved":
             label = "Close it out"
-            detail = "Barter — nothing to pay. Close it once the work is up."
+            detail = "Barter. There is nothing to pay. Close it once the work is published."
     elif _is_travel_only(campaign) and state == "accepted":
         label = "Confirm the terms"
-        detail = "Travel allowance only. The amount is set by the brief."
+        detail = "Travel allowance only. The amount is set on the campaign."
 
     return {
         "state": state,
@@ -20662,10 +20665,10 @@ def _stage_of(state: str, campaign: Optional[dict]) -> Optional[str]:
 # usually two different waits.
 _PROCESS_ACTION = {
     "applied": ("admin", "Check the creator's profile", "We're checking the creator's profile"),
-    "verified": ("brand", "Accept or decline this creator", "Waiting on a decision"),
+    "verified": ("brand", "Accept or decline this creator", "Awaiting a decision"),
     "accepted": ("admin", "Agree the fee", "The fee is being agreed"),
     "accepted_barter": ("admin", "Confirm the terms", "The terms are being confirmed"),
-    "commercial_agreed": ("creator", "Pick your slot", "Waiting for the creator to pick a slot"),
+    "commercial_agreed": ("creator", "Choose your time", "Waiting for the creator to choose a time"),
     # A delivery brief has no slot: the step out of `commercial_agreed` is the
     # creator confirming where it goes. "Pick your slot" there is the line
     # that told creators to book a venue on a parcel.
@@ -20675,23 +20678,23 @@ _PROCESS_ACTION = {
         "Waiting for the creator to confirm their address",
     ),
     # Booked, and waiting on whoever runs the campaign to say the time works.
-    "slot_pending": ("runner", "Confirm the creator's slot", "Waiting for the venue to confirm the slot"),
-    "slot_booked": ("creator", "Turn up on the day", "Booked — waiting for the day"),
+    "slot_pending": ("runner", "Confirm the creator's booking", "Waiting for the venue to confirm the booking"),
+    "slot_booked": ("creator", "Attend on the day", "Booked for the day shown"),
     # The same two, where WeAre booked the seat for the creator. **Never a
     # bare "booked"**: the creator reads that somebody else chose their day,
     # and everybody else reads that the creator did not — both of which are
     # the one fact this step would otherwise hide.
     "slot_pending_on_behalf": (
         "runner",
-        "Confirm the slot WeAre booked for the creator",
+        "Confirm the time WeAre booked for the creator",
         # Read by the creator *and* by a brand that is not the runner, so it
         # names the creator rather than saying "you".
-        "Booked by WeAre on the creator's behalf — waiting to be confirmed",
+        "Booked by WeAre on the creator's behalf, awaiting confirmation",
     ),
     "slot_booked_on_behalf": (
         "creator",
-        "Turn up on the day — WeAre booked this slot for you",
-        "Booked by WeAre on the creator's behalf — waiting for the day",
+        "Attend on the day. WeAre booked this time for you",
+        "Booked by WeAre on the creator's behalf",
     ),
     "attended": ("creator", "Publish and send the link", "Waiting for the creator's content"),
     "attended_draft": ("creator", "Upload your draft", "Waiting for the creator's draft"),
@@ -20700,11 +20703,12 @@ _PROCESS_ACTION = {
     # its way" is a fact about a courier, and a brand reading "waiting for the
     # creator" about a parcel it has not posted yet would chase the wrong
     # person.
-    "address_confirmed": ("runner", "Send it and record the tracking", "Waiting to be sent"),
+    "address_confirmed": ("runner", "Dispatch it and record the tracking", "Waiting to be sent"),
     "address_confirmed_on_behalf": (
         "runner",
-        "Send it and record the tracking — WeAre confirmed the address for the creator",
-        "Address confirmed by WeAre on the creator's behalf — waiting to be sent",
+        ("Dispatch it and record the tracking. WeAre confirmed the address for "
+         "the creator"),
+        "Address confirmed by WeAre on the creator's behalf, awaiting dispatch",
     ),
     "dispatched": ("creator", "Confirm it arrived", "On its way to the creator"),
     "received": ("creator", "Publish and send the link", "Waiting for the creator's content"),
@@ -20714,20 +20718,21 @@ _PROCESS_ACTION = {
     # creator is the one who has to object if it never arrived.
     "received_on_behalf": (
         "creator",
-        "Publish and send the link — WeAre marked your delivery received",
-        "Marked received by WeAre on the creator's behalf — waiting for their content",
+        "Publish and submit the live link. WeAre marked your delivery received",
+        ("Marked received by WeAre on the creator's behalf, awaiting their "
+         "content"),
     ),
     "received_draft_on_behalf": (
         "creator",
-        "Upload your draft — WeAre marked your delivery received",
-        "Marked received by WeAre on the creator's behalf — waiting for their draft",
+        "Submit your draft. WeAre marked your delivery received",
+        "Marked received by WeAre on the creator's behalf, awaiting their draft",
     ),
     "draft_submitted": ("brand", "Review the draft", "The draft is being reviewed"),
-    "draft_approved": ("creator", "Publish and send the live link", "Waiting for the creator to publish"),
-    "content_submitted": ("brand", "Approve it, or ask for changes", "The content is being reviewed"),
+    "draft_approved": ("creator", "Publish and submit the live link", "Waiting for the creator to publish"),
+    "content_submitted": ("brand", "Approve it, or request changes", "The content is being reviewed"),
     "content_approved": ("admin", "Raise the payout", "The payout is being raised"),
     # Barter: approval is the end of the work. There is no payout to raise.
-    "content_approved_barter": ("admin", "Close it out", "Approved — being wrapped up"),
+    "content_approved_barter": ("admin", "Close it out", "Approved and being closed"),
     "in_payment": ("admin", "Record the payout", "Payment on the way"),
     "closed": (None, "All done", "All done"),
 }
@@ -20735,7 +20740,7 @@ _PROCESS_ACTION = {
 # What to say instead of a stage when the application left the line. The
 # stepper stops rather than growing a ninth box — an exit is not progress.
 _PROCESS_BANNERS = {
-    "declined": ("ended", "Not this time", "The brand went with somebody else. Nothing else is needed here."),
+    "declined": ("ended", "Not this time", "The brand selected other creators. No action is needed."),
     "cancelled": ("ended", "Cancelled", "This application was cancelled."),
     # The creator's own exit. Said as a fact rather than as a refusal: they
     # withdrew, which is a decision they were entitled to make.
@@ -20747,7 +20752,9 @@ _PROCESS_BANNERS = {
     "expired": (
         "ended",
         "No answer",
-        "The campaign started before anybody answered this. Nothing you did — apply to another brief any time.",
+        ("The campaign started before this application was answered. This does "
+         "not affect your record. You can "
+         "apply to other campaigns at any time."),
     ),
 }
 
@@ -20938,7 +20945,7 @@ async def _tell_brand_about_shortlist(
     await notify_brand_manager(
         campaign["brand_id"],
         "brand_creator_shortlisted",
-        title="A creator is on your campaign",
+        title="A creator joined your campaign",
         body=f"{name} is confirmed for “{campaign.get('title')}” at {terms}.",
         link=f"/brand/campaigns/{str(campaign['_id'])}/applicants",
     )
@@ -21045,7 +21052,7 @@ async def _set_agreed_amount(
     if source == "admin_adjustment" and not (note or "").strip():
         raise HTTPException(
             status_code=422,
-            detail="Say why the fee is changing — an adjustment is kept with its reason.",
+            detail="Give a reason for changing the fee. It is kept with the change.",
         )
     barter = _compensation_type(campaign) == "barter"
     if barter:
@@ -21151,7 +21158,7 @@ def _resolve_agreed_amount(campaign: dict, supplied) -> Optional[float]:
         if supplied is not None:
             raise HTTPException(
                 status_code=422,
-                detail="This is a barter campaign — there is no amount to agree.",
+                detail="This is a barter campaign, so there is no amount to agree.",
             )
         return None
 
@@ -21170,8 +21177,8 @@ def _resolve_agreed_amount(campaign: dict, supplied) -> Optional[float]:
             raise HTTPException(
                 status_code=422,
                 detail=(
-                    f"This is a {kind} campaign — the {noun} is ₹{float(budget):,.0f} "
-                    "and is set by the brief, not per creator."
+                    f"This is a {kind} campaign. The {noun} is ₹{float(budget):,.0f}, set "
+                    "on the campaign and not per creator."
                 ),
             )
         return round(float(budget), 2)
@@ -21180,8 +21187,8 @@ def _resolve_agreed_amount(campaign: dict, supplied) -> Optional[float]:
         raise HTTPException(
             status_code=422,
             detail=(
-                "Record the agreed amount before approving this — a negotiated "
-                "brief has no fee until somebody agrees one."
+                "Record the agreed amount before approving this. A negotiated campaign "
+                "has no fee until one is agreed."
             ),
         )
     amount = round(float(supplied), 2)
@@ -21912,7 +21919,7 @@ async def _set_creator_verification(
             oid,
             "creator_verified",
             title="You're verified",
-            body="Your profile is approved — live briefs are open to you now.",
+            body="You can now apply to live campaigns.",
             link="/campaigns",
         )
         # **And every pitch they made while waiting goes in, now.** This is the
@@ -21925,7 +21932,7 @@ async def _set_creator_verification(
             oid,
             "creator_rejected",
             title="Profile not approved yet",
-            body=(reason or "Update your profile and we'll take another look."),
+            body=(reason or "Update your profile and it will be reviewed again."),
             link="/onboarding/creator",
         )
         # And the held pitches come back off the table rather than sitting
@@ -22430,7 +22437,7 @@ async def reinstate_creator(
         oid,
         "creator_reinstated",
         title="Your account is back",
-        body="You can apply to briefs again.",
+        body="You can apply to campaigns again.",
         link="/campaigns",
     )
     return {"user_id": user_id, "status": "active", "reason": reason}
@@ -22540,7 +22547,7 @@ async def confirm_circumvention(
         return_document=True,
     )
     if not decided:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     # **The flag is on the profile and outlives the suspension.** A
     # reinstatement lifts the hold; it does not make the thing not have
@@ -22621,7 +22628,7 @@ async def dismiss_circumvention(
         return_document=True,
     )
     if not decided:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -22691,7 +22698,7 @@ class PerformancePayload(BaseModel):
     def _at_least_one_number(self):
         if all(getattr(self, m) is None for m in PERFORMANCE_METRICS):
             raise ValueError(
-                "Give at least one number — an empty reading is not a reading."
+                "Enter at least one figure."
             )
         return self
 
@@ -23180,18 +23187,19 @@ async def _fetch_instagram_posts(collab: dict, media_cache: Optional[dict] = Non
     we were merely given a link to.
     """
     if not instagram_configured():
-        return [], "Instagram isn't connected on this deployment — enter the numbers by hand."
+        return [], "Instagram is not connected here. Enter the figures manually."
     urls = _collab_post_urls(collab)
     wanted = {k: u for u, k in ((u, _permalink_key(u)) for u in urls) if k}
     if not wanted:
-        return [], "No Instagram link on this delivery — enter the numbers by hand."
+        return [], "This delivery has no Instagram link. Enter the figures manually."
 
     conn = await db.instagram_connections.find_one({"user_id": collab["creator_id"]})
     if not conn or conn.get("status") != "connected":
-        return [], "This creator hasn't connected Instagram — enter the numbers by hand."
+        return [], "This creator has not connected Instagram. Enter the figures manually."
     token = _decrypt_token(conn.get("access_token"))
     if not token:
-        return [], "Their Instagram connection needs renewing — enter the numbers by hand."
+        return [], ("This creator's Instagram connection has expired. Enter the figures "
+                    "manually.")
 
     cache = media_cache if media_cache is not None else {}
     media = cache.get(collab["creator_id"])
@@ -23202,7 +23210,7 @@ async def _fetch_instagram_posts(collab: dict, media_cache: Optional[dict] = Non
                 {"fields": _IG_MEDIA_FIELDS, "limit": 50, "access_token": token},
             )
         except HTTPException as exc:
-            return [], f"Instagram wouldn't answer ({exc.detail}) — enter the numbers by hand."
+            return [], f"Instagram did not respond ({exc.detail}). Enter the figures manually."
         media = listing.get("data") or []
         cache[collab["creator_id"]] = media
 
@@ -23215,7 +23223,7 @@ async def _fetch_instagram_posts(collab: dict, media_cache: Optional[dict] = Non
         try:
             metrics, unsupported = await _fetch_media_insights(item["id"], fmt, token)
         except HTTPException as exc:
-            return posts, f"Instagram wouldn't answer ({exc.detail}) — enter the numbers by hand."
+            return posts, f"Instagram did not respond ({exc.detail}). Enter the figures manually."
         thumb, count = _post_thumbnail(item)
         posts.append(
             {
@@ -23232,11 +23240,11 @@ async def _fetch_instagram_posts(collab: dict, media_cache: Optional[dict] = Non
         )
     if not posts:
         return [], (
-            "That post isn't in their recent media — it may be older than the last 50 "
-            "posts, or posted from another account. Enter the numbers by hand."
+            "This post is not among the creator's last 50 posts, or was posted "
+            "from another account. Enter the figures manually."
         )
     if not any(p["metrics"] for p in posts):
-        return [], "Instagram returned no numbers for that post — enter them by hand."
+        return [], "Instagram returned no figures for this post. Enter them manually."
     return posts, None
 
 
@@ -24160,7 +24168,7 @@ def _report_html(report: dict) -> str:
           <td>{"".join(f'<a href="{esc(u)}">{esc(u[:60])}</a><br>' for u in r['content_urls']) or '—'}</td>
         </tr>"""
         for r in report["creators"]
-    ) or '<tr><td colspan="6" class=e>Nobody has delivered on this campaign yet.</td></tr>'
+    ) or '<tr><td colspan="6" class=e>No content has been delivered on this campaign yet.</td></tr>'
 
     n_barter = t["barter_deliveries"]
     barter_note = (
@@ -24370,7 +24378,7 @@ async def _overdue_check(targets: dict, now: datetime) -> dict:
     ):
         _add(
             _campaign_review_ageing(campaign, targets, now=now),
-            label=campaign.get("title") or "Untitled brief",
+            label=campaign.get("title") or "Untitled campaign",
             detail="Campaign review",
             href=f"/admin/campaigns/{campaign['_id']}",
             waiting_on="admin",
@@ -24415,7 +24423,7 @@ async def _overdue_check(targets: dict, now: datetime) -> dict:
         "key": "overdue",
         "presorted": True,
         "label": "Past their target",
-        "blurb": "Records that have been waiting longer than the SLA allows, worst first.",
+        "blurb": "Records past their target time, longest overdue first.",
         "items": rows[:100],
         # The full number, because the list is capped and a panel that shows
         # a hundred rows and says "100" reads as exactly a hundred.
@@ -24549,7 +24557,7 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
                 {
                     "id": str(c["_id"]),
                     "label": names.get(c["creator_id"]) or "Creator",
-                    "detail": f"{camp.get('title')} · no slot · {_humanise_until(when, now)}",
+                    "detail": f"{camp.get('title')} · no booking · {_humanise_until(when, now)}",
                     "href": f"/admin/collaborations/{c['_id']}",
                     "severity": "critical",
                     "at": _iso(when),
@@ -24558,8 +24566,9 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
     checks.append(
         {
             "key": "no_slot",
-            "label": "No slot booked",
-            "blurb": f"Accepted creators with nothing booked, within {SLOT_WARNING_DAYS} days of the day.",
+            "label": "No time booked",
+            "blurb": (f"Accepted creators with no booking, within {SLOT_WARNING_DAYS} days of "
+                      "the shoot."),
             "items": rows,
         }
     )
@@ -24607,10 +24616,10 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
     checks.append(
         {
             "key": "draft_review_overdue",
-            "label": "Drafts waiting on a review",
+            "label": "Drafts awaiting review",
             "blurb": (
-                f"Sent more than {DRAFT_REVIEW_OVERDUE_DAYS} days ago. The creator "
-                "can't publish until somebody looks."
+                f"Submitted more than {DRAFT_REVIEW_OVERDUE_DAYS} days ago. The creator "
+                "can't publish until the draft is reviewed."
             ),
             "items": [
                 {
@@ -24714,7 +24723,7 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
         {
             "key": "payouts_late",
             "label": "Past the payout window",
-            "blurb": "Approved work past the window its own brief promised.",
+            "blurb": "Approved work past the payment period on its campaign.",
             # Already ordered by fraction of allowance used, which is not the
             # panel's severity-then-oldest default and is the right order
             # here — the same exception the overdue list takes.
@@ -24734,7 +24743,7 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
     checks.append(
         {
             "key": "verification_overdue",
-            "label": "Brands waiting on us",
+            "label": "Brands awaiting verification",
             "blurb": f"Documents submitted more than {VERIFICATION_OVERDUE_DAYS} days ago.",
             "items": [
                 {
@@ -24764,14 +24773,15 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
         {
             "key": "profiles_stalled",
             "label": "Profiles stalled",
-            "blurb": f"Started a profile, never submitted it, quiet for {PROFILE_STALE_DAYS}+ days.",
+            "blurb": ("Profiles started but not submitted, with no activity for "
+                      f"{PROFILE_STALE_DAYS}+ days."),
             "items": [
                 {
                     "id": str(p["user_id"]),
                     "label": p.get("name") or "Unnamed",
                     "detail": (
-                        f"{_profile_completeness(p).get('percent', 0)}% complete · "
-                        f"last touched {timeago_days(p.get('updated_at'), now)}"
+                        f"{_profile_completeness(p).get('percent', 0)}% complete · last updated "
+                        f"{timeago_days(p.get('updated_at'), now)}"
                     ),
                     "href": f"/admin/creators/{p['user_id']}",
                     "severity": "warning",
@@ -24800,8 +24810,8 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
             "key": "late_delivery",
             "label": "Late deliveries",
             "blurb": (
-                f"Attended, past the target and past the {CONTENT_GRACE_HOURS}-hour "
-                "grace, with nothing posted."
+                f"Attended, past the target and the {CONTENT_GRACE_HOURS}-hour grace "
+                "period, with no content submitted."
             ),
             "items": [
                 {
@@ -24830,12 +24840,12 @@ async def admin_health(user: dict = Depends(require_roles("admin"))):
         {
             "key": "stale_drafts",
             "label": "Abandoned drafts",
-            "blurb": f"Draft briefs untouched for over {DRAFT_STALE_DAYS} days.",
+            "blurb": f"Draft campaigns not updated for over {DRAFT_STALE_DAYS} days.",
             "items": [
                 {
                     "id": str(c["_id"]),
                     "label": c.get("title") or "Untitled draft",
-                    "detail": f"Last touched {timeago_days(c.get('updated_at'), now)}",
+                    "detail": f"Last updated {timeago_days(c.get('updated_at'), now)}",
                     "href": f"/admin/campaigns/{c['_id']}",
                     "severity": "warning",
                     "at": _iso(c.get("updated_at")),
@@ -26711,7 +26721,7 @@ async def impersonate_user(
             detail=f"You can't view as {'another admin' if role == 'admin' else f'a {role}'}.",
         )
     if str(target["_id"]) == str(user["_id"]):
-        raise HTTPException(status_code=422, detail="You're already yourself.")
+        raise HTTPException(status_code=422, detail="You are already in your own account.")
 
     # Refused while already impersonating, so a session cannot be chained from
     # one person to the next without an audited stop in between. (The
@@ -27394,7 +27404,7 @@ async def approve_campaign(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -27417,8 +27427,8 @@ async def approve_campaign(
         "campaign_approved",
         title="Your campaign is live",
         body=(
-            f"“{title}” is {'scheduled' if status == 'upcoming' else 'live'} — "
-            "creators can see it now."
+            (f"“{title}” is {('scheduled' if status == 'upcoming' else 'live')}. "
+             "Creators can see it now.")
             if status == "open"
             else f"“{title}” is approved and goes live on its start date."
         ),
@@ -27465,7 +27475,8 @@ async def admin_publish_campaign(
     if not _posted_by_weare(campaign, brand_profile):
         raise HTTPException(
             status_code=409,
-            detail="This is the brand's own draft. It goes live once they send it for review.",
+            detail=("This draft belongs to the brand. It goes live once they submit it for "
+                    "review and it is approved."),
         )
     if not (brand_profile or {}).get("verified", False):
         raise HTTPException(
@@ -27480,7 +27491,8 @@ async def admin_publish_campaign(
     if missing:
         raise HTTPException(
             status_code=422,
-            detail=f"Finish the brief before publishing. Missing: {', '.join(missing)}.",
+            detail=("Complete the campaign before publishing it. Missing: "
+                    f"{', '.join(missing)}."),
         )
     _refuse_unstated_barter(campaign, {})
 
@@ -27514,7 +27526,7 @@ async def admin_publish_campaign(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved. Reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
     await audit(
         user,
         "campaign.publish",
@@ -27609,7 +27621,7 @@ async def bulk_review(
     if payload.action == "reject" and not reason:
         raise HTTPException(
             status_code=422,
-            detail="Give a reason — everybody in this batch is told it.",
+            detail="Enter a reason. Everyone in this batch receives it.",
         )
 
     # Deduplicated, because a double-click on "select all" should not send the
@@ -27640,7 +27652,7 @@ async def bulk_review(
             failed.append({"id": record_id, "error": _detail_text(err.detail)})
         except Exception:  # noqa: BLE001 — one bad row must not end the batch
             logger.exception("bulk %s %s failed on %s", payload.action, kind, record_id)
-            failed.append({"id": record_id, "error": "Something went wrong with this one."})
+            failed.append({"id": record_id, "error": "This record couldn't be updated."})
 
     # **The batch itself is audited too, on top of the individual lines.** The
     # per-record lines say what was decided; this one says it was decided in
@@ -27677,7 +27689,8 @@ async def spot_check_campaign(
     if not campaign.get("auto_published_at"):
         raise HTTPException(
             status_code=409,
-            detail="This one went through review — approve or reject it instead.",
+            detail=("This campaign was reviewed before publication. Approve or reject it "
+                    "instead."),
         )
     now = datetime.now(timezone.utc)
     await db.campaigns.update_one(
@@ -27813,7 +27826,7 @@ async def reject_campaign(
     if not reason:
         raise HTTPException(
             status_code=422,
-            detail="Give a reason — the brand is told what to fix.",
+            detail="Enter a reason. The brand receives it.",
         )
 
     campaign = await db.campaigns.find_one({"_id": cid})
@@ -27854,7 +27867,7 @@ async def reject_campaign(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -28076,7 +28089,7 @@ async def _pause_campaign(doc: dict, reason: Optional[str], user: dict) -> dict:
     if current not in _PAUSABLE_STATUSES:
         raise HTTPException(
             status_code=409,
-            detail=f"A campaign that is {current} isn't running, so there's nothing to pause.",
+            detail=f"This campaign is {current}, so it can't be paused.",
         )
 
     now = datetime.now(timezone.utc)
@@ -28093,7 +28106,7 @@ async def _pause_campaign(doc: dict, reason: Optional[str], user: dict) -> dict:
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -28161,7 +28174,7 @@ async def _resume_campaign(doc: dict, reason: Optional[str], user: dict) -> dict
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -28229,7 +28242,7 @@ async def admin_close_campaign(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     stale = await db.collaborations.find(
         {"campaign_id": doc["_id"], "state": {"$in": list(_DECLINABLE_STATES)}}
@@ -28461,7 +28474,7 @@ async def _invite_creators(
     if status not in INVITABLE_CAMPAIGN_STATUSES:
         raise HTTPException(
             status_code=409,
-            detail=f"This campaign is {status} — creators can no longer be invited to it.",
+            detail=f"This campaign is {status}, so creators can no longer be invited.",
         )
 
     brand_map = await _load_brand_map([campaign["brand_id"]])
@@ -28541,7 +28554,7 @@ async def _invite_creators(
             results[raw] = {
                 "status": "failed",
                 "name": name,
-                "reason": "This creator isn't verified yet, so they can't apply.",
+                "reason": "This creator is not verified yet, so they can't apply.",
             }
             continue
         # Suspended, lapsed, or being re-checked — all three mean the same
@@ -28556,12 +28569,13 @@ async def _invite_creators(
                 "reason": {
                     "suspended": "This creator's account is on hold.",
                     "verification_lapsed": (
-                        "This creator's check has lapsed — we've asked them to "
+                        "This creator's verification has expired. They have been asked to "
                         "confirm their details."
                     ),
                 }.get(
                     blocked["code"],
-                    "This creator is being re-checked, so they can't apply just now.",
+                    ("This creator's profile is being reviewed again, so they can't apply "
+                     "yet."),
                 ),
             }
             continue
@@ -28632,7 +28646,7 @@ async def _invite_creators(
             oid,
             "campaign_invite",
             title="You've been invited to a campaign",
-            body=f"{brand_name} would like you on “{title}” — {budget_text} per creator.",
+            body=f"{brand_name} has invited you to “{title}”: {budget_text} per creator.",
             link=f"/campaigns/{campaign_id}",
             delivered=delivered,
         )
@@ -29249,7 +29263,7 @@ async def review_brand_document(
     if status == "rejected" and not decision:
         raise HTTPException(
             status_code=422,
-            detail="Say what's wrong with it — the brand is told what to re-upload.",
+            detail="Enter what is wrong with the document. The brand receives it.",
         )
     brand_oid = await _console_brand_or_404(user_id, user)
     try:
@@ -29319,7 +29333,7 @@ async def verify_brand(
         oid,
         "brand_verified",
         title="Your brand is verified",
-        body=f"{name} is verified. You can submit campaigns for review now.",
+        body=f"{name} is verified. You can now submit campaigns for review.",
         params=[name],
         link="/brand/campaigns",
     )
@@ -29346,7 +29360,7 @@ async def reject_brand(
     if not reason:
         raise HTTPException(
             status_code=422,
-            detail="Give a reason — the brand is told what to fix.",
+            detail="Enter a reason. The brand receives it.",
         )
 
     now = datetime.now(timezone.utc)
@@ -29388,7 +29402,7 @@ async def reject_brand(
     delivery = await notify_over_utility_template(
         oid,
         "brand_rejected",
-        title="We couldn't verify your brand yet",
+        title="Your brand was not verified",
         body=f"{name}: {reason}",
         params=[name, reason],
         link="/brand/profile",
@@ -29936,7 +29950,7 @@ async def advance_collaboration(
     if current == "in_payment":
         raise HTTPException(
             status_code=400,
-            detail="This collaboration is awaiting payment — use Mark as paid to close it.",
+            detail="This collaboration is awaiting payment. Use Mark as paid to close it.",
         )
 
     # The ladder depends on the campaign, so read it before deciding what
@@ -29958,8 +29972,8 @@ async def advance_collaboration(
         raise HTTPException(
             status_code=409,
             detail=(
-                "This step is the brand's to take — they accept applicants and "
-                "approve content from their dashboard."
+                "This step belongs to the brand, who accept applications and approve "
+                "content from their dashboard."
             ),
         )
     if to_state in _DRAFT_OWNED_TRANSITIONS:
@@ -29969,9 +29983,8 @@ async def advance_collaboration(
         raise HTTPException(
             status_code=409,
             detail=(
-                "This campaign reviews drafts before publication. The creator "
-                "submits the draft and a reviewer approves it — neither is a "
-                "step to mark from here."
+                "This campaign reviews drafts before publication. The creator submits "
+                "the draft and a reviewer approves it, so it can't be marked here."
             ),
         )
 
@@ -30009,8 +30022,8 @@ async def advance_collaboration(
         raise HTTPException(
             status_code=409,
             detail=(
-                "Only the creator can book their own slot. They pick a time, "
-                "and whoever runs the campaign confirms it."
+                "Only the creator can book their time. The campaign manager then "
+                "confirms it."
             ),
         )
 
@@ -30024,9 +30037,8 @@ async def advance_collaboration(
         raise HTTPException(
             status_code=409,
             detail=(
-                "Only the creator can confirm their address and confirm the "
-                "delivery arrived. Dispatching it is yours, from the "
-                "collaboration page."
+                "Only the creator can confirm their address and the delivery. Record "
+                "the dispatch from the collaboration page."
             ),
         )
 
@@ -30057,7 +30069,7 @@ async def advance_collaboration(
         if agreed is None:
             raise HTTPException(
                 status_code=422,
-                detail="Collaboration has no agreed amount yet",
+                detail="This collaboration has no agreed amount yet.",
             )
 
         # We must know where the money is going before we say it's on the way.
@@ -30066,8 +30078,8 @@ async def advance_collaboration(
             raise HTTPException(
                 status_code=422,
                 detail=(
-                    "This creator hasn't added payout details yet (UPI ID and PAN). "
-                    "Ask them to complete their profile before moving to payment."
+                    "This creator has not added payout details (UPI ID and PAN). Ask them "
+                    "to complete their profile before payment."
                 ),
             )
 
@@ -30138,7 +30150,7 @@ async def advance_collaboration(
     if not updated:
         raise HTTPException(
             status_code=409,
-            detail="This collaboration just moved. Reload and try again.",
+            detail="This record has changed. Reload the page and try again.",
         )
 
     await audit(
@@ -30177,13 +30189,13 @@ async def advance_collaboration(
             if agreed_value is not None and _is_travel_only(campaign)
             else f"agreed at ₹{agreed_value:,.0f}"
             if agreed_value is not None
-            else "confirmed — this one's a barter brief"
+            else "confirmed as a barter campaign"
         )
         await notify(
             collab["creator_id"],
             "commercial_agreed",
             title="Terms confirmed" if _is_travel_only(campaign) else "Fee agreed",
-            body=f"{campaign_title} — {terms}. Over to you: {booking}.",
+            body=f"{campaign_title}: {terms}. Next step: {booking}.",
             link="/dashboard",
         )
     if to_state == "closed":
@@ -30194,7 +30206,8 @@ async def advance_collaboration(
             collab["creator_id"],
             "collaboration_closed",
             title="All wrapped up",
-            body=f"{campaign_title} is closed — thanks for the work. Nothing else is needed from you.",
+            body=(f"{campaign_title} is complete. Thank you for your work. No further "
+                  "action is needed."),
             link="/dashboard",
         )
     # There is no `slot_booked` branch here any more: this route refuses that
@@ -30250,18 +30263,18 @@ async def book_slot_on_behalf(
     if len(reason) < 3:
         raise HTTPException(
             status_code=422,
-            detail="Say why you're booking this for them — the creator reads it.",
+            detail="Enter a reason for booking on their behalf. The creator receives it.",
         )
     state = collab.get("state")
     if state == "slot_booked":
-        raise HTTPException(status_code=409, detail="They already have a slot booked.")
+        raise HTTPException(status_code=409, detail="This creator already has a booking.")
     if state != "commercial_agreed":
         raise HTTPException(
             status_code=409,
             detail=(
                 "Booking opens once the fee is agreed."
                 if state in ("applied", "verified", "accepted")
-                else f"This collaboration is {state} — there's nothing to book."
+                else f"This collaboration is {state}, so there is nothing to book."
             ),
         )
 
@@ -30273,30 +30286,31 @@ async def book_slot_on_behalf(
     if _is_delivery(campaign):
         raise HTTPException(
             status_code=409,
-            detail="This is a delivery brief — there is no slot to book. Confirm the address instead.",
+            detail=("This is a delivery campaign. Confirm the address instead of booking a "
+                    "time."),
         )
 
     soid = _as_oid(payload.slot_id)
     slot = await db.campaign_slots.find_one({"_id": soid}) if soid else None
     if not slot or slot["campaign_id"] != collab["campaign_id"]:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
 
     preferred = None
     if campaign.get("campaign_type") == "personal_table":
         if payload.preferred_time is None:
             raise HTTPException(
-                status_code=422, detail="Pick the time inside the window they asked for."
+                status_code=422, detail="Choose a time within the campaign dates."
             )
         preferred = _as_utc(payload.preferred_time)
         starts, ends = _as_utc(slot.get("starts_at")), _as_utc(slot.get("ends_at"))
         if (starts and preferred < starts) or (ends and preferred > ends):
             raise HTTPException(
-                status_code=422, detail="That time is outside the window."
+                status_code=422, detail="This time is outside the campaign dates."
             )
     elif payload.preferred_time is not None:
         raise HTTPException(
             status_code=422,
-            detail="The time on this campaign is set by the slot — there is no time to choose.",
+            detail="The booking sets the time for this campaign.",
         )
 
     return await _claim_slot(
@@ -30327,13 +30341,15 @@ async def confirm_address_on_behalf(
     if len(reason) < 3:
         raise HTTPException(
             status_code=422,
-            detail="Say why you're confirming this for them — the creator reads it.",
+            detail=("Enter a reason for confirming on their behalf. The creator receives "
+                    "it."),
         )
     campaign = await db.campaigns.find_one({"_id": collab["campaign_id"]})
     if not _is_delivery(campaign):
         raise HTTPException(
             status_code=409,
-            detail="This campaign has a venue — book a slot for them rather than an address.",
+            detail=("This campaign has a venue. Book a time instead of confirming an "
+                    "address."),
         )
     state = collab.get("state")
     if state != "commercial_agreed":
@@ -30342,7 +30358,7 @@ async def confirm_address_on_behalf(
             detail=(
                 "Their address is already confirmed."
                 if state in DELIVERY_STATES
-                else f"This collaboration is {state} — there's no address to confirm."
+                else f"This collaboration is {state}, so there is no address to confirm."
             ),
         )
 
@@ -30352,8 +30368,8 @@ async def confirm_address_on_behalf(
             status_code=422,
             detail={
                 "message": (
-                    "They have no delivery address on their profile. There is "
-                    "nothing to confirm until they add one."
+                    "This creator has no delivery address on their profile. Ask them to "
+                    "add one first."
                 ),
                 "code": "no_delivery_address",
                 "missing_fields": ["full_address"],
@@ -30378,7 +30394,7 @@ async def confirm_address_on_behalf(
     )
     if not updated:
         raise HTTPException(
-            status_code=409, detail="That moved while you were confirming. Reload."
+            status_code=409, detail="This record has changed. Reload the page and try again."
         )
 
     await audit(
@@ -30405,9 +30421,9 @@ async def confirm_address_on_behalf(
         collab["creator_id"],
         "address_confirmed_for_you",
         title="WeAre confirmed your delivery address for you",
-        body=f"{booker} confirmed the address on your profile for "
-        f"{(campaign or {}).get('title') or 'your campaign'} — {reason} If that "
-        "address is wrong, tell us now, before it's sent.",
+        body=(f"{booker} confirmed the address on your profile for "
+              f"{(campaign or {}).get('title') or 'your campaign'}: {reason} If the "
+              "address is wrong, contact us before it is dispatched."),
         link=f"/dashboard?collab={str(collab['_id'])}",
     )
     # Then whoever has to put it in a box, routed the way the creator's own
@@ -30431,7 +30447,7 @@ def _on_behalf_reason_or_422(reason: Optional[str], *, whose: str) -> str:
     if len(reason) < 3:
         raise HTTPException(
             status_code=422,
-            detail=f"Say why you're doing this for them — {whose} reads it.",
+            detail=f"Enter a reason for acting on their behalf. {whose} receives it.",
         )
     return reason
 
@@ -30462,16 +30478,17 @@ async def mark_received_on_behalf(
     if not _is_delivery(campaign):
         raise HTTPException(
             status_code=409,
-            detail="This campaign has a venue — there's no delivery to mark received.",
+            detail="This campaign has a venue, so there is no delivery to mark received.",
         )
     state = collab.get("state")
     if state != "dispatched":
         raise HTTPException(
             status_code=409,
             detail=(
-                "It hasn't been dispatched yet — record the dispatch first."
+                "This has not been dispatched yet. Record the dispatch first."
                 if state in ("commercial_agreed", "address_confirmed")
-                else f"This collaboration is {state} — there's no delivery waiting."
+                else (f"This collaboration is {state}, so there is no delivery to mark "
+                      "received.")
             ),
         )
 
@@ -30487,9 +30504,8 @@ async def mark_received_on_behalf(
             status_code=422,
             detail={
                 "message": (
-                    "Attach the evidence: a courier tracking link showing it was "
-                    "delivered, or a photo of the parcel. An arrival with nothing "
-                    "behind it is a guess."
+                    "Attach evidence: a courier tracking link showing delivery, or a photo "
+                    "of the parcel."
                 ),
                 "code": "evidence_required",
             },
@@ -30512,9 +30528,10 @@ async def mark_received_on_behalf(
         collab["creator_id"],
         "received_for_you",
         title="WeAre marked your delivery as received",
-        body=f"{who} marked your delivery for {(campaign or {}).get('title') or 'your campaign'} "
-        f"as received — {reason} If it hasn't reached you, tell us now: your "
-        "content clock starts from here.",
+        body=(f"{who} marked your delivery for "
+              f"{(campaign or {}).get('title') or 'your campaign'} as received: "
+              f"{reason} Contact us if it has not reached you, because your content "
+              "deadline runs from now."),
         link=f"/dashboard?collab={str(collab['_id'])}",
     )
     return {**(_delivery_block(updated) or {}), "on_behalf": _on_behalf_block(updated)}
@@ -30533,7 +30550,7 @@ async def read_received_evidence(
     image = (record.get("evidence") or {}).get("image") or {}
     stored = image.get("stored_name")
     if not _private_upload_exists(stored):
-        raise HTTPException(status_code=404, detail="There's no proof photo on this one.")
+        raise HTTPException(status_code=404, detail="This collaboration has no proof photo.")
     campaign = await db.campaigns.find_one({"_id": collab["campaign_id"]})
     await audit(
         user, "collaboration.received_evidence_view", "collaboration", collab["_id"],
@@ -30568,8 +30585,8 @@ async def _brand_step_on_behalf_or_409(
             status_code=409,
             detail={
                 "message": (
-                    "WeAre runs this campaign, so this step is already yours — "
-                    "take it from the application page. There's no brand to act for."
+                    "WeAre manages this campaign, so this step is already yours. Complete "
+                    "it from the application page."
                 ),
                 "code": "weare_run",
             },
@@ -30586,8 +30603,8 @@ async def _tell_brand_step_taken(campaign: dict, collab: dict, user: dict, what:
         campaign.get("brand_id"),
         "brand_step_taken_for_you",
         title="WeAre took a step for you",
-        body=f"{user.get('name') or 'WeAre'} (WeAre) {what} {who} on "
-        f"{campaign.get('title') or 'your campaign'} on your behalf — {reason}",
+        body=(f"{user.get('name') or 'WeAre'} (WeAre) {what} {who} on "
+              f"{campaign.get('title') or 'your campaign'} on your behalf: {reason}"),
         link=f"/brand/applications/{str(collab['_id'])}",
     )
 
@@ -30641,9 +30658,9 @@ async def approve_draft_on_behalf(
         raise HTTPException(
             status_code=409,
             detail=(
-                "The review window ran out and the draft approved itself."
+                "The review period ended and the draft was approved automatically."
                 if collab.get("draft_approved_by") == "system_auto"
-                else "There's no draft waiting for review here."
+                else "There is no draft to review."
             ),
         )
     updated = await _approve_draft_decision(
@@ -30669,16 +30686,16 @@ async def request_draft_changes_on_behalf(
         raise HTTPException(
             status_code=409,
             detail=(
-                "The review window ran out and the draft approved itself."
+                "The review period ended and the draft was approved automatically."
                 if collab.get("draft_approved_by") == "system_auto"
-                else "There's no draft waiting for review here."
+                else "There is no draft to review."
             ),
         )
     updated = await _request_draft_changes_decision(
         user, collab, campaign, payload.note, on_behalf=record
     )
     await _tell_brand_step_taken(
-        campaign, collab, user, "asked for changes to the draft from", record["reason"]
+        campaign, collab, user, "requested changes to the draft from", record["reason"]
     )
     return {**_serialize_draft(updated), "on_behalf": _on_behalf_block(updated)}
 
@@ -30718,7 +30735,7 @@ def _on_behalf_actions(collab: dict, campaign: Optional[dict], user: dict) -> li
     brand_run = bool(campaign) and not _weare_runs(campaign)
     acts = []
     if state == "commercial_agreed" and not delivery:
-        acts.append({"key": "book_slot", "side": "creator", "label": "Book a slot"})
+        acts.append({"key": "book_slot", "side": "creator", "label": "Book a time"})
     if state == "commercial_agreed" and delivery:
         acts.append({"key": "confirm_address", "side": "creator", "label": "Confirm their address"})
     if state == "dispatched" and delivery:
@@ -30772,8 +30789,7 @@ async def revert_collaboration(
         raise HTTPException(
             status_code=409,
             detail=(
-                f"This collaboration is {current}, which is an exit rather than a "
-                "step. Reverting only walks back the pipeline."
+                f"This collaboration is {current} and can't be reverted."
             ),
         )
 
@@ -30786,7 +30802,7 @@ async def revert_collaboration(
     if not to_state:
         raise HTTPException(
             status_code=409,
-            detail="This collaboration is at the first step — there's nothing behind it.",
+            detail="This collaboration is at the first step and can't be reverted.",
         )
 
     # A paid-out payout is money that left the bank. Undoing the state that
@@ -30816,7 +30832,7 @@ async def revert_collaboration(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     # The seat itself: only when leaving slot_booked backwards, and floored at
     # zero so a manual booking (no slot row) can't drive the count negative.
@@ -30920,7 +30936,7 @@ async def decline_applicant(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -31101,7 +31117,7 @@ async def cancel_collaboration(
             status_code=409,
             detail=(
                 "This collaboration has already been paid out. Refund the payment "
-                "instead — that cancels the collaboration with it."
+                "instead, which also cancels the collaboration."
             ),
         )
 
@@ -31157,7 +31173,7 @@ async def cancel_collaboration(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     # A cancelled collaboration must not leave a payable row behind — unless a
     # kill fee is owed, which is the one case where cancelling *creates* a
@@ -31257,8 +31273,8 @@ async def cancel_collaboration(
         "collaboration_cancelled",
         title="Collaboration cancelled",
         body=(
-            f"{payload.reason} A cancellation fee of ₹{kill_fee:,.0f} is owed to you "
-            "— we'll be in touch about paying it."
+            (f"{payload.reason} A cancellation fee of ₹{kill_fee:,.0f} is owed to "
+             "you. We will contact you about the payment.")
             if kill_fee
             else payload.reason
         ),
@@ -31271,10 +31287,10 @@ async def cancel_collaboration(
         campaign,
         actor=user,
         event="brand_creator_cancelled",
-        title="A creator dropped off your campaign",
+        title="A creator left your campaign",
         body=(
-            f"{(cancelled_profile or {}).get('name') or 'A creator'} is off "
-            f"“{(campaign or {}).get('title')}” — {payload.reason}"
+            f"{(cancelled_profile or {}).get('name') or 'A creator'} is no longer "
+            f"on “{(campaign or {}).get('title')}”: {payload.reason}"
         ),
     )
     return {
@@ -31374,7 +31390,7 @@ async def mark_payment_paid(
     )
     if not payment:
         raise HTTPException(
-            status_code=409, detail="This payment just changed — reload and try again."
+            status_code=409, detail="This payment has changed. Reload the page and try again."
         )
 
     # Move the linked collaboration to 'closed'.
@@ -31477,7 +31493,7 @@ async def refund_payment(
     )
     if not payment:
         raise HTTPException(
-            status_code=409, detail="This payment just changed — reload and try again."
+            status_code=409, detail="This payment has changed. Reload the page and try again."
         )
 
     # The collaboration goes with it: work that was paid for and then unwound is
@@ -33748,9 +33764,8 @@ async def admin_retention(user: dict = Depends(require_roles("admin"))):
 # are free text, and somebody will sign their answer however clearly the help
 # text asks them not to.
 SURVEY_OPEN_TEXT_WARNING = (
-    "Open answers are exactly as they were typed. We ask people to leave names "
-    "and handles out, and some will put them in anyway — so treat these as "
-    "possibly self-identifying even though nothing else here is."
+    "Open answers are shown exactly as typed. Respondents are asked not to "
+    "include names or handles, but some may have."
 )
 
 
@@ -34115,16 +34130,15 @@ async def approve_account_deletion(
 
     account = await db.users.find_one({"_id": request["user_id"]})
     if not account:
-        raise HTTPException(status_code=404, detail="That account is already gone.")
+        raise HTTPException(status_code=404, detail="This account has already been deleted.")
 
     blocking = await _blocking_collaborations(account)
     if blocking:
         raise HTTPException(
             status_code=409,
             detail=(
-                f"{len(blocking)} collaboration(s) are still under way on this "
-                "account. Close or cancel them first — erasing now would leave "
-                "a brand with a booking against nobody."
+                f"{len(blocking)} collaboration(s) are still in progress on this "
+                "account. Close or cancel them first."
             ),
         )
 
@@ -34186,7 +34200,7 @@ async def decline_account_deletion(
     if len(note) < 3:
         raise HTTPException(
             status_code=422,
-            detail="Say why — they're being told no and they're entitled to the reason.",
+            detail="Enter a reason. The person receives it.",
         )
     oid = _as_oid(request_id)
     now = datetime.now(timezone.utc)
@@ -34657,7 +34671,7 @@ class AdminCreateCampaignPayload(PostCampaignPayload):
     def _one_brand(self):
         named = bool((self.brand_name or "").strip())
         if bool((self.brand_id or "").strip()) == named:
-            raise ValueError("Pick a brand or type its name, one or the other.")
+            raise ValueError("Choose a brand or enter its name, not both.")
         return self
 
 
@@ -34690,7 +34704,7 @@ async def _managed_brand_for(name: str, category: str, user: dict) -> dict:
         raise HTTPException(
             status_code=409,
             detail={
-                "message": f"{clean} already has an account here. Pick it from the list instead.",
+                "message": f"{clean} already has an account. Choose it from the list instead.",
                 "code": "brand_has_account",
             },
         )
@@ -35182,7 +35196,7 @@ async def assign_campaign_manager(
     if _staff_is_off(manager):
         raise HTTPException(
             status_code=409,
-            detail="That manager's account is switched off. Pick somebody else.",
+            detail="This manager's account is switched off. Choose another manager.",
         )
 
     previous = campaign.get("manager_name")
@@ -35219,7 +35233,7 @@ async def assign_campaign_manager(
         manager_oid,
         "manager_assigned",
         title="You've been assigned a campaign",
-        body=f"“{campaign.get('title')}” is yours to run.",
+        body=f"You are now managing “{campaign.get('title')}”.",
         link="/manager",
     )
     return {
@@ -35307,8 +35321,8 @@ async def nudge_stale_creator_profiles(limit: int = 200) -> dict:
         name = profile.get("name") or (account or {}).get("name") or "there"
         outstanding = ", ".join(row["label"] for row in completeness["missing"][:3])
         body = (
-            f"Your WeAre profile is {completeness['percent']}% done. "
-            f"Still needed: {outstanding}. Finish it and brands can start booking you."
+            f"Your WeAre profile is {completeness['percent']}% complete. Still "
+            f"needed: {outstanding}. Complete it to start applying to campaigns."
         )
         delivered = False
         mode = None
@@ -35547,10 +35561,9 @@ async def run_lifecycle_chasers(limit: int = 500) -> dict:
                     "book_slot",
                     title="Confirm your delivery address",
                     body=(
-                        f"{agreed} on {title} — confirm your delivery address so "
-                        "it can be sent."
+                        f"{agreed} on {title}: confirm your delivery address so it can be sent."
                         if nth == 1
-                        else f"{title} can't be sent until you confirm your address."
+                        else f"{title} can't be dispatched until you confirm your address."
                     ),
                 )
             else:
@@ -35558,13 +35571,12 @@ async def run_lifecycle_chasers(limit: int = 500) -> dict:
                     c,
                     camp,
                     "book_slot",
-                    title="Pick your slot",
+                    title="Choose your time",
                     body=(
-                        f"{agreed} on {title} — pick a time that works and "
-                        "you're booked in."
+                        f"{agreed} on {title}. Choose a time to complete your booking."
                         if nth == 1
-                        else f"{title} is still waiting on you to pick a time. "
-                        "The places go on a first-come basis."
+                        else (f"{title}: you have not chosen a time yet. Places are first come, first "
+                              "served.")
                     ),
                 )
             report["book_slot"] += 1
@@ -35594,8 +35606,8 @@ async def run_lifecycle_chasers(limit: int = 500) -> dict:
                 "shoot_tomorrow",
                 title="Your shoot is coming up",
                 body=(
-                    f"{(camp or {}).get('title') or 'Your campaign'} — "
-                    f"{_when_text(c.get('scheduled_at'))}."
+                    (f"{(camp or {}).get('title') or 'Your campaign'}: "
+                     f"{_when_text(c.get('scheduled_at'))}.")
                     + (f" {c['location_note']}" if c.get("location_note") else "")
                 ),
             )
@@ -35622,11 +35634,11 @@ async def run_lifecycle_chasers(limit: int = 500) -> dict:
                     "content_due",
                     title="Your post is due",
                     body=(
-                        f"Send the link for {title} when it's live and we can "
-                        "get your payment moving."
+                        (f"Submit the live link for {title} once it is published so your payment "
+                         "can be processed.")
                         if nth == 1
-                        else f"{title} is still waiting on your link. Tell us if "
-                        "something's holding it up."
+                        else (f"{title}: your live link has not been submitted yet. Contact us if "
+                              "there is a delay.")
                     ),
                 )
                 report["content_due"] += 1
@@ -35663,7 +35675,7 @@ async def run_lifecycle_chasers(limit: int = 500) -> dict:
                         camp,
                         "content_overdue",
                         title="Content is overdue",
-                        body=f"{title}: a creator attended and the post still isn't up.",
+                        body=f"{title}: a creator attended and has not submitted the live post.",
                     )
     except Exception as exc:
         logger.error("content reminders failed: %s", exc)
@@ -35684,8 +35696,8 @@ async def run_lifecycle_chasers(limit: int = 500) -> dict:
                 "reminder_draft_review",
                 title="A draft is waiting",
                 body=(
-                    f"{(camp or {}).get('title') or 'A campaign'}: a creator's draft "
-                    "has been waiting for review, and they can't post until it's seen."
+                    f"{(camp or {}).get('title') or 'A campaign'}: a creator's draft is "
+                    "awaiting review. They can't publish until it is approved."
                 ),
             )
             report["draft_review"] += 1
@@ -35724,7 +35736,8 @@ async def run_lifecycle_chasers(limit: int = 500) -> dict:
                 title="Creators are waiting to hear",
                 body=(
                     f"{(camp or {}).get('title') or 'A campaign'}: {count} "
-                    f"{'pitch' if count == 1 else 'pitches'} with no answer yet."
+                    f"{('application' if count == 1 else 'applications')} awaiting an "
+                    "answer."
                 ),
             )
             report["applications_waiting"] += len(claimed)
@@ -35843,17 +35856,17 @@ async def _expire_unanswered_applications(now: datetime) -> int:
             collab["_id"],
             before={"state": collab.get("state")},
             after={"state": "expired"},
-            note="The campaign started and nobody answered this application.",
+            note="The campaign started before this application was answered.",
             campaign_id=campaign_id,
         )
         await notify(
             collab["creator_id"],
             "application_expired",
-            title="That brief has started",
+            title="This campaign has started",
             body=(
-                f"{(campaign or {}).get('title') or 'A campaign'} began before "
-                "anybody answered your pitch, so we've closed it off. Nothing "
-                "you did — there are other briefs open."
+                f"{(campaign or {}).get('title') or 'A campaign'} started before your "
+                "application was answered, so it has been closed. You can apply to "
+                "other open campaigns."
             ),
             link="/campaigns",
         )
@@ -35959,7 +35972,7 @@ def _revisions_included(campaign: Optional[dict]) -> int:
 # carry one.
 # ---------------------------------------------------------------------------
 
-NO_REVISIONS_LEFT = "No revisions left — approve, or ask for an extra round."
+NO_REVISIONS_LEFT = "No revisions left. Approve the content, or request an extra round."
 EXTRA_REVISION_STATES = ("requested", "accepted", "declined")
 
 
@@ -36162,13 +36175,15 @@ async def _approve_draft_by_window(
         **_campaign_audit_context(campaign),
     )
     title = (
-        "Your draft was approved" if forced else "The review window closed — your draft is approved"
+        "Your draft was approved" if forced else "Your draft is approved"
     )
     creator_body = (
-        f"{campaign.get('title') or 'Your campaign'} — publish it, then drop the live link."
+        (f"{campaign.get('title') or 'Your campaign'}: publish it, then submit "
+         "the live link.")
         if forced
-        else f"{campaign.get('title') or 'Your campaign'} — nobody asked for changes within "
-        f"{_draft_review_days(campaign)} days, so the draft is approved. Publish it, then drop the live link."
+        else (f"{campaign.get('title') or 'Your campaign'}: no changes were requested "
+              f"within {_draft_review_days(campaign)} days, so your draft is "
+              "approved. Publish it, then submit the live link.")
     )
     await notify(
         updated["creator_id"],
@@ -36185,8 +36200,9 @@ async def _approve_draft_by_window(
         body=(
             f"“{campaign.get('title')}”: the draft was approved by WeAre ({reason})."
             if forced
-            else f"“{campaign.get('title')}”: the {_draft_review_days(campaign)}-day review "
-            "window elapsed with no changes asked for, so the draft is approved."
+            else (f"“{campaign.get('title')}”: no changes were requested within the "
+                  f"{_draft_review_days(campaign)}-day review period, so the draft is "
+                  "approved.")
         ),
     )
     return updated
@@ -36217,10 +36233,10 @@ async def _remind_reviewer_if_due(collab: dict, now: datetime) -> bool:
         campaign,
         collab,
         "draft_review_due_soon",
-        title="A draft approves itself tomorrow",
+        title="A draft will be approved automatically tomorrow",
         body=(
-            f"“{campaign.get('title')}”: a draft is waiting for review. If nobody "
-            "asks for changes in the next 24 hours it is approved automatically."
+            f"“{campaign.get('title')}”: a draft is awaiting review. If no changes "
+            "are requested in the next 24 hours, it is approved automatically."
         ),
     )
     return True
@@ -36289,7 +36305,7 @@ async def _window_collab_or_409(collab_id: str, user: dict) -> dict:
     collab = await _collab_or_404(collab_id, user)
     if collab.get("state") != "draft_submitted":
         raise HTTPException(
-            status_code=409, detail="There's no draft waiting for review here."
+            status_code=409, detail="There is no draft to review."
         )
     return collab
 
@@ -36316,7 +36332,7 @@ async def extend_draft_review(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
     campaign = await db.campaigns.find_one({"_id": collab["campaign_id"]})
     await audit(
         user, "collaboration.draft_review_extended", "collaboration", collab["_id"],
@@ -36379,7 +36395,7 @@ async def resume_draft_review(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
     campaign = await db.campaigns.find_one({"_id": collab["campaign_id"]})
     await audit(
         user, "collaboration.draft_review_resumed", "collaboration", collab["_id"],
@@ -36407,7 +36423,7 @@ async def force_approve_draft(
         collab["_id"], datetime.now(timezone.utc), actor=user, reason=payload.reason.strip()
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
     return {"id": collab_id, "state": updated["state"], "review_window": _review_window(updated)}
 
 
@@ -36927,7 +36943,7 @@ async def revoke_brand_homepage_logo(
     reason = (payload.reason or "").strip()
     if not reason:
         raise HTTPException(
-            status_code=422, detail="Say why this brand is coming off the wall."
+            status_code=422, detail="Enter a reason for removing this brand from the home page."
         )
     now = datetime.now(timezone.utc)
     await db.brand_profiles.update_one(
@@ -37733,8 +37749,8 @@ async def create_case_study(
                 detail={
                     "code": "campaign_not_closed",
                     "message": (
-                        "That campaign is still running. A case study written now "
-                        "would quote numbers that are still moving."
+                        "This campaign is still running. Write the case study once it closes, "
+                        "when the figures are final."
                     ),
                 },
             )
@@ -37807,7 +37823,7 @@ async def publish_case_study(
             status_code=409,
             detail={
                 "code": "case_study_incomplete",
-                "message": "This isn't ready to publish yet.",
+                "message": "This is not ready to publish yet.",
                 "missing_fields": missing,
             },
         )
@@ -37902,7 +37918,7 @@ async def delete_case_study(
             status_code=409,
             detail={
                 "code": "case_study_published",
-                "message": "Unpublish it first — this link may already be out there.",
+                "message": "Unpublish it first. The link may already have been shared.",
             },
         )
     await db.case_studies.delete_one({"_id": doc["_id"]})
@@ -37959,34 +37975,34 @@ def _validate_slot_times(campaign: dict, starts_at: datetime, ends_at: Optional[
     if not ctype:
         raise HTTPException(
             status_code=409,
-            detail="This campaign predates campaign types and can't take slots.",
+            detail="This campaign has no type, so booking times can't be added.",
         )
 
     starts = _as_utc(starts_at)
     ends = _as_utc(ends_at)
     if ends is not None and ends <= starts:
-        raise HTTPException(status_code=422, detail="A slot has to end after it starts.")
+        raise HTTPException(status_code=422, detail="The end time must be after the start time.")
 
     if ctype in EVENT_CAMPAIGN_TYPES:
         event = _as_utc(campaign.get("event_date"))
         if event and starts.date() != event.date():
             raise HTTPException(
                 status_code=422,
-                detail=f"This {ctype.replace('_', ' ')} happens on "
-                f"{event.date().isoformat()} — slots have to be on that day.",
+                detail=(f"This {ctype.replace('_', ' ')} is on {event.date().isoformat()}. "
+                        "Booking times must be on that day."),
             )
     else:  # personal_table
         if ends is None:
             raise HTTPException(
                 status_code=422,
-                detail="A personal-table window needs an end time.",
+                detail="A personal table needs an end time.",
             )
         win_start = _as_utc(campaign.get("start_date"))
         win_end = _as_utc(campaign.get("end_date"))
         if (win_start and starts < win_start) or (win_end and ends > win_end):
             raise HTTPException(
                 status_code=422,
-                detail="The window has to sit inside the campaign's dates.",
+                detail="This must be within the campaign's dates.",
             )
 
     # What the brand said about days and hours. Checked here rather than at
@@ -38004,10 +38020,10 @@ async def _slot_or_404(slot_id: str, user: dict):
     try:
         oid = ObjectId(slot_id)
     except Exception:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
     slot = await db.campaign_slots.find_one({"_id": oid})
     if not slot:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
     campaign = await _managed_campaign_or_404(str(slot["campaign_id"]), user)
     return slot, campaign
 
@@ -38414,10 +38430,10 @@ async def delete_campaign_slot(
     try:
         oid = ObjectId(slot_id)
     except Exception:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
     slot = await db.campaign_slots.find_one({"_id": oid})
     if not slot:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
     # Scope check rides on the campaign.
     await _managed_campaign_or_404(str(slot["campaign_id"]), user)
 
@@ -38426,7 +38442,7 @@ async def delete_campaign_slot(
     if result.deleted_count == 0:
         raise HTTPException(
             status_code=409,
-            detail="Creators are booked on this slot — move them before deleting it.",
+            detail="Creators are booked at this time. Move them before deleting it.",
         )
     await audit(
         user,
@@ -38483,7 +38499,8 @@ async def update_slot(
     if new_capacity is not None and int(new_capacity) < booked:
         raise HTTPException(
             status_code=409,
-            detail=f"{booked} creator(s) are booked on this slot — capacity can't go below that.",
+            detail=(f"{booked} creator(s) are booked at this time. Capacity can't be lower "
+                    "than that."),
         )
 
     starts = fields.get("starts_at", slot.get("starts_at"))
@@ -38756,7 +38773,7 @@ async def campaign_daysheet(
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(
-        ["Slot time", "Name", "Creator ID", "Instagram", "Phone", "Attendance", "State"]
+        ["Booked time", "Name", "Booking time", "Instagram", "Phone", "Attendance", "State"]
     )
     for r in rows:
         writer.writerow(
@@ -38845,7 +38862,7 @@ def _read_checkin_code(code: str) -> dict:
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=422,
-            detail="That code has expired — the screen shows a fresh one every minute.",
+            detail="This code has expired. Scan the new one on the screen.",
         )
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=422, detail="That isn't a valid check-in code.")
@@ -38874,11 +38891,10 @@ def _checkin_window_refusal(collab: dict, slot: Optional[dict], campaign: dict) 
     now = datetime.now(timezone.utc)
     ends = _as_utc((slot or {}).get("ends_at")) or when
     if now < when - timedelta(minutes=CHECKIN_EARLY_MINUTES):
-        return "It's too early to check in for this one. Try closer to your slot."
+        return "It is too early to check in. Try again closer to your booked time."
     if now > ends + timedelta(minutes=CHECKIN_LATE_MINUTES):
         return (
-            "This slot finished a while ago. Ask the campaign manager to check "
-            "you in."
+            "This booking has ended. Ask the campaign manager to check you in."
         )
     return None
 
@@ -38904,10 +38920,11 @@ async def _answer_slot_request(
     if collab.get("state") != "slot_booked":
         raise HTTPException(
             status_code=409,
-            detail=f"This is {collab.get('state')} — there is no slot to answer.",
+            detail=(f"This collaboration is {collab.get('state')}, so there is no booking "
+                    "to answer."),
         )
     if _slot_confirmed(collab):
-        raise HTTPException(status_code=409, detail="This slot is already confirmed.")
+        raise HTTPException(status_code=409, detail="This booking is already confirmed.")
 
     now = datetime.now(timezone.utc)
     when = collab.get("scheduled_at")
@@ -38928,7 +38945,7 @@ async def _answer_slot_request(
         )
         if not updated:
             raise HTTPException(
-                status_code=409, detail="This just changed — reload and try again."
+                status_code=409, detail="This record has changed. Reload the page and try again."
             )
         await audit(
             user,
@@ -38941,8 +38958,8 @@ async def _answer_slot_request(
         await notify(
             collab["creator_id"],
             "slot_confirmed",
-            title="Slot confirmed",
-            body=f"{title} — {_when_text(when)}. See the campaign for the venue.",
+            title="Booking confirmed",
+            body=f"{title}: {_when_text(when)}. See the campaign for the venue.",
             link=f"/campaigns/{str(campaign['_id'])}",
         )
         return {
@@ -38978,7 +38995,7 @@ async def _answer_slot_request(
     )
     if not updated:
         raise HTTPException(
-            status_code=409, detail="This just changed — reload and try again."
+            status_code=409, detail="This record has changed. Reload the page and try again."
         )
     if slot_oid:
         await db.campaign_slots.update_one(
@@ -39002,10 +39019,10 @@ async def _answer_slot_request(
     await notify(
         collab["creator_id"],
         "slot_declined",
-        title="That time didn't work",
-        body=f"{title} — {_when_text(when)} isn't available."
+        title="Your booking was declined",
+        body=f"{title}: {_when_text(when)} isn't available."
         + (f" {note}" if note else "")
-        + " Pick another slot when you're ready.",
+        + " Choose another time when you are ready.",
         link="/dashboard",
     )
     return {
@@ -39014,7 +39031,7 @@ async def _answer_slot_request(
         "slot_confirmed": False,
         "slot_id": None,
         "scheduled_at": None,
-        "next_step": "Pick another slot when you're ready.",
+        "next_step": "Choose another time when you are ready.",
     }
 
 
@@ -39043,8 +39060,8 @@ async def _check_in_collaboration(
         raise HTTPException(
             status_code=409,
             detail=(
-                f"This collaboration is {current} — only a booked creator can be "
-                "checked in."
+                f"This collaboration is {current}. Only a booked creator can be checked "
+                "in."
             ),
         )
 
@@ -39061,7 +39078,7 @@ async def _check_in_collaboration(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -39174,8 +39191,8 @@ async def mark_no_show(
         raise HTTPException(
             status_code=409,
             detail=(
-                "Only a booked creator can be a no-show — "
-                f"this one is {current}."
+                f"This collaboration is {current}. Only a booked creator can be marked "
+                "as a no-show."
             ),
         )
 
@@ -39194,7 +39211,7 @@ async def mark_no_show(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
 
     await audit(
         user,
@@ -39210,10 +39227,10 @@ async def mark_no_show(
     await _tell_brand_manager_unless_managed(
         campaign,
         "brand_creator_no_show",
-        title="A creator didn't turn up",
+        title="A creator was marked as a no-show",
         body=(
-            f"{(creator_profile or {}).get('name') or 'A creator'} was marked a "
-            f"no-show on “{campaign.get('title')}”. The WeAre team will settle it."
+            f"{(creator_profile or {}).get('name') or 'A creator'} was marked as a "
+            f"no-show on “{campaign.get('title')}”. The WeAre team will review it."
         ),
     )
     return {
@@ -39223,8 +39240,8 @@ async def mark_no_show(
         "note": payload.note.strip(),
         # What happens next is the admin's, and the UI should say so.
         "next_step": (
-            "Flagged for the WeAre team. They'll cancel it as a no-show, and "
-            "refund the brand if anything was already paid."
+            "Reported to the WeAre team, who will cancel the booking and refund "
+            "the brand if a payment was made."
         ),
     }
 
@@ -39246,20 +39263,21 @@ async def reschedule_creator(
     if collab.get("state") != "slot_booked":
         raise HTTPException(
             status_code=409,
-            detail=f"This collaboration is {collab.get('state')} — there's no booking to move.",
+            detail=(f"This collaboration is {collab.get('state')}, so there is no booking "
+                    "to move."),
         )
 
     try:
         target_oid = ObjectId(payload.slot_id)
     except Exception:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
     if collab.get("slot_id") == target_oid:
-        raise HTTPException(status_code=409, detail="They're already on that slot.")
+        raise HTTPException(status_code=409, detail="This creator is already booked at this time.")
 
     target = await db.campaign_slots.find_one({"_id": target_oid})
     if not target or target["campaign_id"] != campaign["_id"]:
         # Another campaign's slot is not a slot as far as this campaign goes.
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
 
     now = datetime.now(timezone.utc)
 
@@ -39269,7 +39287,7 @@ async def reschedule_creator(
         return_document=True,
     )
     if not claimed:
-        raise HTTPException(status_code=409, detail="That slot is full. Pick another.")
+        raise HTTPException(status_code=409, detail="This time is full. Choose another.")
 
     updated = await db.collaborations.find_one_and_update(
         {"_id": collab["_id"], "state": "slot_booked", "slot_id": collab.get("slot_id")},
@@ -39296,7 +39314,7 @@ async def reschedule_creator(
             {"$inc": {"booked_count": -1}},
         )
         raise HTTPException(
-            status_code=409, detail="This just moved — reload and try again."
+            status_code=409, detail="This record has changed. Reload the page and try again."
         )
 
     # Only once the move is written does the old seat go back on sale.
@@ -39319,9 +39337,9 @@ async def reschedule_creator(
     await notify(
         collab["creator_id"],
         "slot_booked",
-        title="Your slot moved",
+        title="Your booking moved",
         body=(
-            f"{campaign.get('title')} — you're now at "
+            f"{campaign.get('title')}: your new time is "
             f"{_when_text(target['starts_at'])}."
         ),
         link=f"/campaigns/{str(campaign['_id'])}",
@@ -39330,11 +39348,10 @@ async def reschedule_creator(
     await _tell_brand_manager_unless_managed(
         campaign,
         "brand_slot_rescheduled",
-        title="A creator's slot moved",
+        title="A creator's booking moved",
         body=(
-            f"{(moved_profile or {}).get('name') or 'A creator'} is now at "
-            f"{_when_text(target['starts_at'])} on "
-            f"“{campaign.get('title')}”."
+            f"{(moved_profile or {}).get('name') or 'A creator'} is now booked at "
+            f"{_when_text(target['starts_at'])} on “{campaign.get('title')}”."
         ),
     )
     return {
@@ -39365,7 +39382,7 @@ async def broadcast_to_campaign(
     if not audience:
         raise HTTPException(
             status_code=409,
-            detail="Nobody is confirmed on this campaign yet.",
+            detail="No creators are confirmed on this campaign yet.",
         )
 
     message = payload.message.strip()
@@ -39744,9 +39761,9 @@ def _budget_refusal(budget: Optional[dict], amount) -> Optional[str]:
         return None
     short = round(amount - budget["remaining"], 2)
     return (
-        f"That would put this brief ₹{short:,.0f} over its budget. "
-        f"₹{budget['total']:,.0f} was set for the campaign, ₹{budget['committed']:,.0f} "
-        f"is already committed and ₹{budget['remaining']:,.0f} is left."
+        f"This is ₹{short:,.0f} over the campaign budget. "
+        f"₹{budget['total']:,.0f} was set, ₹{budget['committed']:,.0f} is "
+        f"committed and ₹{budget['remaining']:,.0f} is left."
     )
 
 
@@ -39831,20 +39848,20 @@ async def _warn_if_budget_tight(campaign: Optional[dict]) -> None:
         await notify_weare_team(
             campaign,
             "campaign_budget_warning",
-            title="This brief is nearly at its budget",
+            title="This campaign is close to its budget",
             body=body,
         )
         await _tell_brand_manager_unless_managed(
             campaign,
             "campaign_budget_warning",
-            title="This brief is nearly at its budget",
+            title="This campaign is close to its budget",
             body=body,
         )
         return
     await notify_brand_manager(
         campaign.get("brand_id"),
         "campaign_budget_warning",
-        title="This brief is nearly at its budget",
+        title="This campaign is close to its budget",
         body=body,
         link=f"/brand/campaigns/{str(campaign['_id'])}/applicants",
     )
@@ -39879,10 +39896,9 @@ async def _warn_if_budget_tight(campaign: Optional[dict]) -> None:
 # to an arrangement made under the old one.
 CANCELLATION_TERMS = (
     "Either side can cancel before the shoot. The notice given is recorded on "
-    "the collaboration, and a kill fee is agreed case by case rather than by a "
-    "fixed schedule. A creator can withdraw freely up to the moment they are "
-    "accepted; after that it is a cancellation. Work already delivered is paid "
-    "for."
+    "the collaboration, and any cancellation fee is agreed case by case. A "
+    "creator can withdraw freely until they are accepted. After that it is a "
+    "cancellation. Work already delivered is paid for."
 )
 
 # ---------------------------------------------------------------------------
@@ -39900,13 +39916,12 @@ CANCELLATION_TERMS = (
 # from reading it whether the thing they are about to do is the thing that
 # gets them removed.
 CIRCUMVENTION_TERMS = (
-    "Work introduced through WeAre Creators stays on WeAre Creators. If a "
-    "brand you met through a brief here asks you to arrange payment or "
-    "scheduling directly with them, outside the platform, say no and tell us. "
-    "Taking a collaboration off-platform means losing your account — and with "
-    "it the paid briefs, the fee agreed in writing before you shoot, the "
-    "payment protection, the dispute cover and the delivery record you have "
-    "built up. This is the one rule here that ends an account."
+    "Work introduced through WeAre Creators must stay on WeAre Creators. If a "
+    "brand you met through a campaign here asks you to arrange payment or "
+    "scheduling directly with them, outside the platform, decline and tell "
+    "us. Taking a collaboration off-platform means losing your account, and "
+    "with it the paid campaigns, the fee agreed in writing before you shoot, "
+    "the payment protection, the dispute cover and your delivery record."
 )
 
 # What somebody flagging a suspected off-platform deal is actually reporting.
@@ -39930,9 +39945,9 @@ CircumventionReason = Literal[
 CIRCUMVENTION_REASON_LABELS = {
     "direct_payment": "Payment arranged directly with the brand",
     "direct_scheduling": "Shoot arranged directly with the brand",
-    "asked_to_go_offline": "Asked the brand to take it off the platform",
-    "brand_reports_it": "The brand told us it went off-platform",
-    "other": "Something else",
+    "asked_to_go_offline": "Asked the brand to work outside the platform",
+    "brand_reports_it": "The brand reported off-platform work",
+    "other": "Other",
 }
 
 # A report is a question, never a verdict. `open` is somebody asking us to
@@ -39950,41 +39965,40 @@ PLATFORM_PROTECTIONS = (
         "key": "fee_in_writing",
         "title": "Your fee, agreed before you shoot",
         "detail": (
-            "The number is recorded against the collaboration with a name and "
-            "a date on it, so there is nothing to argue about afterwards."
+            "The fee is recorded on the collaboration with a name and a date, "
+            "so both sides see the same amount."
         ),
     },
     {
         "key": "payment_protection",
-        "title": "Payment follows approved delivery",
+        "title": "Payment after approval",
         "detail": (
-            "Once your content is approved the payment is ours to chase, not "
-            "yours. You keep 100% of the fee — it sits on the brand."
+            "Once your content is approved, we collect the payment from the "
+            "brand. You keep 100% of the fee."
         ),
     },
     {
         "key": "dispute_cover",
-        "title": "Somebody neutral if it goes wrong",
+        "title": "Dispute support",
         "detail": (
-            "If a brand refuses delivered work or the money stalls, you can "
-            "raise a dispute and a person here decides it. The record — every "
-            "note, every date — is what it gets decided on."
+            "If a brand refuses delivered work or a payment stalls, you can "
+            "raise a dispute. A person on our team decides it, using the "
+            "messages and dates on record."
         ),
     },
     {
         "key": "reliability_record",
-        "title": "A delivery record that travels",
+        "title": "Your delivery record",
         "detail": (
-            "Every brief you finish on time builds a record brands can see. "
-            "It is why the next brief comes, and it only exists here."
+            "Every campaign you finish on time adds to a record that brands "
+            "can see."
         ),
     },
     {
         "key": "brief_flow",
-        "title": "Briefs that keep arriving",
+        "title": "Regular campaigns",
         "detail": (
-            "Paid work from checked brands, ranked against your profile, "
-            "without you chasing any of it."
+            "Paid work from verified brands, matched to your profile."
         ),
     },
 )
@@ -40003,7 +40017,7 @@ def _terms_money(campaign: Optional[dict], collab: Optional[dict]) -> dict:
             "compensation_type": "barter",
             "agreed_amount": None,
             "description": (campaign or {}).get("barter_description")
-            or "Barter — no fee. What is provided is set out in the brief.",
+            or "Barter, with no fee. The campaign describes what is provided.",
         }
     amount = (collab or {}).get("agreed_amount")
     return {
@@ -40696,13 +40710,13 @@ async def get_campaign(
             payload["outstanding"] = _verification_outstanding(profile)
         elif verification == "pending":
             payload["apply_blocked_reason"] = (
-                "Finish your profile and submit it for review — you can pitch on "
-                "briefs from the moment you do, and we'll put your pitch in as "
-                "soon as you're verified."
+                "Complete your profile and submit it for review. You can apply to "
+                "campaigns as soon as you submit, and your applications are sent once "
+                "you are verified."
             )
         elif verification == "rejected":
             payload["apply_blocked_reason"] = (
-                "Your profile wasn't approved. Update it and we'll take another look."
+                "Your profile was not approved. Update it and submit it again."
             )
         elif _creator_block(profile, await db.users.find_one({"_id": ObjectId(user["_id"])})):
             # The same reader the apply route uses, so the button and the API
@@ -40758,21 +40772,21 @@ def _why_you_cannot_apply(profile: Optional[dict]) -> str:
     if status == "rejected":
         reason = (profile or {}).get("verification_reason")
         return (
-            f"Your profile wasn't approved: {reason} Update it and submit it again."
+            f"Your profile was not approved: {reason} Update it and submit it again."
             if reason
-            else "Your profile wasn't approved. Update it and submit it again to be reviewed."
+            else "Your profile was not approved. Update it and submit it again."
         )
     if (profile or {}).get("submitted_for_review_at"):
         return (
-            "Your profile is with the WeAre team — you can pitch on briefs as soon "
-            "as it's approved. Reviews usually finish within 48 hours."
+            "Your profile is under review. You can apply to campaigns once it is "
+            "approved. Reviews usually finish within 48 hours."
         )
     completeness = _profile_completeness(profile or {})
     outstanding = ", ".join(row["label"] for row in completeness["missing"])
     return (
-        f"Finish your profile before pitching — it's {completeness['percent']}% done. "
-        f"Still needed: {outstanding}. Submit it for review and we'll get back to you "
-        "within 48 hours."
+        "Complete your profile before applying. It is "
+        f"{completeness['percent']}% complete. Still needed: {outstanding}. "
+        "Submit it for review and we will reply within 48 hours."
     )
 
 
@@ -40863,7 +40877,8 @@ async def _hold_application(
         raise HTTPException(
             status_code=409,
             detail={
-                "message": "You've already pitched for this one — it's waiting on your verification.",
+                "message": ("You have already applied to this campaign. Your application is sent "
+                            "once you are verified."),
                 "code": "already_held",
             },
         )
@@ -40910,10 +40925,11 @@ def _verification_outstanding(profile: Optional[dict]) -> dict:
         "missing": completeness["missing"],
         "waiting_on": "weare" if submitted and not completeness["missing"] else "you",
         "message": (
-            "Your profile is with the WeAre team. The moment you're verified this "
-            "goes onto the brand's list — you don't need to do anything else."
+            ("Your profile is under review. This application is sent as soon as you "
+             "are verified. No action is needed.")
             if submitted
-            else "Finish your profile and submit it, and this goes in automatically."
+            else ("Complete your profile and submit it, and this application is sent "
+                  "once you are verified.")
         ),
     }
 
@@ -40946,7 +40962,7 @@ async def _release_held_applications(creator_oid, actor: dict) -> list:
         now = datetime.now(timezone.utc)
         if not campaign or campaign.get("status") not in _LIVE_STATUSES:
             await _resolve_held(row, "expired_campaign", now,
-                                "That brief closed while your profile was being checked.")
+                                "The campaign closed while your profile was under review.")
             continue
         try:
             await _create_application(
@@ -40960,7 +40976,7 @@ async def _release_held_applications(creator_oid, actor: dict) -> list:
             await _resolve_held(
                 row, "expired_campaign", now,
                 err.detail if isinstance(err.detail, str)
-                else "That brief was already full.",
+                else "The campaign was already full.",
             )
             continue
         await db.held_applications.update_one(
@@ -40973,7 +40989,7 @@ async def _release_held_applications(creator_oid, actor: dict) -> list:
             "campaign",
             campaign["_id"],
             after={"creator_id": str(creator_oid)},
-            note="Held pitch went in when the creator was verified.",
+            note="Saved application submitted when the creator was verified.",
             **_campaign_audit_context(campaign),
         )
         out.append(campaign)
@@ -40983,10 +40999,12 @@ async def _release_held_applications(creator_oid, actor: dict) -> list:
         await notify(
             creator_oid,
             "held_applications_released",
-            title="Your pitches are in",
+            title="Your applications have been sent",
             body=(
-                f"You're verified, so the {len(out)} brief"
-                f"{'' if len(out) == 1 else 's'} you pitched for went in: {titles}."
+                "You are verified, and your "
+                f"{('application' if len(out) == 1 else 'applications')} to {len(out)} "
+                f"campaign{('' if len(out) == 1 else 's')} "
+                f"{('has' if len(out) == 1 else 'have')} been sent: {titles}."
             ),
             link="/dashboard",
         )
@@ -41003,7 +41021,7 @@ async def _resolve_held(row: dict, state: str, now: datetime, reason: str) -> No
     await notify(
         row["creator_id"],
         "held_application_withdrawn",
-        title="One of your pitches didn't go in",
+        title="One of your applications was not sent",
         body=reason,
         link="/campaigns",
     )
@@ -41025,17 +41043,18 @@ async def _withdraw_held_applications(creator_oid, reason: Optional[str]) -> int
     await db.held_applications.update_many(
         {"creator_id": creator_oid, "state": "held"},
         {"$set": {"state": "declined",
-                  "reason": reason or "Your profile wasn't approved.",
+                  "reason": reason or "Your profile was not approved.",
                   "resolved_at": now, "updated_at": now}},
     )
     await notify(
         creator_oid,
         "held_application_withdrawn",
-        title="Your pitches have been taken back",
+        title="Your applications have been withdrawn",
         body=(
-            f"{len(rows)} pitch{'' if len(rows) == 1 else 'es'} you made while waiting "
-            "won't go in, because your profile wasn't approved. "
-            + (reason or "Update it and submit again, and you can pitch afresh.")
+            (f"{len(rows)} application{('' if len(rows) == 1 else 's')} you made "
+             f"while under review {('was' if len(rows) == 1 else 'were')} not sent, "
+             "because your profile was not approved.")
+            + (reason or "Update your profile and submit it again to apply.")
         ),
         link="/onboarding/creator",
     )
@@ -41104,7 +41123,7 @@ async def _create_application(
         )
     except DuplicateKeyError:
         raise HTTPException(
-            status_code=409, detail="You've already applied to this campaign"
+            status_code=409, detail="You have already applied to this campaign"
         )
 
     # Where the application goes is the whole point of execution_owner. This
@@ -41271,7 +41290,7 @@ async def _claim_slot(
             detail=(
                 refusal
                 if preferred_time
-                else f"{refusal} Ask the campaign manager for a slot that works."
+                else f"{refusal} Ask the campaign manager for another time."
             ),
         )
 
@@ -41284,7 +41303,7 @@ async def _claim_slot(
     )
     if not claimed:
         raise HTTPException(
-            status_code=409, detail="That slot just filled up. Pick another."
+            status_code=409, detail="This time is now full. Choose another."
         )
 
     update = {
@@ -41332,7 +41351,7 @@ async def _claim_slot(
             {"$inc": {"booked_count": -1}},
         )
         raise HTTPException(
-            status_code=409, detail="Your collaboration just changed — reload and try again."
+            status_code=409, detail="This record has changed. Reload the page and try again."
         )
 
     when = update["scheduled_at"]
@@ -41381,9 +41400,9 @@ async def _claim_slot(
             await notify(
                 collab["creator_id"],
                 "slot_requested",
-                title="Slot requested",
-                body=f"{campaign.get('title')} — {_when_text(when)}. "
-                "We'll confirm it shortly.",
+                title="Booking requested",
+                body=(f"{campaign.get('title')}: {_when_text(when)}. You will be notified "
+                      "when it is confirmed."),
                 link=f"/campaigns/{str(campaign['_id'])}",
             )
         else:
@@ -41393,11 +41412,11 @@ async def _claim_slot(
             await notify(
                 collab["creator_id"],
                 "slot_booked_for_you",
-                title="WeAre booked a slot for you",
-                body=f"{booker} booked {_when_text(when)} for you on "
-                f"{campaign.get('title')} — {on_behalf_reason} It still has to be "
-                "confirmed by whoever runs the campaign. If this time doesn't "
-                "work, release it from your dashboard.",
+                title="WeAre booked a time for you",
+                body=(f"{booker} booked {_when_text(when)} for you on "
+                      f"{campaign.get('title')}: {on_behalf_reason} The campaign manager is "
+                      "yet to confirm it. If this time doesn't suit you, release it from "
+                      "your dashboard."),
                 link=f"/campaigns/{str(campaign['_id'])}",
             )
         # And whoever runs the campaign has a decision to make, not a note to
@@ -41405,7 +41424,7 @@ async def _claim_slot(
         await notify_campaign_manager(
             campaign,
             "manager_slot_pending",
-            title="A slot needs confirming",
+            title="A booking needs confirmation",
             body=f"{creator_name} {asked_phrase} "
             f"{_when_text(when)} on {campaign.get('title')}.",
         )
@@ -41415,7 +41434,7 @@ async def _claim_slot(
         await _tell_brand_manager_unless_managed(
             campaign,
             "brand_slot_pending",
-            title="A slot needs confirming",
+            title="A booking needs confirmation",
             body=f"{creator_name} {asked_phrase} {_when_text(when)} on "
             f"“{campaign.get('title')}”.",
         )
@@ -41427,18 +41446,18 @@ async def _claim_slot(
             await notify(
                 collab["creator_id"],
                 "slot_booked_for_you",
-                title="WeAre booked a slot for you",
-                body=f"{booker} booked {_when_text(when)} for you on "
-                f"{campaign.get('title')} — {on_behalf_reason} That's confirmed. "
-                "If this time doesn't work, release it from your dashboard.",
+                title="WeAre booked a time for you",
+                body=(f"{booker} booked {_when_text(when)} for you on "
+                      f"{campaign.get('title')}: {on_behalf_reason} The booking is confirmed. "
+                      "If this time doesn't suit you, release it from your dashboard."),
                 link=f"/campaigns/{str(campaign['_id'])}",
             )
         else:
             await notify(
                 collab["creator_id"],
                 "slot_confirmed",
-                title="You're booked",
-                body=f"{campaign.get('title')} — {_when_text(when)}. That's confirmed.",
+                title="Your booking is confirmed",
+                body=f"{campaign.get('title')}: {_when_text(when)}. The booking is confirmed.",
                 link=f"/campaigns/{str(campaign['_id'])}",
             )
         # The runner is told rather than asked: it is their day being filled,
@@ -41446,14 +41465,14 @@ async def _claim_slot(
         await notify_campaign_manager(
             campaign,
             "manager_slot_booked",
-            title="A slot was booked",
+            title="A creator booked a time",
             body=f"{creator_name} {booked_phrase} {_when_text(when)} on "
             f"{campaign.get('title')}.",
         )
         await _tell_brand_manager_unless_managed(
             campaign,
             "brand_slot_booked",
-            title="A slot was booked",
+            title="A creator booked a time",
             body=f"{creator_name} {booked_phrase} {_when_text(when)} on "
             f"“{campaign.get('title')}”.",
         )
@@ -41489,10 +41508,10 @@ async def book_slot(
     try:
         soid = ObjectId(slot_id)
     except Exception:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
     slot = await db.campaign_slots.find_one({"_id": soid})
     if not slot:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
 
     campaign = await db.campaigns.find_one({"_id": slot["campaign_id"]})
     if not campaign or campaign.get("status") not in (
@@ -41510,17 +41529,17 @@ async def book_slot(
         }
     )
     if not collab:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Booking time not found")
     state = collab.get("state")
     if state == "slot_booked":
-        raise HTTPException(status_code=409, detail="You already have a slot booked.")
+        raise HTTPException(status_code=409, detail="You already have a booking.")
     if state != "commercial_agreed":
         raise HTTPException(
             status_code=409,
             detail=(
                 "Booking opens once your fee is agreed."
                 if state in ("applied", "verified", "accepted")
-                else f"Your collaboration is {state} — there's nothing to book."
+                else f"Your collaboration is {state}, so there is nothing to book."
             ),
         )
 
@@ -41755,13 +41774,13 @@ def _survey_rate_refusal(ip: Optional[str], now: Optional[float] = None) -> Opti
         _SURVEY_RATE.pop(ip, None)
     if len([t for t in seen if now - t < 3600]) >= SURVEY_MAX_PER_HOUR:
         return (
-            "That is a few answers from this connection in the last hour. "
-            "Please try again later."
+            "There have been several answers from this connection in the last "
+            "hour. Try again later."
         )
     if len(seen) >= SURVEY_MAX_PER_DAY:
         return (
-            "That is a lot of answers from this connection today. "
-            "Please try again tomorrow."
+            "There have been too many answers from this connection today. Try "
+            "again tomorrow."
         )
     return None
 
@@ -41828,15 +41847,15 @@ def _survey_id_refusal(texts: list) -> Optional[str]:
             continue
         if _PAN_RE.search(value):
             return (
-                "One of your answers looks like it contains a PAN. We do not "
-                "collect PAN numbers anywhere in this survey — please take it "
-                "out and send again."
+                "One of your answers looks like it contains a PAN. We do not collect "
+                "PAN numbers anywhere in this survey. Please take it out and send "
+                "again."
             )
         if _looks_like_aadhaar(value):
             return (
-                "One of your answers looks like it contains an Aadhaar number. "
-                "We do not collect government ID numbers anywhere in this "
-                "survey — please take it out and send again."
+                "One of your answers looks like it contains an Aadhaar number. We do "
+                "not collect government ID numbers anywhere in this survey. Please "
+                "take it out and send again."
             )
     return None
 
@@ -42113,13 +42132,12 @@ def _contact_rate_refusal(ip: Optional[str], now: Optional[float] = None) -> Opt
         _CONTACT_RATE.pop(ip, None)
     if len([t for t in seen if now - t < 3600]) >= CONTACT_MAX_PER_HOUR:
         return (
-            "That is a few messages from this connection in the last hour. "
-            "Please try again later."
+            "You have sent several messages in the last hour. Try again later."
         )
     if len(seen) >= CONTACT_MAX_PER_DAY:
         return (
-            "That is a lot of messages from this connection today. "
-            "Please try again tomorrow, or reach us on WhatsApp."
+            "You have reached today's message limit. Try again tomorrow, or "
+            "contact us on WhatsApp."
         )
     return None
 
@@ -42141,13 +42159,13 @@ def _contact_refusal(payload: ContactEnquiryPayload) -> Optional[str]:
     """
     digits = re.sub(r"\D", "", payload.whatsapp or "")
     if not payload.whatsapp.strip().startswith("+") and len(digits) == 10:
-        return "Please include the country code, like +91 for India."
+        return "Include the country code, for example +91 for India."
     if len(digits) < 11:
-        return "That number looks too short. Please include the country code."
+        return "This number is too short. Include the country code."
     if not re.fullmatch(r"91[6-9]\d{9}", digits):
-        return "That does not look like an Indian mobile number."
+        return "Enter a valid Indian mobile number."
     if not (payload.message or "").strip():
-        return "Please tell us what you are getting in touch about."
+        return "Enter a message."
     # A contact box is exactly where somebody pastes a PAN or an Aadhaar.
     # Refused rather than stripped, for the reason the survey records.
     return _survey_id_refusal([payload.message, payload.name])
@@ -42175,7 +42193,7 @@ async def _store_contact_enquiry(payload: ContactEnquiryPayload) -> str:
         await notify(
             admin_id,
             "contact_enquiry",
-            title="Somebody got in touch",
+            title="New enquiry",
             body=f"{payload.name} ({payload.role}) sent a message through the contact form.",
             link="/admin/enquiries",
         )
@@ -42470,7 +42488,7 @@ async def add_collaboration_note(
     collab, campaign = await _note_readable_collab_or_404(collab_id, user)
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=422, detail="A note needs something in it.")
+        raise HTTPException(status_code=422, detail="Enter a note.")
 
     now = datetime.now(timezone.utc)
     doc = {
@@ -42569,7 +42587,7 @@ async def report_circumvention(
     if existing:
         raise HTTPException(
             status_code=409,
-            detail="This collaboration is already flagged and waiting on a review.",
+            detail="This collaboration has already been reported and is under review.",
         )
 
     profile = await db.creator_profiles.find_one({"user_id": collab["creator_id"]})
@@ -42610,7 +42628,7 @@ async def report_circumvention(
             "circumvention_reported",
             title="A collaboration was flagged as off-platform",
             body=(
-                f"{doc['creator_name'] or 'A creator'} on “{campaign.get('title')}” — "
+                f"{doc['creator_name'] or 'A creator'} on “{campaign.get('title')}”: "
                 f"{CIRCUMVENTION_REASON_LABELS.get(payload.reason)}."
             ),
             link="/admin/circumvention",
@@ -42704,15 +42722,16 @@ async def dispatch_delivery(
     _refuse_if_disputed(collab)
     if not _is_delivery(campaign):
         raise HTTPException(
-            status_code=409, detail="This campaign has a venue — there's nothing to send."
+            status_code=409, detail="This campaign has a venue, so there is nothing to dispatch."
         )
     if collab.get("state") != "address_confirmed":
         raise HTTPException(
             status_code=409,
             detail=(
-                "The creator hasn't confirmed their address yet."
+                "The creator has not confirmed their address yet."
                 if collab.get("state") == "commercial_agreed"
-                else f"This collaboration is {collab.get('state')} — it can't be dispatched."
+                else (f"This collaboration is {collab.get('state')}, so it can't be "
+                      "dispatched.")
             ),
         )
 
@@ -42737,7 +42756,7 @@ async def dispatch_delivery(
     )
     if not updated:
         raise HTTPException(
-            status_code=409, detail="That moved while you were recording it. Reload."
+            status_code=409, detail="This record has changed. Reload the page and try again."
         )
 
     await audit(
@@ -42757,9 +42776,9 @@ async def dispatch_delivery(
         "delivery_dispatched",
         title="Your delivery is on its way",
         body=(
-            f"Sent{f' via {courier}' if courier else ''}."
+            f"Dispatched{(f' via {courier}' if courier else '')}."
             + (f" Tracking: {tracking}." if tracking else "")
-            + " Let us know when it arrives."
+            + " Confirm when it arrives."
         ),
         link=f"/dashboard?collab={str(collab['_id'])}",
     )
@@ -42788,16 +42807,16 @@ async def request_extra_revision(
     allowance = _revision_allowance(collab)
     if collab.get("state") not in _SEND_BACK_STATES:
         raise HTTPException(
-            status_code=409, detail="There's nothing waiting for review to send back."
+            status_code=409, detail="There is nothing to return for changes."
         )
     if not allowance["exhausted"]:
         raise HTTPException(
             status_code=409,
-            detail="There are rounds of changes left on this one — use those first.",
+            detail="There are revisions left on this collaboration. Use those first.",
         )
     if allowance["extra_pending"]:
         raise HTTPException(
-            status_code=409, detail="You've already asked — the creator hasn't answered yet."
+            status_code=409, detail="You have already requested this. The creator has not answered yet."
         )
 
     now = datetime.now(timezone.utc)
@@ -42820,7 +42839,7 @@ async def request_extra_revision(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="This just moved — reload and try again.")
+        raise HTTPException(status_code=409, detail="This record has changed. Reload the page and try again.")
     await audit(
         user, "collaboration.extra_revision_requested", "collaboration", collab["_id"],
         before={"revisions": allowance["label"]},
@@ -42831,9 +42850,10 @@ async def request_extra_revision(
     await notify(
         collab["creator_id"],
         "extra_revision_requested",
-        title="Asked for an extra round of changes",
-        body=f"{campaign.get('title')} — the rounds of changes your brief included are used. "
-        "You've been asked for one more; it's yours to accept or decline."
+        title="An extra round of changes was requested",
+        body=(f"{campaign.get('title')}: the revisions included in this campaign have "
+              "been used, and one more round has been requested. You can accept or "
+              "decline it.")
         + (f" “{request['note']}”" if request["note"] else ""),
         link=f"/dashboard?collab={collab_id}",
     )
@@ -42922,8 +42942,7 @@ def _refuse_if_disputed(collab: Optional[dict]) -> None:
         status_code=409,
         detail={
             "message": (
-                "This is under dispute and frozen while WeAre looks at it. "
-                "Nothing moves until it's resolved."
+                "This collaboration is under dispute and paused while WeAre reviews it."
             ),
             "code": "disputed",
             "raised_by": dispute.get("raised_by_role"),
@@ -43031,7 +43050,7 @@ async def raise_dispute(
             status_code=409,
             detail={
                 "message": (
-                    "There's nothing to dispute here yet — this is "
+                    "There is nothing to dispute yet. This collaboration is "
                     f"{(collab.get('state') or '').replace('_', ' ')}."
                 ),
                 "code": "not_disputable",
@@ -43084,8 +43103,8 @@ async def raise_dispute(
         event="dispute_raised",
         title="A collaboration is under dispute",
         body=(
-            f"{campaign.get('title') or 'A campaign'}: this is frozen while WeAre "
-            "looks at it. We'll come back to both of you."
+            f"{campaign.get('title') or 'A campaign'}: this collaboration is paused "
+            "while WeAre reviews the dispute. We will reply to both sides."
         ),
     )
     # And every admin, because this is now ours to decide.
@@ -43094,7 +43113,7 @@ async def raise_dispute(
             admin_id,
             "dispute_raised",
             title="A dispute needs mediating",
-            body=f"{campaign.get('title') or 'A campaign'} — raised by the {side}.",
+            body=f"{campaign.get('title') or 'A campaign'}: raised by the {side}.",
             link=f"/admin/collaborations/{collab['_id']}",
         )
     return {"id": collab_id, "dispute": _serialize_dispute(updated)}
@@ -43114,11 +43133,11 @@ async def withdraw_dispute(
     collab, campaign, side = await _disputable_collab_or_404(collab_id, user)
     dispute = _dispute_of(collab)
     if not dispute:
-        raise HTTPException(status_code=409, detail="There's no open dispute here.")
+        raise HTTPException(status_code=409, detail="There is no open dispute.")
     if dispute.get("raised_by_role") != side:
         raise HTTPException(
             status_code=403,
-            detail="Only the side that raised this can take it back.",
+            detail="Only the side that raised this dispute can withdraw it.",
         )
 
     now = datetime.now(timezone.utc)
@@ -43140,8 +43159,9 @@ async def withdraw_dispute(
         collab,
         campaign,
         event="dispute_resolved",
-        title="The dispute was taken back",
-        body=f"{campaign.get('title') or 'A campaign'} — it's unfrozen and carries on.",
+        title="The dispute was withdrawn",
+        body=(f"{campaign.get('title') or 'A campaign'}: the dispute is closed and "
+              "the collaboration continues."),
     )
     return {"id": collab_id, "dispute": "withdrawn"}
 
@@ -43234,14 +43254,14 @@ async def resolve_dispute(
     collab = await _collab_or_404(collab_id, user)
     campaign = await db.campaigns.find_one({"_id": collab["campaign_id"]}) or {}
     if not _dispute_of(collab):
-        raise HTTPException(status_code=409, detail="There's no open dispute here.")
+        raise HTTPException(status_code=409, detail="There is no open dispute.")
 
     amount = payload.amount
     if payload.resolution == "partial_release":
         if amount is None:
             raise HTTPException(
                 status_code=422,
-                detail="A partial release needs the amount you're releasing.",
+                detail="Enter the amount to release.",
             )
     elif amount is not None:
         # Refused rather than ignored: an amount on a full release is somebody
@@ -43287,7 +43307,7 @@ async def resolve_dispute(
             return_document=True,
         )
     if not updated:
-        raise HTTPException(status_code=409, detail="This was just resolved — reload.")
+        raise HTTPException(status_code=409, detail="This dispute has already been resolved. Reload the page.")
 
     if payload.resolution in ("refund", "cancelled"):
         # **Both of these end the arrangement, so both end the row.** The
@@ -43398,11 +43418,11 @@ TAKEDOWN_STATES = ("requested", "actioned", "declined", "withdrawn")
 # because "wrong price" and "we have a legal problem" are the same request with
 # very different urgency, and a mediator triaging twenty of them needs to sort.
 TAKEDOWN_REASONS = {
-    "factual_error": "Something in it is factually wrong",
+    "factual_error": "The content is factually incorrect",
     "off_brand": "It misrepresents the brand",
-    "legal": "There's a legal or compliance problem",
-    "rights": "It uses something we don't have the rights to",
-    "other": "Something else",
+    "legal": "There is a legal or compliance issue",
+    "rights": "The content uses material without permission",
+    "other": "Other",
 }
 
 
@@ -43469,8 +43489,8 @@ async def request_takedown(
             status_code=409,
             detail={
                 "message": (
-                    "There's nothing live here yet. If the draft needs changing, "
-                    "ask for a change instead."
+                    "There is no live content yet. If the draft needs changing, request "
+                    "changes instead."
                 ),
                 "code": "not_delivered",
             },
@@ -43479,7 +43499,7 @@ async def request_takedown(
     if existing == "requested":
         raise HTTPException(
             status_code=409,
-            detail={"message": "There's already a takedown request on this.",
+            detail={"message": "A takedown has already been requested.",
                     "code": "already_requested"},
         )
 
@@ -43500,7 +43520,7 @@ async def request_takedown(
         return_document=True,
     )
     if not updated:
-        raise HTTPException(status_code=409, detail="There's already a request on this.")
+        raise HTTPException(status_code=409, detail="A takedown has already been requested.")
 
     await audit(
         user,
@@ -43531,7 +43551,7 @@ async def request_takedown(
             admin_id,
             "takedown_requested",
             title="A takedown was requested",
-            body=f"{campaign.get('title') or 'A campaign'} — {payload.reason_code}.",
+            body=f"{campaign.get('title') or 'A campaign'}: {payload.reason_code}.",
             link=f"/admin/collaborations/{collab['_id']}",
         )
     return {"id": collab_id, "takedown": _serialize_takedown(updated)}
@@ -43553,11 +43573,11 @@ async def respond_to_takedown(
     collab = await _own_collab_or_404(collab_id, user)
     campaign = await db.campaigns.find_one({"_id": collab["campaign_id"]}) or {}
     if (collab.get("takedown") or {}).get("state") != "requested":
-        raise HTTPException(status_code=409, detail="There's no open request here.")
+        raise HTTPException(status_code=409, detail="There is no open request.")
     if not payload.actioned and not (payload.note or "").strip():
         raise HTTPException(
             status_code=422,
-            detail="Tell us why it's staying up — a refusal with no reason can't be acted on.",
+            detail="Enter a reason for keeping the content up.",
         )
 
     now = datetime.now(timezone.utc)
@@ -43586,7 +43606,7 @@ async def respond_to_takedown(
         title="Takedown answered" if payload.actioned else "Takedown declined",
         body=(
             f"{campaign.get('title') or 'A campaign'}: the creator "
-            + ("took it down." if payload.actioned else "says it's staying up. ")
+            + ("took it down." if payload.actioned else "is keeping the content up.")
             + ((payload.note or "").strip()[:200] if not payload.actioned else "")
         ),
     )
@@ -43665,7 +43685,7 @@ async def _rateable_collab_or_404(collab_id: str, user: dict) -> tuple[dict, dic
         raise HTTPException(
             status_code=409,
             detail={
-                "message": "This isn't finished yet — ratings open once it closes.",
+                "message": "Ratings open once the collaboration closes.",
                 "code": "not_closed",
                 "state": collab.get("state"),
             },
@@ -43923,12 +43943,12 @@ async def ask_campaign_question(
     if not await _creator_can_discuss(campaign, creator_oid):
         raise HTTPException(
             status_code=409,
-            detail="This campaign has wrapped up, so questions on it are closed.",
+            detail="This campaign has ended, so questions are closed.",
         )
 
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=422, detail="A question needs something in it.")
+        raise HTTPException(status_code=422, detail="Enter a question.")
 
     now = datetime.now(timezone.utc)
     doc = {
@@ -44063,7 +44083,7 @@ async def answer_campaign_question(
 
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=422, detail="An answer needs something in it.")
+        raise HTTPException(status_code=422, detail="Enter an answer.")
 
     now = datetime.now(timezone.utc)
     doc = {
@@ -44278,7 +44298,7 @@ async def _record_draft(collab: dict, campaign: dict, user: dict, draft: dict) -
     if not updated:
         raise HTTPException(
             status_code=409,
-            detail="This just moved — reload and try again.",
+            detail="This record has changed. Reload the page and try again.",
         )
 
     await audit(
@@ -44289,13 +44309,13 @@ async def _record_draft(collab: dict, campaign: dict, user: dict, draft: dict) -
     )
 
     line = (
-        f"{user.get('name') or 'A creator'} sent a draft for review on "
-        f"“{campaign.get('title')}”. It approves automatically if nobody asks "
-        f"for changes within {_draft_review_days(campaign)} days."
+        f"{user.get('name') or 'A creator'} submitted a draft for review on "
+        f"“{campaign.get('title')}”. It is approved automatically if no changes "
+        f"are requested within {_draft_review_days(campaign)} days."
     )
     # Routed like everything else that needs a decision on a campaign.
     await _tell_draft_reviewer(
-        campaign, collab, "draft_submitted", title="A draft is waiting for review", body=line
+        campaign, collab, "draft_submitted", title="A draft is awaiting review", body=line
     )
     return _serialize_draft(updated)
 
@@ -44320,7 +44340,7 @@ async def _own_collab_for_draft(collab_id: str, user: dict) -> tuple:
     if not _requires_draft_approval(campaign):
         raise HTTPException(
             status_code=409,
-            detail="This campaign doesn't use draft review — submit your live link instead.",
+            detail="This campaign does not review drafts. Submit the live link instead.",
         )
     # The same ready state `_record_draft` writes from. This said `attended`
     # outright, so on a delivery brief — where the creator sits at `received`
@@ -44330,11 +44350,11 @@ async def _own_collab_for_draft(collab_id: str, user: dict) -> tuple:
         raise HTTPException(
             status_code=409,
             detail=(
-                "A draft can be sent once you've confirmed the product arrived, "
-                "and replaced any time before it's approved."
+                ("You can submit a draft once you have confirmed the delivery, and "
+                 "replace it any time before it is approved.")
                 if ready == "received"
-                else "A draft can be sent once you're marked attended, and "
-                "replaced any time before it's approved."
+                else ("You can submit a draft once your attendance is marked, and replace it "
+                      "any time before it is approved.")
             ),
         )
     return collab, campaign
@@ -44419,7 +44439,7 @@ async def download_draft_file(
     collab, campaign = await _draft_reviewable_or_404(collab_id, user)
     draft = collab.get("draft") or {}
     if not _private_upload_exists(draft.get("stored_name")):
-        raise HTTPException(status_code=404, detail="There's no draft file here.")
+        raise HTTPException(status_code=404, detail="There is no draft file.")
 
     await audit(
         user, "collaboration.draft_view", "collaboration", collab["_id"],
@@ -44486,7 +44506,7 @@ async def _approve_draft_decision(
     )
     if not updated:
         raise HTTPException(
-            status_code=409, detail="There's no draft waiting for review here."
+            status_code=409, detail="There is no draft to review."
         )
 
     await audit(
@@ -44499,7 +44519,8 @@ async def _approve_draft_decision(
                "disclosure_confirmed": _required_disclosure(campaign),
                **({"on_behalf": True, "on_behalf_of": "brand"} if on_behalf else {})},
         note=(
-            f"{on_behalf['reason']} — disclosure confirmed: {_disclosure_text(campaign)}."
+            (f"{on_behalf['reason']} Disclosure confirmed: "
+             f"{_disclosure_text(campaign)}.")
             if on_behalf
             else f"Disclosure confirmed: {_disclosure_text(campaign)}."
         ),
@@ -44509,7 +44530,7 @@ async def _approve_draft_decision(
         collab["creator_id"],
         "draft_approved",
         title="Your draft was approved",
-        body=f"{campaign.get('title')} — publish it, then drop the live link.",
+        body=f"{campaign.get('title')}: publish it, then submit the live link.",
         link="/dashboard",
     )
     return updated
@@ -44541,7 +44562,7 @@ async def _request_draft_changes_decision(
     note = (note or "").strip()
     if not note:
         raise HTTPException(
-            status_code=422, detail="Tell the creator what needs to change."
+            status_code=422, detail="Tell the creator what to change."
         )
     # The cap, here and not in the routes, so the reviewer's send-back and
     # WeAre's on-behalf send-back are held to the same number.
@@ -44573,7 +44594,7 @@ async def _request_draft_changes_decision(
     )
     if not updated:
         raise HTTPException(
-            status_code=409, detail="There's no draft waiting for review here."
+            status_code=409, detail="There is no draft to review."
         )
 
     await audit(
@@ -44595,8 +44616,8 @@ async def _request_draft_changes_decision(
     await notify(
         collab["creator_id"],
         "draft_changes_requested",
-        title="Changes asked for on your draft",
-        body=f"{campaign.get('title')} — {note[:160]}",
+        title="Changes requested on your draft",
+        body=f"{campaign.get('title')}: {note[:160]}",
         link="/dashboard",
     )
     return updated
@@ -45245,7 +45266,7 @@ def _share_summary(campaign: dict, brand: dict) -> str:
         bits.append(where)
     if brand.get("business_name"):
         bits.append(f"with {brand['business_name']}")
-    return " · ".join(bits) or "A paid brief on WeAre Creators."
+    return " · ".join(bits) or "A paid campaign on WeAre Creators."
 
 
 def _clock_text(minutes: int) -> str:
@@ -45321,7 +45342,7 @@ def _share_checklist_html(campaign: dict) -> str:
         out.append(f'<h3>Caption</h3><p class="pre">{e(details["caption_guidance"])}</p>')
     if details.get("brand_assets"):
         out.append(
-            "<h3>Brand files</h3><p>Logos and product files are on the brief once "
+            "<h3>Brand files</h3><p>Logos and product files are on the campaign once "
             "you sign in.</p>"
         )
     return (
@@ -45415,7 +45436,7 @@ def _share_page_html(
     """
     e = html_escape
     cid = str(campaign["_id"])
-    title = e(campaign.get("title") or "A brief on WeAre Creators")
+    title = e(campaign.get("title") or "A campaign on WeAre Creators")
     brand_name = e(brand.get("business_name") or "A verified brand")
     # The brand's own page, which is where a creator goes to find out who is
     # actually asking. It is also the only link between two public pages, so it
@@ -45536,14 +45557,14 @@ def _share_page_html(
     {f'<p class="lead-text">{promise}</p>' if promise else ""}
     {f'<p class="muted">Campaign ID {code}</p>' if code else ""}
   </section>
-  <section class="card"><h2>The brief</h2><div class="pre">{e(campaign.get("brief") or "")}</div></section>
+  <section class="card"><h2>About the campaign</h2><div class="pre">{e(campaign.get("brief") or "")}</div></section>
   {_share_checklist_html(campaign)}
-  <section class="card"><h2>The details</h2><dl class="lines">{rows}</dl></section>
+  <section class="card"><h2>Details</h2><dl class="lines">{rows}</dl></section>
   <p class="muted end">
     You need a creator account to apply. It is free: sign up, finish your
-    profile, then send your pitch from this brief. We check every creator before
-    a pitch goes through.
-    <a href="{app_base}/campaigns">See every open brief</a>.
+    profile, then apply to this campaign. We verify every creator before
+    an application is sent.
+    <a href="{app_base}/campaigns">See all open campaigns</a>.
   </p>
   <div class="cta">
     <a class="btn primary" href="{app_base}/signup?role=creator&amp;next={back_to}">Sign up to apply</a>
@@ -45567,18 +45588,18 @@ async def public_campaign_page(campaign_id: str, request: Request):
     elif ObjectId.is_valid(campaign_id):
         query = {"_id": ObjectId(campaign_id)}
     else:
-        raise HTTPException(status_code=404, detail="That brief isn't available.")
+        raise HTTPException(status_code=404, detail="That campaign isn't available.")
     campaign = await db.campaigns.find_one(query)
     if not campaign or campaign.get("status") not in LIVE_CAMPAIGN_STATUSES:
-        raise HTTPException(status_code=404, detail="That brief isn't available.")
+        raise HTTPException(status_code=404, detail="That campaign isn't available.")
     # A private brief has no public page at all — not a login wall, a 404, so
     # the link says nothing about whether the campaign exists.
     if _is_private(campaign):
-        raise HTTPException(status_code=404, detail="That brief isn't available.")
+        raise HTTPException(status_code=404, detail="That campaign isn't available.")
 
     brand_profile = await db.brand_profiles.find_one({"user_id": campaign["brand_id"]}) or {}
     if not brand_profile.get("verified"):
-        raise HTTPException(status_code=404, detail="That brief isn't available.")
+        raise HTTPException(status_code=404, detail="That campaign isn't available.")
 
     oid = campaign["_id"]
     needed = int(campaign.get("creators_needed") or 1)
@@ -45711,7 +45732,7 @@ def _brand_summary(brand: dict, live: int) -> str:
     if brand.get("city"):
         bits.append(brand["city"])
     if live:
-        bits.append(f"{live} open {'brief' if live == 1 else 'briefs'}")
+        bits.append(f"{live} open {'campaign' if live == 1 else 'campaigns'}")
     # The tagline first: it was written to be one line, which is what a
     # preview and a meta description are. Falling straight to `about` meant
     # slicing a paragraph and hoping the cut landed somewhere sensible.
@@ -45841,14 +45862,13 @@ def _brand_page_html(
                 f"{_cover_img(art, lazy=True)}"
                 f'<span class="over"><span class="tag">{e(figure)}</span>'
                 f'<span class="tag dark">{e(_share_when(c))}</span></span>'
-                f'<span class="title">{e(c.get("title") or "A brief")}</span>'
+                f'<span class="title">{e(c.get("title") or "A campaign")}</span>'
                 f'<span>{e(note)}{" · " + place if place else ""}</span></a>'
             )
         briefs = f'<div class="row2">{"".join(cards)}</div>'
     else:
         briefs = (
-            '<p class="card muted">Nothing open right now. '
-            "New briefs from verified brands go up every week.</p>"
+            '<p class="card muted">There are no open campaigns right now.</p>'
         )
 
     about = f'<p class="pre">{e(brand["about"])}</p>' if brand.get("about") else ""
@@ -45882,7 +45902,7 @@ def _brand_page_html(
     return f"""<!doctype html>
 <html lang="en-IN"><head>
 {public_pages.HEAD}
-<title>{name} — briefs on WeAre Creators</title>
+<title>{name}: campaigns on WeAre Creators</title>
 <meta name="description" content="{summary}">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="{url}">
@@ -45911,17 +45931,17 @@ def _brand_page_html(
   </div>
   {f'<div class="stack side">{side}</div>' if side else ""}
 </div>
-<h2 class="head">Open briefs</h2>
+<h2 class="head">Open campaigns</h2>
 {briefs}
 <section class="card big">
-  <h2>Want to work with them?</h2>
+  <h2>Apply to work with this brand</h2>
   <div class="actions">
-    <a class="btn" href="{app_base}/signup?role=creator">Sign up to pitch</a>
-    <a class="btn quiet" href="{app_base}/campaigns">See every open brief</a>
+    <a class="btn" href="{app_base}/signup?role=creator">Sign up to apply</a>
+    <a class="btn quiet" href="{app_base}/campaigns">See all open campaigns</a>
   </div>
 </section>
 </main>
-{_public_footer("Every brand is checked by our team before a brief of theirs goes public.")}
+{_public_footer("Our team verifies every brand before its campaigns are published.")}
 </body></html>"""
 
 
@@ -46313,14 +46333,14 @@ def _work_index_html(rows: list, media_base: str = "") -> str:
     e = html_escape
     app_base = e(_app_base())
     url = f"{_share_base()}{CASE_STUDY_PATH}"
-    title = "Influencer marketing campaigns we ran, and what they did — WeAre Creators"
+    title = "Influencer marketing campaigns and results | WeAre Creators"
     summary = (
-        "Influencer marketing campaigns we ran from start to finish: what the brand "
-        "needed, which creators shot it, what it reached, and what it cost."
+        "Influencer marketing campaigns managed by WeAre: what each brand "
+        "needed, which creators took part and what the campaign reached."
     )
 
     tiles = "".join(_work_tile(cs, media_base) for cs in rows)
-    empty = "" if rows else "<p>The first write-ups are on their way.</p>"
+    empty = "" if rows else "<p>The first case studies will be published soon.</p>"
 
     ld = {
         "@context": "https://schema.org",
@@ -46346,17 +46366,17 @@ def _work_index_html(rows: list, media_base: str = "") -> str:
 <html lang="en-IN"><head>{head}</head><body>
 {public_pages.header(_app_base(), MENU_LINKS)}
 <main class="wide stack">
-<h1 class="top">Campaigns we ran, start to finish.</h1>
+<h1 class="top">Campaigns managed by WeAre</h1>
 <div class="shelf">
 {tiles}
 <section class="card big">
-  <h2>Yours could be next.</h2>
+  <h2>Start a campaign</h2>
   {empty}
-  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Post a brief</a></div>
+  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Post a campaign</a></div>
 </section>
 </div>
 </main>
-{_public_footer("Creators appear here only where they have agreed to be featured.")}
+{_public_footer("Creators are shown only with their consent.")}
 </body></html>"""
 
 
@@ -46510,14 +46530,14 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
 {links}
 {quote_html}
 <section class="card big">
-  <h2>Yours could be next.</h2>
+  <h2>Start a campaign</h2>
   <div class="actions">
-    <a class="btn" href="{app_base}/signup?role=brand">Post a brief</a>
-    <a class="btn quiet" href="{_share_base()}{CASE_STUDY_PATH}">See more of our work</a>
+    <a class="btn" href="{app_base}/signup?role=brand">Post a campaign</a>
+    <a class="btn quiet" href="{_share_base()}{CASE_STUDY_PATH}">See more case studies</a>
   </div>
 </section>
 </main>
-{_public_footer("Creators appear here only where they have agreed to be featured.")}
+{_public_footer("Creators are shown only with their consent.")}
 </body></html>"""
 
 
@@ -47256,18 +47276,18 @@ SECTOR_RULES = {
         "Food claims have to be substantiated. A post calling something "
         "healthy, organic, sugar-free or immunity-boosting is a claim under "
         "the FSSAI advertising and claims regulations, and ASCI expects it to "
-        "be backed by the label. Where the venue serves alcohol, the brief "
-        "cannot ask for the drink to be the subject — see hospitality.",
+        "be backed by the label. Where the venue serves alcohol, the campaign "
+        "cannot ask for the drink to be the subject. See hospitality.",
     ),
     "hospitality": (
         "Alcohol cannot be advertised directly. If the brand is a bar, a "
-        "brewery or a hotel with a bar, the brief is for the room, the food "
-        "and the service, and surrogate advertising — using a related product "
-        "to sell the drink — is what the rule exists to catch. We write the "
-        "brief so the question does not arise.",
+        "brewery or a hotel with a bar, the campaign covers the room, the food "
+        "and the service. Surrogate advertising, which uses a related product "
+        "to promote the drink, is also restricted, and we write each campaign "
+        "to avoid it.",
     ),
     "wellness": (
-        "Health claims are the most regulated thing on this list. The Drugs "
+        "Health claims are closely regulated. The Drugs "
         "and Magic Remedies (Objectionable Advertisements) Act 1954 bars "
         "advertising a cure for a listed condition outright, and ASCI expects "
         "any health or efficacy claim to be substantiated. Where a "
@@ -47277,12 +47297,12 @@ SECTOR_RULES = {
     "real_estate": (
         "Every advertisement for a registered project has to carry its RERA "
         "registration number, and projected returns or appreciation are "
-        "claims somebody has to be able to stand behind. A creator walking a "
+        "claims that have to be substantiated. A creator filming a "
         "show flat is advertising the project.",
     ),
     "retail": (
-        "Price and discount claims are the ones that get challenged. ASCI "
-        "expects a “was” price to be a price the thing was actually sold "
+        "Price and discount claims are often challenged. ASCI "
+        "expects a “was” price to be a price the product was actually sold "
         "at, and a “from” price to be available in a meaningful quantity.",
     ),
     "fashion": (
@@ -47292,13 +47312,13 @@ SECTOR_RULES = {
         "connection whether or not money moved.",
     ),
     "travel": (
-        "What is included has to be what is included. A stay described as "
+        "Inclusions have to be stated accurately. A stay described as "
         "all-inclusive, or a tariff quoted without taxes, is a claim ASCI "
-        "treats as misleading by omission — and a hosted stay is a material "
+        "treats as misleading by omission. A hosted stay is a material "
         "connection that has to be disclosed.",
     ),
     "lifestyle": (
-        "The general rule, which applies to every brief here: the disclosure "
+        "The general rule applies to every campaign: the disclosure "
         "is mandatory because the connection is material, and every factual "
         "claim in the caption is the advertiser's to substantiate.",
     ),
@@ -47484,33 +47504,33 @@ def _landing_titles(page: dict) -> tuple:
     place = _landing_place(page)
     label = CATEGORY_LABELS.get(page["sector"]) if page["sector"] else None
     if label and page["city"]:
-        title = f"{label} influencer marketing in {place} — WeAre Creators"
+        title = f"{label} influencer marketing in {place} | WeAre Creators"
         summary = (
             f"Run a {label.lower()} creator campaign in {place}. Verified creators, "
-            f"the rate agreed in writing before anyone shoots, and the campaign fee "
-            f"back if we cannot fill the brief."
+            f"every fee agreed in writing before the shoot, and the campaign fee "
+            f"refunded if we cannot fill the campaign."
         )
     elif label:
-        title = f"{label} influencer marketing in India — WeAre Creators"
+        title = f"{label} influencer marketing in India | WeAre Creators"
         summary = (
             f"Run a {label.lower()} creator campaign in India, managed end to end. "
-            f"Verified creators, every rate agreed before the shoot, and the campaign "
-            f"fee back if we cannot fill the brief."
+            f"Verified creators, every fee agreed before the shoot, and the campaign "
+            f"fee refunded if we cannot fill the campaign."
         )
     elif page["city"]:
-        title = f"Influencer marketing in {place} — WeAre Creators"
+        title = f"Influencer marketing in {place} | WeAre Creators"
         summary = (
             f"Run a creator campaign in {place}, managed end to end. Verified "
-            f"creators, the rate agreed in writing before anyone shoots, and a report "
+            f"creators, every fee agreed in writing before the shoot, and a report "
             f"at the end."
         )
     else:
-        title = "Influencer marketing in India, run end to end — WeAre Creators"
+        title = "Influencer marketing in India, managed end to end | WeAre Creators"
         summary = (
-            "Run a creator campaign in India, managed end to end. We run the "
-            "campaign, not just the booking: verified creators, the rate agreed in "
-            "writing before anyone shoots, and the campaign fee back if we cannot "
-            "fill the brief."
+            "Run a creator campaign in India, managed end to end: verified "
+            "creators, every fee agreed in "
+            "writing before the shoot, and the campaign fee refunded if we cannot "
+            "fill the campaign."
         )
     return title, summary
 
@@ -47632,19 +47652,19 @@ def _landing_html(
     faqs = [
         (
             "What does it cost?",
-            "Our fee is charged to the brand on top of the creator's rate, never "
-            "taken out of it, so a creator who quotes a fee is paid that fee.",
+            "Our commission is charged to the brand on top of the creator's fee. The "
+            "creator is paid the full fee they quote.",
         ),
         (
-            "What happens if you cannot fill the brief?",
-            "The campaign fee comes back, unless the brand turned down everyone we "
-            "shortlisted.",
+            "What happens if you cannot fill the campaign?",
+            "The campaign fee is refunded, unless the creators we shortlisted would "
+            "have filled it.",
         ),
         (
             "How are creators checked?",
-            "Every creator on a brief is verified before they can apply, and their "
-            "audience figures come from the platform's own API rather than a "
-            "screenshot.",
+            "Our team verifies every creator before they join a campaign. When a "
+            "creator connects Instagram, audience figures come from Instagram's "
+            "official API.",
         ),
     ]
     if rules:
@@ -47713,27 +47733,25 @@ def _landing_html(
 <section class="card"><h2>How it runs</h2>
 <div class="stack">
 <p>
-  You post the brief and we run it. We shortlist creators against it, agree
-  each rate in writing before anyone shoots, brief them, staff the shoot where
-  there is one, review the content before it goes live, and send a report at
-  the end.
+  You post the campaign and we manage it. We shortlist creators, agree
+  each fee in writing before the shoot, brief them, staff the shoot where
+  there is one, review the content and send a report at the end.
 </p>
 <p>
-  Briefs ask for counted deliverables rather than a sentence, and pay a fixed
-  fee, a negotiated one, or barter where we have arranged it. Creators are
-  matched on what they actually post, the city they are in, and how they have
-  delivered here before.
+  Each campaign lists its deliverables and pays a fixed fee, a negotiated
+  fee or barter. Creators are matched on what they post, the city they are
+  in and their delivery record.
 </p>
 </div></section>
 <section class="card"><h2>What it costs</h2>
 <div class="stack">
 <p>
-  Our fee is charged to the brand <b>on top of</b> the creator's rate, never
-  taken out of it. A creator who quotes a rate is paid that rate.
+  Our commission is charged to the brand <b>on top of</b> the creator's fee.
+  The creator is paid the full fee they quote.
 </p>
 <p>
-  If we cannot fill the brief, the campaign fee comes back, unless the brand
-  turned down everyone we shortlisted.
+  If we cannot fill the campaign, the campaign fee is refunded, unless the
+  creators we shortlisted would have filled it.
 </p>
 </div></section>
 {rules_html}
@@ -47742,11 +47760,11 @@ def _landing_html(
 {faq_html}
 {links_html}
 <section class="card big">
-  <h2>Have something in mind?</h2>
-  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Post a brief</a></div>
+  <h2>Start a campaign</h2>
+  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Post a campaign</a></div>
 </section>
 </main>
-{_public_footer("Every figure on this page is counted from the platform at the moment it loaded.")}
+{_public_footer("Every figure on this page is counted live from the platform.")}
 </body></html>"""
 
 

@@ -27,75 +27,75 @@ import { useLatest } from "@/lib/useLatest";
 // spelled out from the key itself, so a new action is never a blank row.
 const SAID = {
     "creator.verified": "Verified",
-    "creator.rejected": "Turned down",
+    "creator.rejected": "Declined",
     "creator.create": "Added creator",
     "creator.suspend": "Suspended",
-    "creator.reinstate": "Let back in",
-    "creator.submit_for_review": "Profile sent in by",
+    "creator.reinstate": "Reinstated",
+    "creator.submit_for_review": "Profile submitted by",
     "creator.circumvention_confirmed": "Confirmed off-platform work by",
-    "creator.circumvention_dismissed": "Cleared the report about",
+    "creator.circumvention_dismissed": "Dismissed the report about",
     "brand.create": "Added brand",
     "brand.verify": "Verified",
-    "brand.reject": "Turned down",
-    "brand.unverify": "Took back the check on",
-    "brand.trust_revoked": "Went back to checking campaigns from",
-    "brand.trust_restored": "Stopped checking campaigns from",
-    "brand.invoice_override": "Let an unpaid invoice through for",
+    "brand.reject": "Declined",
+    "brand.unverify": "Removed verification from",
+    "brand.trust_revoked": "Resumed campaign approval for",
+    "brand.trust_restored": "Stopped requiring campaign approval for",
+    "brand.invoice_override": "Allowed new campaigns despite an unpaid invoice for",
     "campaign.create": "Created",
     "campaign.update": "Changed",
-    "campaign.submit_for_review": "Sent for checking:",
+    "campaign.submit_for_review": "Submitted for approval:",
     "campaign.approve": "Approved",
-    "campaign.reject": "Sent back",
+    "campaign.reject": "Returned",
     "campaign.pause": "Paused",
     "campaign.resume": "Resumed",
     "campaign.publish": "Published",
-    "campaign.auto_publish": "Went live by itself:",
+    "campaign.auto_publish": "Published automatically:",
     "campaign.spot_check": "Checked",
     "campaign.close": "Closed",
     "campaign.delete": "Deleted a draft",
     "campaign.invite": "Invited creators to",
     "campaign.assign_manager": "Set the manager for",
-    "campaign.budget_override": "Went over budget on",
+    "campaign.budget_override": "Approved a fee over budget on",
     "campaign.refund": "Decided the refund for",
     "campaign.fee": "Set our fee for",
     "collaboration.accept": "Took on",
-    "collaboration.decline": "Said no to",
-    "collaboration.advance": "Next step for",
-    "collaboration.revert": "One step back for",
+    "collaboration.decline": "Declined",
+    "collaboration.advance": "Moved forward",
+    "collaboration.revert": "Moved back one step",
     "collaboration.cancel": "Cancelled the booking of",
-    "collaboration.withdraw": "Pulled out:",
+    "collaboration.withdraw": "Withdrew:",
     "collaboration.agreed_amount": "Agreed the fee with",
-    "collaboration.book_slot": "Time picked by",
-    "collaboration.book_slot_on_behalf": "Picked a time for",
+    "collaboration.book_slot": "Time chosen by",
+    "collaboration.book_slot_on_behalf": "Booked a time for",
     "collaboration.confirm_slot": "Confirmed the time for",
-    "collaboration.decline_slot": "Said no to the time from",
+    "collaboration.decline_slot": "Declined the time from",
     "collaboration.reschedule": "Moved the time for",
     "collaboration.check_in": "Checked in",
-    "collaboration.no_show": "Marked as not turning up:",
+    "collaboration.no_show": "Marked as no-show:",
     "collaboration.submit_draft": "Draft sent by",
     "collaboration.approve_draft": "Approved the draft from",
-    "collaboration.draft_auto_approved": "Review time ran out, draft approved for",
+    "collaboration.draft_auto_approved": "Review period ended, draft approved for",
     "collaboration.request_draft_changes": "Asked for draft changes from",
-    "collaboration.submit_content": "Post sent by",
+    "collaboration.submit_content": "Post submitted by",
     "collaboration.approve_content": "Approved the post from",
     "collaboration.request_changes": "Asked for changes from",
-    "collaboration.accept_partial": "Accepted part of the work from",
+    "collaboration.accept_partial": "Accepted a partial delivery from",
     "collaboration.dispute_raised": "Dispute opened about",
     "collaboration.dispute_resolved": "Settled the dispute with",
     "collaboration.circumvention_report": "Reported off-platform work by",
-    "collaboration.takedown_requested": "Asked for a post to come down from",
-    "collaboration.takedown_response": "Answer about taking a post down from",
-    "collaboration.note": "Wrote a note about",
-    "collaboration.rate": "Rated the work with",
+    "collaboration.takedown_requested": "Requested a takedown from",
+    "collaboration.takedown_response": "Takedown response from",
+    "collaboration.note": "Added a note about",
+    "collaboration.rate": "Rated",
     "payment.mark_paid": "Paid",
     "payment.refund": "Refunded the payment for",
     "payment.invoice_state": "Updated the invoice for",
     "team.create": "Added to the team:",
     "manager.create": "Added manager",
-    "staff.invite": "Sent the invite again to",
+    "staff.invite": "Resent the invitation to",
     "staff.switch_off": "Switched off the account of",
     "staff.switch_on": "Switched on the account of",
-    "campaign.unassign_manager": "Took the manager off",
+    "campaign.unassign_manager": "Removed the manager from",
 };
 
 const spelled = (action) => {
@@ -114,7 +114,7 @@ const sentence = (r) => {
     if (ALONE[r.action]) return ALONE[r.action];
     const said = SAID[r.action];
     if (!said) return [spelled(r.action), r.subject_name].filter(Boolean).join(", ");
-    return `${said} ${r.subject_name || "a record since removed"}`;
+    return `${said} ${r.subject_name || "a deleted record"}`;
 };
 
 const FAMILY_OPTIONS = [
@@ -207,7 +207,7 @@ export default function AdminAudit() {
                 `activity-${dayKey(new Date())}.csv`,
             );
         } catch (e) {
-            notifyError(e, { fallback: "That couldn't be downloaded." });
+            notifyError(e, { fallback: "The download failed." });
         } finally {
             setSaving(false);
         }
@@ -269,9 +269,9 @@ export default function AdminAudit() {
                     filtered={filtered}
                     onClearFilters={clearAll}
                     emptyTitle="Nothing here yet."
-                    emptyBody="Every decision your team makes is listed here with who made it."
-                    filteredTitle="Nothing matches."
-                    filteredBody="Pick other dates, or clear the filters."
+                    emptyBody="Every decision your team makes is listed here, with who made it."
+                    filteredTitle="No matching activity."
+                    filteredBody="Choose other dates, or clear the filters."
                 />
             ) : (
                 <div className="app-card" data-testid={IDS.table}>

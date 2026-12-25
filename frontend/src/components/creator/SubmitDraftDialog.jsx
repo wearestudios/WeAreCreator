@@ -29,7 +29,7 @@ import { DropBox, LabelReminder, WhatWasAsked } from "@/components/collab/SendWo
 import { CREATOR_DRAFT as IDS } from "@/constants/testIds";
 
 const MODES = [
-    { key: "file", label: "Upload it", Icon: FileVideo, testid: IDS.modeFile },
+    { key: "file", label: "Upload a file", Icon: FileVideo, testid: IDS.modeFile },
     { key: "link", label: "Share a link", Icon: LinkIcon, testid: IDS.modeLink },
 ];
 
@@ -55,11 +55,11 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
         setErr("");
 
         if (mode === "link" && !/^https?:\/\/.+\..+/i.test(url.trim())) {
-            setErr("The link has to start with https://");
+            setErr("The link must start with https://");
             return;
         }
         if (mode === "file" && !file) {
-            setErr("Add the video or picture first.");
+            setErr("Add the video or photo first.");
             return;
         }
 
@@ -80,7 +80,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                     note: note.trim() || null,
                 });
             }
-            notifySuccess("Sent. We'll tell you as soon as it's looked at.");
+            notifySuccess("Submitted. We will tell you once it has been reviewed.");
             onOpenChange(false);
             onSubmitted?.();
         } catch (e2) {
@@ -94,9 +94,9 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent data-testid={IDS.dialog} className="max-w-lg">
                 <DialogHeader className="text-left">
-                    <DialogTitle className="text-h2">Send your work</DialogTitle>
+                    <DialogTitle className="text-h2">Submit draft</DialogTitle>
                     <DialogDescription className="text-body text-muted-foreground">
-                        {collab?.campaign_title}. Nothing goes out until it is approved.
+                        {collab?.campaign_title}. Please don't publish until the draft is approved.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -105,7 +105,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                     the fields rather than below them. */}
                 {collab?.draft?.revision_note && (
                     <p className="rounded-xl bg-card p-5 text-body shadow-card leading-relaxed text-foreground">
-                        <span className="font-semibold">Changes asked for:</span> {collab.draft.revision_note}
+                        <span className="font-semibold">Changes requested:</span> {collab.draft.revision_note}
                     </p>
                 )}
 
@@ -148,11 +148,11 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                             />
                             <DropBox
                                 htmlFor="draft-file"
-                                title={file ? file.name : "Add your video or picture"}
+                                title={file ? file.name : "Add your video or photo"}
                                 line={
                                     file
-                                        ? "Tap to choose a different one"
-                                        : "MP4, MOV or WebM. Only the reviewer sees it."
+                                        ? "Tap to choose a different file"
+                                        : "MP4, MOV or WebM. Only the reviewer can see it."
                                 }
                             />
                         </div>
@@ -178,7 +178,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                                 />
                             </div>
                             <p className="text-meta text-muted-foreground">
-                                Keep it unlisted. It shouldn't be public yet.
+                                Keep it unlisted. It should not be public yet.
                             </p>
                         </div>
                     )}
@@ -188,7 +188,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                             htmlFor="draft-note"
                             className="text-body font-semibold"
                         >
-                            Anything we should know? (optional)
+                            Notes for the reviewer (optional)
                         </Label>
                         <Textarea
                             id="draft-note"
@@ -197,7 +197,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                             maxLength={1000}
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
-                            placeholder="The music is a placeholder."
+                            placeholder="For example: the music is a placeholder."
                             className="min-h-[5rem] rounded-lg bg-card p-4"
                         />
                     </div>
@@ -217,7 +217,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                         className={PRIMARY_BUTTON}
                     >
                         {busy && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                        {busy ? "Sending…" : "Send for review"}
+                        {busy ? "Sending…" : "Submit for review"}
                     </Button>
                 </form>
             </DialogContent>

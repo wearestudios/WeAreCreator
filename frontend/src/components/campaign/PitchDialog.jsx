@@ -20,10 +20,10 @@ import { notifyInfo, notifySuccess } from "@/lib/feedback";
 
 const feeNote = (campaign) => {
     if (isBarter(campaign)) {
-        return "This brief is barter, so no fee comes with it. Quote what you'd want if that changes, or put 0.";
+        return "This campaign is barter, so no fee is paid. Enter your usual rate, or 0.";
     }
     if (isTravelOnly(campaign)) {
-        return "This brief pays a travel allowance and no fee. It is the same for every creator.";
+        return "This campaign pays a travel allowance and no fee. It is the same for every creator.";
     }
     return "You receive 100% of this amount. The platform fee is charged to the brand on top.";
 };
@@ -56,7 +56,7 @@ export default function PitchDialog({ open, onOpenChange, campaign, onApplied })
         setError("");
         const trimmedPitch = pitch.trim();
         if (!trimmedPitch) {
-            setError("Write a line or two about what you'd make.");
+            setError("Write a line or two about what you would make.");
             return;
         }
         // A travel allowance is set by the brief, so there is no rate to ask
@@ -64,7 +64,7 @@ export default function PitchDialog({ open, onOpenChange, campaign, onApplied })
         const numericRate = Number(rate);
         const lowest = isBarter(campaign) ? 0 : 1;
         if (rate === "" || !Number.isFinite(numericRate) || numericRate < lowest) {
-            setError("Put the fee you want.");
+            setError("Enter your fee.");
             return;
         }
         setSubmitting(true);
@@ -73,14 +73,14 @@ export default function PitchDialog({ open, onOpenChange, campaign, onApplied })
                 pitch: trimmedPitch,
                 quoted_rate: numericRate,
             });
-            notifySuccess("Pitch sent");
+            notifySuccess("Application sent");
             onApplied(data);
             onOpenChange(false);
         } catch (err) {
             if (err?.response?.status === 409) {
                 onApplied({ duplicate: true });
                 onOpenChange(false);
-                notifyInfo("You've already pitched for this one");
+                notifyInfo("You have already applied to this campaign");
             } else {
                 setError(formatApiError(err));
             }
@@ -93,7 +93,7 @@ export default function PitchDialog({ open, onOpenChange, campaign, onApplied })
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent data-testid="apply-dialog" className="max-w-lg">
                 <DialogHeader className="text-left">
-                    <DialogTitle className="text-h2">Your pitch</DialogTitle>
+                    <DialogTitle className="text-h2">Your application</DialogTitle>
                     <DialogDescription className="text-body text-muted-foreground">
                         {[campaign?.title, campaign?.brand_name].filter(Boolean).join(", ")}
                     </DialogDescription>
@@ -130,10 +130,10 @@ export default function PitchDialog({ open, onOpenChange, campaign, onApplied })
                         {!isBarter(campaign) && !travel && (
                             <p className="mt-2 text-meta text-muted-foreground">
                                 {guide == null
-                                    ? "This brief has no guide price. The fee is agreed with you before anyone shoots."
+                                    ? "This campaign has no guide fee. The fee is agreed with you before the shoot."
                                     : compensationType(campaign) === "negotiated"
-                                      ? `The guide on this brief is ${formatInr(guide)}. Ask for more or less.`
-                                      : `The fee on this brief is ${formatInr(guide)}.`}
+                                      ? `The guide fee is ${formatInr(guide)}. You can ask for more or less.`
+                                      : `The fee for this campaign is ${formatInr(guide)}.`}
                             </p>
                         )}
                     </div>
@@ -150,10 +150,10 @@ export default function PitchDialog({ open, onOpenChange, campaign, onApplied })
                             value={pitch}
                             onChange={(e) => setPitch(e.target.value)}
                             className="mt-2 min-h-[7rem] rounded-lg bg-card p-4"
-                            placeholder="One or two lines, and one job like it you have done."
+                            placeholder="One or two lines, plus one similar job you have done."
                         />
                         <p className="mt-2 text-meta text-muted-foreground">
-                            The brand sees this, but never your phone or address.
+                            The brand sees this, but never your phone number or address.
                         </p>
                     </div>
 
@@ -174,7 +174,7 @@ export default function PitchDialog({ open, onOpenChange, campaign, onApplied })
                         className={PRIMARY_BUTTON}
                     >
                         {submitting && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                        {submitting ? "Sending…" : "Send pitch"}
+                        {submitting ? "Sending…" : "Send application"}
                     </Button>
                 </form>
             </DialogContent>

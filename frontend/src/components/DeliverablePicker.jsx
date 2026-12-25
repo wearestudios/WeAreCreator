@@ -122,8 +122,8 @@ export function DeliverablePicker({ value, onChange, testid = "deliverable-picke
                 className="mt-2 text-meta text-muted-foreground"
             >
                 {chosen.length === 0
-                    ? "Pick at least one — a brief has to say what it's asking for."
-                    : `This brief asks for ${chosen.map(deliverableLabel).join(" · ")}.`}
+                    ? "Choose at least one deliverable."
+                    : `This campaign asks for ${chosen.map(deliverableLabel).join(" · ")}.`}
             </p>
         </div>
     );

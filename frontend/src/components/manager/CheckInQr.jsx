@@ -81,7 +81,7 @@ export default function CheckInQr({ slotId }) {
                         <span data-testid={IDS.link} className="text-foreground/80">
                             {code.url.replace(/^https?:\/\//, "").split("?")[0]}
                         </span>{" "}
-                        from the link on their booking.
+                        using the link on their booking.
                     </p>
                 </>
             )}

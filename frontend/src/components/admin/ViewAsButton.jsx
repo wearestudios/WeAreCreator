@@ -74,15 +74,11 @@ export function ViewAsButton({ userId, name, role, disabled }) {
                         </AlertDialogTitle>
                         <AlertDialogDescription className="mt-2 space-y-3 text-body leading-relaxed text-muted-foreground">
                             <span className="block">
-                                You'll see the app exactly as they do. It is{" "}
-                                <span className="text-foreground">read-only</span> — the
-                                server refuses anything that would change data, so you can
-                                click freely.
+                                You will see the platform exactly as they do. It is{" "}
+                                <span className="text-foreground">read-only</span> . Nothing you do can change their data.
                             </span>
                             <span className="block">
-                                This is written to the audit log with their name, and the
-                                session ends by itself. The admin console isn't reachable
-                                until you stop.
+                                This is recorded in the activity log, and the session ends automatically. The admin console is not available until you stop.
                             </span>
                         </AlertDialogDescription>
                     </AlertDialogHeader>

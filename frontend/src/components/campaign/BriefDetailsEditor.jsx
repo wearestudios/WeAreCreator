@@ -175,11 +175,11 @@ export default function BriefDetailsEditor({ value, onChange }) {
             >
                 <span>
                     <span className="block text-body-lg font-semibold">
-                        Rules and tags (optional)
+                        Requirements (optional)
                     </span>
                     <span className="block text-meta text-muted-foreground">
                         {filled > 0
-                            ? `${filled} thing${filled === 1 ? "" : "s"} a creator can tick off`
+                            ? `${filled} ${filled === 1 ? "requirement" : "requirements"} added`
                             : "Do's, don'ts, hashtags, who to tag, caption, assets"}
                     </span>
                 </span>
@@ -194,10 +194,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
             {open && (
                 <div className="mt-4 space-y-5 rounded-lg bg-muted p-4 sm:p-5">
                     <p className="text-meta leading-relaxed text-muted-foreground">
-                        Anything here shows on the brief as a checklist, before a
-                        creator applies — and again on the screen where their draft
-                        is reviewed. It is what stops a mismatch turning up after
-                        the shoot.
+                        Creators see these as a checklist before applying, and drafts are reviewed against them.
                     </p>
 
                     <div className="grid gap-5 sm:grid-cols-2">
@@ -238,8 +235,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                             Brand assets
                         </Label>
                         <p className="mt-1 text-meta text-muted-foreground">
-                            Links to a logo, a pack shot, a font. The label is what a
-                            creator sees.
+                            Links to a logo, product photo or font. Creators see the label.
                         </p>
                         <div className="mt-2 space-y-2">
                             {assets.map((asset, i) => (

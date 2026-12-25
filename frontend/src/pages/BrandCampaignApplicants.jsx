@@ -61,65 +61,65 @@ const QUIET_BUTTON =
 
 const STATE_META = {
     applied: {
-        label: "With WeAre",
-        note: "Our team is verifying this applicant. You'll see them once they're through.",
+        label: "In review with WeAre",
+        note: "Our team is verifying this creator. You will see them once they are approved.",
     },
     verified: {
-        label: "Waiting for you",
-        note: "Verified by our team. Your call.",
+        label: "To review",
+        note: "Verified by our team. Accept or decline.",
     },
     accepted: {
         label: "Accepted",
-        note: "Confirmed. We'll agree the fee and book the slot.",
+        note: "Accepted. The fee and the booking come next.",
     },
     commercial_agreed: {
         label: "Fee agreed",
     },
     slot_booked: {
-        label: "Slot booked",
+        label: "Time booked",
     },
     attended: {
-        label: "Shoot done",
-        note: "Waiting on the creator to publish and submit links.",
+        label: "Shoot completed",
+        note: "Waiting for the creator to publish and submit links.",
     },
     // The delivery half, in the brand's words: it is the brand (or us) who
     // sends it, so the confirmed address is the brand's cue.
     address_confirmed: {
         label: "Ready to send",
-        note: "The creator confirmed their address. Send it and record the tracking.",
+        note: "The creator confirmed their address. Send the parcel and record the tracking.",
     },
     dispatched: {
-        label: "On its way",
-        note: "Sent. Waiting on the creator to confirm it arrived.",
+        label: "Parcel sent",
+        note: "Waiting for the creator to confirm it arrived.",
     },
     received: {
         label: "Delivered",
-        note: "It arrived. Waiting on the creator to shoot and submit.",
+        note: "Received. Waiting for the creator to submit content.",
     },
     draft_submitted: {
         label: "Review draft",
-        note: "A draft is in. Approve it or ask for a change. Nothing is public yet.",
+        note: "A draft is ready. Approve it or request changes. Nothing is public yet.",
     },
     // Our team reviews the draft on a campaign we run, so the brand is told
     // rather than asked. See `boardState`.
     draft_with_weare: {
         label: "Draft in review",
-        note: "Our team is reviewing the draft. You approve the finished post.",
+        note: "Our team is reviewing the draft. You approve the published post.",
     },
     draft_approved: {
         label: "Draft approved",
-        note: "Approved. The creator is publishing it now.",
+        note: "Draft approved. The creator is publishing it now.",
     },
     content_submitted: {
         label: "Review content",
-        note: "Content is in. Approve it or ask for a change.",
+        note: "Content is ready. Approve it or request changes.",
     },
     content_approved: {
         label: "Approved",
         // True of both kinds of brief: a paid one goes to payment, a barter
         // one is closed out. "Payment is being processed" was the line, and
         // on a barter brief there is no payment.
-        note: "Approved. We handle the rest from here.",
+        note: "Approved. Payment is handled by our team.",
     },
     in_payment: {
         label: "In payment",
@@ -134,10 +134,10 @@ const STATE_META = {
         label: "Cancelled",
     },
     withdrawn: {
-        label: "Withdrew",
+        label: "Withdrawn",
     },
     expired: {
-        label: "Ran out of time",
+        label: "Expired",
     },
 };
 
@@ -241,7 +241,7 @@ function AcceptDialog({
         e.preventDefault();
         const n = Number(amount);
         if (!Number.isFinite(n) || n < 0) {
-            setErr("Enter the fee you're accepting at.");
+            setErr("Enter the fee.");
             return;
         }
         setErr("");
@@ -256,11 +256,10 @@ function AcceptDialog({
             >
                 <DialogHeader className="text-left">
                     <DialogTitle className="text-h3 leading-tight">
-                        Take on {applicant?.creator?.name}?
+                        Accept {applicant?.creator?.name}?
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
-                        They'll be told straight away, and we'll take it from there —
-                        fee confirmation, slot booking, then content.
+                        The creator is notified. Our team then confirms the fee and the booking.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -270,7 +269,7 @@ function AcceptDialog({
                             htmlFor="accept-amount"
                             className="text-label text-muted-foreground"
                         >
-                            Fee you're accepting at
+                            Fee
                         </Label>
                         <div className="relative mt-2">
                             <IndianRupee className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -291,13 +290,13 @@ function AcceptDialog({
                           * would be wrong. */}
                         <p className="mt-2 text-meta text-muted-foreground">
                             {travelOnly ? (
-                                "The travel allowance on this brief, the same for every creator."
+                                "The travel allowance on this campaign, the same for every creator."
                             ) : (
                                 <>
-                                    They quoted ₹{formatRupees(applicant?.quoted_rate)}
+                                    Requested ₹{formatRupees(applicant?.quoted_rate)}
                                     {budget != null
                                         ? ` · your budget is ₹${formatRupees(budget)} per creator.`
-                                        : " · this brief is barter."}
+                                        : " · this campaign is barter."}
                                 </>
                             )}
                         </p>
@@ -324,7 +323,7 @@ function AcceptDialog({
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
                             className="mt-2 border-border focus-visible:ring-ring"
-                            placeholder="e.g. Accepting at our ceiling for this brief."
+                            placeholder="For example: accepted at the top of our budget."
                         />
                     </div>
 
@@ -333,9 +332,8 @@ function AcceptDialog({
                             data-testid="accept-over-budget"
                             className="rounded-lg bg-state-rejected-wash px-3 py-2 text-meta text-state-rejected"
                         >
-                            {formatMoney(over)} more than this brief has left
-                            {budgetBlock ? ` (${formatMoney(budgetBlock.remaining)} remaining)` : ""}.
-                            Agree a lower fee, or ask us to raise the budget.
+                            {formatMoney(over)} more than the remaining budget
+                            {budgetBlock ? ` (${formatMoney(budgetBlock.remaining)} remaining)` : ""}. Agree a lower fee, or ask us to raise the budget.
                         </p>
                     )}
 
@@ -368,7 +366,7 @@ function AcceptDialog({
                                 </>
                             ) : (
                                 <>
-                                    Take on
+                                    Accept
                                 </>
                             )}
                         </Button>
@@ -415,7 +413,7 @@ function ReasonDialog({
     const submit = (e) => {
         e.preventDefault();
         if (required && !reason.trim()) {
-            setErr("Please say what needs to change — the creator sees this.");
+            setErr("Describe what needs to change. The creator sees this.");
             return;
         }
         setErr("");
@@ -530,7 +528,7 @@ const Fee = ({ applicant: a, travelOnly, budget }) => {
                     ? "travel allowance"
                     : a.agreed_amount != null
                       ? "fee agreed"
-                      : "their price"}
+                      : "requested"}
             </p>
             {over > 0 && (
                 <p
@@ -633,7 +631,7 @@ const ChoiceCard = ({
                         <p className="mt-2 text-body text-muted-foreground">{audience}</p>
                     </>
                 ) : (
-                    <p className="text-body text-muted-foreground">Followers not shared yet</p>
+                    <p className="text-body text-muted-foreground">Followers not provided</p>
                 )}
                 {a.match?.why ? (
                     <p data-testid={`applicant-why-${a.id}`} className="mt-4 text-body-lg">
@@ -657,8 +655,7 @@ const ChoiceCard = ({
                     data-testid={`applicant-budget-exhausted-${a.id}`}
                     className="mt-3 text-meta text-state-rejected"
                 >
-                    This brief&apos;s budget is fully committed. A place frees up if somebody drops
-                    out, or we can raise the budget with you.
+                    The budget for this campaign is fully committed. A place opens if a creator cancels, or we can raise the budget with you.
                 </p>
             )}
             <DisputePanel collaborationId={a.id} dispute={a.dispute} />
@@ -671,7 +668,7 @@ const ChoiceCard = ({
                         onClick={() => onDecline(a)}
                         className="h-[3.25rem] flex-1 rounded-pill text-body-lg font-semibold"
                     >
-                        No
+                        Decline
                     </Button>
                 )}
                 {a.can_accept && (
@@ -680,13 +677,13 @@ const ChoiceCard = ({
                         disabled={busy || Boolean(budgetBlock?.exhausted)}
                         title={
                             budgetBlock?.exhausted
-                                ? "This brief's budget is fully committed"
+                                ? "The budget for this campaign is fully committed"
                                 : undefined
                         }
                         onClick={() => onAccept(a)}
                         className={cn(SECOND_BUTTON, "h-[3.25rem] flex-[2] text-body-lg")}
                     >
-                        Take on
+                        Accept
                     </Button>
                 )}
             </div>
@@ -770,11 +767,11 @@ const ApplicantCard = ({
                         data-testid={`applicant-reschedule-reason-${a.id}`}
                         className="text-muted-foreground"
                     >
-                        Booking moved: {a.reschedule_reason}
+                        Booking rescheduled: {a.reschedule_reason}
                     </p>
                 )}
                 {a.exit_reason && (
-                    <p className="text-muted-foreground">Reason given: {a.exit_reason}</p>
+                    <p className="text-muted-foreground">Reason: {a.exit_reason}</p>
                 )}
                 {meta.note && !a.can_review_content && (
                     <p className="text-muted-foreground">{meta.note}</p>
@@ -784,7 +781,7 @@ const ApplicantCard = ({
                         data-testid={`applicant-revision-${a.id}`}
                         className="rounded-lg bg-state-pending-wash px-4 py-3 text-state-pending"
                     >
-                        You asked for: {a.revision_note}
+                        You requested: {a.revision_note}
                     </p>
                 )}
             </div>
@@ -853,7 +850,7 @@ const ApplicantCard = ({
                             onClick={() => onRequestChanges(a)}
                             className={QUIET_BUTTON}
                         >
-                            Ask for a change
+                            Request changes
                         </Button>
                         {a.can_accept_partial && (
                             <Button
@@ -863,7 +860,7 @@ const ApplicantCard = ({
                                 onClick={() => onAcceptPartial(a)}
                                 className={QUIET_BUTTON}
                             >
-                                Accept what arrived
+                                Accept partial delivery
                             </Button>
                         )}
                     </>
@@ -958,7 +955,7 @@ const InvitedStrip = ({ invited }) => {
 
     return (
         <section data-testid="applicants-invited" className="mt-10">
-            <h2 className="text-h3">Asked, no answer yet</h2>
+            <h2 className="text-h3">Invited, no response yet</h2>
             <ul className="mt-4 divide-y divide-divider rounded-xl bg-card shadow-card">
                 {rows.map((i) => (
                     <li
@@ -989,11 +986,11 @@ const InvitedStrip = ({ invited }) => {
 // ---------------------------------------------------------------------------
 
 const FILTERS = [
-    { key: "awaiting_you", label: "Waiting for you", states: ["verified"] },
+    { key: "awaiting_you", label: "To review", states: ["verified"] },
     // Both review steps under one filter: from the board's side "there is
     // something of mine to look at" is one job, whichever end of the shoot it
     // came from.
-    { key: "content", label: "To review", states: ["draft_submitted", "content_submitted"] },
+    { key: "content", label: "Content to review", states: ["draft_submitted", "content_submitted"] },
     {
         key: "in_progress",
         label: "In progress",
@@ -1011,9 +1008,9 @@ const FILTERS = [
             "in_payment",
         ],
     },
-    { key: "with_weare", label: "With WeAre", states: ["applied"] },
+    { key: "with_weare", label: "In review with WeAre", states: ["applied"] },
     { key: "closed", label: "Closed", states: ["closed", "declined", "cancelled", "withdrawn", "expired"] },
-    { key: "all", label: "Everyone", states: null },
+    { key: "all", label: "All", states: null },
 ];
 
 export default function BrandCampaignApplicants() {
@@ -1105,7 +1102,7 @@ export default function BrandCampaignApplicants() {
                         <ApplicantListSkeleton rows={3} testid="applicants-skeleton" />
                     </div>
                 </div>
-                <LoadingAnnouncement>Loading your shortlist</LoadingAnnouncement>
+                <LoadingAnnouncement>Loading the shortlist</LoadingAnnouncement>
             </AppPage>
         );
     }
@@ -1149,7 +1146,7 @@ export default function BrandCampaignApplicants() {
                 <p className="text-body-lg text-muted-foreground">
                     {[
                         when ? formatDate(when) : null,
-                        `${campaign.filled_slots} of ${campaign.creators_needed} taken`,
+                        `${campaign.filled_slots} of ${campaign.creators_needed} accepted`,
                     ]
                         .filter(Boolean)
                         .join(", ")}
@@ -1239,10 +1236,10 @@ export default function BrandCampaignApplicants() {
                             data-testid="applicants-action-banner"
                             className="text-body text-muted-foreground"
                         >
-                            We checked {totals.awaiting_you === 1 ? "this creator" : "everybody here"}.{" "}
+                            We verified {totals.awaiting_you === 1 ? "this creator" : "every creator here"}.{" "}
                             {left > 0
                                 ? `${left} ${left === 1 ? "place is" : "places are"} left.`
-                                : "Every place is taken, so saying no to somebody frees one up."}
+                                : "All places are filled. Declining a creator opens one."}
                         </p>
                     )}
                     {others.length > 0 && (
@@ -1277,13 +1274,13 @@ export default function BrandCampaignApplicants() {
                                 setFilter("all");
                                 setTagFilters({});
                             }}
-                            clearLabel="Show everyone"
-                            emptyTitle="Nobody here yet"
+                            clearLabel="Show all"
+                            emptyTitle="No creators yet"
                             // **Nobody here invites anybody**, so this points at
                             // no button: the asking is ours.
-                            emptyBody="Our team is casting this brief now. Creators appear here once we have checked them and agreed their fee, which usually starts within a day of publishing."
-                            filteredTitle="Nobody matches that"
-                            filteredBody="Everybody else on this campaign is still here."
+                            emptyBody="Our team is selecting creators for this campaign. They appear here once we have verified them and agreed their fee, usually from a day after publishing."
+                            filteredTitle="No matching creators"
+                            filteredBody="Choose another tab to see the rest."
                             className="rounded-xl border-0 bg-card shadow-card"
                         />
                     )}
@@ -1330,16 +1327,16 @@ export default function BrandCampaignApplicants() {
             <ReasonDialog
                 open={dialog.kind === "decline"}
                 onOpenChange={(v) => !v && closeDialog()}
-                kicker="Decline applicant"
+                kicker="Decline creator"
                 title={dialog.applicant?.creator?.name || "Decline"}
-                description="They'll be told, so they're not left waiting. A short reason helps them pitch better next time."
+                description="The creator is told. A short reason helps them apply better next time."
                 label="Reason (optional)"
-                placeholder="e.g. Looking for a more food-focused audience this time."
-                confirmLabel="Decline applicant"
+                placeholder="For example: we need a more food-focused audience this time."
+                confirmLabel="Decline creator"
                 destructive
                 busy={busyId === dialog.applicant?.id}
                 onConfirm={(reason) =>
-                    act(dialog.applicant, "decline", { reason }, "Applicant declined")
+                    act(dialog.applicant, "decline", { reason }, "Creator declined")
                 }
             />
 
@@ -1354,7 +1351,7 @@ export default function BrandCampaignApplicants() {
                         dialog.applicant,
                         "accept-partial",
                         body,
-                        "Accepted, with the shortfall on the record",
+                        "Partial delivery accepted",
                     )
                 }
             />
@@ -1383,11 +1380,11 @@ export default function BrandCampaignApplicants() {
             <ReasonDialog
                 open={dialog.kind === "changes"}
                 onOpenChange={(v) => !v && closeDialog()}
-                kicker="Request a change"
+                kicker="Request changes"
                 title="What needs to change?"
-                description="The creator gets this note and can resubmit without starting over."
-                label="What to change"
-                placeholder="e.g. Could you add the venue tag to the reel caption?"
+                description="The creator gets this note and can resubmit."
+                label="Changes needed"
+                placeholder="For example: please add the venue tag to the reel caption."
                 confirmLabel="Send request"
                 required
                 busy={busyId === dialog.applicant?.id}

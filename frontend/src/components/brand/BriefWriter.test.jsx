@@ -60,7 +60,7 @@ test("a failure says to fill it in below", async () => {
     act(() => root.render(<BriefWriter status={{ available: true, remaining: 10, limit: 10 }} onDraft={() => {}} />));
     type("Brunch launch this Saturday");
     await act(async () => byId("brief-writer-submit").click());
-    expect(byId("brief-writer-error").textContent).toBe("Couldn't draft this — fill it in below.");
+    expect(byId("brief-writer-error").textContent).toBe("A draft couldn't be written. Please fill in the form below.");
 });
 
 test("the skeleton shows while drafting", async () => {

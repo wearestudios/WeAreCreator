@@ -25,8 +25,8 @@ export default function Finished({ rows, onChanged }) {
     return (
         <section data-testid={IDS.section}>
             {list.length === 0 ? (
-                <EmptyState Icon={CheckCircle2} title="Nothing finished yet" testid={IDS.empty}>
-                    Campaigns land here once the work is approved.
+                <EmptyState Icon={CheckCircle2} title="No completed campaigns" testid={IDS.empty}>
+                    Campaigns appear here once your content is approved.
                 </EmptyState>
             ) : (
                 <ul className="space-y-3">
@@ -61,7 +61,7 @@ export default function Finished({ rows, onChanged }) {
                                     <span className="mt-2 block text-meta text-muted-foreground">
                                         {money.text}
                                         {row.created_at
-                                            ? `, pitched ${formatDate(row.created_at)}`
+                                            ? `, applied ${formatDate(row.created_at)}`
                                             : ""}
                                     </span>
                                 </Link>

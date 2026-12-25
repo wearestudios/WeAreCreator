@@ -45,7 +45,7 @@ export default function InstagramCallback() {
         if (!code || !oauthState) {
             setState({
                 phase: "error",
-                message: "That link is missing something. Start the connection again from your profile.",
+                message: "The link is incomplete. Start the connection again from your profile.",
             });
             return;
         }
@@ -57,7 +57,7 @@ export default function InstagramCallback() {
                     state: oauthState,
                 });
                 setState({ phase: "success", message: "", username: data.username });
-                notifySuccess("Instagram connected — your numbers are verified");
+                notifySuccess("Instagram connected. Your figures are verified");
                 // Long enough to read the confirmation, short enough not to
                 // feel like a dead end.
                 setTimeout(() => navigate("/onboarding/creator?step=platforms", { replace: true }), 1800);
@@ -107,8 +107,7 @@ export default function InstagramCallback() {
                             {state.username ? `@${state.username}` : "Your account"} is verified.
                         </p>
                         <p className="mt-4 text-body leading-relaxed text-muted-foreground">
-                            Brands will see your real follower count from now on. We
-                            refresh it every 12 hours — taking you back to your profile.
+                            Brands now see your verified follower count, updated every 12 hours. Returning to your profile.
                         </p>
                     </div>
                 )}
@@ -116,7 +115,7 @@ export default function InstagramCallback() {
                 {state.phase === "not_professional" && (
                     <div className="mt-6 space-y-6">
                         <h1 className="app-title">
-                            Almost — one setting to change.
+                            One setting to change
                         </h1>
                         <NotProfessionalHelp testid={IDS.notProfessional} message={state.message} />
                         <div className="flex flex-wrap items-center gap-3">
@@ -132,7 +131,7 @@ export default function InstagramCallback() {
                                 ) : (
                                     <Instagram className="mr-2 h-4 w-4" />
                                 )}
-                                I've switched — try again
+                                I have switched. Try again
                             </Button>
                             <Link
                                 to="/onboarding/creator"
@@ -148,15 +147,14 @@ export default function InstagramCallback() {
                 {state.phase === "error" && (
                     <div data-testid={IDS.error} className="mt-6 space-y-6">
                         <h1 className="app-title">
-                            That didn't go through.
+                            Instagram couldn't be connected.
                         </h1>
                         <p className="flex items-start gap-2 rounded-md border border-state-rejected/25 bg-state-rejected-wash px-4 py-3 text-body leading-relaxed text-state-rejected">
                             <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />
                             {state.message}
                         </p>
                         <p className="text-body leading-relaxed text-muted-foreground">
-                            Nothing has changed on your profile, and your self-reported
-                            follower count is still what brands see.
+                            Your profile has not changed. Brands still see your self-reported follower count.
                         </p>
                         <div className="flex flex-wrap items-center gap-3">
                             <Button

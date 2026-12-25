@@ -105,7 +105,7 @@ export function ConfirmDialog({
         e.preventDefault();
         if (requireReason && reason.trim().length < MIN_REASON) {
             setErr(
-                "Write a reason. The person affected can read it, and it stays in the activity log.",
+                "Enter a reason. The person affected can read it, and it stays in the activity log.",
             );
             return;
         }
@@ -326,7 +326,7 @@ export function AdvanceDialog({
             }
             const when = new Date(slot);
             if (Number.isNaN(when.getTime())) {
-                setErr("That date doesn't look right.");
+                setErr("That date is not valid.");
                 return;
             }
             onSubmit({
@@ -340,11 +340,11 @@ export function AdvanceDialog({
 
     const title =
         mode === "commercial_agreed"
-            ? "Agree the commercials"
+            ? "Agree the fee"
             : mode === "in_payment"
               ? "Move to payment"
               : mode === "slot_booked"
-                ? "Book the slot"
+                ? "Book the time"
                 : "";
 
     return (
@@ -378,10 +378,10 @@ export function AdvanceDialog({
                                 value={amount}
                                 onChange={(e) => setAmount(e.target.value)}
                                 className={BOX}
-                                placeholder="e.g. 8000"
+                                placeholder="For example: 8000"
                             />
                             <p className="mt-2 text-meta text-muted-foreground">
-                                Creator quoted ₹{formatRupees(collab?.quoted_rate)} · brand budget{" "}
+                                Creator requested ₹{formatRupees(collab?.quoted_rate)} · brand budget{" "}
                                 {formatFee(collab?.campaign?.budget_per_creator)}
                             </p>
                         </div>
@@ -410,7 +410,7 @@ export function AdvanceDialog({
                                     htmlFor="ad-loc"
                                     className="text-meta font-normal text-muted-foreground"
                                 >
-                                    Where (optional)
+                                    Location (optional)
                                 </Label>
                                 <Input
                                     id="ad-loc"
@@ -418,7 +418,7 @@ export function AdvanceDialog({
                                     value={location}
                                     onChange={(e) => setLocation(e.target.value)}
                                     maxLength={200}
-                                    placeholder="e.g. Ask for Priya at the counter"
+                                    placeholder="For example: ask for Priya at the counter"
                                     className={BOX}
                                 />
                             </div>
@@ -428,9 +428,7 @@ export function AdvanceDialog({
                     {mode === "in_payment" && (
                         <div className="space-y-3">
                             <p className="text-meta text-muted-foreground">
-                                Creator is paid ₹{formatRupees(collab?.agreed_amount)} in full. Our
-                                margin of {feePercent ?? 15}% is added on top of the brand's
-                                invoice.
+                                Creator is paid ₹{formatRupees(collab?.agreed_amount)} in full. Our commission of {feePercent ?? 15}% is added to the brand's invoice.
                             </p>
                             <label className="flex items-center gap-2 text-meta text-muted-foreground">
                                 <input
@@ -440,7 +438,7 @@ export function AdvanceDialog({
                                     onChange={(e) => setOverrideFee(e.target.checked)}
                                     className="h-3.5 w-3.5 accent-primary"
                                 />
-                                Override the fee for this one
+                                Change the commission for this one
                             </label>
                             {overrideFee && (
                                 <Input
@@ -640,7 +638,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                         {campaign?.title}
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
-                        Creators see changes straight away.
+                        Creators see changes immediately.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -675,12 +673,12 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                     </div>
                     <div>
                         <Label className="text-meta font-normal text-muted-foreground">
-                            What it pays
+                            Compensation
                         </Label>
                         <div
                             data-testid={ADMIN_CAMPAIGN_EDIT.compensation}
                             role="radiogroup"
-                            aria-label="What the campaign pays"
+                            aria-label="Compensation type"
                             className="mt-2 grid grid-cols-2 gap-2"
                         >
                             {ALL_COMPENSATION_OPTIONS.map((opt) => {
@@ -766,7 +764,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                             />
                             {filled > 0 && (
                                 <p className="mt-2 text-meta text-muted-foreground">
-                                    {filled} already confirmed, so it can't go below that.
+                                    {filled} already confirmed. The number can't be lower.
                                 </p>
                             )}
                         </div>
@@ -793,8 +791,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 className={BOX}
                             />
                             <p className="mt-2 text-meta text-muted-foreground">
-                                An unanswered draft approves itself after this many days. Applies to
-                                drafts sent from now on.
+                                If a draft gets no response in this many days, it is approved automatically. Applies to drafts sent from now on.
                             </p>
                         </div>
                     )}
@@ -827,7 +824,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 className={BOX}
                             />
                             <p className="mt-2 text-meta text-muted-foreground">
-                                Agreed fees draw down against this. Empty means no cap.
+                                Agreed fees count towards this. Leave blank for no limit.
                             </p>
                         </div>
                     )}
@@ -952,15 +949,15 @@ export function OnBehalfSlotDialog({ open, onOpenChange, collab, onSubmit, submi
     const submit = (e) => {
         e.preventDefault();
         if (!slotId) {
-            setErr("Pick the slot they asked for.");
+            setErr("Choose the time they asked for.");
             return;
         }
         if (personalTable && !time) {
-            setErr("Pick the time inside the window they asked for.");
+            setErr("Choose a time inside the window.");
             return;
         }
         if (reason.trim().length < MIN_REASON) {
-            setErr("Say why you're booking this for them — the creator reads it.");
+            setErr("Enter a reason for the booking. The creator reads it.");
             return;
         }
         setErr("");
@@ -977,25 +974,24 @@ export function OnBehalfSlotDialog({ open, onOpenChange, collab, onSubmit, submi
                 <DialogHeader className="text-left">
                     <p className="text-meta text-muted-foreground">On the creator's behalf</p>
                     <DialogTitle className="app-name text-[1.75rem] leading-tight">
-                        Book a slot for {collab?.creator?.name || "the creator"}
+                        Book a time for {collab?.creator?.name || "the creator"}
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                        The creator gets a message with your reason, and can still hand the slot back.
+                        The creator receives a message with your reason and can still release the booking.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={submit} noValidate className="mt-1 space-y-3">
                     <div>
-                        <Label className="text-meta font-normal text-muted-foreground">Slot</Label>
+                        <Label className="text-meta font-normal text-muted-foreground">Booking time</Label>
                         {slots === null && !err ? (
-                            <p className="mt-2 text-meta text-muted-foreground">Loading slots…</p>
+                            <p className="mt-2 text-meta text-muted-foreground">Loading booking times…</p>
                         ) : (slots || []).length === 0 ? (
                             <p
                                 data-testid={ADMIN_ON_BEHALF.slotsEmpty}
                                 className="mt-2 text-meta text-muted-foreground"
                             >
-                                This campaign has no slots yet. The manager sets them on the
-                                campaign page.
+                                This campaign has no booking times yet. The manager adds them on the campaign page.
                             </p>
                         ) : (
                             <ul data-testid={ADMIN_ON_BEHALF.slots} className="mt-2 space-y-2">
@@ -1070,7 +1066,7 @@ export function OnBehalfSlotDialog({ open, onOpenChange, collab, onSubmit, submi
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
                             rows={3}
-                            placeholder="e.g. You asked us on the phone to put you down for Saturday"
+                            placeholder="For example: you asked us by phone to book Saturday"
                             className={`${BOX} min-h-[5rem] resize-none`}
                         />
                     </div>
@@ -1108,7 +1104,7 @@ export function OnBehalfSlotDialog({ open, onOpenChange, collab, onSubmit, submi
                                 </>
                             ) : (
                                 <>
-                                    Book it for them
+                                    Book time
                                     <ArrowRight className="ml-2 h-4 w-4" />
                                 </>
                             )}

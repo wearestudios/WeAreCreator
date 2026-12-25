@@ -26,17 +26,17 @@ import { formatDateTime } from "@/lib/time";
 
 /** Mirrors `TAKEDOWN_REASONS` in server.py. */
 const REASONS = [
-    { code: "factual_error", label: "Something in it is factually wrong" },
+    { code: "factual_error", label: "It contains a factual error" },
     { code: "off_brand", label: "It misrepresents the brand" },
-    { code: "legal", label: "There's a legal or compliance problem" },
-    { code: "rights", label: "It uses something we don't have the rights to" },
-    { code: "other", label: "Something else" },
+    { code: "legal", label: "There is a legal or compliance problem" },
+    { code: "rights", label: "It uses material we don't have the rights to" },
+    { code: "other", label: "Other" },
 ];
 
 const OUTCOME = {
-    requested: "Waiting on the creator",
-    actioned: "Taken down",
-    declined: "The creator says it's staying up",
+    requested: "Awaiting the creator",
+    actioned: "Removed",
+    declined: "The creator has declined to remove it",
     withdrawn: "Withdrawn",
 };
 
@@ -85,7 +85,7 @@ export default function TakedownPanel({
                     reason_code: code,
                     detail: detail.trim(),
                 }),
-            "Asked — the creator has been told.",
+            "Request sent. The creator has been told.",
         );
 
     const respond = (actioned) =>
@@ -95,7 +95,7 @@ export default function TakedownPanel({
                     actioned,
                     note: note.trim() || null,
                 }),
-            actioned ? "Thanks — recorded." : "Recorded, and they've been told why.",
+            actioned ? "Response recorded." : "Response recorded. The campaign team has been told why.",
         );
 
     return (
@@ -106,13 +106,13 @@ export default function TakedownPanel({
         >
             {(takedown || asking) && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="app-name">Take the post down</h2>
+                    <h2 className="app-name">Request takedown</h2>
                     {/* Late is worked out on the server, like every deadline. */}
                     {takedown && (
                         <span className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-foreground px-4 text-meta font-semibold text-background">
                             {takedown.overdue && <Clock aria-hidden="true" className="h-4 w-4" />}
                             {takedown.overdue
-                                ? "Answer is late"
+                                ? "Response overdue"
                                 : OUTCOME[takedown.state] || takedown.state}
                         </span>
                     )}
@@ -122,7 +122,7 @@ export default function TakedownPanel({
             {takedown && (
                 <div className="mt-3 space-y-2 text-body">
                     <p className="text-muted-foreground">
-                        {takedown.requested_by_name || "Somebody"} asked
+                        {takedown.requested_by_name || "Someone"} asked
                         {takedown.requested_at
                             ? ` on ${formatDateTime(takedown.requested_at)}`
                             : ""}
@@ -131,7 +131,7 @@ export default function TakedownPanel({
                     <p className="whitespace-pre-wrap">{takedown.detail}</p>
                     {pending && takedown.respond_by && (
                         <p className="text-meta text-muted-foreground">
-                            An answer is due by {formatDateTime(takedown.respond_by)}.
+                            Response due by {formatDateTime(takedown.respond_by)}.
                         </p>
                     )}
                     {takedown.response_note && (
@@ -149,7 +149,7 @@ export default function TakedownPanel({
                     data-testid={IDS.open}
                     className="h-12 px-5"
                 >
-                    Ask for it to come down
+                    Request takedown
                 </Button>
             )}
 
@@ -177,7 +177,7 @@ export default function TakedownPanel({
                         maxLength={2000}
                         value={detail}
                         onChange={(e) => setDetail(e.target.value)}
-                        placeholder="What exactly is wrong with it. The creator reads this."
+                        placeholder="Describe exactly what is wrong. The creator reads this."
                         data-testid={IDS.detail}
                         className="rounded-md text-body-lg"
                     />
@@ -213,7 +213,7 @@ export default function TakedownPanel({
                         maxLength={1000}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        placeholder="Anything you want to say about it — required if it's staying up."
+                        placeholder="Add a comment. Required if the post is staying up."
                         data-testid={IDS.note}
                         className="rounded-md text-body-lg"
                     />
@@ -225,7 +225,7 @@ export default function TakedownPanel({
                             className="h-12 px-6"
                         >
                             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                            I've taken it down
+                            I have removed it
                         </Button>
                         <Button
                             variant="outline"
@@ -234,7 +234,7 @@ export default function TakedownPanel({
                             data-testid={IDS.declined}
                             className="h-12 px-5"
                         >
-                            It's staying up
+                            I am keeping it up
                         </Button>
                     </div>
                 </div>

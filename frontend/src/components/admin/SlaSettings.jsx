@@ -32,14 +32,14 @@ const inWords = (hours) => {
 // The server's names for these are the ones the alerts use. These say the wait
 // the way somebody setting it would.
 const WORDS = {
-    creator_verification: "Check a new creator",
-    brand_verification: "Check a new brand",
-    campaign_review: "Check a new campaign",
-    application_response: "Answer a pitch",
+    creator_verification: "Review a new creator",
+    brand_verification: "Review a new brand",
+    campaign_review: "Review a new campaign",
+    application_response: "Respond to an application",
     commercial_agreement: "Agree a fee",
-    slot_booking: "Creator picks a time",
-    draft_review: "Check a draft",
-    content_submission: "Creator posts after the shoot",
+    slot_booking: "Creator books a time",
+    draft_review: "Review a draft",
+    content_submission: "Creator submits content after the shoot",
     payment: "Pay for approved work",
 };
 
@@ -69,9 +69,9 @@ export default function SlaSettings() {
     // The heading is not something this page has to fetch, so it does not wait.
     const header = (
         <div>
-            <h2 className="app-name text-[1.75rem]">When to chase</h2>
+            <h2 className="app-name text-[1.75rem]">Reminders and deadlines</h2>
             <p className="text-meta text-muted-foreground">
-                After this long we send a reminder and show it as late.
+                After this time we send a reminder and mark the item overdue.
             </p>
         </div>
     );
@@ -165,11 +165,11 @@ export default function SlaSettings() {
                                                 }))
                                             }
                                             data-testid={IDS.reset(key)}
-                                            title={`Back to ${inWords(defaults[key])}`}
+                                            title={`Reset to ${inWords(defaults[key])}`}
                                             className="rounded-sm p-1 hover:text-foreground"
                                         >
                                             <RotateCcw className="h-3.5 w-3.5" />
-                                            <span className="sr-only">Back to default</span>
+                                            <span className="sr-only">Reset to default</span>
                                         </button>
                                     )}
                                 </p>

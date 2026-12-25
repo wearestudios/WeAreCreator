@@ -71,27 +71,27 @@ const ROUND = cn(
 const DOOR_REFRESH_MS = 15_000;
 
 const TABS = [
-    { key: "roster", label: "People" },
+    { key: "roster", label: "Creators" },
     { key: "slots", label: "Times" },
     // What the creators were actually asked for. It was on no manager screen
     // at all, so "how many stories was it again?" was a phone call.
-    { key: "brief", label: "Brief" },
+    { key: "brief", label: "Details" },
     { key: "venue", label: "Venue" },
 ];
 
 // Where a delivery has got to, in the place a booked time would be.
 const PARCEL_LINE = {
-    accepted: "Taken on",
-    commercial_agreed: "Waiting for their address",
+    accepted: "Accepted",
+    commercial_agreed: "Waiting for address",
     address_confirmed: "Ready to send",
-    dispatched: "On its way",
-    received: "It arrived",
-    draft_submitted: "Draft sent",
+    dispatched: "Parcel sent",
+    received: "Received",
+    draft_submitted: "Draft submitted",
     draft_approved: "Draft approved",
-    content_submitted: "Posted, waiting for approval",
+    content_submitted: "Content to approve",
     content_approved: "Approved",
-    in_payment: "Being paid",
-    closed: "Finished",
+    in_payment: "Payment in progress",
+    closed: "Completed",
 };
 
 /**
@@ -193,10 +193,10 @@ export default function ManagerCampaign() {
         try {
             if (slotEditor?.slot) {
                 await api.patch(`/manager/slots/${slotEditor.slot.id}`, body);
-                notifySuccess("Slot updated");
+                notifySuccess("Time updated");
             } else {
                 await api.post("/manager/slots", { campaign_id: id, ...body });
-                notifySuccess("Slot added");
+                notifySuccess("Time added");
             }
             setSlotEditor(null);
             await load();
@@ -211,7 +211,7 @@ export default function ManagerCampaign() {
         setBusy(true);
         try {
             await api.delete(`/manager/slots/${slot.id}`);
-            notifySuccess("Slot removed");
+            notifySuccess("Time removed");
             await load();
         } catch (e) {
             notifyError(e);
@@ -283,7 +283,7 @@ export default function ManagerCampaign() {
                         type="button"
                         onClick={() => setDayOf(false)}
                         aria-pressed={true}
-                        aria-label="Leave check-in"
+                        aria-label="Close check-in"
                         data-testid={IDS.dayOfToggle}
                         className={`grid h-11 w-11 flex-none place-items-center rounded-pill bg-foreground text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`}
                     >
@@ -332,9 +332,9 @@ export default function ManagerCampaign() {
                             <p className="mt-1 text-body text-muted-foreground">
                                 {whenText({ ...campaign })}
                                 <span data-testid={ROSTER_IDS.counts}>
-                                    , {isDelivery(roster) ? `${roster.roster.length} confirmed` : `${roster.expected} to come`}
-                                    {roster.attended > 0 ? `, ${roster.attended} came` : ""}
-                                    {roster.no_shows > 0 ? `, ${roster.no_shows} didn't` : ""}
+                                    , {isDelivery(roster) ? `${roster.roster.length} confirmed` : `${roster.expected} expected`}
+                                    {roster.attended > 0 ? `, ${roster.attended} checked in` : ""}
+                                    {roster.no_shows > 0 ? `, ${roster.no_shows} no-show` : ""}
                                 </span>
                             </p>
                         </div>
@@ -477,8 +477,7 @@ function RosterList({ rows, delivery, onRecord }) {
     if (rows.length === 0) {
         return (
             <EmptyState testid={ROSTER_IDS.empty} Icon={Users}>
-                Nobody is confirmed on this campaign yet. Creators appear here once the
-                brand takes them on.
+                No accepted creators yet. They appear here once the brand accepts them.
             </EmptyState>
         );
     }
@@ -510,7 +509,7 @@ function RosterList({ rows, delivery, onRecord }) {
                                     ? formatTime(r.slot_time)
                                     : delivery
                                       ? PARCEL_LINE[r.state] || ""
-                                      : "No time yet"}
+                                      : "No time booked"}
                             </span>
                             {/* Still to come is what every row starts as, so it
                                 is said by the time beside it and not a pill. */}
@@ -529,7 +528,7 @@ function RosterList({ rows, delivery, onRecord }) {
                                     data-testid={ROSTER_IDS.rowPending(r.collaboration_id)}
                                     className="rounded-pill bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
                                 >
-                                    Waiting on you
+                                    To confirm
                                 </span>
                             )}
                             {/* **WeAre booked this one, not the creator.** The
@@ -571,7 +570,7 @@ function RosterList({ rows, delivery, onRecord }) {
                                 data-testid={ROSTER_IDS.rowCancelReason(r.collaboration_id)}
                                 className="mt-1 text-meta text-muted-foreground"
                             >
-                                Released their slot: {r.slot_cancel_reason}
+                                Released their booking: {r.slot_cancel_reason}
                             </p>
                         )}
                         {r.reschedule_reason && (
@@ -579,7 +578,7 @@ function RosterList({ rows, delivery, onRecord }) {
                                 data-testid={ROSTER_IDS.rowRescheduleReason(r.collaboration_id)}
                                 className="mt-1 text-meta text-muted-foreground"
                             >
-                                Moved: {r.reschedule_reason}
+                                Rescheduled: {r.reschedule_reason}
                             </p>
                         )}
                     </div>
@@ -590,7 +589,7 @@ function RosterList({ rows, delivery, onRecord }) {
                         <button
                             type="button"
                             onClick={() => onRecord?.(r)}
-                            aria-label={`Record performance for ${r.name}`}
+                            aria-label={`Record results for ${r.name}`}
                             data-testid={ROSTER_IDS.rowPerformance(r.collaboration_id)}
                             className={ROUND}
                         >
@@ -622,8 +621,7 @@ function SlotList({ slots, rules, busy, onAdd, onEdit, onDelete }) {
             <ShootWindowNote campaign={rules} />
             {slots.length === 0 ? (
                 <EmptyState testid={SLOT_IDS.empty} Icon={CalendarClock}>
-                    No slots yet. Creators can't book until there's something to book
-                    into.
+                    No times yet. Creators can't book until you add one.
                 </EmptyState>
             ) : (
                 <ul data-testid={SLOT_IDS.list} className="space-y-3">
@@ -650,7 +648,7 @@ function SlotList({ slots, rules, busy, onAdd, onEdit, onDelete }) {
                                             (full ? "text-foreground" : "text-muted-foreground")
                                         }
                                     >
-                                        {s.booked_count}/{s.capacity} taken
+                                        {s.booked_count}/{s.capacity} booked
                                         {full ? " · full" : ` · ${s.spots_left} left`}
                                     </p>
                                     {/* Labelled, never refused: this slot was
@@ -662,16 +660,14 @@ function SlotList({ slots, rules, busy, onAdd, onEdit, onDelete }) {
                                             data-testid={SCHEDULING.slotOutside(s.id)}
                                             className="mt-2 text-meta leading-relaxed text-state-pending"
                                         >
-                                            Outside the brand's shoot days or hours —
-                                            it predates the restriction. Worth a call
-                                            before anyone else books it.
+                                            Outside the brand's available days or hours, and created before they were set. Check with the venue before anyone else books it.
                                         </p>
                                     )}
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => onEdit(s)}
-                                    aria-label="Edit slot"
+                                    aria-label="Edit time"
                                     data-testid={SLOT_IDS.rowEdit(s.id)}
                                     className={ROUND}
                                 >
@@ -684,7 +680,7 @@ function SlotList({ slots, rules, busy, onAdd, onEdit, onDelete }) {
                                         type="button"
                                         disabled={busy}
                                         onClick={() => onDelete(s)}
-                                        aria-label="Delete slot"
+                                        aria-label="Delete time"
                                         data-testid={SLOT_IDS.rowDelete(s.id)}
                                         className={ROUND}
                                     >
@@ -716,8 +712,7 @@ function VenuePanel({ campaign }) {
     if (!has) {
         return (
             <EmptyState testid={VENUE_IDS.empty} Icon={MapPin}>
-                No venue details on this campaign yet. The brand adds them to the brief —
-                ask the WeAre team if you need them.
+                No venue details yet. If you need them, ask the WeAre team.
             </EmptyState>
         );
     }
@@ -778,7 +773,7 @@ function VenuePanel({ campaign }) {
                             className={`${SIDE_BUTTON} mt-4 bg-muted`}
                         >
                             <Phone className="h-4 w-4" />
-                            Call them
+                            Call contact
                         </a>
                     )}
                 </div>

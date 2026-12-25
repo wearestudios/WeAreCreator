@@ -56,9 +56,9 @@ const BLANK = {
 };
 
 const KINDS = [
-    { value: "launch", label: "Launch", line: "One evening, everyone together" },
-    { value: "group_event", label: "Group event", line: "A few sittings" },
-    { value: "personal_table", label: "Personal table", line: "Creators pick a time" },
+    { value: "launch", label: "Launch", line: "One date, all creators together" },
+    { value: "group_event", label: "Group event", line: "Several time slots on one date" },
+    { value: "personal_table", label: "Personal table", line: "Each creator chooses a time" },
 ];
 
 const FORMAT_LABELS = {
@@ -73,7 +73,7 @@ const FORMAT_LABELS = {
 const FEE_LABEL = {
     fixed: "Fee for each creator",
     negotiated: "Guide fee for each creator",
-    travel: "Travel money for each creator",
+    travel: "Travel allowance for each creator",
 };
 
 // The settings an old campaign carries that have no box here. They come across
@@ -126,21 +126,21 @@ export function whatIsMissing(form, brand, sittings) {
     if (!form.title.trim()) out.push("a name");
     if (!brand.name) out.push("the brand");
     if (form.campaign_type === "personal_table") {
-        if (!form.start_date || !form.end_date) out.push("the first and last day");
+        if (!form.start_date || !form.end_date) out.push("the start and end dates");
     } else {
         if (!form.event_date) out.push("the day");
         if (form.campaign_type === "launch" && !form.event_time) out.push("the start time");
         if (form.campaign_type === "group_event" && sittings.some((s) => !s.time))
-            out.push("a time for every sitting");
+            out.push("a time for each slot");
     }
-    if (!form.compensation_type) out.push("how it pays");
+    if (!form.compensation_type) out.push("the compensation type");
     else if (form.compensation_type === "barter") {
         if (!form.barter_description.trim()) out.push("what creators get");
     } else if (!(Number(form.budget_per_creator) > 0)) {
-        out.push(form.compensation_type === "travel" ? "the travel money" : "the fee");
+        out.push(form.compensation_type === "travel" ? "the travel allowance" : "the fee");
     }
-    if (!toDeliverableItems(form.deliverable_items).length) out.push("what creators make");
-    if (!form.brief.trim()) out.push("the brief");
+    if (!toDeliverableItems(form.deliverable_items).length) out.push("the deliverables");
+    if (!form.brief.trim()) out.push("the campaign description");
     if (!form.area.trim()) out.push("the neighbourhood");
     return out;
 }
@@ -242,7 +242,7 @@ function totalLine(form) {
     const who = `${n} creator${n === 1 ? "" : "s"}`;
     if (form.compensation_type === "negotiated")
         return `About ${total} for ${who}, once each fee is agreed.`;
-    if (form.compensation_type === "travel") return `${total} in travel money for ${who}.`;
+    if (form.compensation_type === "travel") return `${total} in travel allowances for ${who}.`;
     return `The total is ${total} for ${who}.`;
 }
 
@@ -343,7 +343,7 @@ export default function NewCampaign({ onCreated }) {
             });
         } catch (err) {
             toast.error(
-                formatApiError(err, "That couldn't be filled in. The form still works by hand."),
+                formatApiError(err, "The form couldn't be filled in automatically. You can still complete it yourself."),
             );
         } finally {
             setFilling(false);
@@ -390,7 +390,7 @@ export default function NewCampaign({ onCreated }) {
                         headers: { "Content-Type": "multipart/form-data" },
                     });
                 } catch (err) {
-                    toast.error(`The campaign is saved, but not its photo. ${formatApiError(err)}`);
+                    toast.error(`The campaign was saved, but the photo wasn't. ${formatApiError(err)}`);
                 }
             }
             notifySuccess(status === "draft" ? "Draft saved" : "Campaign is live");
@@ -414,7 +414,7 @@ export default function NewCampaign({ onCreated }) {
             <PageHead title="New campaign">
                 {old.length > 0 && (
                     <FilterSelect
-                        label="Start from an old one"
+                        label="Copy a previous campaign"
                         value={from}
                         onChange={startFrom}
                         testid={IDS.campaignFrom}
@@ -454,8 +454,8 @@ export default function NewCampaign({ onCreated }) {
                                 {filling
                                     ? "Filling in…"
                                     : writer.remaining <= 0
-                                      ? "None left today"
-                                      : "Fill the form"}
+                                      ? "No drafts left today"
+                                      : "Fill in the form"}
                             </button>
                         </form>
                     )}
@@ -465,7 +465,7 @@ export default function NewCampaign({ onCreated }) {
                             role="status"
                             className="space-y-1.5 px-5 text-body text-muted-foreground"
                         >
-                            <p>Filled in. Read it through before you publish.</p>
+                            <p>Form filled in. Check every detail before you publish.</p>
                             {filled.notices.map((n) => (
                                 <p key={n}>{n}</p>
                             ))}
@@ -475,14 +475,14 @@ export default function NewCampaign({ onCreated }) {
                                     {words(
                                         filled.conflicts.map((k) => DRAFT_FIELDS[k].toLowerCase()),
                                     )}
-                                    , so that stayed as it was.{" "}
+                                    , so that was not replaced.{" "}
                                     <button
                                         type="button"
                                         onClick={replaceRest}
                                         data-testid={IDS.campaignReplace}
                                         className={`rounded-sm font-medium text-foreground underline underline-offset-4 ${FOCUS}`}
                                     >
-                                        Replace it too
+                                        Replace it
                                     </button>
                                 </p>
                             )}
@@ -495,7 +495,7 @@ export default function NewCampaign({ onCreated }) {
                                 value={form.title}
                                 onChange={set("title")}
                                 maxLength={140}
-                                placeholder="What creators will see"
+                                placeholder="Creators will see"
                                 data-testid={IDS.campaignTitle}
                                 className={FIELD}
                             />
@@ -507,7 +507,7 @@ export default function NewCampaign({ onCreated }) {
                                 list="new-campaign-brands"
                                 maxLength={120}
                                 autoComplete="off"
-                                placeholder="Pick one or type a new name"
+                                placeholder="Choose a brand or enter a new name"
                                 data-testid={IDS.campaignBrand}
                                 className={FIELD}
                             />
@@ -520,13 +520,13 @@ export default function NewCampaign({ onCreated }) {
                     </div>
                     {brand.ambiguous && (
                         <p role="alert" className="px-5 text-body text-state-danger">
-                            Two brands have that name. Pick the right one from the list.
+                            Two brands have that name. Choose the right one from the list.
                         </p>
                     )}
 
                     <div
                         role="radiogroup"
-                        aria-label="Kind of campaign"
+                        aria-label="Campaign type"
                         data-testid={IDS.campaignType}
                         className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                     >
@@ -558,7 +558,7 @@ export default function NewCampaign({ onCreated }) {
                     <div className="grid grid-cols-2 gap-3">
                         {isTable ? (
                             <>
-                                <FieldCard label="First day">
+                                <FieldCard label="Start date">
                                     <input
                                         type="date"
                                         min={todayKey()}
@@ -612,7 +612,7 @@ export default function NewCampaign({ onCreated }) {
                                 <div key={i} className={`${CARD} flex items-center gap-3`}>
                                     <label className="min-w-0 flex-1">
                                         <span className="block text-meta text-muted-foreground">
-                                            {sittings.length === 1 ? "Starts" : `Sitting ${i + 1}`}
+                                            {sittings.length === 1 ? "Starts" : `Time ${i + 1}`}
                                         </span>
                                         <input
                                             type="time"
@@ -657,7 +657,7 @@ export default function NewCampaign({ onCreated }) {
                                             </label>
                                             <button
                                                 type="button"
-                                                aria-label={`Remove sitting ${i + 1}`}
+                                                aria-label={`Remove time ${i + 1}`}
                                                 onClick={() =>
                                                     setSittings((rows) =>
                                                         rows.filter((_, j) => j !== i),
@@ -679,14 +679,14 @@ export default function NewCampaign({ onCreated }) {
                                 data-testid={IDS.campaignAddSitting}
                                 className={`flex min-h-[4.75rem] items-center justify-center gap-2 rounded-xl bg-muted text-body font-semibold transition-colors duration-150 hover:bg-border ${FOCUS}`}
                             >
-                                <Plus aria-hidden className="h-4 w-4" /> Another sitting
+                                <Plus aria-hidden className="h-4 w-4" /> Add another time
                             </button>
                         </div>
                     )}
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <SelectCard
-                            label="How it pays"
+                            label="Compensation"
                             value={form.compensation_type}
                             onChange={(v) => put({ compensation_type: v })}
                             placeholder="Choose"
@@ -694,7 +694,7 @@ export default function NewCampaign({ onCreated }) {
                             testid={IDS.campaignCompensation}
                         />
                         {isBarter ? (
-                            <FieldCard label="What each creator gets">
+                            <FieldCard label="What each creator receives">
                                 <input
                                     value={form.barter_description}
                                     onChange={set("barter_description")}
@@ -757,13 +757,13 @@ export default function NewCampaign({ onCreated }) {
                         ))}
                     </div>
 
-                    <FieldCard label="The brief">
+                    <FieldCard label="Description">
                         <textarea
                             rows={5}
                             value={form.brief}
                             onChange={set("brief")}
                             maxLength={5000}
-                            placeholder="What to shoot, and what matters most."
+                            placeholder="What to film or photograph, and the key message."
                             data-testid={IDS.campaignBrief}
                             className="w-full resize-y border-0 bg-transparent p-0 text-body-lg outline-none focus-visible:!outline-none placeholder:text-muted-foreground"
                         />
@@ -782,7 +782,7 @@ export default function NewCampaign({ onCreated }) {
                                 value={form.area}
                                 onChange={set("area")}
                                 maxLength={80}
-                                placeholder="Where creators go"
+                                placeholder="Location"
                                 data-testid={IDS.campaignArea}
                                 className={FIELD}
                             />
@@ -886,11 +886,11 @@ export default function NewCampaign({ onCreated }) {
 
                     {asked && missing.length > 0 ? (
                         <p role="alert" className="text-center text-body text-state-danger">
-                            Still needed: {words(missing)}.
+                            Required: {words(missing)}.
                         </p>
                     ) : unchecked ? (
                         <p className="text-center text-body text-muted-foreground">
-                            {brand.name} hasn&apos;t been checked yet, so this can only be a draft.
+                            {brand.name} is not verified yet, so this can only be saved as a draft.
                         </p>
                     ) : (
                         total && (

@@ -11,7 +11,7 @@ import { Sparkles } from "lucide-react";
 import { api, apiErrorCode, formatApiError } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const FAILED = "Couldn't draft this — fill it in below.";
+const FAILED = "A draft couldn't be written. Please fill in the form below.";
 // A little over the server's own twenty, so its answer arrives first.
 const CLIENT_TIMEOUT_MS = 22000;
 
@@ -65,7 +65,7 @@ export default function BriefWriter({ status, hasDraft, onDraft }) {
                 </span>
                 <div className="min-w-[12rem] flex-1">
                     <label htmlFor="brief-writer-input" className="block text-meta text-muted-foreground">
-                        Say it in a line or two and we fill the form
+                        Describe the campaign in a line or two and we fill in the form
                     </label>
                     <textarea
                         id="brief-writer-input"
@@ -75,7 +75,7 @@ export default function BriefWriter({ status, hasDraft, onDraft }) {
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         disabled={busy}
-                        placeholder="What you want made, for whom, and when"
+                        placeholder="What you want made, for whom and when"
                         className="mt-0.5 block w-full resize-none border-0 bg-transparent p-0 text-[1.125rem] outline-none focus-visible:!outline-none placeholder:text-muted-foreground"
                     />
                 </div>
@@ -86,11 +86,11 @@ export default function BriefWriter({ status, hasDraft, onDraft }) {
                     data-testid="brief-writer-submit"
                     className="h-11 w-full flex-none rounded-pill bg-muted px-5 text-body font-semibold transition-colors duration-150 hover:bg-border disabled:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
                 >
-                    {busy ? "Drafting…" : hasDraft ? "Write it again" : "Fill the form"}
+                    {busy ? "Drafting…" : hasDraft ? "Regenerate" : "Fill the form"}
                 </button>
             </div>
             <p className="mt-3 text-meta text-muted-foreground">
-                English, Kannada or Hinglish. You check it all before anything is sent.{" "}
+                Write in English, Kannada or Hinglish. You review everything before it is sent.{" "}
                 <span data-testid="brief-writer-remaining">
                     {spent ? "No drafts left today" : `${left} of ${status.limit} drafts left today`}
                 </span>
@@ -104,7 +104,7 @@ export default function BriefWriter({ status, hasDraft, onDraft }) {
             ) : null}
             {busy ? (
                 <p role="status" className="sr-only">
-                    Drafting your brief
+                    Writing your draft
                 </p>
             ) : null}
             {error ? (

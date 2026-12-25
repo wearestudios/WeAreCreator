@@ -62,9 +62,7 @@ export function PerformanceRollup({ performance: p, scope = "campaign", action }
                     data-testid={IDS.empty}
                     className="app-card p-5 text-body text-muted-foreground md:p-7"
                 >
-                    Nothing measured yet. Once a creator submits content, record what the
-                    post did — from Instagram where they've connected it, or by hand from
-                    whatever they can see.
+                    No figures yet. Once a creator submits content, record its results from Instagram or enter them by hand.
                 </p>
             ) : (
                 <div data-testid={IDS.rollup}>
@@ -98,15 +96,13 @@ export function PerformanceRollup({ performance: p, scope = "campaign", action }
                             <p className="text-body leading-relaxed text-muted-foreground">
                                 {p.awaiting_payment_deliveries}{" "}
                                 {p.awaiting_payment_deliveries === 1 ? "delivery is" : "deliveries are"}{" "}
-                                waiting on payment, so {p.awaiting_payment_deliveries === 1 ? "its" : "their"}{" "}
-                                reach isn't in the cost figure yet.
+                                awaiting payment, so {p.awaiting_payment_deliveries === 1 ? "its" : "their"}{" "}
+                                reach is not included in the cost yet.
                             </p>
                         )}
                         {p.creators_delivered > p.with_reach && (
                             <p className="text-body leading-relaxed text-muted-foreground">
-                                {p.with_reach} of {p.creators_delivered} deliveries have reach
-                                figures — {scope === "brand" ? "these totals are" : "the totals above are"} a
-                                floor, not a final number.
+                                {p.with_reach} of {p.creators_delivered} deliveries have reach figures, so {scope === "brand" ? "these totals are" : "the totals above are"} a minimum, not a final figure.
                             </p>
                         )}
                     </div>
@@ -153,8 +149,7 @@ export function PerformancePanel({ collaborationId, performance, delivered, onSa
         return (
             <Panel data-testid={IDS.panel}>
                 <p className="text-body leading-relaxed text-muted-foreground">
-                    Nothing to measure yet — performance is recorded once content has been
-                    submitted.
+                    No content submitted yet. Results can be recorded once a creator submits their post.
                 </p>
             </Panel>
         );
@@ -184,15 +179,14 @@ export function PerformancePanel({ collaborationId, performance, delivered, onSa
                             <span data-testid={IDS.source}>
                                 {performance.source === "instagram"
                                     ? "Measured via Instagram"
-                                    : `Entered by ${performance.captured_by_name || "someone"}`}
+                                    : `Entered by ${performance.captured_by_name || "unknown"}`}
                             </span>
                             <span>{formatDateTime(performance.captured_at)}</span>
                         </div>
                     </>
                 ) : (
                     <p className="text-body leading-relaxed text-muted-foreground">
-                        No reading yet. Pull it from Instagram if they've connected their
-                        account, or type in what they can see.
+                        No figures yet. Import them from Instagram if the creator has connected it, or enter them by hand.
                     </p>
                 )}
 
@@ -209,7 +203,7 @@ export function PerformancePanel({ collaborationId, performance, delivered, onSa
                         ) : (
                             <RefreshCw className="mr-2 h-4 w-4" />
                         )}
-                        Pull from Instagram
+                        Import from Instagram
                     </Button>
                     <Button
                         variant="outline"
@@ -267,13 +261,13 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
             if (raw === "") continue;
             const n = Number(raw);
             if (!Number.isFinite(n) || n < 0) {
-                setErr(`${m.label} has to be a number, or left blank.`);
+                setErr(`${m.label} must be a number, or left blank.`);
                 return;
             }
             body[m.key] = Math.round(n);
         }
         if (Object.keys(body).length === 0) {
-            setErr("Give at least one number — an empty reading isn't a reading.");
+            setErr("Enter at least one figure.");
             return;
         }
         setBusy(true);
@@ -282,7 +276,7 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
                 `/admin/collaborations/${collaborationId}/performance`,
                 body,
             );
-            notifySuccess("Performance recorded");
+            notifySuccess("Results recorded");
             onSaved?.(data);
         } catch (error) {
             notifyError(error);
@@ -302,10 +296,10 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
                         Performance
                     </p>
                     <DialogTitle className="app-name text-[1.75rem] leading-tight">
-                        What did the post do?
+                        Post results
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                        Fill in what you can see and leave the rest blank.
+                        Enter the figures you have and leave the rest blank.
                         
 
                     </DialogDescription>
@@ -339,9 +333,7 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
                     </div>
 
                     <p className="text-body leading-relaxed text-muted-foreground">
-                        Engagement rate is worked out from likes, comments and saves
-                        against reach — you don't enter it, so it can never disagree with
-                        the numbers above it.
+                        Engagement rate is calculated from likes, comments and saves against reach.
                     </p>
 
                     {err && <p className="text-meta text-destructive">{err}</p>}

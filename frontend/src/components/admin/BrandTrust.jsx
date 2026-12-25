@@ -31,8 +31,8 @@ export default function BrandTrust({ userId, trust, onChanged }) {
             });
             notifySuccess(
                 action === "revoke"
-                    ? "Their campaigns go back through review"
-                    : "Trust restored"
+                    ? "Campaigns now need approval"
+                    : "Automatic publishing restored"
             );
             setAsking(null);
             setReason("");
@@ -53,28 +53,26 @@ export default function BrandTrust({ userId, trust, onChanged }) {
                     <ShieldOff aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
                 )}
                 {trust.trusted
-                    ? "Their campaigns publish without waiting on us."
-                    : "Their campaigns wait for a review."}
+                    ? "Campaigns go live without approval."
+                    : "Campaigns need approval before going live."}
             </p>
 
             <p className={`${TEXT.meta} text-muted-foreground`}>
                 {/* The count either way, because "not trusted" with no number
                     beside it gives somebody nothing to act on. */}
                 {trust.approvals} approved
-                {trust.rejections > 0 && `, ${trust.rejections} sent back`}
+                {trust.rejections > 0 && `, ${trust.rejections} returned`}
                 {" · "}
                 {trust.rejections > 0
-                    ? "a single rejection ends it — we read every brief from a brand we have had to send one back to"
+                    ? "one returned campaign ends automatic publishing."
                     : trust.remaining
-                    ? `${trust.remaining} more clean approval${
-                          trust.remaining === 1 ? "" : "s"
-                      } and they stop queueing`
-                    : `${trust.threshold} clean approvals is the bar`}
+                    ? `${trust.remaining} more ${trust.remaining === 1 ? "approval" : "approvals"} until campaigns go live automatically`
+                    : `${trust.threshold} approvals in a row are required`}
             </p>
 
             {trust.revoked && (
                 <p className="rounded-md border border-state-pending/30 bg-state-pending-wash p-3 text-meta text-state-pending">
-                    Revoked by hand: {trust.revoked_reason}
+                    Turned off by an admin: {trust.revoked_reason}
                 </p>
             )}
 
@@ -86,7 +84,7 @@ export default function BrandTrust({ userId, trust, onChanged }) {
                     data-testid={trust.revoked ? IDS.restore : IDS.revoke}
                     className="min-h-[2.75rem] border-input bg-transparent sm:min-h-0"
                 >
-                    {trust.revoked ? "Let them publish again" : "Send their briefs back to review"}
+                    {trust.revoked ? "Allow automatic publishing" : "Require approval again"}
                 </Button>
             )}
 
@@ -99,8 +97,8 @@ export default function BrandTrust({ userId, trust, onChanged }) {
                         onChange={(e) => setReason(e.target.value)}
                         placeholder={
                             asking === "revoke"
-                                ? "Why. e.g. Two briefs in a row needed edits after publication."
-                                : "Why. e.g. Spoke to them; the briefing problem is sorted."
+                                ? "Reason. For example: two campaigns in a row needed edits after publication."
+                                : "Reason. For example: we spoke to them and the problem is resolved."
                         }
                         data-testid={IDS.reason}
                         className="rounded-md border-border bg-background/60 text-body focus-visible:ring-ring"

@@ -46,7 +46,7 @@ import { useAdminConsole } from "@/pages/AdminConsole";
 
 const STATE_LABEL = {
     unsubmitted: "Not submitted",
-    pending_verification: "Waiting on us",
+    pending_verification: "Awaiting our review",
     verified: "Verified",
     rejected: "Rejected",
 };
@@ -172,13 +172,13 @@ export default function BrandDetailPage() {
                                 value:
                                     [brand.manager_name, brand.manager_designation]
                                         .filter(Boolean)
-                                        .join(", ") || "Nobody named",
+                                        .join(", ") || "Not provided",
                             },
                             {
-                                label: "Papers",
+                                label: "Documents",
                                 value: data.documents.length
                                     ? `${data.documents.length} on file`
-                                    : "None sent yet",
+                                    : "None submitted",
                             },
                         ]}
                     />
@@ -260,7 +260,7 @@ export default function BrandDetailPage() {
                                 data-testid={IDS.campaignsEmpty}
                                 className="text-body text-muted-foreground"
                             >
-                                They haven't posted anything yet.
+                                No campaigns yet.
                             </p>
                         ) : (
                             <ul>
@@ -296,7 +296,7 @@ export default function BrandDetailPage() {
                     </section>
 
                     <DetailTabs
-                        label="More about this brand"
+                        label="More details"
                         tabs={[
                             {
                                 key: "business",
@@ -329,7 +329,7 @@ export default function BrandDetailPage() {
                                         know what they were told to fix. */}
                                                     {brand.previous_verification_reason && (
                                                         <Field
-                                                            label="Last time we asked for"
+                                                            label="Last request to brand"
                                                             className="sm:col-span-2"
                                                         >
                                                             {brand.previous_verification_reason}
@@ -373,7 +373,7 @@ export default function BrandDetailPage() {
                                         <Section id="manager" title="Brand manager">
                                             <Panel data-testid={IDS.manager}>
                                                 <p className="font-bold text-h3">
-                                                    {brand.manager_name || "Nobody named"}
+                                                    {brand.manager_name || "Not provided"}
                                                 </p>
                                                 <p className="mt-1 text-meta text-muted-foreground">
                                                     {brand.manager_designation || "—"}
@@ -391,15 +391,11 @@ export default function BrandDetailPage() {
                                                 </dl>
                                                 {brand.contact_email_is_free_domain && (
                                                     <p className="mt-5 rounded-md border border-state-pending/30 bg-state-pending-wash p-3 text-body leading-relaxed text-state-pending">
-                                                        That's a free mail address. Not a problem on
-                                                        its own — plenty of real small businesses
-                                                        use one — but a domain address is the
-                                                        cheapest evidence somebody works there.
+                                                        This is a free email address. Many small businesses use one, but an address on the company's own domain is stronger evidence.
                                                     </p>
                                                 )}
                                                 <p className="mt-5 text-body leading-relaxed text-muted-foreground">
-                                                    One login per brand. There is no way to add a
-                                                    second.
+                                                    Each brand has one login. A second can't be added.
                                                 </p>
                                             </Panel>
                                         </Section>
@@ -410,7 +406,7 @@ export default function BrandDetailPage() {
                             // one was uploaded.
                             {
                                 key: "papers",
-                                label: "Papers",
+                                label: "Documents",
                                 count: data.documents.length,
                                 node: (
                                     <Section
@@ -434,7 +430,7 @@ export default function BrandDetailPage() {
                                 label: "Money",
                                 node: allAccess && (
                                     <>
-                                        <Section id="invoices" title="What they owe us">
+                                        <Section id="invoices" title="Outstanding invoices">
                                             <BrandInvoices
                                                 userId={id}
                                                 owing={data.invoices}
@@ -442,7 +438,7 @@ export default function BrandDetailPage() {
                                                 onChanged={load}
                                             />
                                         </Section>
-                                        <Section id="commission" title="What we charge them">
+                                        <Section id="commission" title="Commission">
                                             <CommissionControl
                                                 label="Commission on this brand"
                                                 endpoint={`/admin/brands/${id}/commission`}
@@ -486,14 +482,14 @@ export default function BrandDetailPage() {
                                 label: "Our side",
                                 node: (
                                     <>
-                                        <Section id="team" title="Who at WeAre runs this">
+                                        <Section id="team" title="WeAre team on this brand">
                                             <BrandTeamPanel brandId={id} canAssign={allAccess} />
                                         </Section>
                                         {allAccess && (
                                             <>
                                                 <Section
                                                     id="trust"
-                                                    title="Reviewing their campaigns"
+                                                    title="Campaign approval"
                                                 >
                                                     <BrandTrust
                                                         userId={id}
@@ -503,7 +499,7 @@ export default function BrandDetailPage() {
                                                 </Section>
                                                 <Section
                                                     id="homepage-logo"
-                                                    title="On the home page"
+                                                    title="Home page logo"
                                                 >
                                                     <BrandHomepageLogo
                                                         userId={id}
@@ -523,13 +519,13 @@ export default function BrandDetailPage() {
                                 node: allAccess && (
                                     <Section
                                         id="audit"
-                                        title="Everything that happened"
+                                        title="Activity"
                                         count={audit?.length}
                                     >
                                         <AuditTrail
                                             rows={audit}
                                             formatWhen={formatDateTime}
-                                            emptyMessage="Nothing recorded against this brand yet."
+                                            emptyMessage="No activity yet."
                                         />
                                     </Section>
                                 ),
@@ -544,7 +540,7 @@ export default function BrandDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Reject"
                 title={brand?.business_name}
-                description="The brand is told what you write here, and it's what they'll fix before resubmitting."
+                description="The brand reads this and uses it to correct the details before resubmitting."
                 confirmLabel="Reject"
                 submitting={busy === "reject"}
                 onSubmit={(body) =>
@@ -566,7 +562,7 @@ export default function BrandDetailPage() {
                 // directory was removed outright. Naming gates that no longer
                 // exist makes the rest of the sentence hard to trust at the
                 // moment somebody is deciding to pull a business off the air.
-                description="Takes the brand back behind the gate. Their live campaigns stop reaching creators — publishing, the shortlist and every approval close until they are verified again."
+                description="Removes this brand's verification. Its live campaigns stop reaching creators, and publishing, shortlisting and approvals are closed until it is verified again."
                 confirmLabel="Unverify"
                 destructive
                 submitting={busy === "unverify"}

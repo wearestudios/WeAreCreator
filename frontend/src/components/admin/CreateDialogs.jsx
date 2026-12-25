@@ -153,7 +153,7 @@ export function CreateBrandDialog({ open, onOpenChange, onCreated }) {
             title="New brand"
             // Said plainly, because it is the consequential part: this is not a
             // way around verification, it is the record of one.
-            blurb="This marks the brand as checked, so only add one you have checked yourself."
+            blurb="This marks the brand as verified. Only add a brand you have checked yourself."
             submitLabel="Add brand"
             onSubmit={async () => {
                 const body = Object.fromEntries(
@@ -193,7 +193,7 @@ export function CreateBrandDialog({ open, onOpenChange, onCreated }) {
                         className={FIELD}
                     />
                 </FieldCard>
-                <FieldCard label="WhatsApp" hint="They sign in with this.">
+                <FieldCard label="WhatsApp" hint="Used to sign in.">
                     <input
                         required
                         placeholder="+919876543210"
@@ -257,7 +257,7 @@ export function CreateCreatorDialog({ open, onOpenChange, onCreated }) {
             title="New creator"
             // The rest of the profile is theirs to fill in. Saying so here is
             // what stops somebody typing a follower count they half-remember.
-            blurb="This marks them as checked. They fill in the rest of their profile themselves."
+            blurb="This marks the creator as verified. They complete the rest of their profile themselves."
             submitLabel="Add creator"
             onSubmit={async () => {
                 const body = Object.fromEntries(

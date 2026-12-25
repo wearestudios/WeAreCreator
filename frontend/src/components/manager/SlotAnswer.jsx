@@ -42,10 +42,10 @@ export default function SlotAnswer({ rows, onChanged }) {
             await api.post(
                 `/manager/collaborations/${row.collaboration_id}/slot/confirm`,
             );
-            notifySuccess(`${row.name || "The creator"} is confirmed and has been told`);
+            notifySuccess(`${row.name || "The creator"}'s booking is confirmed`);
             await onChanged?.();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be confirmed." });
+            notifyError(err, { fallback: "The booking couldn't be confirmed." });
         } finally {
             setBusyId(null);
         }
@@ -59,11 +59,11 @@ export default function SlotAnswer({ rows, onChanged }) {
                 `/manager/collaborations/${row.collaboration_id}/slot/decline`,
                 { reason },
             );
-            notifySuccess("Turned down — they can pick another time");
+            notifySuccess("Booking declined. The creator can choose another time");
             setDecliningFor(null);
             await onChanged?.();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be turned down." });
+            notifyError(err, { fallback: "The booking couldn't be declined." });
         } finally {
             setBusyId(null);
         }
@@ -77,8 +77,8 @@ export default function SlotAnswer({ rows, onChanged }) {
             <p className="flex items-center gap-2 text-body font-semibold">
                 <CalendarClock aria-hidden="true" className="h-3.5 w-3.5" />
                 {waiting.length === 1
-                    ? "A booking is waiting on you"
-                    : `${waiting.length} bookings are waiting on you`}
+                    ? "1 booking to confirm"
+                    : `${waiting.length} bookings to confirm`}
             </p>
 
             <ul className="mt-4 space-y-3">
@@ -98,7 +98,7 @@ export default function SlotAnswer({ rows, onChanged }) {
                             >
                                 {r.name || "A creator"}
                             </Link>{" "}
-                            asked for{" "}
+                            requested{" "}
                             <span className="text-foreground">
                                 {r.slot_time
                                     ? `${formatDay(r.slot_time)}, ${formatTime(r.slot_time)}`
@@ -125,7 +125,7 @@ export default function SlotAnswer({ rows, onChanged }) {
                                 className="border-0 bg-muted hover:bg-border sm:flex-1"
                             >
                                 <X className="mr-2 h-4 w-4" />
-                                Doesn't work
+                                Decline
                             </BigButton>
                         </div>
                     </li>
@@ -162,7 +162,7 @@ function DeclineSheet({ row, busy, onClose, onSubmit }) {
 
     const submit = () => {
         if (reason.trim().length < 3) {
-            setErr("Say why — otherwise they pick the same time again.");
+            setErr("Enter a reason, so they don't choose the same time again.");
             return;
         }
         onSubmit(reason.trim());
@@ -176,11 +176,10 @@ function DeclineSheet({ row, busy, onClose, onSubmit }) {
                 className="rounded-t-xl border-t border-border bg-card"
             >
                 <SheetTitle className="text-h3 font-bold leading-tight">
-                    That time doesn't work?
+                    Decline this time
                 </SheetTitle>
                 <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                    {row?.name || "They"} keep their place on the campaign and can pick
-                    another slot. They see what you write here.
+                    {row?.name || "They"} keep their place on the campaign and can choose another time. They read your reason.
                 </SheetDescription>
 
                 <Textarea
@@ -189,7 +188,7 @@ function DeclineSheet({ row, busy, onClose, onSubmit }) {
                     rows={3}
                     maxLength={500}
                     data-testid={IDS.reason}
-                    placeholder="e.g. Kitchen is closed Monday evenings — any lunchtime works"
+                    placeholder="For example: closed on Monday evenings, any lunchtime works"
                     className="mt-5 rounded-lg border-border text-body focus-visible:ring-ring"
                 />
                 {err && (
@@ -206,7 +205,7 @@ function DeclineSheet({ row, busy, onClose, onSubmit }) {
                         data-testid={IDS.submit}
                         className={`border border-input bg-transparent ${TOUCH}`}
                     >
-                        Send it back
+                        Decline booking
                     </BigButton>
                     <BigButton
                         type="button"

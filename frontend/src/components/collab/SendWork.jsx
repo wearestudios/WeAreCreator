@@ -35,8 +35,7 @@ export function LabelReminder({ collab }) {
             <div>
                 <p className="text-body font-semibold">Label the post as paid</p>
                 <p className="mt-1 text-meta text-muted-foreground">
-                    {label || DISCLOSURE_LABELS[DEFAULT_DISCLOSURE]}. The law asks
-                    for it.
+                    {label || DISCLOSURE_LABELS[DEFAULT_DISCLOSURE]}. This is a legal requirement.
                 </p>
             </div>
         </div>
