@@ -99,6 +99,15 @@ about to disappear.
 right if the disk really is a mounted volume; it is never right on an ephemeral
 container. It logs a warning every boot in production so it cannot be forgotten.
 
+#### A volume is the other way to keep them
+
+Attach a volume to the backend service in Railway (mount path `/data`). Railway
+sets `RAILWAY_VOLUME_MOUNT_PATH`, and uploads go to `uploads/` and
+`private_uploads/` on it with nothing else to configure. No keys, but a service
+with a volume runs as one instance and is offline for a moment on each deploy.
+Move to a bucket when either of those matters: `migrate_uploads_to_s3.py` reads
+from the same place. The boot log says `file storage: local (durable=True)`.
+
 #### The bucket policy is half the security model
 
 The bucket holds two prefixes and they are not the same kind of thing:
