@@ -6282,6 +6282,12 @@ delivery and barter-close steps, `raise_dispute` / `resolve_dispute`).
   written before the delivery ladder: a delivery row read "owner: admin"
   with an Advance the route refuses. `dispatched` is `_OWN_ROUTE_TRANSITIONS`
   — it carries a tracking reference, so the page links to the dispatch form.
+- **Its owner is whoever runs the campaign**, so on a WeAre-run one taking
+  somebody on and approving the work are ours. `_is_ours_to_move` is the one
+  decider for the queue's rows (`ours_to_move`) and its badge
+  (`_count_ours_to_move`). A step Advance refuses links to the application's
+  page, and `weare_team` is not shown the two decisions it is refused.
+  `test_whose_move_in_the_queue.py` holds it.
 - `ADVANCE_VERB` in `admin/shared.jsx` names that button in the queue and on
   the page, and all three `STATE_META` tables carry the delivery states.
 - A barter collaboration has no `payout_due_at` (the card read "Payment due

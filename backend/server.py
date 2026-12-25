@@ -20897,6 +20897,19 @@ def _commercial_for(campaign: dict, collab: dict) -> dict:
     }
 
 
+def _fee_can_change(campaign: dict, collab: dict) -> bool:
+    """Whether an agreed fee has anywhere to move to.
+
+    A fixed fee comes off the brief and barter has none, so on either the
+    correction box could only repeat what is already recorded. The exception is
+    a brief whose fee was edited after this one was agreed.
+    """
+    c = _commercial_for(campaign, collab)
+    if c["amount_required"]:
+        return True
+    return c["amount_locked"] and c["locked_amount"] != c["agreed_amount"]
+
+
 async def _tell_brand_about_shortlist(
     campaign: dict, collab: dict, amount: Optional[float]
 ) -> None:
@@ -29650,6 +29663,7 @@ async def list_all_collaborations(
             c, camp, brand_name, creator_user, creator_profile, payment, targets
         )
         row.update(_console_next_step(row["state"], camp))
+        row["ours_to_move"] = _is_ours_to_move(row["state"], camp, user)
         row["can_cancel"] = row["state"] not in TERMINAL_COLLAB_STATES
         by_state.setdefault(row["state"], []).append(row)
     return {"by_state": by_state, "total": len(collabs)}
@@ -29673,9 +29687,19 @@ def _console_next_step(state: str, campaign: Optional[dict]) -> dict:
     ladder; the owner follows the ownership sets the routes enforce.
     """
     next_state = _next_collab_state(state, campaign)
-    if next_state in _BRAND_OWNED_TRANSITIONS or next_state == "draft_approved":
-        owner = "brand"
-    elif next_state in _CREATOR_OWNED_TRANSITIONS or next_state == "draft_submitted":
+    if (
+        next_state in _BRAND_OWNED_TRANSITIONS
+        or next_state in _OWN_ROUTE_TRANSITIONS
+        or next_state == "draft_approved"
+    ):
+        # Whoever runs the campaign. This said "brand" whatever the campaign
+        # was, so on a brief we run the action queue filed our own decision
+        # under "waiting on somebody else" and told us there was nothing to do.
+        owner = "admin" if _weare_runs(campaign or {}) else "brand"
+    elif next_state in _CREATOR_OWNED_TRANSITIONS or next_state in (
+        "draft_submitted",
+        "content_submitted",
+    ):
         owner = "creator"
     else:
         owner = "admin"
@@ -29689,6 +29713,60 @@ def _console_next_step(state: str, campaign: Optional[dict]) -> dict:
             | _OWN_ROUTE_TRANSITIONS
         ),
     }
+
+
+# Finished, or drawn by the queue as a payment row (`payouts_to_record`).
+_NOT_IN_THE_QUEUE = (*TERMINAL_COLLAB_STATES, "in_payment")
+
+
+def _is_ours_to_move(state: str, campaign: Optional[dict], user: dict) -> bool:
+    """Whether a collaboration belongs in this person's action queue.
+
+    Taking somebody on and approving their work are an admin's on a campaign
+    we run, and `weare_team` is refused both, so a row for either would send
+    them to a page with nothing to press.
+    """
+    if state in _NOT_IN_THE_QUEUE:
+        return False
+    step = _console_next_step(state, campaign)
+    if step["next_owner"] != "admin":
+        return False
+    return (
+        step["can_advance"]
+        or step["next_state"] in _OWN_ROUTE_TRANSITIONS
+        or is_all_access(user)
+    )
+
+
+async def _count_ours_to_move(scope: dict, user: dict) -> int:
+    """The rows the action queue draws, counted the way it decides them.
+
+    Not a sum over states: whose move `verified` or `content_submitted` is
+    depends on who runs the campaign and on which ladder it walks.
+    """
+    groups = await db.collaborations.aggregate(
+        [
+            {"$match": {**scope, "state": {"$nin": list(_NOT_IN_THE_QUEUE)}}},
+            {
+                "$group": {
+                    "_id": {"campaign": "$campaign_id", "state": "$state"},
+                    "n": {"$sum": 1},
+                }
+            },
+        ]
+    ).to_list(length=None)
+    ids = list({g["_id"]["campaign"] for g in groups})
+    campaigns = {
+        c["_id"]: c
+        for c in await db.campaigns.find({"_id": {"$in": ids}}).to_list(length=None)
+    }
+    return sum(
+        g["n"]
+        for g in groups
+        if _is_ours_to_move(
+            g["_id"]["state"], campaigns.get(g["_id"]["campaign"]), user
+        )
+    )
 
 
 @admin_router.get("/collaborations/{collab_id}")
@@ -32686,7 +32764,6 @@ async def admin_dashboard(
                     "per_campaign": [
                         {"$group": {"_id": "$campaign_id", **_bucket_counts_expr()}}
                     ],
-                    "by_state": [{"$group": {"_id": "$state", "n": {"$sum": 1}}}],
                     # Distinct creators with work in flight or finished — the
                     # honest reading of "active", rather than "signed up once".
                     "active_creators": [
@@ -32711,7 +32788,6 @@ async def admin_dashboard(
     cfacet = collab_facet[0] if collab_facet else {}
 
     per_campaign = {r["_id"]: r for r in (cfacet.get("per_campaign") or [])}
-    collab_by_state = {r["_id"]: r["n"] for r in (cfacet.get("by_state") or [])}
     active_creator_rows = cfacet.get("active_creators") or []
     active_creators = active_creator_rows[0]["n"] if active_creator_rows else 0
     working_rows = cfacet.get("working_creators") or []
@@ -32924,9 +33000,7 @@ async def admin_dashboard(
         # decision somebody is waiting on, the other is a read of something
         # strangers can already see.
         "campaigns_to_spot_check": campaigns_to_spot_check,
-        "collaborations_to_move": sum(
-            collab_by_state.get(s, 0) for s in ADMIN_ACTION_STATES
-        ),
+        "collaborations_to_move": await _count_ours_to_move(collab_scope, user),
         "payouts_to_record": payouts_pending_count,
         # **Counted separately from the states.** A dispute is not a
         # collaboration state — it rides on top of one, so a frozen row is
@@ -39928,7 +40002,11 @@ def _terms_money(campaign: Optional[dict], collab: Optional[dict]) -> dict:
 
 
 def _build_terms(
-    campaign: Optional[dict], collab: Optional[dict], *, payout_default: int
+    campaign: Optional[dict],
+    collab: Optional[dict],
+    *,
+    payout_default: int,
+    brand_name: Optional[str] = None,
 ) -> dict:
     """The terms as they stand right now, ready to be frozen.
 
@@ -39941,7 +40019,7 @@ def _build_terms(
     campaign = campaign or {}
     return {
         "campaign_title": campaign.get("title"),
-        "brand_name": campaign.get("brand_name"),
+        "brand_name": brand_name or campaign.get("brand_name"),
         "deliverables": _deliverables_text(_deliverable_items(campaign))
         or campaign.get("deliverables"),
         "deliverable_items": _deliverable_items(campaign),
@@ -40036,8 +40114,17 @@ async def _issue_terms_snapshot(collab: dict, campaign: Optional[dict]) -> Optio
     and then writing would leave exactly the window this is protecting
     against.
     """
+    # The brand's name is on its profile, never on the campaign, so reading it
+    # off the campaign froze every set of terms with no brand on it.
+    brand_id = (campaign or {}).get("brand_id")
+    brand = (await _load_brand_map([brand_id])).get(brand_id) if brand_id else None
     terms = {
-        **_build_terms(campaign, collab, payout_default=await creator_payout_days()),
+        **_build_terms(
+            campaign,
+            collab,
+            payout_default=await creator_payout_days(),
+            brand_name=(brand or {}).get("business_name") or (brand or {}).get("name"),
+        ),
         "issued_at": datetime.now(timezone.utc),
         "accepted_at": None,
         "accepted_by": None,
@@ -44721,8 +44808,14 @@ async def get_application(
             # takes BRAND_ROLES and admin and accepts both `accepted` (agree
             # it) and `commercial_agreed` (correct it).
             "can_agree_commercial": (is_admin or is_brand_side(user))
-            and state in ("accepted", "commercial_agreed")
+            and (
+                state == "accepted"
+                or (state == "commercial_agreed" and _fee_can_change(campaign, collab))
+            )
             and not frozen,
+            # Acceptance can already carry the brief's fee, so the button goes
+            # by the step and not by whether there is a figure.
+            "fee_is_correction": state == "commercial_agreed",
             # A staff correction to an agreed fee is an admin adjustment, and
             # `_set_agreed_amount` refuses one without a note — so the form
             # asks for it rather than producing the 422.

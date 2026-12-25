@@ -292,7 +292,7 @@ export default function ApplicationDetail({
         commercial?.amount_locked && commercial.locked_amount != null
             ? `Take on at ₹${formatRupees(commercial.locked_amount)}`
             : "Take on";
-    const deskNow = desk?.primary?.(actions);
+    const deskNow = desk?.primary?.(actions, app?.state);
 
     const spinner = (key) => busy === key && <Loader2 className="mr-2 h-4 w-4 animate-spin" />;
 
@@ -354,7 +354,7 @@ export default function ApplicationDetail({
                             onClick={() =>
                                 act(
                                     "accept",
-                                    () => api.post(`/brand/collaborations/${id}/accept`),
+                                    () => api.post(`/brand/collaborations/${id}/accept`, {}),
                                     `${name} is on the campaign`,
                                 )
                             }
@@ -410,7 +410,7 @@ export default function ApplicationDetail({
                         className="h-14 w-full text-body-lg"
                     >
                         {spinner("agree")}
-                        {commercial.agreed_amount != null ? "Change the fee" : "Agree the fee"}
+                        {actions.fee_is_correction ? "Change the fee" : "Agree the fee"}
                     </Button>
                 </div>
             )}

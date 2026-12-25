@@ -174,7 +174,11 @@ export default function CollaborationDetailPage() {
     };
 
     // The application's own screen already carries these two decisions.
-    const primary = (actions) => {
+    // The two reads land one after the other, so for a moment this one can still
+    // be on the step just taken: nothing is offered until they agree, or a
+    // second press lands on a button for a step that is already done.
+    const primary = (actions, state) => {
+        if (collab?.state !== state) return null;
         const covered =
             (collab?.next_state === "verified" && actions.can_approve_profile) ||
             (collab?.next_state === "commercial_agreed" && actions.can_agree_commercial);
