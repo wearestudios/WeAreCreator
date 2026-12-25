@@ -48674,10 +48674,7 @@ async def _startup():
         {"status": {"$exists": False}}, {"$set": {"status": "pending"}}
     )
 
-    # Seed a handful of demo brand accounts + campaigns so the Campaigns page
-    # is not empty on a fresh install. Fully idempotent — keyed by email/title.
-    await _seed_demo_campaigns()
-    await _seed_demo_creators()
+    await _seed_demo_feed()
 
 
 # ---------------------------------------------------------------------------
@@ -48837,6 +48834,20 @@ def _demo_campaign_specs() -> list[dict]:
             "status": "closed",
         },
     ]
+
+
+async def _seed_demo_feed() -> None:
+    """Fill the campaigns page on a developer's own machine, and nowhere else.
+
+    It used to run on every boot of every deployment. The sample brands carry
+    real businesses' names, so the live site told strangers they were running
+    campaigns here, and data that had been cleared came back with the next
+    restart. Unset `APP_ENV` reads as production, and so does `staging`.
+    """
+    if _is_production():
+        return
+    await _seed_demo_campaigns()
+    await _seed_demo_creators()
 
 
 async def _seed_demo_campaigns() -> None:
