@@ -999,7 +999,7 @@ shipped, whatever the tests say.
   wall at publish. The top is the thirty-second setup; below it are the fields a
   reviewer needs, the documents, and the submit.
 - Saving is partial and submitting is not, mirroring the server exactly: `Save`
-  writes whatever is filled in, `Send for verification` demands the set. The
+  writes whatever is filled in, `Submit for verification` demands the set. The
   button is disabled when it would 409, and **`missing_fields` is rendered as a
   list** — a grey button with no explanation is how a form becomes a support
   ticket.
@@ -1025,7 +1025,7 @@ shipped, whatever the tests say.
   screen.** It used to be pure server state: it named what the *stored* profile
   was missing and never looked at the form under it, so a brand filled every
   box — Category included, two sections up the same page — and was told the
-  boxes were empty, with `Send for verification` greyed out and the Save button
+  boxes were empty, with `Submit for verification` greyed out and the Save button
   that would have made the list agree 200px away in a different section. The
   labels stay the server's, so there is still one vocabulary. And **`Send for
   verification` saves first**, because the route judges the stored profile and
@@ -5732,7 +5732,7 @@ follows.
   `_brand_sees_collab`, the same line the applicant board draws.
 - **Campaigns (`/brand/campaigns`) holds every control**: pause, copy, export,
   share, save as a template. The home page holds none.
-- **Take on and No appear only where the server says so** (`can_accept`,
+- **Accept and Decline appear only where the server says so** (`can_accept`,
   `can_decline`), on the shortlist and the board alike.
 - **Posting a brief is one page of cards** with a preview beside it. What most
   briefs never touch is folded into `More` rows that say what they hold. The
