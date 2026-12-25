@@ -39,16 +39,14 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from upload_dirs import upload_dirs
+
 ROOT_DIR = Path(__file__).resolve().parent
 load_dotenv(ROOT_DIR / ".env")
 
 
 def _dirs() -> tuple:
-    public = Path(os.environ.get("UPLOAD_DIR", str(ROOT_DIR / "uploads")))
-    private = Path(
-        os.environ.get("PRIVATE_UPLOAD_DIR", str(ROOT_DIR / "private_uploads"))
-    )
-    return public, private
+    return upload_dirs(ROOT_DIR)
 
 
 def _guess_content_type(path: Path) -> str:

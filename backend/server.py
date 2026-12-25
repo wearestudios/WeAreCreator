@@ -168,6 +168,7 @@ import brief_writer  # noqa: E402
 import emailer  # noqa: E402
 import google_signin  # noqa: E402
 import public_pages  # noqa: E402
+from upload_dirs import on_volume, upload_dirs  # noqa: E402
 
 ai.configure(lambda: db)
 
@@ -4847,7 +4848,11 @@ class LocalStorage:
     """
 
     name = "local"
-    durable = False
+
+    @property
+    def durable(self) -> bool:
+        """True on a mounted volume, which outlives a deploy."""
+        return on_volume(UPLOAD_DIR, PRIVATE_UPLOAD_DIR)
 
     def _dir(self, private: bool) -> Path:
         """**Read at call time, never bound at construction.**
@@ -5053,7 +5058,7 @@ class S3Storage:
 
 # The local directories. They are still where a laptop and the test suite put
 # things, and they are what the migration script reads *from*.
-UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", str(ROOT_DIR / "uploads")))
+UPLOAD_DIR, PRIVATE_UPLOAD_DIR = upload_dirs(ROOT_DIR)
 UPLOAD_URL_PREFIX = "/uploads"
 
 # Declared content types are client-controlled, so these are matched against
@@ -5192,10 +5197,8 @@ async def _store_upload(file: UploadFile, *, prefix: str) -> tuple:
 # therefore world-readable by design. A GST certificate carries a registered
 # address and a director's name; it must never be one guessable URL away from
 # the public internet. Nothing serves this directory — the only way out is an
-# authenticated admin route that streams the bytes.
-PRIVATE_UPLOAD_DIR = Path(
-    os.environ.get("PRIVATE_UPLOAD_DIR", str(ROOT_DIR / "private_uploads"))
-)
+# authenticated admin route that streams the bytes. `upload_dirs` names both,
+# beside UPLOAD_DIR above.
 
 
 def _refuse_ephemeral_storage() -> list:
@@ -5219,6 +5222,7 @@ def _refuse_ephemeral_storage() -> list:
     process.
     """
     declared = os.environ.get("STORAGE_BACKEND", "").strip().lower()
+    kept = on_volume(*upload_dirs(ROOT_DIR))
 
     if storage_backend_name() == "s3":
         missing = [
@@ -5230,13 +5234,15 @@ def _refuse_ephemeral_storage() -> list:
         # on a deployed box — which is a different thing from a check that
         # cannot be satisfied, and the difference is whether the next person
         # deletes the check or sets the variable.
-        if _is_production():
+        if _is_production() and not kept:
             logger.warning(
                 "STORAGE_BACKEND=local on a production box: uploads are going to "
-                "local disk and will be lost on the next redeploy. This is only "
-                "right if that disk is a mounted volume."
+                "local disk and will be lost on the next redeploy. Attach a "
+                "volume or set up a bucket."
             )
         return []
+    elif kept:
+        return []  # a mounted volume outlives a deploy, so nothing is lost
     elif _is_production():
         missing = [
             (
@@ -5259,6 +5265,8 @@ def _refuse_ephemeral_storage() -> list:
         ]
         lines += [f"  {k:<22} {why}" for k, why in missing]
         lines += [
+            "",
+            "  Or attach a volume to this service: uploads then go there and stay.",
             "",
             "  Set STORAGE_BACKEND=local to use the disk anyway — appropriate on a",
             "  laptop, never on a deployed box. See DEPLOYMENT.md.",

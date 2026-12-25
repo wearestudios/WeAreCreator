@@ -36,6 +36,7 @@ import pytest
 from fastapi import HTTPException
 
 import server
+from upload_dirs import upload_dirs
 
 
 # ---------------------------------------------------------------------------
@@ -312,6 +313,56 @@ class TestItRefusesEphemeralStorage:
         alternative is killing the interpreter running the suite."""
         src = inspect.getsource(server)
         assert "if _refuse_ephemeral_storage():\n    raise SystemExit(1)" in src
+
+
+class TestAVolumeKeepsThem:
+    """A mounted volume outlives a deploy, so attaching one is the whole setup.
+
+    The live box ran on its own disk for months with a warning nobody read.
+    """
+
+    @pytest.fixture(autouse=True)
+    def clean(self, monkeypatch):
+        for key in (
+            "UPLOAD_DIR",
+            "PRIVATE_UPLOAD_DIR",
+            "RAILWAY_VOLUME_MOUNT_PATH",
+            "STORAGE_BACKEND",
+            "S3_BUCKET",
+            "ENV",
+        ):
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.setenv("APP_ENV", "production")
+
+    def test_uploads_land_on_it_with_nothing_else_set(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("RAILWAY_VOLUME_MOUNT_PATH", str(tmp_path / "data"))
+        public, private = upload_dirs(tmp_path / "app")
+        assert public == tmp_path / "data" / "uploads"
+        assert private == tmp_path / "data" / "private_uploads"
+
+        monkeypatch.setattr(server, "UPLOAD_DIR", public)
+        monkeypatch.setattr(server, "PRIVATE_UPLOAD_DIR", private)
+        assert server.LocalStorage().durable is True
+        assert server._refuse_ephemeral_storage() == []
+
+    def test_a_directory_elsewhere_is_still_refused(self, tmp_path, monkeypatch):
+        """The volume being there does not save a file written beside it."""
+        monkeypatch.setenv("RAILWAY_VOLUME_MOUNT_PATH", str(tmp_path / "data"))
+        monkeypatch.setenv("PRIVATE_UPLOAD_DIR", str(tmp_path / "elsewhere"))
+        assert "S3_BUCKET" in dict(server._refuse_ephemeral_storage())
+
+    def test_without_one_the_disk_is_not_durable(self, disk):
+        assert server.STORAGE.durable is False
+
+    def test_a_blank_setting_is_not_the_working_directory(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("UPLOAD_DIR", "")
+        assert upload_dirs(tmp_path)[0] == tmp_path / "uploads"
+
+    def test_the_migration_reads_from_the_same_place(self, tmp_path, monkeypatch):
+        import migrate_uploads_to_s3 as migration
+
+        monkeypatch.setenv("RAILWAY_VOLUME_MOUNT_PATH", str(tmp_path))
+        assert migration._dirs() == upload_dirs(migration.ROOT_DIR)
 
 
 # ---------------------------------------------------------------------------
