@@ -27,14 +27,14 @@ export const DEFAULT_EXECUTION_OWNER = "weare";
 export const EXECUTION_META = {
     brand: {
         label: "Brand-run",
-        brandNote: "You're running this one. Applications come to you.",
-        adminNote: "The brand runs this. Applications go to their manager.",
+        brandNote: "You manage this campaign. Applications come to you.",
+        adminNote: "The brand manages this campaign. Applications go to their manager.",
         tone: "bg-state-done-wash text-state-done border-state-done/30",
     },
     weare: {
         label: "WeAre-run",
-        brandNote: "WeAre is running this. Applications go to our team, and you're kept posted.",
-        adminNote: "Ours to run. Applications come to the assigned manager.",
+        brandNote: "WeAre manages this campaign. Applications go to our team, and we keep you informed.",
+        adminNote: "Managed by WeAre. Applications go to the assigned manager.",
         tone: "bg-primary/15 text-primary border-primary/40",
     },
 };
@@ -92,8 +92,8 @@ export const weareRunReason = ({ campaignType, creatorsNeeded, threshold, launch
     if (campaignType === "launch" && launchIsWeareRun !== false) {
         return {
             code: "launch",
-            title: "We run launches",
-            line: "A launch is one evening and there is no second attempt, so our team runs it — booking the creators, briefing them and standing at the door on the night. You post it and approve the work as usual.",
+            title: "WeAre manages launches",
+            line: "WeAre manages every launch. A launch is one evening, so our team books and briefs the creators and is at the venue on the night. You post the campaign and approve the work.",
         };
     }
     const needed = Number(creatorsNeeded) || 0;
@@ -101,8 +101,8 @@ export const weareRunReason = ({ campaignType, creatorsNeeded, threshold, launch
     if (limit > 0 && needed > limit) {
         return {
             code: "large",
-            title: "We run this one",
-            line: `Briefs for more than ${limit} creators are run by our team — ${needed} creators is ${needed} bookings, ${needed} briefings and ${needed} people to get through a door. You post it and approve the work as usual.`,
+            title: "WeAre manages this campaign",
+            line: `WeAre manages campaigns with more than ${limit} creators. Our team handles the ${needed} bookings and briefings and is at the venue. You post the campaign and approve the work.`,
         };
     }
     return null;
@@ -124,16 +124,15 @@ export const EXECUTION_FILTERS = [
 // to fetch them from at the moment they matter most.
 
 export const MANAGED_NOTE =
-    "Our team runs this campaign end to end — shortlisting creators, agreeing " +
-    "their fees, booking the shoot and chasing delivery. You write the brief, " +
-    "approve the work and pay once. Nothing here needs managing by you.";
+    "Our team manages this campaign from start to finish: shortlisting " +
+    "creators, agreeing their fees, booking the shoot and following up on " +
+    "delivery. You describe the campaign, approve the work and pay once.";
 
 export const REFUND_TERMS =
-    "If we don't fill your campaign, the campaign fee is refundable. The one " +
-    "exception is creators you turn down: where we shortlisted enough people " +
-    "and the brief would have filled had you taken them, the fee stands — the " +
-    "shortfall was a decision rather than a delivery. Either way a person here " +
-    "reviews it when the campaign closes and tells you the outcome.";
+    "If we don't fill your campaign, the campaign fee is refundable. " +
+    "There is one exception. If we shortlisted enough creators to fill it " +
+    "and you declined them, the fee is kept. In both cases our team " +
+    "reviews the campaign when it closes and tells you the outcome.";
 
 // Where our margin sits relative to the creator's fee. Mirrors
 // `COMMISSION_TERMS` in `backend/server.py`.
@@ -144,7 +143,7 @@ export const REFUND_TERMS =
 // being clipped. It is a sales point rather than small print — a brand is
 // buying the fact that its creators are not being squeezed.
 export const COMMISSION_TERMS =
-    "Our commission is charged to you on top of the creator's rate, never " +
-    "taken out of it. A creator who quotes ₹20,000 is paid ₹20,000, and you " +
-    "see both numbers before you confirm. There is no retainer and no markup " +
-    "on what the creator charges.";
+    "Our commission is charged to you on top of the creator's fee and is " +
+    "never deducted from it. A creator who quotes ₹20,000 is paid " +
+    "₹20,000, and you see both amounts before you confirm. There is no " +
+    "retainer and no markup on the creator's fee.";

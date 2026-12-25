@@ -206,7 +206,7 @@ export function DecisionDetail({
                         )}
                         {c.ok === false && (
                             <Minus
-                                aria-label="Not there"
+                                aria-label="Not provided"
                                 className="h-5 w-5 flex-none text-muted-foreground"
                             />
                         )}
@@ -267,14 +267,14 @@ function creatorDetail(r) {
             {
                 label: "Instagram",
                 value: r.follower_count_verified
-                    ? "Connected, numbers are real"
+                    ? "Connected, verified figures"
                     : handle
-                      ? "Not connected, they typed the number in"
+                      ? "Not connected, self-reported figures"
                       : "Not given",
                 ok: Boolean(r.follower_count_verified),
             },
             r.about && { label: "About", value: r.about },
-            r.niches?.length > 0 && { label: "Posts about", value: r.niches.join(", ") },
+            r.niches?.length > 0 && { label: "Topics", value: r.niches.join(", ") },
             (r.phone || r.email) && { label: "Contact", value: known([r.phone, r.email]) },
             r.city && { label: "Based in", value: known([r.address, r.city]) },
             r.created_at && { label: "Joined", value: formatDate(r.created_at) },
@@ -301,15 +301,15 @@ function brandDetail(r) {
         sub: known([r.category && categoryLabel(r.category), (r.areas || []).join(", ")]),
         link: /^https?:/.test(r.website || "") ? { href: r.website, label: "Open website" } : null,
         stats: [
-            { value: papers.length, label: papers.length === 1 ? "paper sent" : "papers sent" },
+            { value: papers.length, label: papers.length === 1 ? "document submitted" : "documents submitted" },
             {
                 value: r.campaigns_awaiting_review || 0,
-                label: "campaigns waiting on this",
+                label: "campaigns waiting for this",
             },
         ],
         checks: [
             {
-                label: "Papers",
+                label: "Documents",
                 value:
                     papers.length > 0
                         ? papers.map((d) => d.doc_label || d.original_name).join(", ")
@@ -338,12 +338,12 @@ function brandDetail(r) {
                 ]),
             },
             r.previous_verification_reason && {
-                label: "Turned down before",
+                label: "Declined before",
                 value: r.previous_verification_reason,
             },
             r.signed_up_at && { label: "Signed up", value: formatDate(r.signed_up_at) },
             r.terms_accepted_at && {
-                label: "Agreed to the terms",
+                label: "Terms accepted",
                 value: formatDate(r.terms_accepted_at),
             },
             r.reference && { label: "ID", value: r.reference },
@@ -368,7 +368,7 @@ function campaignDetail(r) {
         ],
         body: r.brief,
         checks: [
-            { label: "What they make", value: <DeliverableList campaign={r} className="mt-1" /> },
+            { label: "Deliverables", value: <DeliverableList campaign={r} className="mt-1" /> },
             (r.event_date || r.start_date) && {
                 label: "When",
                 value: r.event_date
@@ -387,7 +387,7 @@ function campaignDetail(r) {
             },
             r.category && { label: "Kind", value: categoryLabel(r.category) },
             r.previous_review_reason && {
-                label: "Sent back before",
+                label: "Returned before",
                 value: r.previous_review_reason,
             },
             r.reference && { label: "ID", value: r.reference },
@@ -408,7 +408,7 @@ function collaborationDetail(r) {
                     ? "no fee"
                     : r.agreed_amount != null
                       ? "agreed"
-                      : "they asked for",
+                      : "requested",
             },
             {
                 value:
@@ -419,8 +419,8 @@ function collaborationDetail(r) {
             },
         ],
         checks: [
-            { label: "Where it is", value: labelFor(r.state) },
-            r.pitch && { label: "What they said", value: r.pitch },
+            { label: "Location", value: labelFor(r.state) },
+            r.pitch && { label: "Message", value: r.pitch },
             r.scheduled_at && { label: "Shoot", value: formatDate(r.scheduled_at) },
             r.creator?.verification_status && {
                 label: "Verified creator",
@@ -442,8 +442,8 @@ function paymentDetail(r) {
         ].filter(Boolean),
         checks: [
             {
-                label: "Where to send it",
-                value: r.creator?.payout_ready ? "Details are in" : "Payout details are missing",
+                label: "Payout details",
+                value: r.creator?.payout_ready ? "Complete" : "Missing",
                 ok: Boolean(r.creator?.payout_ready),
             },
             r.payout_due_at && { label: "Due by", value: formatDate(r.payout_due_at) },
@@ -458,8 +458,8 @@ function questionDetail(r) {
         body: r.body,
         checks: [
             {
-                label: "Who answers",
-                value: r.execution_owner === "weare" ? "We do" : "The brand, or us",
+                label: "Handled by",
+                value: r.execution_owner === "weare" ? "We do" : "The brand or WeAre",
             },
         ],
     };

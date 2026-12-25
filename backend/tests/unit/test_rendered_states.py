@@ -136,14 +136,14 @@ class TestUnconfirmedBookings:
     def test_the_creator_waits_until_the_venue_says_yes(self):
         nxt = server._creator_next_action(self.PENDING, {"execution_owner": "weare"}, True)
         assert nxt["action"] == "await_slot_confirmation"
-        assert "Waiting for the venue to confirm" in nxt["label"]
+        assert "Awaiting confirmation from the venue" in nxt["label"]
         assert nxt["waiting_on"] == "weare"
         agreed = server._creator_next_action(self.AGREED, {}, True)
-        assert agreed["action"] == "attend" and "Turn up" in agreed["label"]
+        assert agreed["action"] == "attend" and "Arrive at the venue" in agreed["label"]
 
     def test_the_shared_table_no_longer_says_turn_up_early(self):
         assert server._next_action(self.PENDING, {})["label"] == "Confirm the booking"
-        assert server._next_action(self.AGREED, {})["label"] == "Turn up"
+        assert server._next_action(self.AGREED, {})["label"] == "Attend the shoot"
 
     def test_a_booking_from_before_the_handshake_still_reads_agreed(self):
         legacy = {"state": "slot_booked"}

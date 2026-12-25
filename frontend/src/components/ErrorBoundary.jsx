@@ -89,13 +89,10 @@ export default class ErrorBoundary extends React.Component {
                             Connection
                         </p>
                         <h1 className="mt-5 font-serif text-h1 leading-tight tracking-tight">
-                            This part didn't finish downloading.
+                            This section didn't finish loading.
                         </h1>
                         <p className="mt-5 text-body leading-relaxed text-muted-foreground">
-                            The app loads each section as you open it, and this
-                            one didn't arrive — usually a dropped connection, or
-                            an update that landed while this tab was open.
-                            Nothing you'd saved is affected.
+                            The connection may have dropped, or the site was updated while this tab was open. Your saved work is not affected.
                         </p>
 
                         <div className="mt-9 flex flex-col-reverse gap-3 sm:flex-row">
@@ -138,12 +135,10 @@ export default class ErrorBoundary extends React.Component {
                             WeAre Creators
                         </p>
                         <h1 className="mt-5 font-serif text-h1 leading-tight tracking-tight">
-                            Something on our side broke.
+                            Something went wrong on our side.
                         </h1>
                         <p className="mt-5 text-body leading-relaxed text-muted-foreground">
-                            Not you — this screen hit an error it didn't know how
-                            to handle. Reloading usually clears it, and nothing
-                            you'd already saved is affected.
+                            This page ran into an error. Reloading usually fixes it, and anything you saved is safe.
                         </p>
 
                         <div className="mt-9 flex flex-col-reverse gap-3 sm:flex-row">
@@ -169,8 +164,7 @@ export default class ErrorBoundary extends React.Component {
                         </div>
 
                         <p className="mt-8 border-t border-border pt-6 text-meta leading-relaxed text-muted-foreground">
-                            Still stuck? Message us on WhatsApp and say what you
-                            were doing — we can see the error from here.
+                            If it keeps happening, message us on WhatsApp and tell us what you were doing.
                         </p>
                     </div>
                 </div>
@@ -192,8 +186,7 @@ export default class ErrorBoundary extends React.Component {
                             {label || "This section couldn't load"}
                         </p>
                         <p className="mt-2 text-body leading-relaxed text-state-pending">
-                            The rest of the page is fine. Try again, or reload if
-                            it keeps happening.
+                            The rest of the page is working. Try again, or reload if it continues.
                         </p>
                         <button
                             type="button"

@@ -17,8 +17,8 @@ import { MANAGER_HOME as IDS } from "@/constants/testIds";
 import { cn } from "@/lib/utils";
 
 const LISTS = [
-    { key: "coming", label: "Coming up" },
-    { key: "done", label: "Done" },
+    { key: "coming", label: "Upcoming" },
+    { key: "done", label: "Completed" },
 ];
 
 export default function ManagerCampaigns() {
@@ -52,7 +52,7 @@ export default function ManagerCampaigns() {
                     type="button"
                     onClick={() => setParams({}, { replace: true })}
                     data-testid={IDS.waitingClear}
-                    aria-label={`Showing ${waitingRow.label}. Show everything`}
+                    aria-label={`Showing ${waitingRow.label}. Show all`}
                     className={cn(
                         "mb-5 inline-flex h-11 items-center gap-2 rounded-pill bg-foreground pl-5 pr-4 text-body font-medium text-background",
                         FOCUS,
@@ -105,13 +105,13 @@ export default function ManagerCampaigns() {
                         onClearFilters={() => setParams({}, { replace: true })}
                         clearLabel="Show all campaigns"
                         testid={waitingRow ? IDS.waitingNone : IDS.empty}
-                        filteredTitle="That's all answered."
-                        filteredBody="Nothing here is waiting for you any more."
-                        emptyTitle={list === "done" ? "Nothing finished yet." : "Nothing coming up."}
+                        filteredTitle="No open tasks."
+                        filteredBody="Every campaign in this list has been answered."
+                        emptyTitle={list === "done" ? "No completed campaigns." : "No upcoming campaigns."}
                         emptyBody={
                             list === "done"
-                                ? "Campaigns land here once their dates have passed."
-                                : "We tell you the moment a campaign is yours to run."
+                                ? "Campaigns appear here once their dates have passed."
+                                : "We tell you as soon as a campaign is assigned to you."
                         }
                     />
                 )

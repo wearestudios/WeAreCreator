@@ -1,7 +1,7 @@
 // Why this brief cannot go out yet, said before the button is pressed.
 //
 // **Drafting was always open to an unverified brand; the wall was silent.**
-// They filled the form, pressed "Send for review", and got a toast — which
+// They filled the form, pressed "Submit for review", and got a toast — which
 // arrives after the work, names the state rather than the fix, and is gone in
 // four seconds. The refusal was correct and the moment was wrong.
 //
@@ -39,7 +39,7 @@ export default function PublishGate({ verification, trust, block, reviewReason }
             className="rounded-lg bg-state-pending-wash p-4 text-meta leading-relaxed text-state-pending"
         >
             <span className="block font-medium text-foreground">Changes requested</span>
-            {reviewReason} Fix that and send it again — everything else you wrote is kept.
+            {reviewReason} Make the changes and resubmit. Everything else you wrote is kept.
         </p>
     ) : null;
 
@@ -64,7 +64,7 @@ export default function PublishGate({ verification, trust, block, reviewReason }
                         />
                         <span>
                             <span className="block font-medium text-foreground">
-                                You can write and save this now; sending it is paused.
+                                You can write and save this campaign now. Submitting is paused.
                             </span>
                             {block.message}
                         </span>
@@ -94,10 +94,8 @@ export default function PublishGate({ verification, trust, block, reviewReason }
                 data-testid={IDS.trusted}
                 className="rounded-lg bg-state-approved-wash p-4 text-meta text-foreground"
             >
-                This one goes live as soon as you send it — you've had{" "}
-                {trust.approvals} campaigns approved without a single one sent back,
-                so we don't hold them for review any more. We still read them
-                afterwards.
+                This campaign goes live as soon as you submit it. You have had{" "}
+                {trust.approvals} campaigns approved with none returned, so approval is no longer required. We still check them after they go live.
             </p>
         );
     }
@@ -115,18 +113,15 @@ export default function PublishGate({ verification, trust, block, reviewReason }
                 {verification?.verification_reason
                     ? `: ${verification.verification_reason}`
                     : "."}{" "}
-                Fix that and send them again — this brief keeps everything you've
-                written.
+                Correct them and resubmit. This campaign is saved.
             </>
         ) : state === "pending_verification" ? (
             <>
-                Your business details are with the WeAre team, usually back within 48
-                hours. Save this as a draft and it'll be ready to send the moment
-                you're verified.
+                Your business details are with the WeAre team, usually reviewed within 48 hours. Save this as a draft and submit it once you are verified.
             </>
         ) : (
             <>
-                We check every business before its briefs reach creators.
+                We verify every business before its campaigns reach creators.
                 {missing.length > 0 && (
                     <>
                         {" "}Still needed:{" "}
@@ -136,7 +131,7 @@ export default function PublishGate({ verification, trust, block, reviewReason }
                         .
                     </>
                 )}
-                {noDocuments && " Plus a document proving you represent it."}
+                {noDocuments && " A document proving that you represent the business is also required."}
             </>
         );
 
@@ -154,7 +149,7 @@ export default function PublishGate({ verification, trust, block, reviewReason }
                 />
                 <span>
                     <span className="block font-medium text-foreground">
-                        You can write and save this now; sending it needs verification.
+                        You can write and save this campaign now. Submitting requires verification.
                     </span>
                     {body}
                 </span>

@@ -14,7 +14,7 @@ import { notifyError } from "@/lib/feedback";
 import { BARTER } from "@/constants/testIds";
 
 export const BARTER_SETTING_LABEL =
-    "Show barter and travel-only briefs (a meal, product or travel allowance instead of a fee)";
+    "Show barter and travel-only campaigns (a meal, product or travel allowance instead of a fee)";
 
 export default function BarterFeedToggle({ onChanged, className = "" }) {
     const [on, setOn] = useState(null);
@@ -41,7 +41,7 @@ export default function BarterFeedToggle({ onChanged, className = "" }) {
             onChanged?.(next);
         } catch (err) {
             setOn(before);
-            notifyError(err, { fallback: "That didn't save." });
+            notifyError(err, { fallback: "The setting couldn't be saved." });
         } finally {
             setSaving(false);
         }
@@ -60,8 +60,8 @@ export default function BarterFeedToggle({ onChanged, className = "" }) {
                 <span className="font-medium text-foreground">{BARTER_SETTING_LABEL}</span>
                 <span id="barter-feed-toggle-note" data-testid={BARTER.feedToggleNote} className="block">
                     {on
-                        ? "Briefs without a fee are in your feed, each one marked."
-                        : "Off — your feed shows paid briefs only. A brand can still invite you to one without a fee."}
+                        ? "Campaigns without a fee are included and marked."
+                        : "Off. You see paid campaigns only. Brands can still invite you to campaigns without a fee."}
                 </span>
             </span>
         </label>

@@ -9,7 +9,7 @@ import { notifySuccess } from "@/lib/feedback";
 import { passwordProblem } from "@/lib/passwords";
 import { takeResetNext } from "@/lib/resetNext";
 
-const FRAME = { testId: IDS.resetPage, photo: "auth-login", line: "Nearly there." };
+const FRAME = { testId: IDS.resetPage, photo: "auth-login", line: "Account access" };
 
 export default function ResetPassword() {
     const { resetPassword } = useAuth();
@@ -34,7 +34,7 @@ export default function ResetPassword() {
         setBusy(false);
         if (res.ok) {
             notifySuccess(
-                invited ? "You're in. Welcome to the team." : "Password changed. You're signed in.",
+                invited ? "Your account is ready. You are signed in." : "Password changed. You are signed in.",
             );
             navigate((!invited && takeResetNext()) || homePathFor(res.user.role), { replace: true });
             return;
@@ -48,16 +48,16 @@ export default function ResetPassword() {
         return (
             <AuthFrame
                 {...FRAME}
-                title="This link has run out"
+                title="This link has expired"
                 lead={
                     invited
-                        ? "Invites work once and only for a few days. If you've already chosen a password, sign in with it. If not, ask for a new link with the same email address."
-                        : "Reset links work once and only for a short while. Ask for a new one and use the latest email."
+                        ? "Invitation links work once and only for a few days. If you have already chosen a password, sign in with it. If not, ask for a new link with the same email address."
+                        : "Reset links work once and only for a short time. Ask for a new one and use the latest email."
                 }
             >
                 <div className="mt-6">
                     <Link to="/forgot-password" data-testid={IDS.resetAskAgain} className={AUTH_LINK}>
-                        Send me a new link
+                        Send a new link
                     </Link>
                 </div>
             </AuthFrame>
@@ -70,8 +70,8 @@ export default function ResetPassword() {
             title={invited ? "Choose your password" : "Choose a new password"}
             lead={
                 invited
-                    ? "Your WeAre team account is ready. After this you sign in with your email address and this password."
-                    : "You'll be signed out everywhere else."
+                    ? "Your WeAre team account is ready. Choose a password, then sign in with your email address and this password."
+                    : "You will be signed out everywhere else."
             }
         >
             <form onSubmit={submit} noValidate className="mt-7 space-y-3.5">

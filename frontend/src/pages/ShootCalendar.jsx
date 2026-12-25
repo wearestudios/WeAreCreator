@@ -386,11 +386,11 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                     Icon={CalendarDays}
                                     filtered={campaign !== ALL}
                                     onClearFilters={() => setCampaign(ALL)}
-                                    filteredTitle="Nothing booked on that campaign this month."
-                                    filteredBody="Try another month, or clear the filter."
+                                    filteredTitle="No bookings for that campaign this month."
+                                    filteredBody="Choose another month, or clear the filter."
                                     clearLabel="All campaigns"
-                                    emptyTitle="Nothing booked this month."
-                                    emptyBody="Slots show up here the moment a creator books one."
+                                    emptyTitle="No bookings this month."
+                                    emptyBody="Bookings appear here once creators choose a time."
                                 />
                             ) : (
                                 shownDays.map((key) => (

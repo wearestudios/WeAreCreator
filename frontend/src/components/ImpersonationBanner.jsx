@@ -87,7 +87,7 @@ export function ImpersonationBanner() {
                 {/* Said plainly. An admin who tries something and gets a refusal
                     should have already been told why. */}
                 <span className="text-meta">
-                    Read-only — nothing you do here can change anything
+                    Read-only. Nothing you do here changes any data.
                     {minutesLeft != null ? ` · ${minutesLeft}m left` : ""}
                 </span>
                 <button

@@ -64,7 +64,7 @@ export function whenLine(c, now = new Date()) {
 
 const booked = (c) => {
     if (isDelivery(c)) return `${c.filled_slots || 0} of ${c.creators_needed || 1} confirmed`;
-    return c.slot_count === 0 ? "no times yet" : `${c.slot_booked} of ${c.slot_capacity} booked`;
+    return c.slot_count === 0 ? "no times added" : `${c.slot_booked} of ${c.slot_capacity} booked`;
 };
 
 export default function CampaignRow({ campaign: c }) {

@@ -89,7 +89,7 @@ function Suggestions({ suggestions, onDecide, busy }) {
                 ))}
             </ul>
             <p className="mt-3 text-meta text-muted-foreground">
-                Read from your last posts' captions. Keep what's right; what you remove won't come back.
+                Taken from your recent captions. Keep the ones that fit. Tags you remove will not be suggested again.
             </p>
         </div>
     );
@@ -105,7 +105,7 @@ function Suggestions({ suggestions, onDecide, busy }) {
  *                   holds an async save answering whether it worked, and no
  *                   second button is drawn.
  */
-export default function TagEditor({ endpoint, decide = false, title = "What you post", className = "", saveRef = null }) {
+export default function TagEditor({ endpoint, decide = false, title = "Your topics", className = "", saveRef = null }) {
     const [data, setData] = useState(null);
     const [draft, setDraft] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -196,7 +196,7 @@ export default function TagEditor({ endpoint, decide = false, title = "What you 
             <div>
                 {!saveRef && <h2 className="font-bold text-h3">{title}</h2>}
                 <p className="mt-1 text-meta text-muted-foreground">
-                    We match briefs on these.
+                    Used to match you with campaigns.
                     {data.formats?.length
                         ? ` From your posts: mostly ${data.formats.map((f) => labelOf("formats", f)).join(" and ")}.`
                         : ""}

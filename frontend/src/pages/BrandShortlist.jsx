@@ -21,11 +21,11 @@ const needsYou = (c) => c.awaiting_decision || 0;
 
 const line = (c) => {
     const waiting = needsYou(c);
-    if (waiting > 0) return `${waiting} waiting for you`;
+    if (waiting > 0) return `${waiting} to review`;
     if (c.applicant_count > 0) {
         return `${c.applicant_count} ${c.applicant_count === 1 ? "creator" : "creators"}`;
     }
-    return "We're still choosing";
+    return "Selection in progress";
 };
 
 export default function BrandShortlist() {
@@ -48,7 +48,7 @@ export default function BrandShortlist() {
         <AppPage testid={IDS.page}>
             <h1 className="app-title">Shortlist</h1>
             <p className="mt-2 max-w-2xl text-body-lg text-muted-foreground">
-                The creators on each of your campaigns. We check every one before you see them.
+                Creators for each campaign, verified by our team.
             </p>
 
             <div className="mt-6">
@@ -94,12 +94,12 @@ export default function BrandShortlist() {
                         className="flex flex-col items-center gap-3 rounded-xl bg-card px-6 py-16 text-center shadow-card"
                     >
                         <Users className="h-7 w-7" aria-hidden="true" />
-                        <p className="app-name">Nobody here yet</p>
+                        <p className="app-name">No creators yet</p>
                         <p className="max-w-md text-body text-muted-foreground">
-                            Post a brief and the creators we pick for it land here.
+                            Create a campaign and the creators we shortlist appear here.
                         </p>
                         <Button asChild className={cn(PRIMARY_BUTTON, "mt-3 w-auto")}>
-                            <Link to="/campaigns/new">Post a brief</Link>
+                            <Link to="/campaigns/new">Create campaign</Link>
                         </Button>
                     </div>
                 )}

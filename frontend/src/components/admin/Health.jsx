@@ -92,7 +92,7 @@ export function HealthPanel() {
                         className="h-6 w-6 flex-none text-state-approved"
                     />
                     <p className="text-body font-medium">
-                        Nothing is late and nobody is waiting on us.
+                        Nothing is overdue.
                     </p>
                 </div>
             )}
@@ -111,7 +111,7 @@ export function HealthPanel() {
                         aria-hidden="true"
                         className="mt-0.5 h-4 w-4 flex-none text-state-approved"
                     />
-                    <span>All clear: {clear.map((c) => c.label.toLowerCase()).join(", ")}.</span>
+                    <span>No issues: {clear.map((c) => c.label.toLowerCase()).join(", ")}.</span>
                 </p>
             )}
         </section>
@@ -500,9 +500,8 @@ export function ExportsPanel({ allAccess = false }) {
             {/* Said where somebody is about to download one. These files leave
                 the building; the person clicking should know what is in them. */}
             <p data-testid={EXPORT_IDS.note} className="mt-5 text-meta text-muted-foreground">
-                {from || to ? "Only the dates above. " : ""}
-                Some of these files hold phone numbers and emails, so keep them inside the team.
-                Every download is recorded in the activity log.
+                {from || to ? "Limited to the dates above. " : ""}
+                Some files contain phone numbers and emails, so keep them within the team. Every download is recorded in the activity log.
             </p>
         </section>
     );

@@ -49,8 +49,8 @@ export const STATE_META = {
     applied: { label: "Applied", tone: "bg-state-pending-wash text-state-pending border-state-pending/30" },
     verified: { label: "Verified", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
     accepted: { label: "Accepted", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    commercial_agreed: { label: "Commercial agreed", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    slot_booked: { label: "Slot booked", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
+    commercial_agreed: { label: "Fee agreed", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
+    slot_booked: { label: "Time booked", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
     attended: { label: "Attended", tone: "bg-state-done-wash text-state-done border-state-done/30" },
     // The delivery half. Same tones as the venue rungs they stand beside:
     // confirmed is agreed, in transit is in progress, arrived is done.
@@ -81,10 +81,10 @@ export const STATE_META = {
  * and the detail page, so the two say the same thing.
  */
 export const ADVANCE_VERB = {
-    verified: "Verify creator",
+    verified: "Shortlist",
     accepted: "Accept",
     commercial_agreed: "Agree fee",
-    slot_booked: "Book slot",
+    slot_booked: "Book time",
     attended: "Mark attended",
     address_confirmed: "Confirm address",
     dispatched: "Record dispatch",
@@ -95,7 +95,7 @@ export const ADVANCE_VERB = {
     content_approved: "Approve content",
     in_payment: "Start payment",
     // Barter's last step: nothing to pay, so the work is closed out.
-    closed: "Close it out",
+    closed: "Close",
 };
 
 export const CAMPAIGN_STATUS_META = {
@@ -104,7 +104,7 @@ export const CAMPAIGN_STATUS_META = {
         label: "In review",
         tone: "bg-state-pending-wash text-state-pending border-state-pending/30",
     },
-    rejected: { label: "Sent back", tone: "bg-muted text-foreground border-border" },
+    rejected: { label: "Returned", tone: "bg-muted text-foreground border-border" },
     upcoming: { label: "Upcoming", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
     open: { label: "Open", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
     in_progress: { label: "In progress", tone: "bg-primary/15 text-primary-ink border-primary/30" },

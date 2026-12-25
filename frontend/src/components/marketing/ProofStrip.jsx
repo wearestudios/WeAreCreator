@@ -18,7 +18,7 @@ import { MARKETING as IDS } from "@/constants/testIds";
 const LABEL = {
     creators: "verified creators",
     // What is live right now, which is what the server counts.
-    campaigns: "open briefs",
+    campaigns: "live campaigns",
     cities: "cities",
 };
 

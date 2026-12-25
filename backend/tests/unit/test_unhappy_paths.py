@@ -724,7 +724,7 @@ class TestRetention:
         it."""
         page = (FRONTEND / "pages" / "Legal.jsx").read_text()
         years = server.RETENTION_DAYS["payment_records"] // 365
-        assert "How long we keep things" in page
+        assert "How long we keep data" in page
         assert f"{years} years" in page or "eight years" in page
 
     def test_the_open_questions_are_flagged_rather_than_answered(self):

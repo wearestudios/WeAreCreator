@@ -305,7 +305,7 @@ class TestNobodyIsFeaturedWithoutSayingSo:
     def test_the_toggle_is_offered_in_both_places_and_says_the_same_thing(self):
         """A consent control somebody can only find once is one they cannot
         withdraw."""
-        sentence = "Show my profile on the WeAre Creators homepage."
+        sentence = "Show my profile on the WeAre Creators home page."
         for page in ("CreatorOnboarding.jsx", "CreatorProfile.jsx"):
             src = (FRONTEND / "pages" / page).read_text()
             assert sentence in src, page

@@ -72,7 +72,7 @@ export default function Completeness({ completeness }) {
                     </p>
                     <p className="mt-3 font-bold text-h3 leading-tight">
                         {/* Framed as what it unlocks, not as a chore. */}
-                        A few more details and brands can find you properly.
+                        Add the remaining details so brands can find you.
                     </p>
 
                     <ul
@@ -95,7 +95,7 @@ export default function Completeness({ completeness }) {
                         data-testid={IDS.cta}
                         className="group mt-6 inline-flex items-center gap-2 text-meta text-foreground transition-colors duration-150 hover:underline"
                     >
-                        Finish your profile
+                        Complete your profile
                         <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" />
                     </Link>
                 </div>

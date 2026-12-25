@@ -18,7 +18,7 @@ import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { REVISIONS } from "@/constants/testIds";
 
-export const NO_REVISIONS_LEFT = "No revisions left — approve, or ask for an extra round.";
+export const NO_REVISIONS_LEFT = "No revisions left. Approve the content, or request an extra round.";
 
 export default function RevisionAllowance({
     collabId,
@@ -74,7 +74,7 @@ export default function RevisionAllowance({
 
             {pending && !canAnswer && (
                 <p data-testid={REVISIONS.pending(collabId)} className="mt-1.5 text-muted-foreground">
-                    An extra round was asked for — waiting on the creator's answer.
+                    An extra round has been requested. Waiting for the creator's answer.
                 </p>
             )}
 
@@ -89,21 +89,20 @@ export default function RevisionAllowance({
                         act(
                             "ask",
                             () => api.post(`/collaborations/${collabId}/revisions/extra`, {}),
-                            "Asked — the creator decides",
+                            "Request sent. The creator decides",
                         )
                     }
                     className="mt-2 rounded-pill"
                 >
                     {busy === "ask" && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                    Ask for an extra round
+                    Request an extra round
                 </Button>
             )}
 
             {canAnswer && (
                 <div className="mt-2">
                     <p className="text-foreground">
-                        You've been asked for one more round of changes than your brief included.
-                        It's your call.
+                        You have been asked for one more round of changes than this campaign included. You can accept or decline.
                     </p>
                     {revisions.extra_request?.note && (
                         <p className="mt-1 text-muted-foreground">“{revisions.extra_request.note}”</p>

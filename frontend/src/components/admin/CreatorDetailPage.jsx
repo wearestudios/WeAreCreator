@@ -42,12 +42,13 @@ import { CampaignLink, CollaborationLink } from "@/components/admin/links";
 import { ViewAsButton } from "@/components/admin/ViewAsButton";
 import TagEditor from "@/components/tags/TagEditor";
 import { FactsCard, WorkRow } from "@/components/admin/console/ListDetail";
+import { categoryLabel } from "@/lib/categories";
 import { formatDate as shortDate } from "@/lib/time";
 import { isBarter } from "@/lib/compensation";
 import { useAdminConsole } from "@/pages/AdminConsole";
 
 const COLLAB_GROUPS = [
-    { key: "ongoing", label: "In flight" },
+    { key: "ongoing", label: "In progress" },
     { key: "applied", label: "Applied" },
     { key: "completed", label: "Completed" },
     { key: "ended", label: "Declined & cancelled" },
@@ -186,7 +187,7 @@ export default function CreatorDetailPage() {
                         </>
                     ),
                     line: [
-                        creator.niches?.slice(0, 2).join(" and "),
+                        creator.niches?.slice(0, 2).map(categoryLabel).join(" and "),
                         creator.address || creator.city,
                     ]
                         .filter(Boolean)
@@ -201,10 +202,10 @@ export default function CreatorDetailPage() {
                             value={formatCompact(creator.follower_count)}
                             sub={
                                 creator.follower_count == null
-                                    ? "not told us"
+                                    ? "not provided"
                                     : creator.follower_count_verified
                                       ? "from Instagram"
-                                      : "their own figure"
+                                      : "self-reported"
                             }
                         />
                         <Stat
@@ -215,11 +216,11 @@ export default function CreatorDetailPage() {
                         />
                         <Stat
                             testid={DIDS.stat("ongoing")}
-                            label="Working on"
+                            label="Active work"
                             value={data.totals.collaborations_ongoing}
                             sub={
                                 data.totals.committed > 0
-                                    ? `₹${formatRupees(data.totals.committed)} to come`
+                                    ? `₹${formatRupees(data.totals.committed)} committed`
                                     : "right now"
                             }
                         />
@@ -242,13 +243,13 @@ export default function CreatorDetailPage() {
                                 : [
                                       {
                                           label: "WhatsApp",
-                                          value: creator.phone ? "Number saved" : "No number",
+                                          value: creator.phone ? "Number saved" : "Not provided",
                                       },
                                       {
                                           label: "Address",
                                           value: creator.full_address
                                               ? "Saved for deliveries"
-                                              : "Not given",
+                                              : "Not provided",
                                       },
                                       {
                                           label: "Paid by",
@@ -381,14 +382,14 @@ export default function CreatorDetailPage() {
                                 (g) => (data.collaborations[g.key] || []).length === 0,
                             ) && (
                                 <p className="text-body text-muted-foreground">
-                                    They haven't applied to anything yet.
+                                    No applications yet.
                                 </p>
                             )}
                         </div>
                     </section>
 
                     <DetailTabs
-                        label="More about this creator"
+                        label="More details"
                         value={tab}
                         onChange={setTab}
                         tabs={[
@@ -414,9 +415,7 @@ export default function CreatorDetailPage() {
                                                             data-testid={IDS.scopedNote}
                                                             className="mt-1 text-meta text-muted-foreground"
                                                         >
-                                                            Their work on your brands. Contact
-                                                            details, address and payout stay with
-                                                            admins.
+                                                            Showing their work on your brands. Only admins can see contact details, address and payout.
                                                         </p>
                                                     ) : (
                                                         <p className="mt-1 text-meta text-muted-foreground">
@@ -448,7 +447,7 @@ export default function CreatorDetailPage() {
                                                 <Field label="Followers">
                                                     {formatCompact(creator.follower_count)}
                                                 </Field>
-                                                <Field label="Where it came from">
+                                                <Field label="Source">
                                                     {/* Measured or claimed, never presented
                                             as the same thing. */}
                                                     {creator.follower_count_verified
@@ -456,7 +455,7 @@ export default function CreatorDetailPage() {
                                                         : "Self-reported"}
                                                 </Field>
                                                 <Field label="Niches">
-                                                    {creator.niches?.join(", ")}
+                                                    {creator.niches?.map(categoryLabel).join(", ")}
                                                 </Field>
                                                 <Field label="Genres">
                                                     {creator.genres?.join(", ")}
@@ -467,7 +466,7 @@ export default function CreatorDetailPage() {
                                                 <Field label="Payout ready">
                                                     {creator.payout_ready
                                                         ? "Yes"
-                                                        : "No — UPI or PAN missing"}
+                                                        : "No. UPI or PAN missing"}
                                                 </Field>
                                                 <Field label="City">{creator.city}</Field>
                                                 {!team && (
@@ -517,7 +516,7 @@ export default function CreatorDetailPage() {
                                                         <Field label="Payout ready">
                                                             {creator.payout_ready
                                                                 ? "Yes"
-                                                                : `No — ${(creator.payout_missing || []).join(", ")}`}
+                                                                : `No. Missing: ${(creator.payout_missing || []).join(", ")}`}
                                                         </Field>
                                                         <Field label="UPI">
                                                             {creator.payout_upi_masked}
@@ -582,8 +581,7 @@ export default function CreatorDetailPage() {
                                                 </p>
                                                 {!ig?.configured ? (
                                                     <p className="mt-4 text-body leading-relaxed text-muted-foreground">
-                                                        Not configured on this deployment — follower
-                                                        counts stay self-reported.
+                                                        Not set up on this site. Follower counts are self-reported.
                                                     </p>
                                                 ) : ig.connected ? (
                                                     <dl className="mt-4 space-y-4">
@@ -613,7 +611,7 @@ export default function CreatorDetailPage() {
                                                 ) : (
                                                     <p className="mt-4 text-body leading-relaxed text-muted-foreground">
                                                         {ig.status === "stale"
-                                                            ? "Connection expired — they've been asked to reconnect."
+                                                            ? "Connection expired. The creator has been asked to reconnect."
                                                             : "Not connected."}
                                                         {creator.instagram_handle
                                                             ? ` Handle on file: @${creator.instagram_handle}.`
@@ -638,12 +636,11 @@ export default function CreatorDetailPage() {
                                                     </a>
                                                 ) : (
                                                     <p className="mt-4 text-meta text-muted-foreground">
-                                                        No channel given.
+                                                        No channel provided.
                                                     </p>
                                                 )}
                                                 <p className="mt-3 text-body leading-relaxed text-muted-foreground">
-                                                    A link, not a connection — we have no numbers
-                                                    for YouTube.
+                                                    A link only. We have no figures for YouTube.
                                                 </p>
                                             </Panel>
                                         </div>
@@ -657,7 +654,7 @@ export default function CreatorDetailPage() {
                                 node: (
                                     <Section
                                         id="bookings"
-                                        title="Slot bookings"
+                                        title="Bookings"
                                         count={data.slot_bookings?.length}
                                     >
                                         {!data.slot_bookings?.length ? (
@@ -665,8 +662,7 @@ export default function CreatorDetailPage() {
                                                 data-testid={IDS.bookingsEmpty}
                                                 className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
                                             >
-                                                Nothing booked. A slot is taken once a fee is
-                                                agreed.
+                                                No bookings yet. A creator can book once a fee is agreed.
                                             </p>
                                         ) : (
                                             <ul className="divide-y divide-divider rounded-md border border-border bg-card">
@@ -722,7 +718,7 @@ export default function CreatorDetailPage() {
                                         <AuditTrail
                                             rows={audit}
                                             formatWhen={formatDateTime}
-                                            emptyMessage="No decisions recorded against this creator yet."
+                                            emptyMessage="No activity yet."
                                         />
                                     </Section>
                                 ),
@@ -737,7 +733,7 @@ export default function CreatorDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Reject"
                 title={creator?.name}
-                description="They're told what you write here, and it's what they'll fix before asking again."
+                description="The creator reads this and uses it to correct their profile before resubmitting."
                 confirmLabel="Reject"
                 submitting={busy === "reject"}
                 onSubmit={(body) =>
@@ -753,7 +749,7 @@ export default function CreatorDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Suspend"
                 title={creator?.name}
-                description="Stops the account. Work already under way is untouched — decide on those separately. Their verification is left exactly as it is."
+                description="Blocks new work on this account. Work already under way is not affected and needs a separate decision. Their verification does not change."
                 confirmLabel="Suspend"
                 destructive
                 submitting={busy === "suspend"}
@@ -770,7 +766,7 @@ export default function CreatorDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Reinstate"
                 title={creator?.name}
-                description="Puts the account back. They can apply to briefs again."
+                description="Restores the account. The creator can apply to campaigns again."
                 confirmLabel="Reinstate"
                 submitting={busy === "reinstate"}
                 onSubmit={(body) =>

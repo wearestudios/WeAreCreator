@@ -110,14 +110,14 @@ export { categoryLabel } from "@/lib/categories";
 
 export const STATE_META = {
     applied: { label: "Applied", tone: "bg-state-pending-wash text-state-pending border-state-pending/30" },
-    verified: { label: "With the brand", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
+    verified: { label: "Under review", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
     accepted: { label: "Accepted", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
     commercial_agreed: {
         label: "Fee agreed",
         tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
     },
     slot_booked: {
-        label: "Slot booked",
+        label: "Time booked",
         tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
     },
     attended: { label: "Attended", tone: "bg-state-done-wash text-state-done border-state-done/30" },
@@ -126,10 +126,10 @@ export const STATE_META = {
         tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
     },
     dispatched: {
-        label: "On its way",
+        label: "Parcel sent",
         tone: "bg-state-progress-wash text-state-progress border-state-progress/30",
     },
-    received: { label: "Arrived", tone: "bg-state-done-wash text-state-done border-state-done/30" },
+    received: { label: "Arrived", tone: "Received" },
     draft_submitted: {
         label: "Draft in review",
         tone: "bg-state-done-wash text-state-done border-state-done/30",
@@ -139,7 +139,7 @@ export const STATE_META = {
         tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
     },
     content_submitted: {
-        label: "In review",
+        label: "Content in review",
         tone: "bg-state-done-wash text-state-done border-state-done/30",
     },
     content_approved: {
@@ -151,17 +151,17 @@ export const STATE_META = {
     // A barter collaboration closes at approval with nothing paid, so "Paid"
     // would be the one false word on the row. Not a server state — the
     // Finished list picks it off the row's compensation type.
-    closed_barter: { label: "Finished", tone: "bg-muted text-muted-foreground border-input" },
+    closed_barter: { label: "Finished", tone: "Completed" },
     // Deliberately not "rejected". A brand picking someone else is not a
     // verdict on the creator, and the word it is given shouldn't imply one.
-    declined: { label: "Not this time", tone: "bg-muted text-muted-foreground border-input" },
+    declined: { label: "Not selected", tone: "bg-muted text-muted-foreground border-input" },
     cancelled: { label: "Cancelled", tone: "bg-muted text-muted-foreground border-input" },
     // The other two exits. Both rendered as the raw state word before —
     // "withdrawn" and "expired" in lower case on a creator's own list.
     // Withdrawn is theirs and no black mark; expired is nobody answering,
     // said the way `_PROCESS_BANNERS` says it rather than as a rejection.
     withdrawn: { label: "Withdrawn", tone: "bg-muted text-muted-foreground border-input" },
-    expired: { label: "No answer", tone: "bg-muted text-muted-foreground border-input" },
+    expired: { label: "Expired", tone: "bg-muted text-muted-foreground border-input" },
     pending: { label: "Pending", tone: "bg-state-pending-wash text-state-pending border-state-pending/30" },
     paid: { label: "Paid", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
     refunded: { label: "Refunded", tone: "bg-muted text-muted-foreground border-input" },

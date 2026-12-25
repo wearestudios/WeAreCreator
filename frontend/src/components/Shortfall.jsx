@@ -25,7 +25,7 @@ export default function Shortfall({ shortfall, note = null, testid, className = 
                 className={`inline-flex items-center gap-1.5 text-meta text-muted-foreground ${className}`}
             >
                 <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-state-approved" />
-                Everything asked for
+                All deliverables
             </p>
         );
     }

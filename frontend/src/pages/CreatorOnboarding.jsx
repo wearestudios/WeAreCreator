@@ -78,47 +78,47 @@ const STEPS = [
     {
         key: "you",
         name: "Photo and name",
-        title: "Who are you?",
+        title: "Your name and photo",
         fields: ["profile_image_url", "email"],
     },
-    { key: "where", name: "City", title: "Where are you based?", fields: ["city"] },
-    { key: "make", name: "What you post", title: "What do you post about?", fields: ["genres"] },
+    { key: "where", name: "City", title: "Which city are you in?", fields: ["city"] },
+    { key: "make", name: "Your topics", title: "Which topics do you post about?", fields: ["genres"] },
     {
         key: "cover",
-        name: "What brands can ask for",
-        title: "What can brands come to you for?",
+        name: "Types of campaign",
+        title: "What type of work do you want from brands?",
         fields: ["niches"],
     },
     {
         key: "platforms",
-        name: "Where you post",
-        title: "Where do you post?",
+        name: "Platforms",
+        title: "Which platforms do you use?",
         fields: ["platforms", "instagram_handle", "instagram_profile_url", "youtube_url"],
     },
-    { key: "match", name: "Languages and areas", title: "Which briefs suit you?", fields: [] },
-    { key: "rate", name: "Your rate", title: "What do you usually charge?", fields: ["base_rate"] },
-    { key: "about", name: "About you", title: "Say it in your own words.", fields: [] },
+    { key: "match", name: "Languages and areas", title: "Which languages and areas do you cover?", fields: [] },
+    { key: "rate", name: "Your fee", title: "What is your usual fee?", fields: ["base_rate"] },
+    { key: "about", name: "About you", title: "Describe your work", fields: [] },
 ];
 
 /** Not needed to be reviewed, so never in the way. */
 const EXTRAS = [
     {
         key: "pay",
-        name: "How we pay you",
+        name: "Payout details",
         title: "How should we pay you?",
         line: "Needed before your first payment",
     },
     {
         key: "address",
         name: "Delivery address",
-        title: "Where do we send things?",
-        line: "Only for briefs that send you something",
+        title: "Your delivery address",
+        line: "Needed only for campaigns that send you a product",
     },
     {
         key: "featuring",
-        name: "Being featured",
-        title: "Can we show you off?",
-        line: "On our homepage, if you say so",
+        name: "Home page",
+        title: "Show your profile on our home page?",
+        line: "Optional, and you can change it at any time",
     },
 ];
 
@@ -638,7 +638,7 @@ export default function CreatorOnboarding() {
         // The last screen has nothing unsaved on it.
         if (step !== REVIEW) {
             if (!(await save())) return;
-            notifySuccess("Saved. Come back any time.");
+            notifySuccess("Saved. You can continue at any time.");
         }
         navigate(backTo || (verified ? "/profile/about" : "/dashboard"));
     };
@@ -653,7 +653,7 @@ export default function CreatorOnboarding() {
         setError("");
         try {
             await api.post("/creator/profile/submit-for-review");
-            notifySuccess("Sent to the WeAre team. We'll come back within 48 hours.");
+            notifySuccess("Submitted. We will reply within 48 hours.");
             // Back to the brief they arrived from, where the page already says
             // a pitch will be held until we have approved them. The dashboard
             // is right for somebody who came here under their own steam and
@@ -790,7 +790,7 @@ export default function CreatorOnboarding() {
                 <Field id="city" label="City">
                     <Select value={form.city || undefined} onValueChange={set("city")}>
                         <SelectTrigger id="city" data-testid={IDS.city} className={inputClass}>
-                            <SelectValue placeholder="Pick your city" />
+                            <SelectValue placeholder="Choose your city" />
                         </SelectTrigger>
                         <SelectContent>
                             {INDIAN_CITIES.map((c) => (
@@ -804,7 +804,7 @@ export default function CreatorOnboarding() {
                 <Field
                     id="address"
                     label="Neighbourhood (optional)"
-                    hint="So we can suggest shoots that are close to you."
+                    hint="Used to suggest shoots near you."
                 >
                     <Input
                         id="address"
@@ -827,7 +827,7 @@ export default function CreatorOnboarding() {
                 inputId={IDS.genresInput}
                 chipId={IDS.genreChip}
                 suggestId={IDS.genreSuggest}
-                placeholder="Something else"
+                placeholder="Other"
             />
         ),
 
@@ -845,7 +845,7 @@ export default function CreatorOnboarding() {
                             FOCUS,
                         )}
                     >
-                        Same as what I post
+                        Same as my topics
                     </button>
                 )}
                 <ChipList
@@ -856,7 +856,7 @@ export default function CreatorOnboarding() {
                     inputId={IDS.nichesInput}
                     chipId={IDS.nicheChip}
                     suggestId={IDS.nicheSuggest}
-                    placeholder="Something else"
+                    placeholder="Other"
                 />
             </>
         ),
@@ -953,7 +953,7 @@ export default function CreatorOnboarding() {
             <TagEditor
                 endpoint="/creator/tags"
                 decide
-                title="Tags briefs are matched on"
+                title="Tags used to match you with campaigns"
                 saveRef={saveTags}
             />
         ),
@@ -981,7 +981,7 @@ export default function CreatorOnboarding() {
                 <Field
                     id="followers"
                     label="Followers"
-                    hint="Once Instagram is connected, we use its number instead."
+                    hint="Replaced by Instagram's figure once your account is connected."
                 >
                     <Input
                         id="followers"
@@ -999,7 +999,7 @@ export default function CreatorOnboarding() {
         ),
 
         about: () => (
-            <Field id="about" label="Tell brands about yourself (optional)">
+            <Field id="about" label="About you (optional)">
                 <Textarea
                     id="about"
                     data-testid={IDS.about}
@@ -1008,7 +1008,7 @@ export default function CreatorOnboarding() {
                     rows={8}
                     maxLength={1500}
                     className="rounded-xl border-transparent bg-card p-5 text-body-lg"
-                    placeholder="What you make, who watches it, and the work you want more of"
+                    placeholder="What you make, who follows you and the work you want more of"
                 />
                 <p className="mt-2 text-right text-meta text-muted-foreground">
                     {(form.about || "").length}/1500
@@ -1021,8 +1021,7 @@ export default function CreatorOnboarding() {
                 {/* Said plainly so nobody thinks bank details are the price of
                     being looked at. They aren't. */}
                 <p className="text-body-lg text-muted-foreground">
-                    You don't need this to be reviewed. Only the WeAre team sees it, brands never
-                    do.
+                    Not required for review. Only the WeAre team sees it, never a brand.
                 </p>
                 {/* **The method first, then only the fields it needs.** Both
                     sets at once leaves a half-typed bank account beside a UPI
@@ -1098,7 +1097,7 @@ export default function CreatorOnboarding() {
                     <Field
                         id="payout-pan"
                         label="PAN"
-                        hint="Needed for tax (TDS) on what we pay you."
+                        hint="Required for tax (TDS) on your payments."
                     >
                         <Input
                             id="payout-pan"
@@ -1163,12 +1162,10 @@ export default function CreatorOnboarding() {
             >
                 <span className="min-w-0 flex-1">
                     <span className="block text-body-lg font-semibold">
-                        Show my profile on the WeAre Creators homepage.
+                        Show my profile on the WeAre Creators home page.
                     </span>
                     <span className="mt-2 block text-body text-muted-foreground">
-                        Your name, photo, Instagram handle, city and what you cover. Never your
-                        number, your rate or your follower count. Turn it off any time and you come
-                        off straight away.
+                        Shows your name, photo, Instagram handle, city and topics. Never your number, fee or follower count. You can turn it off at any time and you are removed immediately.
                     </span>
                 </span>
                 <Switch
@@ -1189,7 +1186,7 @@ export default function CreatorOnboarding() {
                         data-testid={IDS.statusNote}
                         className="rounded-xl bg-card p-5 text-body-lg shadow-card"
                     >
-                        We have it. Reviews usually finish within 48 hours.
+                        Your profile is in review, usually for up to 48 hours.
                     </p>
                 )}
                 <ul
@@ -1212,7 +1209,7 @@ export default function CreatorOnboarding() {
                     })}
                 </ul>
                 <div>
-                    <h2 className="text-h3">Whenever you like</h2>
+                    <h2 className="text-h3">Optional</h2>
                     <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
                         {EXTRAS.map((s) => (
                             <ReviewRow
@@ -1235,9 +1232,9 @@ export default function CreatorOnboarding() {
             ? "Your profile"
             : completeness?.complete
               ? submittedAt
-                  ? "It's with us."
-                  : "You're ready to send."
-              : "Almost there."
+                  ? "In review"
+                  : "Ready to submit"
+              : "Profile not complete"
         : current.title;
 
     return (
@@ -1270,7 +1267,7 @@ export default function CreatorOnboarding() {
                             FOCUS,
                         )}
                     >
-                        {reviewing ? "Close" : "Finish later"}
+                        {reviewing ? "Close" : "Save and exit"}
                     </button>
                 )}
             </header>
@@ -1286,8 +1283,7 @@ export default function CreatorOnboarding() {
                 </h1>
                 {reviewing && verified && (
                     <p className="mt-3 text-body-lg text-muted-foreground">
-                        You stay live while you edit. If you change your name, handle, city or
-                        payment details, we'll take another look.
+                        Your profile stays live while you edit. Changing your name, handle, city or payment details means we review it again.
                     </p>
                 )}
 
@@ -1339,8 +1335,8 @@ export default function CreatorOnboarding() {
                                         {busy
                                             ? "Sending…"
                                             : submittedAt
-                                              ? "Send again"
-                                              : "Send for review"}
+                                              ? "Resubmit"
+                                              : "Submit for review"}
                                     </Button>
                                     {/* A dead button needs its reason beside it,
                                         or it just reads as broken. */}
@@ -1349,8 +1345,8 @@ export default function CreatorOnboarding() {
                                         className="mt-2 text-center text-meta text-muted-foreground"
                                     >
                                         {canSubmit
-                                            ? "No brand sees your profile until we've approved it."
-                                            : `Still needed: ${missing.map((m) => m.label).join(", ")}.`}
+                                            ? "Brands can't see your profile until it is approved."
+                                            : `Required: ${missing.map((m) => m.label).join(", ")}.`}
                                     </p>
                                 </>
                             ) : (

@@ -34,7 +34,7 @@ export default function ShootWindowNote({ campaign, className = "" }) {
         >
             <p className="flex items-center gap-2 text-body-lg font-semibold">
                 <CalendarClock className="h-4 w-4" />
-                When it shoots
+                Available times
             </p>
             {(campaign.restricted_days || []).length > 0 && (
                 <p data-testid={IDS.openDays} className="mt-2 text-muted-foreground">

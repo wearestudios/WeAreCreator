@@ -27,8 +27,8 @@ import { CreatorAvatar, PageHead } from "./shared";
 const BLANK = { name: "", email: "", password: "", phone: "" };
 
 const SEES = {
-    manager: "They see creators' phone numbers for their campaigns.",
-    team: "They see only the brands you give them.",
+    manager: "Can see creators' phone numbers on the campaigns they manage.",
+    team: "Can see only the brands assigned to them.",
 };
 
 // Leaves out the characters that get misread when a password is dictated over
@@ -62,7 +62,7 @@ function IssuedPassword({ account, password, onDismiss }) {
                     {account.name} can sign in
                 </DialogTitle>
                 <DialogDescription className="text-body text-muted-foreground">
-                    Send them this password now. It won't be shown again.
+                    Send them this password now. It will not be shown again.
                 </DialogDescription>
             </DialogHeader>
             <div className="flex items-center gap-3 rounded-lg bg-muted p-3 pl-5">
@@ -158,17 +158,17 @@ function AddSomeone({ open, onClose, onAdded }) {
                     <form onSubmit={submit} data-testid={ids.create} className="space-y-3">
                         <DialogHeader className="text-left">
                             <DialogTitle className="app-name text-[1.75rem]">
-                                Add someone
+                                Add team member
                             </DialogTitle>
                             <DialogDescription className="text-body text-muted-foreground">
                                 {typing
-                                    ? "You pick the password and send it to them."
-                                    : "We email them a link to pick their own password."}
+                                    ? "You set the password and send it to them."
+                                    : "We email them a link to set their own password."}
                             </DialogDescription>
                         </DialogHeader>
                         <div
                             role="radiogroup"
-                            aria-label="What they do"
+                            aria-label="Role"
                             className="grid gap-3 sm:grid-cols-2"
                         >
                             <ChoiceCard
@@ -201,7 +201,7 @@ function AddSomeone({ open, onClose, onAdded }) {
                         />
                         <BoxField
                             label="WhatsApp"
-                            hint="if you have it"
+                            hint="Optional"
                             value={form.phone}
                             onChange={set("phone")}
                             data-testid={ids.phone}
@@ -211,7 +211,7 @@ function AddSomeone({ open, onClose, onAdded }) {
                                 <BoxField
                                     className="flex-1"
                                     label="Password"
-                                    hint="8 letters or more"
+                                    hint="At least 8 characters"
                                     required
                                     type={made ? "text" : "password"}
                                     autoComplete="new-password"
@@ -234,7 +234,7 @@ function AddSomeone({ open, onClose, onAdded }) {
                                         setMade(true);
                                     }}
                                 >
-                                    Make one
+                                    Generate password
                                 </Button>
                             </div>
                         ) : (
@@ -295,7 +295,7 @@ function ChangeBrands({ member, onClose, onChanged }) {
             setMine((m) => (on ? m.filter((x) => x !== id) : [...m, id]));
             onChanged();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be changed." });
+            notifyError(err, { fallback: "The change couldn't be saved." });
         } finally {
             setBusy(null);
         }
@@ -309,7 +309,7 @@ function ChangeBrands({ member, onClose, onChanged }) {
                         {member?.name}'s brands
                     </DialogTitle>
                     <DialogDescription className="text-body text-muted-foreground">
-                        Tap a brand to give it or take it away.
+                        Select a brand to assign or remove it.
                     </DialogDescription>
                 </DialogHeader>
                 {!brands ? (
@@ -395,14 +395,14 @@ function Managers({ rows, onChanged }) {
             rows={rows}
             empty={
                 <p data-testid={MANAGER_IDS.empty}>
-                    Nobody yet. A campaign needs a manager before anybody can be checked in.
+                    No campaign managers yet. A campaign needs a manager before creators can be checked in.
                 </p>
             }
         >
             {(r) => (
                 <Person key={r.id} row={r} sub={r.email} testid={MANAGER_IDS.row(r.id)}>
                     <span
-                        title={`Running ${r.active_campaigns || 0}`}
+                        title={`${r.active_campaigns || 0} active`}
                         className="app-figure text-[1.625rem]"
                     >
                         {r.active_campaigns || 0}
@@ -463,7 +463,7 @@ export default function AdminTeam({ allAccess = true }) {
                     title="Brand team"
                     sees={SEES.team}
                     rows={team}
-                    empty={<p data-testid={IDS.empty}>Nobody yet.</p>}
+                    empty={<p data-testid={IDS.empty}>No team members yet.</p>}
                 >
                     {(r) => (
                         <Person
@@ -472,7 +472,7 @@ export default function AdminTeam({ allAccess = true }) {
                             testid={IDS.row(r.id)}
                             sub={
                                 (r.brands || []).map((b) => b.business_name).join(", ") ||
-                                "No brands yet"
+                                "No brands assigned"
                             }
                         >
                             {allAccess && (

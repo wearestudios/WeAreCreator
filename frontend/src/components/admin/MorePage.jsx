@@ -76,7 +76,7 @@ export default function MorePage({ role, counts }) {
                 )}
             </div>
             <p className="mt-5 text-body text-muted-foreground">
-                Everything you do daily is in the top menu. These are the rest.
+                Your daily tools are in the top menu. Everything else is here.
             </p>
         </section>
     );

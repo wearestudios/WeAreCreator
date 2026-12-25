@@ -76,8 +76,7 @@ export function ReliabilityPanel({ stats, testid }) {
     if (!stats) {
         return (
             <p data-testid={testid} className="text-meta text-muted-foreground">
-                No collaborations here yet, so there is nothing to say about how they work —
-                which is true of everybody at the start.
+                No collaborations yet, so there is no track record to show.
             </p>
         );
     }
@@ -93,8 +92,7 @@ export function ReliabilityPanel({ stats, testid }) {
             {!stats.enough_history && (
                 <p className="flex items-start gap-2 rounded border border-border p-3 text-meta text-muted-foreground">
                     <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 flex-none" />
-                    Only {stats.completed} finished {stats.completed === 1 ? "campaign" : "campaigns"} so
-                    far — the rates below are a start, not a pattern.
+                    Only {stats.completed} finished {stats.completed === 1 ? "campaign" : "campaigns"} so far. These rates are based on a small sample.
                 </p>
             )}
 
@@ -106,7 +104,7 @@ export function ReliabilityPanel({ stats, testid }) {
                 <Figure label="Cancelled" value={stats.cancellations} />
                 <Figure label="Withdrawn" value={stats.withdrawals} />
                 <Figure label="Reschedules" value={stats.reschedules} />
-                <Figure label="Avg revisions" value={stats.avg_revisions} />
+                <Figure label="Average revisions" value={stats.avg_revisions} />
             </div>
 
             {stats.partial_deliveries > 0 && (
@@ -120,10 +118,8 @@ export function ReliabilityPanel({ stats, testid }) {
                 not a low score. */}
             <p className="text-meta text-muted-foreground">
                 {stats.rating_avg == null
-                    ? "Nobody has rated them yet."
-                    : `Rated ${stats.rating_avg} out of 5 across ${stats.rating_count} ${
-                          stats.rating_count === 1 ? "campaign" : "campaigns"
-                      } — internal only.`}
+                    ? "No ratings yet."
+                    : `Rated ${stats.rating_avg} out of 5 across ${stats.rating_count} ${stats.rating_count === 1 ? "campaign" : "campaigns"}. Internal only.`}
             </p>
         </div>
     );

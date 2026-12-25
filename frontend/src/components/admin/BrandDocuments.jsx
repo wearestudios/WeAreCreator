@@ -77,8 +77,8 @@ function DocumentRow({ brandId, doc, onReviewed }) {
             // would send somebody looking for a bug.
             setFailed(
                 err?.response?.status === 410
-                    ? "This file has been deleted under the retention policy. The record of it stays."
-                    : "That couldn't be opened."
+                    ? "This file was deleted under the retention policy. The record of it is kept."
+                    : "The document couldn't be opened."
             );
         } finally {
             setLoading(false);
@@ -208,7 +208,7 @@ function DocumentRow({ brandId, doc, onReviewed }) {
                         )}
                         {blobUrl && !isImage && !isPdf && (
                             <p className="px-4 py-8 text-meta text-muted-foreground">
-                                This one can't be shown here. Download it to read it.
+                                This file can't be previewed. Download it to view it.
                             </p>
                         )}
                     </div>
@@ -259,7 +259,7 @@ function DocumentRow({ brandId, doc, onReviewed }) {
                                 maxLength={500}
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
-                                placeholder="What's wrong with it. The brand is told this, so it can re-upload the right one."
+                                placeholder="Reason. The brand reads this and can upload a replacement."
                                 data-testid={IDS.rejectNote(doc.id)}
                                 className="rounded-md border-border bg-background/60 text-body focus-visible:ring-ring"
                             />
@@ -291,9 +291,7 @@ export default function BrandDocuments({ brandId, documents, onChanged }) {
                 data-testid={IDS.empty}
                 className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
             >
-                Nothing uploaded. A brand needs at least one — GST certificate, business
-                registration, FSSAI licence or shop &amp; establishment licence — before
-                we'll look.
+                No documents uploaded. At least one is required: GST certificate, business registration, FSSAI licence, or shop and establishment licence.
             </p>
         );
     }

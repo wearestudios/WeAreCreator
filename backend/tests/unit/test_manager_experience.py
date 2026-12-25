@@ -402,7 +402,7 @@ class TestTheManagerCanReadTheBrief:
 
     def test_the_campaign_page_offers_it_as_a_tab(self):
         src = no_comments(FRONTEND / "pages" / "ManagerCampaign.jsx")
-        assert '{ key: "brief", label: "Brief" }' in src
+        assert '{ key: "brief", label: "Details" }' in src
         assert "<BriefPanel" in src
 
 

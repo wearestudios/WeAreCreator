@@ -76,7 +76,7 @@ export default function Earnings({ payments, inPaymentCollabs, earnings }) {
     return (
         <div className="space-y-6">
             <section className="rounded-[1.75rem] bg-card p-6 shadow-card md:p-8">
-                <p className="text-body font-medium text-muted-foreground">On its way</p>
+                <p className="text-body font-medium text-muted-foreground">Payments due</p>
                 <p
                     data-testid={IDS.pendingTotal}
                     className="app-figure mt-2 text-[2.75rem] leading-none md:text-[3.5rem]"
@@ -84,29 +84,27 @@ export default function Earnings({ payments, inPaymentCollabs, earnings }) {
                     {formatInr(earnings?.pending_earnings ?? 0)}
                 </p>
                 <p className="mt-3 text-meta text-muted-foreground">
-                    Everything agreed and not paid yet, including work you still have to send.
+                    All agreed fees not yet paid, including work you have not submitted yet.
                 </p>
                 <p className="mt-4 text-body">
                     <span data-testid={IDS.paidTotal} className="font-semibold">
                         {formatInr(earnings?.lifetime_earned ?? 0)}
                     </span>{" "}
-                    paid to you so far, from {earnings?.campaigns_completed ?? 0}{" "}
-                    {earnings?.campaigns_completed === 1 ? "campaign" : "campaigns"}. Our fee is
-                    charged to the brand, never taken out of yours.
+                    paid to date, from {earnings?.campaigns_completed ?? 0}{" "}
+                    {earnings?.campaigns_completed === 1 ? "campaign" : "campaigns"}. Our commission is charged to the brand and never deducted from your fee.
                 </p>
             </section>
 
             {rows.length === 0 ? (
                 <EmptyState testid={IDS.empty} Icon={Wallet} title="No payments yet">
-                    Once your content is approved, the payment shows up here with the date it went
-                    out.
+                    Once your content is approved, the payment appears here with its date.
                 </EmptyState>
             ) : (
                 <div
                     data-testid={IDS.list}
                     className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start"
                 >
-                    <Group title="Coming" rows={coming} />
+                    <Group title="Due" rows={coming} />
                     <Group title="Paid" rows={done} />
                 </div>
             )}

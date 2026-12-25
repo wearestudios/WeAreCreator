@@ -42,7 +42,7 @@ export default function ConfirmEmailNotice({ className = "" }) {
         if (res.already_verified) return setConfirmed(true);
         return setAnswer(
             res.delivery === "sent" || res.delivery === "simulated"
-                ? "Sent. Check your inbox, and your spam folder too."
+                ? "Email sent. Check your inbox and your spam folder."
                 : "We couldn't send that email just now. Please try again later.",
         );
     };
@@ -55,8 +55,7 @@ export default function ConfirmEmailNotice({ className = "" }) {
             <MailCheck className="h-4 w-4 flex-none" aria-hidden="true" />
             <div className="min-w-0 flex-1 leading-relaxed">
                 <p className="break-words">
-                    Confirm your email address, {user.email}, with the link in our email. It's how
-                    you get back in if you forget your password.
+                    Confirm your email address, {user.email}using the link in our email. You will need it to reset your password.
                 </p>
                 {answer && (
                     <p role="status" data-testid={IDS.confirmAnswer} className="mt-1 text-foreground">

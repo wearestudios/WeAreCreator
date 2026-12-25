@@ -101,7 +101,7 @@ class TestHomePromises:
         assert [p["key"] for p in home["promises"]] == ["writing", "paid"]
         # Paid, not published: the draft gate is off on a new brief by default,
         # so "nothing goes live unapproved" would not be true of most of them.
-        assert "approved before anyone is paid" in home["hero"]["lead"]
+        assert "approved before anyone is paid" in home["meta"]["description"]
         order = server.COLLAB_STATE_ORDER
         assert order.index("content_approved") < order.index("in_payment")
         assert "goes live" not in _everything()
@@ -133,15 +133,15 @@ class TestHomePromises:
     def test_both_sides_see_the_same_number(self):
         """The creator's own row and the brand's applicant board are served the
         one `agreed_amount`."""
-        assert "Both sides see the same number" in content()["HOME"]["promises"][0]["line"]
+        assert "Both sides see the same fee" in content()["HOME"]["promises"][0]["line"]
         for fn in (server._serialize_collab_row, server._serialize_applicant):
             assert "agreed_amount" in inspect.getsource(fn), fn.__name__
 
     def test_we_say_we_shortlist_because_we_run_every_brief(self):
         """Every brand-posted brief is run by us, and a brand sees an applicant
         only once we have finished with them (`agreed_at`)."""
-        step = next(s for s in content()["HOME"]["steps"]["items"] if s["title"] == "Get a shortlist")
-        assert step["line"].startswith("We check who applies and agree the fee")
+        step = next(s for s in content()["HOME"]["steps"]["items"] if s["title"] == "Review the shortlist")
+        assert step["line"].startswith("We verify each creator and agree the fee")
         assert server.NEW_CAMPAIGN_EXECUTION_OWNER == "weare"
         assert "agreed_at" in inspect.getsource(server._brand_sees_collab)
 
@@ -156,7 +156,7 @@ class TestBrandPromises:
         promises = content()["BRANDS"]["promises"]
         assert [p["key"] for p in promises] == ["fee", "refund", "approve"]
         # Changes agreed up front: the rounds are on the brief and in the terms.
-        assert "agreed up front" in promises[2]["line"]
+        assert "revisions is agreed before the shoot" in promises[2]["line"]
         assert "revisions_included" in server.PostCampaignPayload.model_fields
 
     def test_an_agreed_fee_is_on_no_public_page(self):
@@ -169,15 +169,15 @@ class TestBrandPromises:
         """The page's sentence is `_refund_reckoning`'s question: would taking
         everybody we shortlisted have filled it?"""
         line = next(p for p in content()["BRANDS"]["promises"] if p["key"] == "refund")["line"]
-        assert "unless the creators we shortlisted would have filled it" in line
+        assert "unless the creators we shortlisted would have filled the campaign" in line
         terms = server.REFUND_POLICY_TERMS.lower()
         assert "refund" in terms and "shortlist" in terms
 
     def test_our_fee_sits_on_top_of_the_creators(self):
         assert "on top" in server.COMMISSION_TERMS.lower()
         fee = next(p for p in content()["BRANDS"]["promises"] if p["key"] == "fee")
-        assert fee["title"] == "Our fee is on top"
-        assert fee["line"].startswith("The creator keeps all of theirs")
+        assert fee["title"] == "Commission is added on top"
+        assert fee["line"].startswith("The creator receives the full fee")
 
     def test_the_drawn_shortlist_says_it_is_an_example(self):
         """Invented people and invented numbers, labelled as such, and showing
@@ -194,7 +194,7 @@ class TestBrandPromises:
         backend = inspect.getsource(server._campaign_dashboard)
         assert '"views"' in backend and '"shares"' in backend
         assert content()["BRANDS"]["result"]["line"].startswith("views from")
-        assert content()["HOME"]["steps"]["items"][-1]["line"] == "Views and shares, creator by creator."
+        assert content()["HOME"]["steps"]["items"][-1]["line"] == "Views and shares for each creator."
 
     def test_we_invite_the_creators_a_brand_already_knows(self):
         """"Send us their handles and we'll invite them" — inviting is staff
@@ -228,7 +228,7 @@ class TestCreatorPromises:
         assert server.CREATOR_PAYOUT_DAYS == 7
         for page, key in (("HOME", "promises"), ("CREATORS", "protections")):
             paid = next(i for i in content()[page][key] if i["key"] == "paid")
-            assert paid["title"] == f"Paid within {server.CREATOR_PAYOUT_DAYS} days", page
+            assert paid["title"] == f"Payment within {server.CREATOR_PAYOUT_DAYS} days", page
             assert "approved" in paid["line"], page
 
     def test_creators_sign_up_with_an_email_or_whatsapp(self):
@@ -255,7 +255,7 @@ class TestCreatorPromises:
     def test_finishing_on_time_builds_a_record(self):
         """`_reliability_for` counts finished and on-time work, and the
         shortlist score reads it."""
-        assert "finish on time builds your record" in content()["CREATORS"]["record"]["line"]
+        assert "completed on time is added to your record" in content()["CREATORS"]["record"]["line"]
         assert "on_time" in inspect.getsource(server._reliability_for)
         assert server.CREATOR_MATCH_WEIGHTS["delivery"] > 0
 

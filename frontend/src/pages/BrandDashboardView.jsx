@@ -58,7 +58,7 @@ export const leadFor = (data) => {
                           waiting.campaigns === 2 ? "campaign is" : "campaigns are"
                       } waiting too.`
                     : `${people(waiting.count)} for ${waiting.title}`,
-            action: "Choose",
+            action: "Review shortlist",
             to: `/brand/campaigns/${waiting.campaign_id}/applicants`,
         };
     }
@@ -68,34 +68,34 @@ export const leadFor = (data) => {
         const seats = Number(live.creators_needed) || 1;
         const taken = live.filled_slots ?? 0;
         return {
-            title: taken >= seats ? "Your creators are booked in" : "We're finding your creators",
+            title: taken >= seats ? "Your creators are booked" : "We are finding your creators",
             figure: `${taken} of ${seats}`,
             line: `confirmed for ${live.title}`,
-            action: "See who's in",
+            action: "View creators",
             to: `/brand/campaigns/${live.id}/applicants`,
         };
     }
     if (campaigns.some((c) => c.status === "pending_review")) {
         return {
-            title: "We're reading your brief",
-            line: "We'll tell you as soon as it's live. That usually takes a working day.",
-            action: "Your campaigns",
+            title: "Your campaign is in review",
+            line: "We will tell you as soon as it is live, usually within one working day.",
+            action: "View campaigns",
             to: "/brand/campaigns",
         };
     }
     const draft = campaigns.find((c) => c.status === "draft");
     if (draft) {
         return {
-            title: "Your brief isn't sent yet",
+            title: "You have an unfinished campaign",
             line: draft.title,
-            action: "Finish it",
+            action: "Continue",
             to: `/campaigns/${draft.id}/edit`,
         };
     }
     return {
-        title: campaigns.length ? "What's next?" : "Post your first brief",
-        line: "Tell us what you want made. We shortlist the creators and run the day.",
-        action: "Post a brief",
+        title: campaigns.length ? "Create your next campaign" : "Create your first campaign",
+        line: "Tell us what you want made. We shortlist the creators and manage the shoot.",
+        action: "Create campaign",
         to: "/campaigns/new",
         first: true,
     };
@@ -236,19 +236,16 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                 <h2 className="text-h3">What happens next</h2>
                                 <ol className="mt-4 grid gap-4 text-body leading-relaxed md:grid-cols-3 md:gap-8">
                                     <li>
-                                        <strong className="font-semibold">We check your business.</strong>{" "}
-                                        That usually takes a working day, and we'll message you
-                                        either way.
+                                        <strong className="font-semibold">We verify your business.</strong>{" "}
+                                        This usually takes one working day. We message you either way.
                                     </li>
                                     <li>
-                                        <strong className="font-semibold">You write a brief.</strong>{" "}
-                                        Start now if you like. It goes in front of creators once
-                                        you're verified.
+                                        <strong className="font-semibold">You create a campaign.</strong>{" "}
+                                        You can start now. Creators see it once you are verified.
                                     </li>
                                     <li>
-                                        <strong className="font-semibold">Creators pitch.</strong>{" "}
-                                        Expect the first applications within a day or two of going
-                                        live, and most of them inside the first week.
+                                        <strong className="font-semibold">Creators apply.</strong>{" "}
+                                        The first applications usually arrive within a day or two, and most within the first week.
                                     </li>
                                 </ol>
                             </section>
@@ -262,12 +259,12 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                 testid="brand-profile-incomplete"
                                 Icon={Sparkles}
                                 urgent
-                                title="Finish your brand details"
-                                line="Creators want to know who they're working with."
+                                title="Complete your brand details"
+                                line="Creators see these before they apply."
                             />
                         )}
 
-                        <SafeSection name="BrandLead" label="your next step">
+                        <SafeSection name="BrandLead" label="the next step">
                             <div
                                 className={cn(
                                     "grid gap-4",
@@ -291,8 +288,8 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                 testid={IDS.toReview}
                                 Icon={MessageSquare}
                                 urgent
-                                title="Content waiting for you"
-                                line="Approve it, or ask for a change."
+                                title="Content to review"
+                                line="Approve it or request changes."
                                 count={toReview}
                             />
                         )}
@@ -308,13 +305,13 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                                         testid={IDS.views}
                                         label={
                                             results.views == null && results.reach != null
-                                                ? "People reached last time"
-                                                : "Views on your last campaign"
+                                                ? "Reach, last campaign"
+                                                : "Views, last campaign"
                                         }
                                         value={
                                             results.views ?? results.reach
                                                 ? COUNT.format(results.views ?? results.reach)
-                                                : "Not in yet"
+                                                : "Not available yet"
                                         }
                                         note={`${results.posts} ${results.posts === 1 ? "post" : "posts"} live, ${results.title}`}
                                     />

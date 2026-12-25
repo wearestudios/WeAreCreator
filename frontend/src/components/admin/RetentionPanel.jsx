@@ -26,8 +26,8 @@ import { CALM, FOCUS } from "./console/tokens";
  * harder to compare with the code that enforces it.
  */
 const LABELS = {
-    brand_documents_after_decision: { label: "Brand papers", after: "after checking" },
-    drafts_after_close: { label: "Unposted drafts", after: "after the campaign" },
+    brand_documents_after_decision: { label: "Brand documents", after: "after checking" },
+    drafts_after_close: { label: "Unpublished drafts", after: "after the campaign" },
     personal_data_after_erasure: { label: "Personal details of a deleted account" },
     payment_records: { label: "Payment records" },
     audit_records: { label: "Activity log" },
@@ -48,7 +48,7 @@ const ERASURE_WORDS = {
     location_lng: "map pin",
     profile_image_url: "photo",
     "Instagram token": "Instagram connection",
-    "collaboration records and their states": "the work they did",
+    "collaboration records and their states": "completed work",
     "audit lines, with the actor id kept and the name gone": "activity log lines",
     "campaign and performance figures": "campaign results",
 };
@@ -95,10 +95,10 @@ export default function RetentionPanel() {
             notifySuccess(
                 report?.purged
                     ? `${report.purged} document${report.purged === 1 ? "" : "s"} removed`
-                    : "Nothing was past its date",
+                    : "No data was past its date",
             );
         } catch (err) {
-            notifyError(err, { fallback: "The purge couldn't run." });
+            notifyError(err, { fallback: "The clean-up couldn't run." });
         } finally {
             setBusy(false);
         }
@@ -106,7 +106,7 @@ export default function RetentionPanel() {
 
     return (
         <div data-testid={IDS.page}>
-            <PageHead title="How long we keep data">
+            <PageHead title="Data retention">
                 <button
                     type="button"
                     onClick={purge}
@@ -115,7 +115,7 @@ export default function RetentionPanel() {
                     className={`inline-flex h-11 items-center justify-center gap-2 rounded-pill border border-border bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
                 >
                     {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-                    Clear out what is past its date
+                    Delete expired data
                 </button>
             </PageHead>
 
@@ -150,13 +150,13 @@ export default function RetentionPanel() {
                             everything vanishes, and finding that out later is
                             the surprise the right exists to prevent. */}
                         <div className="app-card">
-                            <h2 className="app-name">When somebody deletes their account</h2>
+                            <h2 className="app-name">When an account is deleted</h2>
                             <h3 className="mt-4 text-meta font-semibold">Removed</h3>
                             <p className="mt-1 text-meta text-muted-foreground">
                                 {sentence(data.purged_on_erasure)}
                             </p>
                             <h3 className="mt-4 text-meta font-semibold">
-                                Kept, with no name on it
+                                Kept without their name
                             </h3>
                             <p className="mt-1 text-meta text-muted-foreground">
                                 {sentence(data.kept_anonymised)}
@@ -172,12 +172,10 @@ export default function RetentionPanel() {
                                 className="rounded-xl bg-state-pending-wash p-5 text-meta text-state-pending"
                             >
                                 <p className="font-semibold">
-                                    A lawyer has not checked these periods
+                                    These periods have not been reviewed by a lawyer
                                 </p>
                                 <p className="mt-1">
-                                    Two questions are open: how long we may hold a rejected brand's
-                                    papers, and whether a log line that names somebody must be kept
-                                    or erased.
+                                    Two questions are open: how long a rejected brand's documents may be held, and whether an activity log entry that names someone must be kept or erased.
                                 </p>
                             </div>
                         )}

@@ -100,7 +100,7 @@ function GalleryEditor({ gallery, onChange }) {
     return (
         <Row
             label="The content"
-            hint="Shots from the campaign, in this order, with an optional caption each. The hero is separate — these sit below it on the page."
+            hint="Photos from the campaign, in this order, each with an optional caption. The main image is set separately and appears above them."
         >
             <div data-testid={IDS.gallery} className="space-y-3">
                 {gallery.map((g, i) => (
@@ -289,7 +289,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                     onChange={set("title")}
                 />
             </Row>
-            <Row label="Brand" hint="Pre-filled from the campaign where there was one.">
+            <Row label="Brand" hint="Filled in from the campaign where available.">
                 <Input
                     className={input}
                     data-testid={IDS.brand}
@@ -333,8 +333,8 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
             {/* The two a person has to write. Everything above and below them
                 came off the campaign. */}
             <Row
-                label="What they needed"
-                hint="The brand's problem, in your words rather than theirs."
+                label="The requirement"
+                hint="The problem the brand wanted to solve, in your own words."
             >
                 <Textarea
                     rows={4}
@@ -344,7 +344,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                     onChange={set("challenge")}
                 />
             </Row>
-            <Row label="What we did" hint="How the campaign was actually run.">
+            <Row label="Our approach" hint="How the campaign was run.">
                 <Textarea
                     rows={4}
                     className={field}
@@ -356,7 +356,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
 
             <Row
                 label="Headline result"
-                hint="Leads the card and the share preview. Beats any number we can compute — 'sold out in four days'."
+                hint="Shown first on the card and in the link preview. For example: “sold out in four days”."
             >
                 <Input
                     className={input}
@@ -411,8 +411,8 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                 `uploadOnly`, because that route owns no record and has no
                 DELETE. */}
             <Row
-                label="Hero image"
-                hint="Required to publish. Leads the page and is the share preview, so it wants the campaign's best frame rather than a logo."
+                label="Main image"
+                hint="Required to publish. It leads the page and the link preview, so choose the strongest photo from the campaign, not a logo."
             >
                 <ImageUploadField
                     value={form.hero_image_url || null}
@@ -441,18 +441,18 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                 typed into it. */}
             <Row
                 label="Creators"
-                hint="Only creators who opted into public featuring. Withdrawing consent removes them from the live page immediately."
+                hint="Only creators who agreed to be featured. If they withdraw consent, they are removed from the live page immediately."
             >
                 <p data-testid={IDS.roster} className="text-meta text-muted-foreground">
                     {preview?.creators?.length
                         ? preview.creators.map((c) => c.name || c.instagram_handle).join(", ")
-                        : "Nobody on this campaign has opted in."}
+                        : "No creator on this campaign has agreed to be featured."}
                 </p>
             </Row>
 
             {missing.length > 0 && (
                 <div data-testid={IDS.missing} className="rounded-2xl bg-muted p-4">
-                    <p className="font-medium">Before it can go on the website, add</p>
+                    <p className="font-medium">Before publishing, add</p>
                     <ul className="mt-2 list-disc pl-5 text-body">
                         {missing.map((m) => (
                             <li key={m}>{m}</li>
@@ -473,7 +473,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                         disabled={pending}
                         data-testid={IDS.unpublish}
                     >
-                        Take it down
+                        Unpublish
                     </Button>
                 ) : (
                     <Button
@@ -527,9 +527,7 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete this draft?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            {study.title || "This untitled draft"} and everything typed into it
-                            goes. It was never published, so no link points at it. This can&apos;t
-                            be undone.
+                            {study.title || "This untitled draft"} and its contents will be deleted. It was never published, so no links are affected. This can&apos;t be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -551,8 +549,8 @@ function Editor({ study, onSaved, onClose, onDeleted }) {
 /** The one thing worth saying about a card: who was on it, or what it lacks. */
 const cardNote = (s) => {
     if (s.status !== "published") {
-        if (!s.hero_image_url) return "Needs a photo";
-        if (!s.challenge || !s.approach) return "Needs the story";
+        if (!s.hero_image_url) return "Photo missing";
+        if (!s.challenge || !s.approach) return "Text missing";
     }
     const n = (s.creator_ids || []).length;
     return n ? `${n} ${n === 1 ? "creator" : "creators"}` : s.brand_name || "";
@@ -706,7 +704,7 @@ export default function CaseStudies() {
             setEditing(data);
             notifySuccess(
                 campaignId
-                    ? "Drafted from the campaign — the narrative is yours to write."
+                    ? "Created from the campaign. Add the written sections next."
                     : "Blank draft created.",
             );
         } catch (e) {
@@ -731,7 +729,7 @@ export default function CaseStudies() {
                 <ListEmptyState
                     Icon={Camera}
                     emptyTitle="No case studies yet"
-                    emptyBody="Pick a finished campaign and most of it is written for you."
+                    emptyBody="Choose a completed campaign and most of the case study is filled in for you."
                 />
             )}
 
@@ -795,14 +793,13 @@ export default function CaseStudies() {
                             Which campaign?
                         </DialogTitle>
                         <DialogDescription>
-                            Finished campaigns only. The brand, creators and results are filled in;
-                            you write the story.
+                            Completed campaigns only. The brand, creators and results are filled in for you.
                         </DialogDescription>
                     </DialogHeader>
                     <ul className="grid gap-2" data-testid={IDS.campaignList}>
                         {closed.length === 0 && (
                             <li className={`${TEXT.meta} text-muted-foreground`}>
-                                No closed campaigns yet.
+                                No completed campaigns yet.
                             </li>
                         )}
                         {closed.map((c) => (

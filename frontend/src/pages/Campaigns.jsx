@@ -40,7 +40,7 @@ const ANY = "__any__";
 const TYPE_LABEL = {
     launch: "Launch",
     group_event: "Group event",
-    personal_table: "Your own slot",
+    personal_table: "Choose your time",
 };
 const COMPENSATION_LABEL = {
     fixed: "Fixed fee",
@@ -63,10 +63,10 @@ const BUDGET_BUCKETS = [
 const SORT_OPTIONS = [
     // Ranked on the brief's confirmed tags against what you post, then on
     // niche words, city and neighbourhood — "matches your niche" first.
-    { value: "relevant", label: "Matches your niche" },
+    { value: "relevant", label: "Recommended" },
     { value: "newest", label: "Newest first" },
-    { value: "budget_desc", label: "Budget: high to low" },
-    { value: "budget_asc", label: "Budget: low to high" },
+    { value: "budget_desc", label: "Highest budget" },
+    { value: "budget_asc", label: "Lowest budget" },
 ];
 
 const DAY = { day: "numeric", month: "short", year: undefined };
@@ -345,7 +345,7 @@ export default function Campaigns() {
         },
         {
             key: "compensation",
-            label: "Pays",
+            label: "Compensation",
             value: compensation === ANY ? "" : COMPENSATION_LABEL[compensation] || compensation,
             onRemove: () => setCompensation(ANY),
         },
@@ -385,7 +385,7 @@ export default function Campaigns() {
     return (
         <CreatorPage testid="campaigns-page">
             <h1 data-testid="campaigns-heading" className="app-title">
-                {isCreator ? "Briefs for you" : "Open briefs"}
+                {isCreator ? "Recommended campaigns" : "Live campaigns"}
             </h1>
 
             <div data-testid="campaigns-filters" className="mt-5 space-y-4">
@@ -397,10 +397,10 @@ export default function Campaigns() {
                         />
                         <Input
                             data-testid="filter-search-input"
-                            aria-label="Search briefs"
+                            aria-label="Search campaigns"
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
-                            placeholder="Search briefs"
+                            placeholder="Search campaigns"
                             className="h-[3.25rem] rounded-pill border-0 bg-card pl-12 text-body shadow-card"
                         />
                     </div>
@@ -440,7 +440,7 @@ export default function Campaigns() {
                             testid="feed-niche-only"
                             onClick={() => setNicheOnly((v) => !v)}
                         >
-                            Fits what you make
+                            Recommended
                         </Pill>
                     )}
                     {filters.categories.map((c) => (
@@ -479,7 +479,7 @@ export default function Campaigns() {
                                 name="type"
                                 value={campaignType}
                                 onChange={setCampaignType}
-                                any="Any kind of shoot"
+                                any="Any type"
                                 options={(filters.campaign_types || []).map((t) => ({
                                     value: t,
                                     label: TYPE_LABEL[t] || t,
@@ -489,7 +489,7 @@ export default function Campaigns() {
                                 name="compensation"
                                 value={compensation}
                                 onChange={setCompensation}
-                                any="Any pay"
+                                any="Any compensation"
                                 options={(filters.compensation_types || []).map((t) => ({
                                     value: t,
                                     label: COMPENSATION_LABEL[t] || t,
@@ -564,10 +564,10 @@ export default function Campaigns() {
                             testid="campaigns-empty"
                             filtered={hasFilters}
                             onClearFilters={resetAll}
-                            emptyTitle="No briefs are open right now."
-                            emptyBody="They appear here the moment they go live. Check back in a day or two."
-                            filteredTitle="Nothing matches."
-                            filteredBody="Try a wider area, another kind of brief, or clear the filters."
+                            emptyTitle="No live campaigns right now."
+                            emptyBody="New campaigns appear here as soon as they go live."
+                            filteredTitle="No matching campaigns."
+                            filteredBody="Try a wider area or another type, or clear the filters."
                         />
                     </div>
                 )}

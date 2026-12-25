@@ -34,8 +34,7 @@ export default function BriefPanel({ campaign }) {
     if (!brief && items.length === 0 && !sentence && !hasBriefDetails(campaign?.brief_details)) {
         return (
             <EmptyState testid={IDS.empty} Icon={FileText}>
-                This campaign has no brief on it yet. The brand writes one when they
-                post it — ask the WeAre team if you need the detail today.
+                No campaign description yet. If you need the details today, ask the WeAre team.
             </EmptyState>
         );
     }
@@ -46,7 +45,7 @@ export default function BriefPanel({ campaign }) {
                 the day. The paragraph is context; the counts are the job. */}
             <div className="rounded-xl bg-card p-5 shadow-card">
                 <p className="text-body font-semibold">
-                    Each creator delivers
+                    Deliverables per creator
                 </p>
                 <div className="mt-3" data-testid={IDS.deliverables}>
                     {/* The one renderer, so this reads the same here as it does
@@ -76,7 +75,7 @@ export default function BriefPanel({ campaign }) {
                 question the brief already answers is how the promise stops
                 being read as one. One renderer with the brief and the share
                 page, so the three cannot word it differently. */}
-            <PayoutNote campaign={campaign} title="When they are paid" />
+            <PayoutNote campaign={campaign} title="Payment terms" />
 
             {/* The cap, because on a weare-run brief the manager is the runner
                 and therefore the one agreeing fees against it. Same component
@@ -92,7 +91,7 @@ export default function BriefPanel({ campaign }) {
             {brief && (
                 <div className="rounded-xl bg-card p-5 shadow-card">
                     <p className="text-body font-semibold">
-                        The brief
+                        Campaign description
                     </p>
                     {/* `whitespace-pre-wrap`: a brand writes these with line
                         breaks and losing them turns a list into a paragraph. */}

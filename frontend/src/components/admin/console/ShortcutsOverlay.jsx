@@ -19,12 +19,12 @@ import { ADMIN_SHORTCUTS as IDS } from "@/constants/testIds";
 /** The bindings, in the order somebody learns them. */
 export const SHORTCUTS = [
     { keys: ["↑", "↓"], alt: ["k", "j"], what: "Move between rows" },
-    { keys: ["Enter"], what: "Open the peek panel on the focused row" },
-    { keys: ["A"], what: "Approve — where the row offers it" },
-    { keys: ["R"], what: "Reject — opens the reason dialog" },
-    { keys: ["Esc"], what: "Close the panel, or clear row focus" },
+    { keys: ["Enter"], what: "Open the preview for the selected row" },
+    { keys: ["A"], what: "Approve, where available" },
+    { keys: ["R"], what: "Decline. Opens the reason dialog" },
+    { keys: ["Esc"], what: "Close the preview, or clear the selection" },
     { keys: ["⌘", "K"], what: "Search creators, brands, campaigns, phone numbers" },
-    { keys: ["?"], what: "This list" },
+    { keys: ["?"], what: "Show this list" },
 ];
 
 function Key({ children }) {
@@ -75,7 +75,7 @@ export function ShortcutsOverlay({ open, onOpenChange }) {
                 </ul>
 
                 <p className={`mt-3 ${TEXT.meta} text-muted-foreground`}>
-                    Letters do nothing while you are typing in a field.
+                    Shortcuts are off while you are typing in a field.
                 </p>
             </DialogContent>
         </Dialog>

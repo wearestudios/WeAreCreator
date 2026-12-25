@@ -23,7 +23,7 @@ import { formatDateTime } from "@/lib/time";
 // rather than a wrong one.
 const SAID = {
     slot_booked: {
-        you: "WeAre booked this slot on your behalf",
+        you: "WeAre booked this time on your behalf",
         they: "Booked by WeAre on the creator's behalf",
     },
     address_confirmed: {

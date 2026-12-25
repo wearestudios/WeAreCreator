@@ -310,7 +310,7 @@ class TestBookingOnBehalf:
         assert out["slot_confirmed"] is False
         assert row["slot_confirmed_at"] is None
         assert server._slot_confirmed(row) is False
-        assert "confirmed" in note["body"]
+        assert "yet to confirm" in note["body"]
 
     def test_a_reason_is_required(self):
         with pytest.raises(ValidationError):
@@ -620,7 +620,7 @@ class TestEverySurfaceRendersItAsAnOverride:
         campaign = {"campaign_type": "group_event", "requires_slot_confirmation": True}
         row = {**_marked(), "slot_confirmed_at": None}
         label = server._process_flow(row, campaign, viewer={"role": "creator"})["next_action"]["label"]
-        assert "WeAre" in label and "confirmed" in label
+        assert "WeAre" in label and "awaiting confirmation" in label
 
     def test_the_process_flow_says_so_on_a_confirmed_address(self):
         campaign = {"campaign_type": "delivery", "execution_owner": "weare"}
@@ -629,7 +629,7 @@ class TestEverySurfaceRendersItAsAnOverride:
 
     def test_the_creators_next_line_says_who_booked_it(self):
         label = server._creator_next_action(_marked(), {"campaign_type": "group_event"}, True)["label"]
-        assert "WeAre booked this slot for you" in label
+        assert "WeAre booked this time for you" in label
         label = server._creator_next_action(_marked("address_confirmed"), {"campaign_type": "delivery"}, True)["label"]
         assert "WeAre confirmed" in label
 

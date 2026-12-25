@@ -22,7 +22,7 @@ const PLACES = [
     },
     {
         to: "/campaigns",
-        label: "Briefs",
+        label: "Campaigns",
         testId: "nav-campaigns",
         icon: Search,
         here: (path) => path.startsWith("/campaigns"),

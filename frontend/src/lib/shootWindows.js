@@ -121,7 +121,7 @@ export function shootTimeRefusal(campaign, when) {
     if (shut.has(day)) {
         const open = openDayLabels(campaign?.restricted_days);
         return (
-            `${WEEKDAYS[day].label}s don't work for this venue.` +
+            `${WEEKDAYS[day].label}s are not available.` +
             (open.length ? ` Open: ${open.join(", ")}.` : "")
         );
     }
@@ -136,5 +136,5 @@ export function shootTimeRefusal(campaign, when) {
         if (start === null || end === null) continue;
         if (minutes >= start && minutes <= end) return null;
     }
-    return `This campaign shoots in set windows: ${windows.map(windowLabel).join(", ")}.`;
+    return `Available times for this campaign: ${windows.map(windowLabel).join(", ")}.`;
 }

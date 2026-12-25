@@ -25,8 +25,8 @@ const PILL = {
 // the pill — "Verified" beside a notice saying they cannot post would be the
 // pill contradicting the page.
 const BLOCK_PILL = {
-    verification_lapsed: { label: "Check due", tone: "bg-state-pending-wash text-state-pending" },
-    invoice_overdue: { label: "Posting paused", tone: "bg-state-rejected-wash text-state-rejected" },
+    verification_lapsed: { label: "Confirmation due", tone: "bg-state-pending-wash text-state-pending" },
+    invoice_overdue: { label: "New campaigns paused", tone: "bg-state-rejected-wash text-state-rejected" },
 };
 
 export function StandingPill({ verification, block }) {
@@ -56,7 +56,7 @@ export function StandingNotice({ verification, block }) {
               ? { to: "/onboarding/brand", label: "Confirm your details" }
               : state === "pending_verification"
                 ? null
-                : { to: "/onboarding/brand", label: state === "rejected" ? "Fix your details" : "Verify your business" };
+                : { to: "/onboarding/brand", label: state === "rejected" ? "Update your details" : "Verify your business" };
     return (
         <div
             data-testid={IDS.notice}

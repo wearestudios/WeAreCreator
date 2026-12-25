@@ -46,7 +46,7 @@ import SuspensionPrompts from "./SuspensionPrompts";
  */
 const payoutPromiseNote = (row) =>
     row.payout_at_risk
-        ? `Day ${row.payout_unpaid_days} since we approved it. We promised to pay by ${formatDate(row.payout_due_at)}`
+        ? `${row.payout_unpaid_days} days since approval. Payment was promised by ${formatDate(row.payout_due_at)}`
         : null;
 
 // What each step is actually called when you're the one doing it:
@@ -89,8 +89,8 @@ const allowanceUsed = (i) => {
 };
 
 const SORTS = [
-    { key: "kind", header: "Importance", sortable: true, value: (i) => KIND_META[i.kind].band },
-    { key: "since", header: "Most late", sortable: true, dir: "desc", value: allowanceUsed },
+    { key: "kind", header: "Priority", sortable: true, value: (i) => KIND_META[i.kind].band },
+    { key: "since", header: "Most overdue", sortable: true, dir: "desc", value: allowanceUsed },
     { key: "primary", header: "Name", sortable: true, value: (i) => String(i.primary || "") },
 ];
 
@@ -203,10 +203,10 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                         ? `Already live, from ${c.brand_name || "a brand"}`
                         : `Campaign from ${c.brand_name || "a brand"}`,
                     note: c.auto_published
-                        ? "This brand's campaigns go live on their own. Nobody has read this one yet."
+                        ? "This brand's campaigns go live without approval. This one has not been checked yet."
                         : c.brand_verified
                           ? null
-                          : "Verify the brand first, then this can go live",
+                          : "Verify the brand before this can go live",
                     blocked: !c.brand_verified && !c.auto_published,
                     raw: c,
                 });
@@ -376,13 +376,13 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                     return run(
                         item,
                         () => api.post(`/admin/campaigns/${raw.id}/spot-check`),
-                        "Marked as read",
+                        "Marked as checked",
                     );
                 }
                 return run(
                     item,
                     () => api.post(`/admin/campaigns/${raw.id}/approve`),
-                    "Campaign approved — it's live",
+                    "Campaign approved and live",
                 );
             }
             if (k === "collaboration") {
@@ -407,9 +407,9 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                     kicker: "Release payout",
                     title: `Record ₹${formatRupees(raw.payment.creator_payout)} as paid?`,
                     description:
-                        "This asserts the money already left the bank — it doesn't move it. The collaboration closes and the creator is told.",
+                        "Confirm that the money has left the bank. This records the payment, closes the collaboration and tells the creator.",
                     reasonLabel: "Note",
-                    placeholder: "e.g. Paid in the 4pm batch",
+                    placeholder: "For example: paid in the 4 pm batch",
                     confirmLabel: "Record payout",
                     // **The same two fields as the collaboration page.** This is
                     // the door most payouts actually go through — working the
@@ -420,15 +420,15 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                         {
                             name: "payment_reference",
                             label: "Payment reference",
-                            placeholder: "UTR or transaction id",
+                            placeholder: "UTR or transaction ID",
                             required: true,
                         },
                         {
                             name: "tds_amount",
                             label: "TDS withheld",
                             type: "number",
-                            hint: "Leave blank if none applies. The platform records what you enter — it doesn't work the rate out.",
-                            placeholder: "e.g. 800",
+                            hint: "Leave blank if none applies. The platform records the amount you enter and does not calculate it.",
+                            placeholder: "For example: 800",
                         },
                     ],
                     onSubmit: (body) =>
@@ -443,7 +443,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                                     tds_applicable: body.tds_amount != null,
                                     tds_amount: body.tds_amount,
                                 }),
-                            "Payout recorded — collaboration closed",
+                            "Payout recorded. Collaboration closed.",
                         ),
                 });
             }
@@ -460,7 +460,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                     kicker: "Reject brand",
                     title: `Reject ${raw.business_name || "this brand"}?`,
                     description:
-                        "They're told why, any briefs of theirs waiting for review go back to draft, and they can't submit until we verify them.",
+                        "The brand is told why. Any campaigns waiting for review return to draft, and it can't submit new ones until it is verified.",
                     confirmLabel: "Reject brand",
                     request: (body) => api.post(`/admin/brands/${raw.user_id}/reject`, body),
                     success: "Brand rejected",
@@ -469,25 +469,25 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                     kicker: "Reject creator",
                     title: `Reject ${raw.name || "this creator"}?`,
                     description:
-                        "They're told why, and briefs stay closed to them until we approve.",
+                        "The creator is told why, and can't apply to campaigns until approved.",
                     confirmLabel: "Reject creator",
                     request: (body) => api.post(`/admin/creators/${raw.user_id}/reject`, body),
                     success: "Creator rejected",
                 },
                 campaign: {
-                    kicker: "Send back",
-                    title: `Send “${raw.title}” back?`,
+                    kicker: "Return to brand",
+                    title: `Return “${raw.title}” to the brand?`,
                     description:
-                        "It returns to the brand as a draft with your reason attached, so they can fix it and resubmit.",
-                    confirmLabel: "Send back",
+                        "It returns to the brand as a draft with your reason, so they can correct it and resubmit.",
+                    confirmLabel: "Request changes",
                     request: (body) => api.post(`/admin/campaigns/${raw.id}/reject`, body),
-                    success: "Sent back to the brand",
+                    success: "Returned to the brand",
                 },
                 collaboration: {
                     kicker: "End collaboration",
                     title: "Cancel this collaboration?",
                     description:
-                        "The creator is told, and any pending payout is voided. Use Revert instead if you only need to redo the last step.",
+                        "The creator is told, and any pending payout is voided. To redo only the last step, use “Undo last step” instead.",
                     confirmLabel: "Cancel collaboration",
                     request: (body) => api.post(`/admin/collaborations/${raw.id}/cancel`, body),
                     success: "Collaboration cancelled",
@@ -497,7 +497,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
             setConfirm({
                 item,
                 destructive: true,
-                placeholder: "What should they know?",
+                placeholder: "Message to the creator",
                 ...config,
                 onSubmit: (body) => run(item, () => config.request(body), config.success),
             });
@@ -510,17 +510,17 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
             const { raw } = item;
             setConfirm({
                 item,
-                kicker: "Step back",
-                title: `Move back to ${(raw.state || "").replace(/_/g, " ")}'s previous step?`,
+                kicker: "Undo last step",
+                title: `Return to the step before ${(raw.state || "").replace(/_/g, " ")}?`,
                 description:
-                    "The collaboration goes back one state so the last step can be redone. A pending payout is voided and recreated when you move forward again.",
+                    "The collaboration goes back one step so it can be redone. A pending payout is voided and created again when you move forward.",
                 confirmLabel: "Revert one step",
-                placeholder: "e.g. Agreed the wrong fee",
+                placeholder: "For example: the wrong fee was entered",
                 onSubmit: (body) =>
                     run(
                         item,
                         () => api.post(`/admin/collaborations/${raw.id}/revert`, body),
-                        "Stepped back",
+                        "Moved back one step",
                     ),
             });
         },
@@ -657,9 +657,9 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                 nobody is over the line. */}
             {allAccess && <SuspensionPrompts data={suspensions} />}
 
-            <PageHead title={total === 0 && items ? "Nothing needs you" : "Needs you"}>
+            <PageHead title={total === 0 && items ? "No tasks" : "Tasks"}>
                 <PillTabs
-                    label="What is waiting"
+                    label="Filter tasks"
                     value={kind}
                     onChange={(k) => {
                         setPeekId(null);
@@ -731,11 +731,11 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                             testid={IDS.empty}
                             filtered={Boolean(kind)}
                             onClearFilters={clearKind}
-                            emptyTitle="All done."
-                            emptyBody="Nothing is waiting on you."
-                            filteredTitle="Nothing of that kind is waiting."
-                            filteredBody="Show everything to see the rest."
-                            clearLabel="Show everything"
+                            emptyTitle="No open tasks."
+                            emptyBody="There is nothing to review right now."
+                            filteredTitle="No tasks of this type."
+                            filteredBody="Show all tasks to see the rest."
+                            clearLabel="Show all"
                         />
                     }
                 />
@@ -752,8 +752,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                             data-testid={IDS.showWaiting}
                             className={`${TEXT.meta} ${CALM} text-muted-foreground hover:text-primary-ink ${FOCUS}`}
                         >
-                            {showWaiting ? "Hide" : "Show"} {waiting.length} waiting on somebody
-                            else
+                            {showWaiting ? "Hide" : "Show"} {waiting.length} waiting for others
                         </button>
 
                         {showWaiting && (
@@ -850,9 +849,9 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
 }
 
 const NO_WORD = {
-    brand: "Turn down",
-    creator: "Turn down",
-    campaign: "Send back",
+    brand: "Decline",
+    creator: "Decline",
+    campaign: "Request changes",
     collaboration: "Cancel",
 };
 
@@ -871,7 +870,7 @@ function nextLabelFor(item) {
     if (kind === "payment") return "Record payout";
     if (kind === "creator") return first ? `Verify ${first}` : "Verify";
     if (kind === "brand") return "Verify brand";
-    return raw.auto_published ? "Looks fine" : "Approve and publish";
+    return raw.auto_published ? "Mark as checked" : "Approve and publish";
 }
 
 /** The record's own page. */

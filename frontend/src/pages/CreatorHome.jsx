@@ -95,13 +95,11 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                 </p>
                 <p className="mt-2 text-body leading-relaxed">{profile.block.message}</p>
                 <p className="mt-2 text-body leading-relaxed">
-                    Until it&apos;s lifted you can&apos;t pitch for new briefs or book a new
-                    slot. Work you&apos;re already booked on carries on as normal. Reply to
-                    our WhatsApp or write in through{" "}
+                    You can&apos;t apply to campaigns or book times until this is lifted. Work already booked is not affected. Reply to our WhatsApp message or write to us through{" "}
                     <Link to="/contact" className="underline underline-offset-4 hover:no-underline">
                         the contact page
                     </Link>{" "}
-                    and we&apos;ll go through it with you.
+                    to discuss it.
                 </p>
             </div>,
         );
@@ -121,15 +119,15 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                 testid="profile-ready-banner"
                 Icon={Send}
                             >
-                Your profile is finished but we haven't seen it yet.{" "}
+                Your profile is complete but has not been submitted.{" "}
                 <Link
                     to="/onboarding/creator"
                     data-testid="profile-ready-link"
                     className="underline underline-offset-4 hover:no-underline"
                 >
-                    Send it for review
+                    Submit it for review
                 </Link>{" "}
-                and we'll come back within 48 hours.
+                and we will reply within 48 hours.
             </Banner>,
         );
     }
@@ -141,8 +139,7 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                 testid="just-onboarded-banner"
                 Icon={Sparkles}
                             >
-                Thanks — your profile is with the WeAre team. Reviews usually finish
-                within 48 hours, and briefs open up to you the moment you're approved.
+                Your profile is in review, usually for up to 48 hours. You can apply to campaigns as soon as it is approved.
             </Banner>,
         );
     }
@@ -153,8 +150,7 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                 testid="verification-pending-banner"
                 Icon={Clock}
                             >
-                Your profile is under review. You'll be able to pitch on briefs as
-                soon as the team approves it — usually within 48 hours.
+                Your profile is in review, usually for up to 48 hours. You can apply to campaigns as soon as it is approved.
             </Banner>,
         );
     }
@@ -165,11 +161,11 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                 testid="verification-rejected-banner"
                 Icon={XCircle}
                             >
-                Your profile wasn't approved yet.{" "}
+                Your profile was not approved.{" "}
                 <Link to="/onboarding/creator" className="underline underline-offset-4 hover:no-underline">
                     Update it
                 </Link>{" "}
-                and we'll take another look.
+                and submit it again.
             </Banner>,
         );
     }
@@ -180,8 +176,7 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                 testid="verification-changes-banner"
                 Icon={Clock}
                             >
-                You're still live and visible to brands. We're just taking a second
-                look at the details you changed
+                Your profile is still visible to brands. We are reviewing the details you changed
                 {/* **Which ones, on the home page too.** The names were on
                     the payload and only `/profile` printed them. */}
                 {profile?.pending_review_fields?.length > 0 ? (
@@ -190,8 +185,7 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                         {profile.pending_review_fields.join(", ")}
                     </span>
                 ) : null}
-                . New pitches wait until we&apos;ve looked; work you&apos;re already on
-                carries on.
+                . You can apply to new campaigns once that is done. Work under way is not affected.
             </Banner>,
         );
     }
@@ -202,8 +196,7 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
                 testid="payout-missing-banner"
                 Icon={Wallet}
                             >
-                Add your UPI ID and PAN so we can pay you — we can't release a payout
-                without them.{" "}
+                Add your UPI ID and PAN. We can't pay you without them.{" "}
                 <Link
                     to="/onboarding/creator?step=pay"
                     state={{ back: "/dashboard" }}
@@ -300,7 +293,7 @@ const needsFor = (data, focus) => {
                 to: "/dashboard/work?tab=finished",
                 Icon: TriangleAlert,
                 urgent: true,
-                title: "Asked to take a post down",
+                title: "Takedown requested",
                 line: row.campaign_title,
             }),
         );
@@ -318,7 +311,7 @@ const needsFor = (data, focus) => {
                     title: row.campaign_title,
                 },
                 title: row.campaign_title || "Untitled campaign",
-                line: row.dispute?.state === "open" ? "On hold while we look into it" : row.next_action?.label,
+                line: row.dispute?.state === "open" ? "On hold during review" : row.next_action?.label,
             }),
         );
 
@@ -329,7 +322,7 @@ const needsFor = (data, focus) => {
             to: "/dashboard/work?tab=waiting",
             Icon: Mail,
             urgent: true,
-            title: "You're invited",
+            title: "New invitation",
             line: invited.map((i) => i.campaign_title || i.title).filter(Boolean).join(", "),
             count: invited.length,
         });
@@ -342,11 +335,11 @@ const needsFor = (data, focus) => {
             key: "pitches",
             to: "/dashboard/work?tab=waiting",
             Icon: Hourglass,
-            title: pitches + pending === 1 ? "Your pitch is in" : "Your pitches are in",
+            title: pitches + pending === 1 ? "Application sent" : "Applications sent",
             line:
                 pending > 0
-                    ? "Waiting for us to finish checking your profile"
-                    : "We'll tell you as soon as there's an answer",
+                    ? "Waiting for your profile to be approved"
+                    : "We will tell you as soon as there is a decision",
             count: pitches + pending,
         });
     }
@@ -414,7 +407,7 @@ export default function CreatorHome({ user, justOnboarded }) {
                     </SafeSection>
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
-                        <SafeSection name="focus" label="What's next couldn't load">
+                        <SafeSection name="focus" label="This section couldn't load">
                             <Reveal index={0} className="min-w-0">
                                 <Focus focus={focus} />
                             </Reveal>
@@ -424,13 +417,13 @@ export default function CreatorHome({ user, justOnboarded }) {
                             <Reveal index={1} className="grid grid-cols-2 gap-4">
                                 <Tile
                                     to="/dashboard/payments"
-                                    label="On its way"
+                                    label="Payments due"
                                     value={formatInr(data.earnings?.pending_earnings ?? 0)}
                                     testid={HERO_IDS.pending}
                                 />
                                 <Tile
                                     to="/campaigns"
-                                    label="Briefs for you"
+                                    label="Recommended campaigns"
                                     value={(data.suggested_campaigns || []).length}
                                     testid={IDS.briefsTile}
                                 />

@@ -22,14 +22,14 @@ const STAGE_OF = {
 };
 
 const NOTES = {
-    draft: "Creators can't see it until it goes live.",
-    pending_review: "Waiting for WeAre to approve it.",
-    upcoming: "Creators can apply now. It hasn't started yet.",
-    open: "Creators can see it and apply.",
-    in_progress: "Every place is filled.",
-    paused: "It takes no applications until it is resumed.",
-    completed: "Its dates are over.",
-    closed: "It was closed and takes no more applications.",
+    draft: "Not visible to creators yet.",
+    pending_review: "Waiting for approval from WeAre.",
+    upcoming: "Open for applications. Not started yet.",
+    open: "Open for applications.",
+    in_progress: "All places are filled.",
+    paused: "No new applications until it is resumed.",
+    completed: "The campaign dates have passed.",
+    closed: "Closed. No more applications.",
 };
 
 /**

@@ -82,9 +82,9 @@ const dueWhen = (row) => {
 };
 
 const EMPTY = {
-    due: "Everyone is paid.",
-    paid: "No payments sent yet.",
-    from_brands: "No brand owes us anything.",
+    due: "No payments due.",
+    paid: "No payments made yet.",
+    from_brands: "No invoices outstanding.",
 };
 
 export default function PaymentsPage({ onChanged }) {
@@ -326,7 +326,7 @@ export default function PaymentsPage({ onChanged }) {
                 }
                 description={
                     paying
-                        ? "Send the money from your bank first. This records it, closes the work and tells the creator."
+                        ? "Make the bank transfer first. This records the payment, closes the collaboration and tells the creator."
                         : ""
                 }
                 confirmLabel="Mark as paid"
@@ -345,7 +345,7 @@ export default function PaymentsPage({ onChanged }) {
                         label: "TDS withheld",
                         type: "number",
                         hint: "Leave blank if none.",
-                        placeholder: "e.g. 800",
+                        placeholder: "For example: 800",
                     },
                 ]}
                 onSubmit={pay}

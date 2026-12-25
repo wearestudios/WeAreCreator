@@ -108,7 +108,7 @@ export default function BudgetMeter({ budget, className = "", compact = false })
                     <AlertTriangle aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0" />
                     <span>
                         {tone === "exhausted"
-                            ? "This brief has committed its whole budget. Raise the total or take one fewer creator before agreeing another fee."
+                            ? "The whole budget is committed. Increase the total, or accept fewer creators, before agreeing another fee."
                             : `${percent}% of the budget is committed across ${
                                   budget.collaborations_counted
                               } creator${budget.collaborations_counted === 1 ? "" : "s"}.`}
@@ -121,8 +121,7 @@ export default function BudgetMeter({ budget, className = "", compact = false })
                 rather than hidden: the figure is right, the reason it looks
                 low is what needs explaining. */}
             <p className="mt-2 text-label text-muted-foreground">
-                Committed counts agreed fees on creators taken on and still
-                going. A creator who cancels or withdraws releases theirs.
+                Committed means the agreed fees of accepted creators. If a creator cancels or withdraws, their fee is released.
             </p>
         </div>
     );

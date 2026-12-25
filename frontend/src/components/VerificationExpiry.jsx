@@ -51,10 +51,10 @@ export default function VerificationExpiry({ verification, kind, onConfirmed }) 
                     ? "/brand/verification/confirm"
                     : "/creator/verification/confirm"
             );
-            notifySuccess("Thanks — you're good for another year.");
+            notifySuccess("Thank you. Your details are confirmed for another year.");
             onConfirmed?.();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be confirmed." });
+            notifyError(err, { fallback: "Your details couldn't be confirmed." });
         } finally {
             setBusy(false);
         }
@@ -76,8 +76,8 @@ export default function VerificationExpiry({ verification, kind, onConfirmed }) 
                 />
                 <p className="text-meta font-medium">
                     {lapsed
-                        ? `Confirm your ${noun} to carry on`
-                        : `Your ${noun} need a check soon`}
+                        ? `Confirm your ${noun} to continue`
+                        : `Your ${noun} are due for confirmation`}
                 </p>
             </div>
 
@@ -87,11 +87,9 @@ export default function VerificationExpiry({ verification, kind, onConfirmed }) 
                     the account is gone, and it is the wrong one. */}
                 {lapsed
                     ? kind === "brand"
-                      ? "You can't publish new campaigns until you tell us these are still right. Campaigns already running are not affected, and nothing about your account has changed."
-                      : "You can't apply to new campaigns until you tell us these are still right. Work you're already on carries on exactly as it was."
-                    : `We check every year. Yours runs out on ${formatDate(
-                          verification.expires_at
-                      )} — confirming now takes a moment and nothing is interrupted.`}
+                      ? "You can't publish new campaigns until you confirm these details are still correct. Campaigns already running are not affected."
+                      : "You can't apply to new campaigns until you confirm these details are still correct. Work in progress is not affected."
+                    : `We confirm details once a year. Yours are valid until ${formatDate( verification.expires_at )}.`}
             </p>
 
             {!lapsed && typeof verification.days_left === "number" && (
@@ -109,7 +107,7 @@ export default function VerificationExpiry({ verification, kind, onConfirmed }) 
                 className="mt-3 min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary/90 sm:min-h-0"
             >
                 {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                Yes, this is all still right
+                Yes, these are correct
             </Button>
         </section>
     );

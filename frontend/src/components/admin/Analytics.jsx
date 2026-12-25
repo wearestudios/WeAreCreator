@@ -116,7 +116,7 @@ function SupplyRow({ row, right, onOpen, opens, testId }) {
                 type="button"
                 data-testid={testId}
                 onClick={onOpen}
-                title={`Open the ${opens} this counted`}
+                title={`View the ${opens} counted here`}
                 className={`flex min-h-[3rem] w-full items-center justify-between gap-3 rounded-md text-left text-body ${FOCUS}`}
             >
                 <span className="min-w-0 truncate font-medium">
@@ -196,7 +196,7 @@ export default function Analytics() {
     };
 
     const header = (
-        <PageHead title="Business numbers">
+        <PageHead title="Analytics">
             <FilterSelect
                 label="Last 6 months"
                 value={days === DEFAULT_WINDOW ? "" : String(days)}
@@ -225,7 +225,7 @@ export default function Analytics() {
             <div>
                 {header}
                 <p role="alert" className="app-card text-body text-muted-foreground">
-                    The numbers couldn't load. Try again in a moment.
+                    The figures couldn't load. Try again in a moment.
                 </p>
             </div>
         );
@@ -255,14 +255,14 @@ export default function Analytics() {
                 {/* The denominator sits beside every rate: 50% of four brands
                     is not the same fact as 50% of four hundred. */}
                 <Ratio
-                    title="Brands that came back"
+                    title="Repeat brands"
                     value={pct(repeat.rate)}
                     facts={`${num(repeat.repeated)} of ${num(repeat.eligible)} brands posted again within ${repeat.window_days} days`}
                     onExport={() => exportKind("repeat")}
                 >
                     {trend.length > 1 && (
                         <Bars
-                            title="By the month they first posted"
+                            title="By month of first campaign"
                             rows={trend.map((r) => ({ ...r, key: r.month }))}
                             valueKey="rate"
                             max={100}
@@ -273,9 +273,9 @@ export default function Analytics() {
                 {/* Late is its own number: a brief that found its people after
                     the shoot is a different story from one that never did. */}
                 <Ratio
-                    title="Campaigns filled in time"
+                    title="Campaigns filled on time"
                     value={pct(fill.rate)}
-                    facts={`${num(fill.filled)} filled, ${num(fill.late)} late, ${num(fill.underfilled)} never full`}
+                    facts={`${num(fill.filled)} filled, ${num(fill.late)} late, ${num(fill.underfilled)} not filled`}
                     onExport={() => exportKind("fill")}
                 >
                     <Bars
@@ -293,16 +293,16 @@ export default function Analytics() {
                 {/* A profit with no recorded cost behind it would be a gross
                     number wearing a net number's name, so it says so. */}
                 <Ratio
-                    title="What we made"
+                    title="Profit"
                     value={money(margin.revenue)}
                     facts={
                         margin.margin === null
-                            ? "Profit not known yet"
+                            ? "Profit not available yet"
                             : `${money(margin.margin)} after our costs`
                     }
                     note={
                         uncosted > 0
-                            ? `${uncosted} ${uncosted === 1 ? "campaign has" : "campaigns have"} no cost recorded. Add it under Commercial terms on the campaign's page.`
+                            ? `${uncosted} ${uncosted === 1 ? "campaign has" : "campaigns have"} no cost recorded. Add it under Commercial terms on the campaign page.`
                             : null
                     }
                     onExport={() => exportKind("margin")}
@@ -325,13 +325,13 @@ export default function Analytics() {
                     note={
                         first.median_days_to_first_payment === null
                             ? null
-                            : `Usually ${num(first.median_days_to_first_payment)} days after we verify them`
+                            : `Median ${num(first.median_days_to_first_payment)} days after verification`
                     }
                 />
 
                 <section className="app-card min-w-0">
                     <div className="flex items-start justify-between gap-3">
-                        <h2 className="app-name text-[1.75rem]">Find brands for</h2>
+                        <h2 className="app-name text-[1.75rem]">Categories short of brands</h2>
                         <button
                             type="button"
                             onClick={() => exportKind("supply")}
@@ -356,13 +356,13 @@ export default function Analytics() {
                         </ul>
                     ) : (
                         <p className="mt-3 text-body text-muted-foreground">
-                            Every category with creators in it has had a campaign.
+                            Every category with creators has had a campaign.
                         </p>
                     )}
                 </section>
 
                 <section className="app-card min-w-0">
-                    <h2 className="app-name text-[1.75rem]">Find creators for</h2>
+                    <h2 className="app-name text-[1.75rem]">Categories short of creators</h2>
                     {supply.recruit_for.length ? (
                         <ul className="mt-3 divide-y divide-divider border-t border-divider">
                             {supply.recruit_for.slice(0, 8).map((r) => (
@@ -378,7 +378,7 @@ export default function Analytics() {
                         </ul>
                     ) : (
                         <p className="mt-3 text-body text-muted-foreground">
-                            Nothing went unfilled.
+                            No campaigns were left unfilled.
                         </p>
                     )}
                 </section>

@@ -115,7 +115,7 @@ const SORTS = [
     { key: "created_at", header: "Newest", sortable: true, dir: "desc", value: (c) => new Date(c.created_at || 0).getTime() },
     { key: "title", header: "Name", sortable: true, value: (c) => c.title || "" },
     { key: "start_date", header: "Shoot day", sortable: true, value: (c) => (shootDay(c) ? new Date(shootDay(c)).getTime() : null) },
-    { key: "open", header: "Most seats open", sortable: true, dir: "desc", value: (c) => c.creators_needed - c.filled_slots },
+    { key: "open", header: "Most places open", sortable: true, dir: "desc", value: (c) => c.creators_needed - c.filled_slots },
     {
         // The internal id. Staff screens only: creators and brands are never
         // sent it.
@@ -190,12 +190,12 @@ function CampaignDetail({ campaign: c, onRefund }) {
                         data-testid={IDS.reviewReason(c.id)}
                         className="mt-4 rounded-lg bg-muted p-4 text-body"
                     >
-                        Sent back: {c.review_reason}
+                        Returned: {c.review_reason}
                     </p>
                 )}
                 {c.creators.length === 0 ? (
                     <p data-testid={IDS.creatorsEmpty(c.id)} className="mt-5 text-body text-muted-foreground">
-                        Nobody has applied yet.
+                        No applications yet.
                     </p>
                 ) : (
                     <ul data-testid={IDS.creators(c.id)} className="mt-5">
@@ -355,7 +355,7 @@ export default function AdminCampaigns({
                 run(
                     c.id,
                     () => api.post(`/admin/campaigns/${c.id}/approve`),
-                    "Campaign approved — it's live",
+                    "Campaign approved and live",
                 ),
             publish: (c) =>
                 run(
@@ -374,13 +374,13 @@ export default function AdminCampaigns({
             reject: (c) =>
                 setConfirm({
                     campaign: c,
-                    kicker: "Send back",
-                    title: `Send “${c.title}” back?`,
+                    kicker: "Request changes",
+                    title: `Return “${c.title}” to the brand?`,
                     description:
                         "It returns to the brand as a draft with your reason attached, so they can fix it and resubmit.",
-                    confirmLabel: "Send back",
+                    confirmLabel: "Request changes",
                     request: (body) => api.post(`/admin/campaigns/${c.id}/reject`, body),
-                    success: "Sent back to the brand",
+                    success: "Returned to the brand",
                 }),
             pause: (c) =>
                 setConfirm({
@@ -388,7 +388,7 @@ export default function AdminCampaigns({
                     kicker: "Pause campaign",
                     title: `Pause “${c.title}”?`,
                     description:
-                        "It comes off the creator feed and stops taking applications. Work already under way carries on. Resume puts it back.",
+                        "It leaves the creator feed and stops taking applications. Work already under way continues. You can resume it at any time.",
                     confirmLabel: "Pause campaign",
                     request: (body) => api.post(`/admin/campaigns/${c.id}/pause`, body),
                     success: "Campaign paused",
@@ -397,9 +397,9 @@ export default function AdminCampaigns({
                 setConfirm({
                     campaign: c,
                     kicker: "Close campaign",
-                    title: `Close “${c.title}” for good?`,
+                    title: `Close “${c.title}” permanently?`,
                     description:
-                        "Applications still waiting are declined with your reason; collaborations under way are untouched. This can't be reopened.",
+                        "Applications still waiting are declined with your reason. Work already under way is not affected. This can't be undone.",
                     confirmLabel: "Close campaign",
                     request: (body) => api.post(`/admin/campaigns/${c.id}/close`, body),
                     success: "Campaign closed",
@@ -410,7 +410,7 @@ export default function AdminCampaigns({
                     kicker: "Refund payout",
                     title: `Refund ₹${formatRupees(row.creator_payout)} from ${row.name || "this creator"}?`,
                     description:
-                        "Records that the money came back — it doesn't move it. The collaboration is cancelled with it, and if the brand already settled, the amount is flagged as owed back to them.",
+                        "Records that the money was returned. It does not move money. The collaboration is cancelled, and if the brand has already paid, the amount is marked as owed to them.",
                     confirmLabel: "Record refund",
                     extra: {
                         name: "refund_reference",
@@ -418,7 +418,7 @@ export default function AdminCampaigns({
                         placeholder: "UTR or transaction id",
                     },
                     request: (body) => api.post(`/admin/payments/${row.payment_id}/refund`, body),
-                    success: "Refund recorded — collaboration cancelled",
+                    success: "Refund recorded. Collaboration cancelled.",
                 }),
         }),
         [run],
@@ -554,7 +554,7 @@ export default function AdminCampaigns({
                         testid={ADMIN_PEEK.action("send-back")}
                     >
                         <XCircle className="h-3.5 w-3.5" />
-                        Send back
+                        Request changes
                     </PeekButton>
                     <PeekButton
                     disabled={busyId === peek.id}
@@ -663,7 +663,7 @@ export default function AdminCampaigns({
                 />
                 <FilterSelect
                     dense
-                    label="Run by anyone"
+                    label="Any owner"
                     value={execution}
                     onChange={(v) => patch({ execution: v, page: 1 })}
                     options={EXECUTION_FILTERS.filter((o) => o.value !== "all")}
@@ -778,10 +778,10 @@ export default function AdminCampaigns({
                         testid={IDS.empty}
                         filtered={Object.values(data?.counts || {}).some(Boolean) || hidden}
                         onClearFilters={clearFilters}
-                        emptyTitle="No campaign has been posted yet."
-                        emptyBody="They show up here as soon as one is drafted."
+                        emptyTitle="No campaigns yet."
+                        emptyBody="Campaigns appear here once they are created."
                         filteredTitle="No campaigns here."
-                        filteredBody="Pick another tab, or clear the filters."
+                        filteredBody="Choose another tab, or clear the filters."
                     />
                 }
             />
@@ -836,7 +836,7 @@ export default function AdminCampaigns({
                 kicker={confirm?.kicker}
                 title={confirm?.title || ""}
                 description={confirm?.description}
-                placeholder="What should the record say?"
+                placeholder="Reason for the record"
                 confirmLabel={confirm?.confirmLabel}
                 extra={confirm?.extra}
                 destructive

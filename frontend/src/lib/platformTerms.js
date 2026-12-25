@@ -13,13 +13,13 @@
 // receives it from the server, which is the authority.
 
 export const CIRCUMVENTION_TERMS =
-    "Work introduced through WeAre Creators stays on WeAre Creators. If a " +
-    "brand you met through a brief here asks you to arrange payment or " +
-    "scheduling directly with them, outside the platform, say no and tell us. " +
-    "Taking a collaboration off-platform means losing your account — and with " +
-    "it the paid briefs, the fee agreed in writing before you shoot, the " +
-    "payment protection, the dispute cover and the delivery record you have " +
-    "built up. This is the one rule here that ends an account.";
+    "Work introduced through WeAre Creators must stay on WeAre Creators. " +
+    "If a brand you met through a campaign here asks you to arrange " +
+    "payment or scheduling directly with them, outside the platform, " +
+    "decline and tell us. Taking a collaboration off-platform means " +
+    "losing your account, and with it the paid campaigns, the fee agreed " +
+    "in writing before you shoot, the payment protection, the dispute " +
+    "cover and your delivery record.";
 
 // What somebody flagging a suspected off-platform deal is reporting. A short
 // list rather than free text, because the reason is what the review queue
@@ -27,9 +27,9 @@ export const CIRCUMVENTION_TERMS =
 export const CIRCUMVENTION_REASONS = [
     { value: "direct_payment", label: "Payment arranged directly with the brand" },
     { value: "direct_scheduling", label: "Shoot arranged directly with the brand" },
-    { value: "asked_to_go_offline", label: "Asked the brand to take it off the platform" },
-    { value: "brand_reports_it", label: "The brand told us it went off-platform" },
-    { value: "other", label: "Something else" },
+    { value: "asked_to_go_offline", label: "Asked the brand to work outside the platform" },
+    { value: "brand_reports_it", label: "The brand reported off-platform work" },
+    { value: "other", label: "Other" },
 ];
 
 export const PLATFORM_PROTECTIONS = [
@@ -37,37 +37,36 @@ export const PLATFORM_PROTECTIONS = [
         key: "fee_in_writing",
         title: "Your fee, agreed before you shoot",
         detail:
-            "The number is recorded against the collaboration with a name and " +
-            "a date on it, so there is nothing to argue about afterwards.",
+            "The fee is recorded on the collaboration with a name and a " +
+            "date, so both sides see the same amount.",
     },
     {
         key: "payment_protection",
-        title: "Payment follows approved delivery",
+        title: "Payment after approval",
         detail:
-            "Once your content is approved the payment is ours to chase, not " +
-            "yours. You keep 100% of the fee — it sits on the brand.",
+            "Once your content is approved, we collect the payment from the " +
+            "brand. You keep 100% of the fee.",
     },
     {
         key: "dispute_cover",
-        title: "Somebody neutral if it goes wrong",
+        title: "Dispute support",
         detail:
-            "If a brand refuses delivered work or the money stalls, you can " +
-            "raise a dispute and a person here decides it. The record — every " +
-            "note, every date — is what it gets decided on.",
+            "If a brand refuses delivered work or a payment stalls, you can " +
+            "raise a dispute. A person on our team decides it, using the " +
+            "messages and dates on record.",
     },
     {
         key: "reliability_record",
-        title: "A delivery record that travels",
+        title: "Your delivery record",
         detail:
-            "Every brief you finish on time builds a record brands can see. " +
-            "It is why the next brief comes, and it only exists here.",
+            "Every campaign you finish on time adds to a record that brands " +
+            "can see.",
     },
     {
         key: "brief_flow",
-        title: "Briefs that keep arriving",
+        title: "Regular campaigns",
         detail:
-            "Paid work from checked brands, ranked against your profile, " +
-            "without you chasing any of it.",
+            "Paid work from verified brands, matched to your profile.",
     },
 ];
 

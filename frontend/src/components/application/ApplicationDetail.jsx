@@ -21,6 +21,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
+import { categoryLabel } from "@/lib/categories";
 import { formatCompensation, formatRupees, isBarter, isTravelOnly } from "@/lib/compensation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -107,15 +108,15 @@ function CommercialInput({ commercial, value, onChange, disabled }) {
     if (!commercial.amount_applies) {
         return (
             <p data-testid={APPLICATION.amountBarter} className="text-meta text-muted-foreground">
-                This one is barter, so there is no fee to agree.
+                This campaign is barter, so there is no fee to agree.
             </p>
         );
     }
     if (commercial.amount_locked) {
         return (
             <p data-testid={APPLICATION.amountLocked} className="text-meta text-muted-foreground">
-                The brief sets ₹{formatRupees(commercial.locked_amount)}
-                {isTravelOnly(commercial) ? " travel allowance" : ""} for everybody.
+                The campaign sets ₹{formatRupees(commercial.locked_amount)}
+                {isTravelOnly(commercial) ? " travel allowance" : ""} for every creator.
             </p>
         );
     }
@@ -278,7 +279,7 @@ export default function ApplicationDetail({
                         setFeeNote("");
                         return res;
                     }),
-            "Fee agreed. The creator goes next",
+            "Fee agreed. The creator has the next step",
         );
 
     const fee =
@@ -290,8 +291,8 @@ export default function ApplicationDetail({
     // fee is still to be agreed, the button must not promise one.
     const takeOn =
         commercial?.amount_locked && commercial.locked_amount != null
-            ? `Take on at ₹${formatRupees(commercial.locked_amount)}`
-            : "Take on";
+            ? `Accept at ₹${formatRupees(commercial.locked_amount)}`
+            : "Accept";
     const deskNow = desk?.primary?.(actions, app?.state);
 
     const spinner = (key) => busy === key && <Loader2 className="mr-2 h-4 w-4 animate-spin" />;
@@ -323,7 +324,7 @@ export default function ApplicationDetail({
                             }
                         >
                             {spinner("decline")}
-                            Say no
+                            Decline
                         </Button>
                     )}
                     {actions.can_approve_profile && (
@@ -338,12 +339,12 @@ export default function ApplicationDetail({
                                         api.post(`/admin/collaborations/${id}/advance`, {
                                             from_state: app.state,
                                         }),
-                                    "Creator checked",
+                                    "Creator shortlisted",
                                 )
                             }
                         >
                             {spinner("approve")}
-                            They're a fit
+                            Shortlist
                         </Button>
                     )}
                     {actions.can_accept && (
@@ -355,7 +356,7 @@ export default function ApplicationDetail({
                                 act(
                                     "accept",
                                     () => api.post(`/brand/collaborations/${id}/accept`, {}),
-                                    `${name} is on the campaign`,
+                                    `${name} has been accepted`,
                                 )
                             }
                         >
@@ -384,15 +385,15 @@ export default function ApplicationDetail({
                         aria-label="Note on the fee"
                         placeholder={
                             actions.fee_note_required
-                                ? "Why the fee is changing. The creator and the brand both see this."
-                                : "Add a note, if you like. The creator and the brand both see this."
+                                ? "Why is the fee changing? The creator and the brand both see this."
+                                : "Add a note (optional). The creator and the brand both see this."
                         }
                     />
                     {/* Said before the button rather than in the refusal it
                         would otherwise produce. */}
                     {overBudget !== null && (
                         <p data-testid={BUDGET.warning} className="text-meta text-destructive">
-                            That is {formatMoney(overBudget)} more than this brief has left.
+                            That is {formatMoney(overBudget)} more than the remaining budget.
                         </p>
                     )}
                     {amountMissing && (
@@ -400,7 +401,7 @@ export default function ApplicationDetail({
                             data-testid={APPLICATION.amountError}
                             className="text-meta text-muted-foreground"
                         >
-                            Type the fee you agreed to carry on.
+                            Enter the agreed fee to continue.
                         </p>
                     )}
                     <Button
@@ -420,7 +421,7 @@ export default function ApplicationDetail({
             {actions.can_confirm_slot && (
                 <div className="space-y-3">
                     <p data-testid={APPLICATION.slotPending} className="text-body-lg">
-                        They asked for{" "}
+                        Requested time{" "}
                         <strong className="font-semibold">
                             {formatDateTime(app.scheduled_at)}
                         </strong>
@@ -433,7 +434,7 @@ export default function ApplicationDetail({
                             className="h-14 flex-1 text-body-lg"
                             onClick={() => setDecliningSlot(true)}
                         >
-                            Another time
+                            Request another time
                         </Button>
                         <Button
                             data-testid={APPLICATION.confirmSlot}
@@ -502,7 +503,7 @@ export default function ApplicationDetail({
                 label: "Date",
                 value: formatDate(app.campaign?.event_date || app.campaign?.start_date),
             },
-            app.scheduled_at && { label: "Their time", value: formatDateTime(app.scheduled_at) },
+            app.scheduled_at && { label: "Shoot time", value: formatDateTime(app.scheduled_at) },
             app.campaign?.area && { label: "Where", value: app.campaign.area },
         ].filter(Boolean);
 
@@ -513,7 +514,7 @@ export default function ApplicationDetail({
                 label: "Instagram",
                 value: app.creator?.instagram_handle
                     ? `@${app.creator.instagram_handle}`
-                    : "Not added",
+                    : "Not provided",
             },
             { label: "City", value: app.creator?.city || "Not added" },
             {
@@ -547,7 +548,7 @@ export default function ApplicationDetail({
               ...(desk?.tabs || []).filter((t) => t.key !== "history"),
               {
                   key: "brief",
-                  label: "The brief",
+                  label: "Campaign details",
                   node: (
                       <div className="space-y-4">
                           <Panel>
@@ -555,7 +556,7 @@ export default function ApplicationDetail({
                           </Panel>
                           <BriefChecklist
                               details={app.campaign?.brief_details}
-                              title="What the brief asked for"
+                              title="Campaign requirements"
                           />
                           <TermsCard
                               terms={app.terms}
@@ -586,7 +587,7 @@ export default function ApplicationDetail({
                               <NegotiationHistory negotiation={app.negotiation} />
                           ) : (
                               <p className="text-body text-muted-foreground">
-                                  Nothing has been offered yet.
+                                  No fee has been proposed yet.
                               </p>
                           )}
                       </Panel>
@@ -624,7 +625,7 @@ export default function ApplicationDetail({
                               <QuestionThread
                                   campaignId={app.campaign.id}
                                   creatorId={app.creator.user_id}
-                                  emptyText="This creator hasn't asked anything."
+                                  emptyText="No questions from this creator."
                               />
                           </Panel>
                       ),
@@ -656,7 +657,7 @@ export default function ApplicationDetail({
             loading={!app && !error && !notFound}
             error={error}
             notFound={notFound}
-            notFoundMessage="That application doesn't exist, or isn't yours to see."
+            notFoundMessage="This application doesn't exist, or you don't have access to it."
             hero={{
                 person: {
                     avatar: <CreatorAvatar creator={app?.creator || {}} size="h-16 w-16" />,
@@ -668,7 +669,7 @@ export default function ApplicationDetail({
                     line: [
                         app?.creator?.follower_count != null &&
                             `${compact(app.creator.follower_count)} followers`,
-                        (app?.creator?.niches || [])[0],
+                        categoryLabel((app?.creator?.niches || [])[0] || ""),
                         app?.creator?.city,
                     ]
                         .filter(Boolean)
@@ -683,9 +684,9 @@ export default function ApplicationDetail({
                         className="app-card col-span-2 flex min-w-0 flex-col gap-6 md:!p-[1.875rem]"
                     >
                         <div>
-                            <h2 className="text-body-lg font-semibold">Their pitch</h2>
+                            <h2 className="text-body-lg font-semibold">Message</h2>
                             <p className="mt-3 whitespace-pre-wrap text-[1.375rem] leading-[1.42]">
-                                {app.pitch || "They didn't write one."}
+                                {app.pitch || "No message."}
                             </p>
                         </div>
                         <div className="mt-auto space-y-5">
@@ -700,7 +701,7 @@ export default function ApplicationDetail({
                                                 data-testid={APPLICATION.commercialQuoted}
                                                 className="text-body-lg font-semibold"
                                             >
-                                                They asked for ₹
+                                                Requested fee: ₹
                                                 {formatRupees(commercial.quoted_rate)}
                                             </p>
                                         )}
@@ -708,7 +709,7 @@ export default function ApplicationDetail({
                                         data-testid={APPLICATION.commercialType}
                                         className="text-meta text-muted-foreground"
                                     >
-                                        The brief pays {pays}
+                                        Campaign fee: {pays}
                                     </p>
                                 </div>
                                 {fee != null && (
@@ -837,7 +838,7 @@ export default function ApplicationDetail({
                         actions.can_review_content ||
                         actions.can_accept_partial) && (
                         <Panel className="space-y-4">
-                            <h2 className="app-name">What they posted</h2>
+                            <h2 className="app-name">Submitted content</h2>
                             {app.content_urls?.length > 0 && (
                                 <ul data-testid={APPLICATION.posts} className="space-y-2">
                                     {app.content_urls.map((url) => (
@@ -888,7 +889,7 @@ export default function ApplicationDetail({
                                                     setReviewing("changes");
                                                 }}
                                             >
-                                                Ask for a change
+                                                Request changes
                                             </Button>
                                         )}
                                         {/* Only where the brief counted what
@@ -901,7 +902,7 @@ export default function ApplicationDetail({
                                                 className="h-12 px-6"
                                                 onClick={() => setReviewing("partial")}
                                             >
-                                                Some is missing
+                                                Partial delivery
                                             </Button>
                                         )}
                                         {actions.can_review_content && (
@@ -911,7 +912,7 @@ export default function ApplicationDetail({
                                                 className="h-12 px-8"
                                                 onClick={() => setReviewing("approve")}
                                             >
-                                                Approve it
+                                                Approve content
                                             </Button>
                                         )}
                                     </div>
@@ -924,7 +925,7 @@ export default function ApplicationDetail({
                         a score given mid-job is leverage, not a record. */}
                     <RateCollaboration collabId={id} />
 
-                    <DetailTabs label="More about this application" tabs={tabs} />
+                    <DetailTabs label="More details" tabs={tabs} />
 
                     {/* The rare things, last and quiet. Beside "Take on" an
                         accusation would read as a routine button. */}
@@ -964,17 +965,17 @@ export default function ApplicationDetail({
                 <DialogContent className="max-w-md">
                     <DialogHeader className="text-left">
                         <DialogTitle className="app-name text-[1.75rem]">
-                            That time doesn't work?
+                            Request another time
                         </DialogTitle>
                         <DialogDescription className="text-body leading-relaxed text-muted-foreground">
-                            Tell them why, or they may pick the same one again.
+                            Give a reason, so they don't choose the same time again.
                         </DialogDescription>
                     </DialogHeader>
                     <Textarea
                         rows={3}
                         value={slotReason}
                         onChange={(e) => setSlotReason(e.target.value)}
-                        placeholder="For example: we're closed that afternoon, after 6pm works"
+                        placeholder="For example: closed that afternoon, any time after 6 pm works"
                         data-testid={APPLICATION.declineSlotReason}
                     />
                     <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -998,7 +999,7 @@ export default function ApplicationDetail({
                                         api.post(`${slotBase}/collaborations/${id}/slot/decline`, {
                                             reason: slotReason.trim(),
                                         }),
-                                    "The creator has been asked to pick another time",
+                                    "The creator has been asked to choose another time",
                                 );
                                 setSlotReason("");
                             }}
@@ -1007,7 +1008,7 @@ export default function ApplicationDetail({
                             {busy === "decline-slot" && (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             )}
-                            Ask for another time
+                            Request another time
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -1049,7 +1050,7 @@ export default function ApplicationDetail({
                     act(
                         "partial",
                         () => api.post(`/brand/collaborations/${id}/accept-partial`, body),
-                        "Taken, with what's missing noted",
+                        "Partial delivery accepted",
                     );
                 }}
             />
@@ -1058,7 +1059,7 @@ export default function ApplicationDetail({
                 <DialogContent className="max-w-md">
                     <DialogHeader className="text-left">
                         <DialogTitle className="app-name text-[1.75rem]">
-                            What needs to change?
+                            Request changes
                         </DialogTitle>
                         <DialogDescription className="text-body leading-relaxed text-muted-foreground">
                             The creator reads this note.

@@ -76,10 +76,10 @@ export default function QueueBanner({ className = "" }) {
             <div className="min-w-0 flex-1">
                 <p data-testid={IDS.message} className="text-body leading-relaxed">
                     {blocked
-                        ? `${pending} ${pending === 1 ? "action" : "actions"} still haven't gone through. They're saved — tell the WeAre team if this doesn't clear.`
+                        ? `${pending} ${pending === 1 ? "action has" : "actions have"} not been sent yet. They are saved on this phone. Tell the WeAre team if this doesn't clear.`
                         : queued
-                          ? `${pending} saved on this phone. ${pending === 1 ? "It goes" : "They go"} through on ${pending === 1 ? "its" : "their"} own when the signal is back.`
-                          : "No signal. Carry on: check-ins are saved and sent when it is back."}
+                          ? `${pending} saved on this phone. ${pending === 1 ? "It is" : "They are"} sent automatically when you are back online.`
+                          : "You are offline. Check-ins are saved and sent when you are back online."}
                 </p>
                 {queued && (
                     <button

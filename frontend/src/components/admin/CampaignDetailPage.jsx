@@ -94,8 +94,8 @@ import { useAdminConsole } from "@/pages/AdminConsole";
 // only listed collaborations showed a campaign we had invited six people to as
 // empty.
 const GROUPS = [
-    { key: "invited", label: "Invited, not answered" },
-    { key: "applied", label: "Waiting on us" },
+    { key: "invited", label: "Invited" },
+    { key: "applied", label: "Awaiting our review" },
     { key: "approved", label: "Approved" },
     { key: "rejected", label: "Declined & cancelled" },
 ];
@@ -120,7 +120,7 @@ function peopleColumns(applicants) {
         {
             key: "new",
             title: "New",
-            empty: "Nobody waiting.",
+            empty: "No one waiting.",
             people: [
                 ...(applicants?.applied || []),
                 // Checked, and nobody has said yes to them yet.
@@ -130,7 +130,7 @@ function peopleColumns(applicants) {
                     a,
                     [
                         a.follower_count != null && compact(a.follower_count),
-                        a.quoted_rate != null && `asks ₹${formatRupees(a.quoted_rate)}`,
+                        a.quoted_rate != null && `requested ₹${formatRupees(a.quoted_rate)}`,
                     ]
                         .filter(Boolean)
                         .join(", ") || "Applied",
@@ -140,13 +140,13 @@ function peopleColumns(applicants) {
         {
             key: "agreed",
             title: "Fee agreed",
-            empty: "Nobody yet.",
+            empty: "No creators yet.",
             people: on.filter((a) => AGREED.includes(a.state)).map((a) => row(a, NEXT[a.state])),
         },
         {
             key: "booked",
             title: "Booked",
-            empty: "Nobody yet.",
+            empty: "No creators yet.",
             people: on
                 .filter((a) => a.state !== "verified" && !AGREED.includes(a.state))
                 .map((a) =>
@@ -275,10 +275,10 @@ export default function CampaignDetailPage() {
         setBusy("duplicate");
         try {
             const { data } = await api.post(`/admin/campaigns/${id}/duplicate`, {});
-            notifySuccess("Duplicated as a draft — set its dates.");
+            notifySuccess("Copied as a draft. Set its dates to publish.");
             navigate(`/admin/campaigns/${data.id}?action=edit`);
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be duplicated." });
+            notifyError(err, { fallback: "The campaign couldn't be copied." });
         } finally {
             setBusy(null);
         }
@@ -436,7 +436,7 @@ export default function CampaignDetailPage() {
                                     data-testid={DIDS.action("reject")}
                                     onClick={() => setDialog({ kind: "reject" })}
                                 >
-                                    Send back
+                                    Request changes
                                 </Button>
                             </>
                         )}
@@ -448,7 +448,7 @@ export default function CampaignDetailPage() {
                                     act(
                                         "resume",
                                         () => api.post(`/admin/campaigns/${id}/resume`, {}),
-                                        "Back on the feed",
+                                        "Campaign resumed",
                                     )
                                 }
                             >
@@ -461,7 +461,7 @@ export default function CampaignDetailPage() {
                                 variant="outline"
                                 data-testid={DIDS.action("report")}
                                 disabled={busy === "report" || postsIn === 0}
-                                title={postsIn === 0 ? "No creator has sent a post yet" : undefined}
+                                title={postsIn === 0 ? "No posts submitted yet" : undefined}
                                 onClick={downloadReport}
                             >
                                 <Download className="h-4 w-4" />
@@ -524,7 +524,7 @@ export default function CampaignDetailPage() {
                             <PeopleColumn key={c.key} testid={IDS.column(c.key)} {...c} />
                         ))}
                         <section className="app-card flex min-w-0 flex-col">
-                            <h2 className="text-body-lg font-semibold">What we asked for</h2>
+                            <h2 className="text-body-lg font-semibold">Requirements</h2>
                             <DeliverableList campaign={campaign} className="mt-4" />
                             <p className="mt-4 line-clamp-6 whitespace-pre-wrap text-body text-muted-foreground">
                                 {campaign.brief}
@@ -544,7 +544,7 @@ export default function CampaignDetailPage() {
                     </div>
 
                     <DetailTabs
-                        label="More about this campaign"
+                        label="More details"
                         tabs={[
                             {
                                 key: "people",
@@ -577,9 +577,7 @@ export default function CampaignDetailPage() {
                                                     data-testid={IDS.applicantsEmpty}
                                                     className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
                                                 >
-                                                    Nobody has applied yet. Invite creators, or wait
-                                                    — a brief usually takes a day or two to gather
-                                                    applications.
+                                                    No applications yet. You can invite creators, or wait. Applications usually arrive within a day or two.
                                                 </p>
                                             ) : (
                                                 <div className="space-y-8">
@@ -665,7 +663,7 @@ export default function CampaignDetailPage() {
                                                                                         )}
                                                                                         {a.delivered_on_whatsapp
                                                                                             ? ""
-                                                                                            : " · WhatsApp didn't go"}
+                                                                                            : " · WhatsApp message not delivered"}
                                                                                     </span>
                                                                                     <StatePill state="invited" />
                                                                                 </>
@@ -701,7 +699,7 @@ export default function CampaignDetailPage() {
                                 node: (
                                     <QuestionThreadsPanel
                                         campaignId={id}
-                                        empty="No creator has asked anything yet."
+                                        empty="No questions yet."
                                     />
                                 ),
                             },
@@ -710,15 +708,13 @@ export default function CampaignDetailPage() {
                                 label: "Times",
                                 count: detail.slots.length,
                                 node: (
-                                    <Section id="slots" title="Slots" count={detail.slots.length}>
+                                    <Section id="slots" title="Booking times" count={detail.slots.length}>
                                         {detail.slots.length === 0 ? (
                                             <p
                                                 data-testid={IDS.slotsEmpty}
                                                 className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
                                             >
-                                                No slots yet. The campaign manager sets these once
-                                                the brief is approved — until then nobody can book a
-                                                time.
+                                                No times yet. The campaign manager adds them once the campaign is approved, and creators can book after that.
                                             </p>
                                         ) : (
                                             <ul className="divide-y divide-divider rounded-md border border-border bg-card">
@@ -740,7 +736,7 @@ export default function CampaignDetailPage() {
                                                         <span className="flex min-w-0 flex-1 flex-wrap gap-2">
                                                             {s.bookings.length === 0 ? (
                                                                 <span className="text-meta text-muted-foreground">
-                                                                    Nobody yet
+                                                                    None yet
                                                                 </span>
                                                             ) : (
                                                                 s.bookings.map((b) => (
@@ -767,11 +763,11 @@ export default function CampaignDetailPage() {
                             },
                             {
                                 key: "brief",
-                                label: "Full brief",
+                                label: "Campaign details",
                                 node: (
                                     <div className="grid gap-5 lg:grid-cols-3">
                                         <div className="lg:col-span-2">
-                                            <Section id="brief" title="The brief">
+                                            <Section id="brief" title="Description">
                                                 <Panel className="space-y-6">
                                                     <p className="whitespace-pre-wrap text-body leading-relaxed text-foreground/90">
                                                         {campaign.brief}
@@ -799,9 +795,7 @@ export default function CampaignDetailPage() {
                                                             {visibilityLabel(campaign)}
                                                             {isPrivate(campaign) && (
                                                                 <span className="mt-1 block text-meta text-muted-foreground">
-                                                                    Invite-only — reachable through
-                                                                    invites, never through browse or
-                                                                    the share page.
+                                                                    Invite-only. Creators can open it only with an invitation.
                                                                 </span>
                                                             )}
                                                         </Field>
@@ -823,7 +817,7 @@ export default function CampaignDetailPage() {
                                                     </dl>
                                                     {campaign.review_reason && (
                                                         <p className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-body leading-relaxed text-state-pending">
-                                                            Sent back: {campaign.review_reason}
+                                                            Returned: {campaign.review_reason}
                                                         </p>
                                                     )}
                                                     {campaign.pause_reason && (
@@ -842,7 +836,7 @@ export default function CampaignDetailPage() {
                                         fixing a brief should not be editing it
                                         through a different door. */}
                                                     <ImageUploadField
-                                                        hint="Shown on the brief and on shared links. Optional — a brief with none gets a generated cover."
+                                                        hint="Shown on the campaign page and on shared links. Optional. Without one, a generated cover is used."
                                                         shape="cover"
                                                         value={campaign.cover_image_url}
                                                         onChange={loadDetail}
@@ -877,8 +871,7 @@ export default function CampaignDetailPage() {
                                                             data-testid={IDS.brandManaged}
                                                             className="mt-4 text-meta text-muted-foreground"
                                                         >
-                                                            No brand account. The WeAre team runs
-                                                            this campaign.
+                                                            No brand account. The WeAre team manages this campaign.
                                                         </p>
                                                     ) : (
                                                         <dl className="mt-5 space-y-4">
@@ -939,7 +932,7 @@ export default function CampaignDetailPage() {
                                                         data-testid={IDS.managerName}
                                                         className="font-bold text-h3"
                                                     >
-                                                        {campaign.manager_name || "Nobody assigned"}
+                                                        {campaign.manager_name || "Not assigned"}
                                                     </p>
                                                     <dl className="mt-5 space-y-4">
                                                         <Field label="Phone">
@@ -963,7 +956,7 @@ export default function CampaignDetailPage() {
                                         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                                             <Stat
                                                 testid={DIDS.stat("slots")}
-                                                label="Slot capacity"
+                                                label="Booking capacity"
                                                 value={`${detail.totals.slot_booked}/${detail.totals.slot_capacity}`}
                                             />
                                             <Stat
@@ -973,7 +966,7 @@ export default function CampaignDetailPage() {
                                             />
                                             <Stat
                                                 testid={DIDS.stat("committed")}
-                                                label="Still owed"
+                                                label="Outstanding"
                                                 value={`₹${formatRupees(detail.totals.committed)}`}
                                             />
                                         </div>
@@ -1011,8 +1004,7 @@ export default function CampaignDetailPage() {
                                                     data-testid={IDS.paymentsEmpty}
                                                     className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
                                                 >
-                                                    No payments yet. One is raised when a
-                                                    collaboration reaches payment.
+                                                    No payments yet. A payment is created when a collaboration reaches that stage.
                                                 </p>
                                             ) : (
                                                 <ul className="divide-y divide-divider rounded-md border border-border bg-card">
@@ -1099,7 +1091,7 @@ export default function CampaignDetailPage() {
                                         <AuditTrail
                                             rows={audit}
                                             formatWhen={formatDateTime}
-                                            emptyMessage="Nothing has happened on this campaign yet."
+                                            emptyMessage="No activity yet."
                                         />
                                     </Section>
                                 ),
@@ -1113,16 +1105,16 @@ export default function CampaignDetailPage() {
             <ConfirmDialog
                 open={dialog.kind === "reject"}
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
-                kicker="Send back"
+                kicker="Request changes"
                 title={campaign?.title}
                 description="The brand is told what you write here, and it's what they'll fix before resubmitting."
-                confirmLabel="Send back"
+                confirmLabel="Request changes"
                 submitting={busy === "reject"}
                 onSubmit={(body) =>
                     act(
                         "reject",
                         () => api.post(`/admin/campaigns/${id}/reject`, body),
-                        "Sent back to the brand",
+                        "Returned to the brand",
                     )
                 }
             />
@@ -1131,7 +1123,7 @@ export default function CampaignDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Pause"
                 title={campaign?.title}
-                description="Stops new applications. Work already under way carries on, and resuming puts it back where it was."
+                description="Stops new applications. Work already under way continues, and you can resume at any time."
                 confirmLabel="Pause"
                 submitting={busy === "pause"}
                 onSubmit={(body) =>
@@ -1143,7 +1135,7 @@ export default function CampaignDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Close"
                 title={campaign?.title}
-                description="Ends the campaign. Applications stop and it leaves the feed for good — this cannot be undone."
+                description="Ends the campaign permanently. It stops taking applications and leaves the feed. This cannot be undone."
                 confirmLabel="Close campaign"
                 destructive
                 submitting={busy === "close"}
@@ -1226,11 +1218,10 @@ function ReassignManagerDialog({
                 <DialogHeader className="text-left">
                     <p className="text-label text-primary-ink">Reassign</p>
                     <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
-                        Who runs this campaign
+                        Campaign manager
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                        They get the roster, the daysheet and the check-in screen, and the brand is
-                        told who to contact.
+                        The manager gets the creator list, the day sheet and check-in. The brand is told who to contact.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -1275,8 +1266,7 @@ function ReassignManagerDialog({
                     )}
                     {!loadError && managers.length === 0 && !canCreate && (
                         <p className="text-body leading-relaxed text-muted-foreground">
-                            There are no WeAre managers yet. An admin creates them on the Team
-                            screen — until then a campaign stays with the brand&apos;s own person.
+                            There are no WeAre managers yet. An admin adds them on the Team screen. Until then, the brand&apos;s own contact manages the campaign.
                         </p>
                     )}
                     {!loadError && managers.length === 0 && canCreate && (
@@ -1293,7 +1283,7 @@ function ReassignManagerDialog({
                             >
                                 Create one on the Team screen
                             </Link>{" "}
-                            — until then a campaign stays with the brand&apos;s own person.
+                            . Until then, the brand&apos;s own contact manages the campaign.
                         </p>
                     )}
 

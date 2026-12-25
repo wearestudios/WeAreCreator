@@ -12,7 +12,7 @@ const home = (profile, extra = {}) => ({
 
 test("a profile nobody has sent us leads to the builder, not to a brief", () => {
     const focus = focusFor(home({ verification_status: "pending" }));
-    expect(focus.title).toBe("Finish your profile");
+    expect(focus.title).toBe("Complete your profile");
     expect(focus.to).toBe("/onboarding/creator");
 });
 
@@ -20,7 +20,7 @@ test("a finished one asks to be sent", () => {
     const focus = focusFor(
         home({ verification_status: "pending" }, { profile_completeness: { complete: true } }),
     );
-    expect(focus.action).toBe("Send for review");
+    expect(focus.action).toBe("Submit for review");
 });
 
 test("one that is with us, or checked, goes to a brief", () => {

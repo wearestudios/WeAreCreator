@@ -282,7 +282,7 @@ def test_an_invented_number_in_the_prose_gets_one_retry_then_fails_closed():
     assert ok["fields"]["brief"] == "Creators join our launch."
     failed = run(lambda db: body(db, [bad, bad]))
     assert isinstance(failed, HTTPException) and failed.detail["code"] == "draft_failed"
-    assert failed.detail["message"] == "Couldn't draft this — fill it in below."
+    assert failed.detail["message"] == "The draft couldn't be written. Please fill in the form below."
 
 
 def test_ten_drafts_a_day_counting_failures():

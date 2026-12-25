@@ -165,7 +165,7 @@ function WithdrawDialog({ row, onClose, onDone }) {
 
     const submit = async () => {
         if (reason.trim().length < 3) {
-            setError("A line is enough — it goes to whoever is running the campaign.");
+            setError("Enter a short reason. It goes to the campaign team.");
             return;
         }
         setBusy(true);
@@ -173,11 +173,11 @@ function WithdrawDialog({ row, onClose, onDone }) {
             await api.post(`/creator/collaborations/${row.id}/withdraw`, {
                 reason: reason.trim(),
             });
-            notifySuccess("Withdrawn — they've been told");
+            notifySuccess("Application withdrawn. The campaign team has been told");
             onClose();
             await onDone?.();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be withdrawn." });
+            notifyError(err, { fallback: "The application couldn't be withdrawn." });
         } finally {
             setBusy(false);
         }
@@ -192,8 +192,7 @@ function WithdrawDialog({ row, onClose, onDone }) {
                         {/* Said plainly, because a creator worrying that pulling
                             out counts against them is a creator who goes quiet
                             instead — which is the behaviour this replaces. */}
-                        This takes your pitch off their board. It doesn't count against you, and you
-                        can apply to anything else.
+                        This removes your application. It does not count against you, and you can apply to other campaigns.
                     </DialogDescription>
                 </DialogHeader>
                 <Textarea
@@ -202,7 +201,7 @@ function WithdrawDialog({ row, onClose, onDone }) {
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     data-testid={IDS.withdrawReason}
-                    placeholder="e.g. I've got a clashing shoot that week"
+                    placeholder="For example: I have another shoot that week"
                     className="rounded-md border-border bg-card text-body focus-visible:ring-primary"
                 />
                 {error && (
@@ -212,7 +211,7 @@ function WithdrawDialog({ row, onClose, onDone }) {
                 )}
                 <DialogFooter className="gap-2">
                     <Button variant="ghost" onClick={onClose} data-testid={IDS.withdrawCancel}>
-                        Keep it
+                        Keep application
                     </Button>
                     <Button onClick={submit} disabled={busy} data-testid={IDS.withdrawSubmit}>
                         {busy ? "Withdrawing…" : "Withdraw"}
@@ -245,24 +244,23 @@ export default function Applications({ applied, declined, quiet = false, onChang
                         <EmptyState
                             testid={IDS.empty}
                             Icon={Hourglass}
-                            title="Nothing waiting"
+                            title="No pending applications"
                             action={
                                 <Link to="/campaigns" data-testid={IDS.browse} className="mt-2">
                                     <Button className="h-12 rounded-pill bg-primary text-primary-foreground hover:bg-primary/90">
-                                        Find a brief
+                                        Browse campaigns
                                     </Button>
                                 </Link>
                             }
                         >
-                            Pick a brief that fits your work, tell the brand why in a line or two,
-                            and name your rate.
+                            Choose a campaign that suits your work, add a short message and enter your fee.
                         </EmptyState>
                     )
                 ) : (
                     <>
                         {waiting.length > 0 && (
                             <section>
-                                <h2 className="text-h2">Your pitches</h2>
+                                <h2 className="text-h2">Your applications</h2>
                                 <ul data-testid={IDS.list} className="mt-4 space-y-3">
                                     {waiting.map((row) => (
                                         <Row
@@ -279,7 +277,7 @@ export default function Applications({ applied, declined, quiet = false, onChang
 
                         {notThisTime.length > 0 && (
                             <section>
-                                <h2 className="text-h2">Not this time</h2>
+                                <h2 className="text-h2">Not selected</h2>
                                 <ul data-testid={IDS.declinedList} className="mt-4 space-y-3">
                                     {notThisTime.map((row) => (
                                         <Row
@@ -296,7 +294,7 @@ export default function Applications({ applied, declined, quiet = false, onChang
                                     data-testid={IDS.declinedBrowse}
                                     className="group mt-4 inline-flex min-h-[2.75rem] items-center gap-2 text-body font-semibold hover:underline"
                                 >
-                                    See what else is open
+                                    Browse other campaigns
                                     <ArrowRight className="h-4 w-4" />
                                 </Link>
                             </section>

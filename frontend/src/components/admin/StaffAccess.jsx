@@ -34,7 +34,7 @@ export function announceInvite(outcome, email) {
         notifySuccess(`We've emailed ${email} a link to choose their password.`);
     } else {
         notifyWarning(
-            "The account is there, but the email didn't go. Use the dots on their row to send it again.",
+            "The account was created, but the email wasn't sent. Use the menu on their row to send it again.",
         );
     }
 }
@@ -42,8 +42,8 @@ export function announceInvite(outcome, email) {
 function runningSentence(count) {
     if (!count) return "";
     return count === 1
-        ? " The campaign they run goes back to having no manager until you pick somebody."
-        : ` The ${count} campaigns they run go back to having no manager until you pick somebody.`;
+        ? " The campaign they manage will have no manager until you assign one."
+        : `The ${count} campaigns they manage will have no manager until you assign one.`;
 }
 
 /** What can be done about one person's sign-in, behind the dots on their row. */
@@ -60,7 +60,7 @@ export function StaffMenu({ row, onDone, onChangeBrands }) {
             after(data);
             onDone();
         } catch (err) {
-            notifyError(err, { fallback: "That didn't save. Try again." });
+            notifyError(err, { fallback: "The change couldn't be saved. Try again." });
         } finally {
             setBusy(false);
         }
@@ -80,7 +80,7 @@ export function StaffMenu({ row, onDone, onChangeBrands }) {
                 notifySuccess(
                     n
                         ? `${who} is signed out. ${n} ${n === 1 ? "campaign needs" : "campaigns need"} a new manager.`
-                        : `${who} is signed out and can't sign back in.`,
+                        : `${who} is signed out and can no longer sign in.`,
                 );
             },
         );
@@ -115,7 +115,7 @@ export function StaffMenu({ row, onDone, onChangeBrands }) {
                     )}
                     {row.access === "invited" && (
                         <DropdownMenuItem onSelect={sendAgain} data-testid={IDS.invite(row.id)}>
-                            Send the invite again
+                            Resend invitation
                         </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
@@ -131,7 +131,7 @@ export function StaffMenu({ row, onDone, onChangeBrands }) {
                 open={asking === "off"}
                 onOpenChange={(open) => !open && setAsking(null)}
                 title={`Switch off ${row.name || "this account"}?`}
-                description={`They are signed out everywhere straight away and can't sign back in. Everything they did stays on record.${runningSentence(row.active_campaigns)}`}
+                description={`They are signed out everywhere immediately and can't sign in again. Their past activity is kept.${runningSentence(row.active_campaigns)}`}
                 reasonLabel="Why (kept in the activity log)"
                 placeholder="Left the company on Friday"
                 confirmLabel="Switch off"
@@ -143,7 +143,7 @@ export function StaffMenu({ row, onDone, onChangeBrands }) {
                 open={asking === "on"}
                 onOpenChange={(open) => !open && setAsking(null)}
                 title={`Switch ${row.name || "this account"} back on?`}
-                description="They can sign in again with the password they had. Campaigns they used to run are not handed back."
+                description="They can sign in with their previous password. Campaigns they used to manage are not reassigned to them."
                 reasonLabel="Why (kept in the activity log)"
                 placeholder="Back from leave"
                 confirmLabel="Switch on"
@@ -161,7 +161,7 @@ export function StaffAccessTag({ row }) {
     return (
         <StatusTag
             state={said.state}
-            label={row.invite_lapsed ? "Invite ran out" : said.label}
+            label={row.invite_lapsed ? "Invitation expired" : said.label}
             testid={IDS.state(row.id)}
         />
     );

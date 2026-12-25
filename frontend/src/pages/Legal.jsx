@@ -140,14 +140,13 @@ export function Terms() {
     return (
         <Shell
             path="/terms"
-            title="The terms"
+            title="Terms"
             standfirst="WeAre Creators connects verified creators with brands running paid campaigns. These are the terms you accept when you create an account."
         >
             <Section title="Joining the platform">
                 <p>
                     Creators build a profile and are reviewed by the WeAre team before
-                    they can apply to a brief. Joining and applying are free, and stay
-                    free — there is no subscription and nothing is deducted from a
+                    they can apply to a campaign. Joining and applying are free. There is no subscription and nothing is deducted from a
                     creator's fee.
                 </p>
                 <p>
@@ -156,27 +155,23 @@ export function Terms() {
                     it can reach a creator at all. We may decline or remove an account.
                 </p>
                 <p>
-                    Making a material change to a verified profile — your name, your
-                    handles, your city or your payout details — puts it back in front of
-                    the team before you apply to anything new. Work already accepted
-                    carries on.
+                    Making a material change to a verified profile (your name, handles, city or payout details) sends it for review again before you can apply to new campaigns. Work already accepted is not affected.
                 </p>
             </Section>
 
-            <Section title="Applying and being chosen">
+            <Section title="Applications and selection">
                 <p>
-                    A creator applies with a pitch and a quoted fee. The WeAre team checks
+                    A creator applies with a message and a quoted fee. The WeAre team checks
                     the application, and the brand decides whether to accept. Either side
                     may decline before the fee is agreed. Applying is not a guarantee of
                     work.
                 </p>
                 <p>
                     Some campaigns are run by the brand and some by the WeAre Studios
-                    team, and each brief says which. That decides who you deal with day to
-                    day — who answers your questions, and who reviews what you send.
+                    team, and this decides who answers your questions and who reviews your work.
                 </p>
                 <p>
-                    A brief may be public or invite-only. An invite-only brief is visible
+                    A campaign may be public or invite-only. An invite-only campaign is visible
                     only to creators who were invited to it.
                 </p>
                 {/* **The consequence is stated, and it is the real one.** This
@@ -189,13 +184,8 @@ export function Terms() {
                 <p data-testid={CIRCUMVENTION.terms}>{CIRCUMVENTION_TERMS}</p>
                 <p>
                     We do not read messages to look for this and there is no automatic
-                    detection. A brand, a campaign manager or someone here can flag a
-                    collaboration as having gone off-platform, saying what they saw; that
-                    raises a review and does nothing on its own. Somebody at WeAre reads
-                    it and decides, and both the decision and the reason are recorded.
-                    Where it is upheld the account is suspended — collaborations,
-                    ratings and payment records are kept, not deleted — and the
-                    confirmation stays on the record afterwards.
+                    detection. A brand, a campaign manager or a member of the WeAre team can report off-platform work, with an explanation. A report opens a review and has no effect on its own. A person at WeAre reads it and decides, and both the decision and the reason are recorded.
+                    If a report is upheld, the account is suspended. Collaborations, ratings and payment records are kept, and the decision stays on the record.
                 </p>
             </Section>
 
@@ -206,57 +196,47 @@ export function Terms() {
                     shown before the brand confirms.
                 </p>
                 <p>
-                    The fee is agreed in writing before anyone shoots. On a fixed-fee
-                    brief it is the figure on the brief; on a negotiated one it is
-                    whatever the two sides settle on, recorded against the collaboration.
-                    Some briefs are barter — a meal, a stay, a product rather than money —
-                    and say so on their face.
+                    The fee is agreed in writing before the shoot. On a fixed-fee campaign it is the figure on the campaign. On a negotiated campaign it is the amount both sides agree, recorded on the collaboration. Some campaigns are barter: a meal, a stay or a product instead of money. These are clearly marked.
                 </p>
                 <p>
                     Payment is released after the brand approves the published content. We
                     pay to the UPI ID or bank account on the creator's profile, and
-                    deduct tax at source where the law requires it — the amount
-                    withheld is recorded against the payment — which is why PAN is
-                    mandatory before a
-                    payout.
+                    deduct tax at source where the law requires it. The amount withheld is recorded on the payment. PAN is therefore mandatory before a payout.
                 </p>
             </Section>
 
-            <Section title="Approval before it goes live">
+            <Section title="Content approval">
                 <p>
                     On campaigns that ask for it, a creator sends the content for review
-                    as a draft — a file or an unlisted link — before publishing anything.
-                    Whoever runs the campaign either approves it or asks for changes with
-                    a note saying what to change. A draft is held privately and is not
+                    as a draft (a file or an unlisted link) before publishing it.
+                    The campaign manager approves it or requests changes with a note. A draft is held privately and is not
                     shown to anyone outside the campaign.
                 </p>
                 <p>
                     The creator publishes once the draft is approved, then submits the
-                    live links. The brand approves the delivery, and that is what releases
-                    payment. Where a campaign does not ask for a draft, the creator
+                    live links. Payment is released once the brand approves the delivery. Where a campaign does not ask for a draft, the creator
                     publishes and submits the links directly.
                 </p>
             </Section>
 
             <Section title="Cancellations">
                 <p>
-                    A creator can release a booked slot up to 24 hours before it starts. A
+                    A creator can release a booking up to 24 hours before it starts. A
                     collaboration can be cancelled by either side before content is
                     approved. Where a creator has already attended a shoot, we will work
-                    with both sides on a fair outcome case by case.
+                    with both sides to agree a fair outcome.
                 </p>
             </Section>
 
             <Section title="Content and rights">
                 <p>
                     Creators keep ownership of the content they make. Sending a draft for
-                    review does not change that. The brief sets out what the brand may
+                    review does not change that. The campaign sets out how the brand may
                     reuse and for how long. Nothing here overrides the terms of the
                     platform the content is published on.
                 </p>
                 <p>
-                    We record how published content performed — reach, engagement and the
-                    like — and report it to the brand that paid for it.
+                    We record how published content performed, including reach and engagement, and report it to the brand.
                 </p>
             </Section>
         </Shell>
@@ -267,15 +247,15 @@ export function Privacy() {
     return (
         <Shell
             path="/privacy"
-            title="Your privacy"
-            standfirst="We collect the minimum needed to run collaborations and pay people, and we don't sell any of it."
+            title="Privacy"
+            standfirst="We collect the minimum needed to run collaborations and pay creators, and we do not sell it."
         >
             <Section title="What we collect">
                 <p>
                     <span className="font-medium text-foreground">Everyone:</span> name, WhatsApp
                     number, the email address you sign in with if you signed up
                     with one, and the time you accepted these terms. A password is
-                    stored only in scrambled form, which nobody here can read. If you
+                    stored only in encrypted form, which no one at WeAre can read. If you
                     use Google to sign in, Google tells us your name, email address
                     and an account number we use to recognise you. We never see your
                     Google password or anything else in your Google account.
@@ -284,8 +264,7 @@ export function Privacy() {
                     <span className="font-medium text-foreground">Creators:</span> email, profile
                     photo, city, neighbourhood, a short bio, your niches and the
                     platforms you post on, your rate, and links to your work. Your
-                    delivery address, and — if you drop a pin — the map coordinates of
-                    it. For payouts, whichever you choose: a UPI ID, or the name on
+                    delivery address and, if you place a map pin, its map coordinates. For payouts, whichever you choose: a UPI ID, or the name on
                     your bank account with its account number and IFSC. PAN either
                     way, because it is required before tax can be deducted, and GSTIN
                     if you have one.
@@ -305,20 +284,19 @@ export function Privacy() {
                     <span className="font-medium text-foreground">Brands:</span> business name,
                     legal entity name, business type, category, registered address, GST
                     number and website where you have them, your logo, the outlets you
-                    operate — including map coordinates where you set them — and the
+                    operate (including map coordinates where you set them), and the
                     name, role, work email and WhatsApp number of the person registering
                     on the business's behalf.
                 </p>
                 <p>
                     <span className="font-medium text-foreground">Business documents:</span> the
-                    files you upload to prove the business exists — GST certificate,
-                    registration, FSSAI or shop &amp; establishment licence. These carry
+                    files you upload to prove the business exists: GST certificate, registration, FSSAI or shop &amp; establishment licence. These contain
                     directors' names and registered addresses, so they are stored apart
                     from everything else and are never served publicly.
                 </p>
                 <p>
                     <span className="font-medium text-foreground">While a campaign runs:</span> your
-                    application and quoted rate, the agreed fee, the slot you booked,
+                    application and quoted rate, the agreed fee, the time you booked,
                     whether you checked in at the venue, the draft you sent for review
                     and the links you published, the questions you asked on a campaign,
                     and the payment record. Drafts are held privately until they are
@@ -336,19 +314,14 @@ export function Privacy() {
                         A brand never receives your phone number, WhatsApp number, email
                         or full address
                     </span>{" "}
-                    — not at any stage of a collaboration, not in the invite flow, and
-                    not in anything they can export. This used to be different: contact
-                    details were handed over once a brand accepted you. They are not any
-                    more, and a brand reaches you through the platform instead.
+                    at any stage of a collaboration, in an invitation or in an export. Previously, contact details were shared once a brand accepted you. That is no longer the case, and brands reach you through the platform.
                 </p>
                 <p>
-                    The map pin on your address is never shown to a brand at all. The
-                    WeAre team running a shoot does see your number, because somebody
-                    has to be able to call you on the day.
+                    The map pin on your address is never shown to a brand. The WeAre team running a shoot can see your number so they can call you on the day.
                 </p>
                 <p>
                     Payout details are visible only to the WeAre team, and are used only
-                    to pay you and to file the tax that goes with it. Business documents
+                    to pay you and to file the related tax. Business documents
                     are visible only to the WeAre team reviewing them, and every time one
                     is opened it is logged.
                 </p>
@@ -360,17 +333,15 @@ export function Privacy() {
                     emails (confirming your address, resetting a password) through
                     Resend. Instagram data comes
                     to us from Meta through the official API when you connect your
-                    account — we read, and send nothing back. We share what is necessary
+                    account. We only read this data. We share what is necessary
                     with tax authorities and our payment providers. Microsoft Clarity
-                    receives masked recordings of visits to our public pages, described
-                    below. Nobody else, and we do not sell any of it.
+                    receives masked recordings of visits to our public pages, described below. We share it with no one else, and we do not sell it.
                 </p>
             </Section>
 
             <Section title="Analytics on our public pages">
                 <p>
-                    The public pages — the home page, the pages for brands and for
-                    creators, contact, and these terms — use Microsoft Clarity to
+                    The public pages (home, for brands, for creators, contact and these terms) use Microsoft Clarity to
                     count which sections are read and which buttons are pressed, and
                     to record sessions so we can see where a page is confusing. Every
                     form field is masked before it is recorded, and so is the message
@@ -395,8 +366,7 @@ export function Privacy() {
                         here because somebody agreeing to it without being told
                         has not agreed to what happens. */}
                     <span className="font-medium text-foreground">Deleting your account.</span> You
-                    can ask for it from your profile page. Somebody reads every request
-                    — it is not automatic — and we will tell you when it is done. On
+                    can ask for it from your profile page. Each request is reviewed by a person, and we will tell you when it is complete. On
                     erasure your name, number, email, address, map pin, photo, payout
                     details and PAN are removed, your Instagram token is deleted, and
                     the words of anything you wrote in a work note or a question thread
@@ -405,9 +375,7 @@ export function Privacy() {
                     and our own accounting record, and tax law requires us to keep them.
                 </p>
                 <p>
-                    We cannot erase you while a collaboration is still under way — a
-                    shoot booked, a draft waiting, a payment owed. We will tell you
-                    which ones, and you can ask again once they have finished.
+                    We cannot erase you while a collaboration is in progress, such as a booked shoot, a draft in review or a payment due. We will tell you which ones, and you can request again once they are complete.
                 </p>
                 <p>
                     {/* **The retention section, and it names periods rather
@@ -417,15 +385,11 @@ export function Privacy() {
                         numbers here are the ones in RETENTION_DAYS in
                         server.py; if the two ever disagree, the code is what
                         actually happens and this page is the lie. */}
-                    <span className="font-medium text-foreground">How long we keep things.</span>{" "}
-                    Business verification documents are deleted a year after we verify
-                    a brand — they proved the business exists and the decision itself
-                    is recorded separately. Unpublished drafts are deleted ninety days
+                    <span className="font-medium text-foreground">How long we keep data.</span>{" "}
+                    Business verification documents are deleted a year after we verify a brand. The decision itself is recorded separately. Unpublished drafts are deleted ninety days
                     after a collaboration closes. Payment records and the log of who did
                     what are kept for eight years, because tax and accounting rules
-                    require it. Everything personal — your name, number, email, address,
-                    map pin, photo, payout details, PAN and Instagram token — goes on
-                    erasure, immediately and permanently.
+                    require it. On erasure, all personal data (your name, number, email, address, map pin, photo, payout details, PAN and Instagram token) is deleted immediately and permanently.
                 </p>
                 <p>
                     {/* **The survey is the one thing on this page that holds
@@ -437,10 +401,8 @@ export function Privacy() {
                     <span className="font-medium text-foreground">
                         If you answer our creator research survey.
                     </span>{" "}
-                    We store your answers and the date you sent them, and nothing else
-                    — no name, no number, no email, and no record of your device or
-                    where you are. There is no account involved and we cannot tell who
-                    sent what, so there is nothing there to look up or erase. Those
+                    We store your answers and the date you sent them, and nothing else: no name, no number, no email, and no record of your device or location. There is no account involved and we cannot tell who
+                    sent what, so there is nothing to look up or erase. Those
                     answers are kept for two years, so we can compare one round of the
                     research against the next.
                 </p>
@@ -457,8 +419,8 @@ export function Privacy() {
                     </span>{" "}
                     We keep your name, the WhatsApp number you gave us, your email if
                     you added one, which of brand or creator you said you were, and
-                    whatever you typed in the message — along with the date. We do not
-                    record your device or where you were. Those enquiries are kept for
+                    whatever you typed in the message, along with the date. We do not
+                    record your device or location. Those enquiries are kept for
                     two years, so a conversation picked up months later still has the
                     message that started it. An enquiry is not attached to an account,
                     so if you want one removed, write to us and say so.
@@ -468,7 +430,7 @@ export function Privacy() {
                         certainty it does not have is worse than one that
                         admits the gap, and somebody reading this is entitled
                         to know which parts are settled. */}
-                    We are still taking advice on some of this — in particular how long
+                    We are still taking legal advice on some of this, in particular how long
                     we may hold a rejected business's documents, and whether an audit
                     line naming you is a record we must keep or personal data we must
                     erase. Where the answer is not settled we keep less rather than

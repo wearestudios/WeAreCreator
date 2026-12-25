@@ -82,14 +82,14 @@ const STATUS = {
     // Stopped, not over.
     paused: "Paused",
     in_progress: "In progress",
-    completed: "Finished",
+    completed: "Completed",
     closed: "Closed",
 };
 
 const LISTS = [
-    { value: "running", label: "Running", has: ["open", "upcoming", "in_progress", "paused"] },
+    { value: "running", label: "Active", has: ["open", "upcoming", "in_progress", "paused"] },
     { value: "drafts", label: "Drafts", has: ["draft", "pending_review"] },
-    { value: "finished", label: "Finished", has: ["completed", "closed"] },
+    { value: "finished", label: "Completed", has: ["completed", "closed"] },
 ];
 
 const DAY = { day: "numeric", month: "short", year: undefined };
@@ -100,7 +100,7 @@ const ROW_BUTTON =
 
 const dates = (c) => {
     const from = c.event_date || c.start_date;
-    if (!from) return "No dates yet";
+    if (!from) return "No dates set";
     const to = !c.event_date && c.end_date;
     return to ? `${formatDate(from, DAY)} to ${formatDate(to, DAY)}` : formatDate(from, DAY);
 };
@@ -192,7 +192,7 @@ export default function BrandCampaigns() {
         runAction(
             c,
             () => api.post(`/brand/campaigns/${c.id}/publish`),
-            "Sent for review — we'll publish it once we've read it",
+            "Submitted for review. We publish it once it is approved",
         );
 
     // Straight to the copy's own form: the one thing it is missing is its
@@ -201,10 +201,10 @@ export default function BrandCampaigns() {
         setBusyId(c.id);
         try {
             const { data: copy } = await api.post(`/brand/campaigns/${c.id}/duplicate`, {});
-            notifySuccess("Copied — set the dates and it's ready");
+            notifySuccess("Copied. Set the dates to continue");
             navigate(`/campaigns/${copy.id}/edit`);
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be duplicated." });
+            notifyError(err, { fallback: "The campaign couldn't be copied." });
         } finally {
             setBusyId(null);
         }
@@ -220,13 +220,13 @@ export default function BrandCampaigns() {
         await runAction(
             c,
             () => api.post(`/brand/campaigns/${c.id}/pause`, { reason }),
-            "Paused — no new applications until you resume",
+            "Paused. No new applications until you resume",
         );
         setPausing({ campaign: null, reason: "" });
     };
 
     const resumeCampaign = (c) =>
-        runAction(c, () => api.post(`/brand/campaigns/${c.id}/resume`, {}), "Back on the feed");
+        runAction(c, () => api.post(`/brand/campaigns/${c.id}/resume`, {}), "Campaign resumed");
 
     // Fetched with the session rather than linked: the cookie is
     // `SameSite=None`, so a bare link at the API works in production and
@@ -253,7 +253,7 @@ export default function BrandCampaigns() {
                 }
             }
             notifyError(detail?.message || detail || err, {
-                fallback: "That report couldn't be built.",
+                fallback: "The report couldn't be created.",
             });
         } finally {
             setExporting(null);
@@ -339,7 +339,7 @@ export default function BrandCampaigns() {
                                         data-testid={`brand-campaign-awaiting-${c.id}`}
                                         className={cn(PILL, "bg-primary text-primary-foreground")}
                                     >
-                                        {c.awaiting_decision} waiting for you
+                                        {c.awaiting_decision} to review
                                     </span>
                                 )}
                             </div>
@@ -350,7 +350,7 @@ export default function BrandCampaigns() {
                                 >
                                     <strong className="font-semibold">Changes requested</strong>
                                     {c.reviewed_at ? `, ${formatDate(c.reviewed_at, DAY)}` : ""}:{" "}
-                                    {c.review_reason} Edit it and send it again.
+                                    {c.review_reason} Edit it and resubmit.
                                 </p>
                             )}
                             {c.status === "paused" && c.pause_reason && (
@@ -371,7 +371,7 @@ export default function BrandCampaigns() {
                                     onClick={() => publish(c)}
                                     className="h-11 rounded-pill px-5 text-body font-semibold"
                                 >
-                                    Send for review
+                                    Submit for review
                                 </Button>
                             ) : (
                                 <Button asChild className={cn(SECOND_BUTTON, "h-11 px-5 text-body")}>
@@ -386,9 +386,9 @@ export default function BrandCampaigns() {
                                         }
                                     >
                                         {over
-                                            ? "See results"
+                                            ? "View results"
                                             : c.applicant_count > 0
-                                              ? `See ${c.applicant_count} ${c.applicant_count === 1 ? "creator" : "creators"}`
+                                              ? `View ${c.applicant_count} ${c.applicant_count === 1 ? "creator" : "creators"}`
                                               : "Creators"}
                                     </Link>
                                 </Button>
@@ -446,7 +446,7 @@ export default function BrandCampaigns() {
                                                 data-testid={`brand-campaign-view-${c.id}`}
                                             >
                                                 <Eye aria-hidden="true" />
-                                                See it as creators do
+                                                View as a creator
                                             </Link>
                                         </DropdownMenuItem>
                                     )}
@@ -464,7 +464,7 @@ export default function BrandCampaigns() {
                                         onSelect={() => setKeeping(c)}
                                     >
                                         <Save aria-hidden="true" />
-                                        Keep to use again
+                                        Save for reuse
                                     </DropdownMenuItem>
                                     {["upcoming", "open", "in_progress"].includes(c.status) && (
                                         <DropdownMenuItem
@@ -523,7 +523,7 @@ export default function BrandCampaigns() {
                 <h1 className="app-title">Campaigns</h1>
                 {pitches > 0 && (
                     <p data-testid={IDS.applications} className="text-body text-muted-foreground">
-                        {pitches} {pitches === 1 ? "creator" : "creators"} so far
+                        {pitches} {pitches === 1 ? "creator" : "creators"} in total
                     </p>
                 )}
             </div>
@@ -595,12 +595,12 @@ export default function BrandCampaigns() {
                     >
                         <Megaphone className="h-7 w-7" aria-hidden="true" />
                         <p className="app-name">
-                            {campaigns.length ? "Nothing here right now" : "No campaigns yet"}
+                            {campaigns.length ? "No campaigns in this list" : "No campaigns yet"}
                         </p>
                         <p className="max-w-md text-body text-muted-foreground">
                             {campaigns.length
-                                ? "Your other campaigns are under the other two lists."
-                                : "Write your first brief. We read it, then put it in front of verified creators."}
+                                ? "Your other campaigns are in the other two lists."
+                                : "Create your first campaign. We review it, then show it to verified creators."}
                         </p>
                         {execution !== "all" ? (
                             <Button
@@ -614,7 +614,7 @@ export default function BrandCampaigns() {
                             !campaigns.length && (
                                 <Button asChild className="mt-3 h-[3.25rem] rounded-pill px-7 text-body-lg font-semibold">
                                     <Link to="/campaigns/new" data-testid="brand-campaigns-post-link">
-                                        Post a brief
+                                        Create campaign
                                     </Link>
                                 </Button>
                             )
@@ -633,9 +633,7 @@ export default function BrandCampaigns() {
                     <DialogHeader>
                         <DialogTitle className="text-h3">Pause this campaign?</DialogTitle>
                         <DialogDescription className="text-body leading-relaxed">
-                            “{pausing.campaign?.title}” comes off the feed and stops taking new
-                            applications. Creators already working on it carry on, and resuming puts
-                            it back exactly where it was.
+                            “{pausing.campaign?.title}” leaves the feed and stops taking applications. Creators already on it continue, and you can resume at any time.
                         </DialogDescription>
                     </DialogHeader>
                     <Textarea
@@ -644,8 +642,8 @@ export default function BrandCampaigns() {
                         onChange={(e) => setPausing((p) => ({ ...p, reason: e.target.value }))}
                         rows={3}
                         maxLength={600}
-                        aria-label="Why you're pausing it"
-                        placeholder="Why you're pausing it"
+                        aria-label="Reason for pausing"
+                        placeholder="Reason for pausing"
                         className="rounded-lg text-body"
                     />
                     <DialogFooter>
@@ -673,14 +671,11 @@ export default function BrandCampaigns() {
                         <AlertDialogDescription className="text-body">
                             {confirm.kind === "delete" ? (
                                 <>
-                                    “{confirm.campaign?.title}” hasn't been published and has no
-                                    applicants. This can't be undone.
+                                    “{confirm.campaign?.title}” was never published and has no applicants. This can't be undone.
                                 </>
                             ) : (
                                 <>
-                                    “{confirm.campaign?.title}” will stop accepting applications.
-                                    Anyone still waiting on a decision is told it's closed. Work
-                                    already under way carries on as normal.
+                                    “{confirm.campaign?.title}” stops accepting applications. Creators still waiting for a decision are told it is closed. Work under way continues.
                                 </>
                             )}
                         </AlertDialogDescription>
@@ -690,7 +685,7 @@ export default function BrandCampaigns() {
                             data-testid="brand-campaign-confirm-cancel"
                             className="h-12 rounded-pill px-6 text-body"
                         >
-                            Keep it
+                            Cancel
                         </AlertDialogCancel>
                         <AlertDialogAction
                             data-testid="brand-campaign-confirm-ok"

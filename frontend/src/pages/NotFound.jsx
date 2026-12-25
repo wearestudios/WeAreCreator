@@ -43,7 +43,7 @@ export default function NotFound() {
                             data-testid="not-found-link-campaigns"
                             className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}
                         >
-                            See open briefs
+                            View live campaigns
                         </Link>
                         <Link
                             to="/"

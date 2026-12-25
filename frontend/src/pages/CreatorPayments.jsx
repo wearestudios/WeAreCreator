@@ -31,14 +31,14 @@ const Method = ({ profile }) => {
                 <Icon className="h-5 w-5" />
             </span>
             <p className="min-w-0 flex-1 text-body font-semibold">
-                {ready ? "Your payout details are in" : "Tell us where to pay you"}
+                {ready ? "Payout details added" : "Add your payout details"}
             </p>
             <Link
                 to={ready ? "/profile/pay" : "/onboarding/creator?step=pay"}
                 state={ready ? undefined : { back: "/dashboard/payments" }}
                 className="inline-flex min-h-[2.75rem] flex-none items-center rounded-pill border border-border px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted"
             >
-                {ready ? "See them" : "Add"}
+                {ready ? "View" : "Add"}
             </Link>
         </div>
     );

@@ -565,7 +565,7 @@ class TestThePageSaysSomethingCheckable:
         for slug in ("india", "bengaluru", "food-drink-bengaluru"):
             html = self._html(slug).lower()
             assert "on top" in html
-            assert "comes back" in html
+            assert "the campaign fee is refunded" in html
 
     def test_the_sector_rules_render_where_they_exist(self):
         assert "FSSAI" in self._html("food-drink-bengaluru")

@@ -64,9 +64,9 @@ export default function Invitations({ invitations, onChanged }) {
     const accept = async () => {
         if (!accepting) return;
         const value = Number(rate);
-        if (!pitch.trim()) return setError("Say a line about why you're right for it.");
+        if (!pitch.trim()) return setError("Add a short message for the brand.");
         const lowest = isBarter(accepting) ? 0 : 1;
-        if (!Number.isFinite(value) || value < lowest) return setError("Give the rate you want.");
+        if (!Number.isFinite(value) || value < lowest) return setError("Enter your fee.");
         setSubmitting(true);
         setError("");
         try {
@@ -74,7 +74,7 @@ export default function Invitations({ invitations, onChanged }) {
                 pitch: pitch.trim(),
                 quoted_rate: value,
             });
-            notifySuccess("Accepted — the brand has your pitch");
+            notifySuccess("Invitation accepted. The brand has your application");
             setAccepting(null);
             await onChanged?.();
         } catch (err) {
@@ -101,7 +101,7 @@ export default function Invitations({ invitations, onChanged }) {
         <>
             <section>
                 <h2 className="text-h2">
-                    {rows.length === 1 ? "You're invited" : `${rows.length} invitations`}
+                    {rows.length === 1 ? "1 invitation" : `${rows.length} invitations`}
                 </h2>
                 <ul data-testid={IDS.invitationList} className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
                     {rows.map((invite) => {
@@ -171,7 +171,7 @@ export default function Invitations({ invitations, onChanged }) {
                                         {busyId === invite.id ? (
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                         ) : (
-                                            "No thanks"
+                                            "Decline"
                                         )}
                                     </Button>
                                     <Button
@@ -185,9 +185,8 @@ export default function Invitations({ invitations, onChanged }) {
                                 </div>
                                 {invite.respond_by && (
                                     <p className="mt-3 text-meta text-muted-foreground">
-                                        Answer by{" "}
-                                        {formatDate(invite.respond_by, { year: undefined })}. After
-                                        that the seat goes to someone else.
+                                        Respond by{" "}
+                                        {formatDate(invite.respond_by, { year: undefined })}. After that the invitation expires.
                                     </p>
                                 )}
                             </li>
@@ -206,8 +205,7 @@ export default function Invitations({ invitations, onChanged }) {
                             Accept “{accepting?.campaign_title}”
                         </DialogTitle>
                         <DialogDescription className="text-body leading-relaxed text-muted-foreground">
-                            Accepting sends the brand a pitch like any other — your rate, and a line
-                            about why you're right for it.
+                            Accepting sends the brand your application, with your fee and a short message.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -216,7 +214,7 @@ export default function Invitations({ invitations, onChanged }) {
                             <Label htmlFor="invite-rate" className="text-meta">
                                 {isTravelOnly(accepting)
                                     ? "Travel allowance"
-                                    : "Your rate for this"}
+                                    : "Your fee"}
                             </Label>
                             <Input
                                 id="invite-rate"
@@ -230,14 +228,14 @@ export default function Invitations({ invitations, onChanged }) {
                         </div>
                         <div>
                             <Label htmlFor="invite-pitch" className="text-meta">
-                                Why you
+                                Your message
                             </Label>
                             <Textarea
                                 id="invite-pitch"
                                 rows={4}
                                 value={pitch}
                                 onChange={(e) => setPitch(e.target.value)}
-                                placeholder="A line or two — what you'd shoot, and why it suits them."
+                                placeholder="One or two lines on what you would make and why it suits the brand."
                                 data-testid={IDS.invitationPitch}
                                 className="mt-2 border-border bg-card"
                             />
@@ -267,7 +265,7 @@ export default function Invitations({ invitations, onChanged }) {
                                     Sending…
                                 </>
                             ) : (
-                                "Send my pitch"
+                                "Send application"
                             )}
                         </Button>
                     </DialogFooter>

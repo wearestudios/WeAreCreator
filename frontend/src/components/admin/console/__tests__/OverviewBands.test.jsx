@@ -49,7 +49,7 @@ describe("what needs somebody", () => {
 
     test("nothing waiting is said, not left blank", () => {
         draw(<NeedsTile awaiting={{}} />);
-        expect(byId(IDS.needsEmpty).textContent).toBe("Nothing waiting.");
+        expect(byId(IDS.needsEmpty).textContent).toBe("No open tasks.");
     });
 
     test("a scoped console is not shown a queue it cannot open", () => {
@@ -68,7 +68,7 @@ describe("what needs somebody", () => {
         expect(byId(IDS.needsMore)).toBeNull();
         draw(<NeedsTile awaiting={all} />);
         expect(rows()).toHaveLength(4);
-        expect(byId(IDS.needsMore).textContent).toBe(`${(NEEDS_DOING.length - 4) * 2}Everything else`);
+        expect(byId(IDS.needsMore).textContent).toBe(`${(NEEDS_DOING.length - 4) * 2}More tasks`);
     });
 
     test("payments says the number the payments screen lists", () => {
@@ -98,7 +98,7 @@ describe("the money tiles", () => {
     test("the chart says its best week in words", () => {
         draw(<PaidTile period={{ days: 30, paid: 148200 }} series={[0, 9000, 21000].map(week)} />);
         expect(byId(IDS.paidTotal).textContent).toBe("₹1,48,200");
-        expect(byId(IDS.paidChart).getAttribute("aria-label")).toContain("The most was ₹21,000");
+        expect(byId(IDS.paidChart).getAttribute("aria-label")).toContain("The highest was ₹21,000");
     });
 
     test("twelve empty weeks are not a best week", () => {
@@ -137,7 +137,7 @@ describe("the shoots", () => {
     test("the next one opens its own campaign, and none opens the calendar", () => {
         draw(<NextShootTile />);
         expect(byId(IDS.nextShoot).getAttribute("href")).toBe("/admin/calendar");
-        expect(container.textContent).toContain("Nothing booked yet.");
+        expect(container.textContent).toContain("No shoots booked.");
         const starts_at = new Date(Date.now() + 1000).toISOString();
         draw(<NextShootTile shoot={{ campaign_id: "abc", campaign_title: "Dinner", starts_at }} />);
         expect(byId(IDS.nextShoot).getAttribute("href")).toBe("/admin/campaigns/abc");

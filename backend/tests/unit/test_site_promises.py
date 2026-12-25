@@ -61,7 +61,7 @@ class TestEachClaimHasItsCode:
             assert overreach not in text, overreach
 
     def test_changes_agreed_up_front_needs_the_cap(self):
-        assert "changes are agreed up front" in _everything()
+        assert "number of revisions is agreed before the shoot" in _everything()
         assert "revisions_included" in server.PostCampaignPayload.model_fields
         assert "revisions_included" in server._build_terms({}, {}, payout_default=7)
         assert server._revision_allowance(
@@ -174,7 +174,7 @@ class TestTheRevisionCap:
         exc, row = harness.run(body)
         assert exc.status_code == 409
         assert exc.detail["code"] == "no_revisions_left"
-        assert exc.detail["message"] == "No revisions left — approve, or ask for an extra round."
+        assert exc.detail["message"] == "No revisions left. Approve the content, or request an extra round."
         assert row["state"] == "content_submitted"
         assert row["revisions_used"] == 1
 
@@ -300,7 +300,7 @@ class TestTheRevisionCap:
     def test_both_sides_read_the_same_words(self):
         page = (FRONTEND / "components" / "collab" / "RevisionAllowance.jsx").read_text()
         assert "revisions.label" in page
-        assert "No revisions left — approve, or ask for an extra round." in page
+        assert "No revisions left. Approve the content, or request an extra round." in page
         for path in ("components/creator/ActiveCampaigns.jsx",
                      "components/application/ApplicationDetail.jsx",
                      "pages/BrandCampaignApplicants.jsx"):
@@ -393,7 +393,7 @@ class TestPaidWithinSevenDays:
         )
         assert row["payout_at_risk"] is True
         queue = (FRONTEND / "components" / "admin" / "ActionQueue.jsx").read_text()
-        assert "payout_at_risk" in queue and "We promised to pay by" in queue
+        assert "payout_at_risk" in queue and "Payment was promised by" in queue
 
 
 # ---------------------------------------------------------------------------
@@ -492,6 +492,6 @@ class TestBarterIsOptIn:
 
     def test_the_switch_is_on_the_feed_and_says_what_it_does(self):
         toggle = (FRONTEND / "components" / "creator" / "BarterFeedToggle.jsx").read_text()
-        assert "Show barter and travel-only briefs (a meal, product or travel allowance instead of a fee)" in toggle
+        assert "Show barter and travel-only campaigns (a meal, product or travel allowance instead of a fee)" in toggle
         assert "show_barter_briefs" in toggle
         assert "<BarterFeedToggle" in (FRONTEND / "pages" / "Campaigns.jsx").read_text()
