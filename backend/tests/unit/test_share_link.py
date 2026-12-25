@@ -100,6 +100,12 @@ def test_what_stays_off_the_page():
     assert "once you sign in" in page, "it still says the files exist"
 
 
+@pytest.mark.parametrize("owner", ["weare", "brand"])
+def test_who_runs_it_is_never_said(owner):
+    page = render(execution_owner=owner)[0].lower()
+    assert "run by" not in page
+
+
 def test_everything_typed_is_escaped():
     page, _ = render()
     assert "<b>queue</b>" not in page and "No &lt;b&gt;queue" in page
