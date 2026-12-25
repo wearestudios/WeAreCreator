@@ -252,8 +252,8 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                                 data-testid={IDS.empty}
                                 className="rounded-xl bg-card p-5 text-body leading-relaxed text-muted-foreground shadow-card"
                             >
-                                Every time is taken right now. The campaign manager usually opens
-                                more, so look again soon.
+                                There are no open times right now. Your campaign manager will
+                                add more, so please check again soon.
                             </p>
                         ) : (
                             <>

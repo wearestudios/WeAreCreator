@@ -327,6 +327,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     collabId={collab.id}
                     canAccept={Boolean(collab.can_accept_terms)}
                     onAccepted={onRefresh}
+                    toCreator
                 />
                 {/* **A step WeAre took for them, said on their own card.** A
                 booking they did not make must never read as one they did —

@@ -108,7 +108,7 @@ function Line({ label, children, testId }) {
  * button, and only while it is unaccepted — `canAccept` is passed in rather
  * than worked out here, so this never asks what role is looking.
  */
-export function TermsCard({ terms, collabId, canAccept = false, onAccepted }) {
+export function TermsCard({ terms, collabId, canAccept = false, onAccepted, toCreator = false }) {
     const [busy, setBusy] = useState(false);
     if (!terms) return null;
 
@@ -186,11 +186,18 @@ export function TermsCard({ terms, collabId, canAccept = false, onAccepted }) {
                     until now. Absent on a snapshot written before the clause
                     existed — those people agreed to what was in front of
                     them. */}
-                {terms.commission_terms && (
+                {/* The frozen sentence is written to the brand ("charged to
+                    you"), which read to a creator as a bill. */}
+                {terms.commission_terms && (toCreator ? (
+                    <Line label="WeAre's commission" testId={IDS.termsCommission}>
+                        The brand pays it on top of your fee. Nothing is taken out
+                        of what you are paid.
+                    </Line>
+                ) : (
                     <Line label="Our fee" testId={IDS.termsCommission}>
                         {terms.commission_terms}
                     </Line>
-                )}
+                ))}
             </div>
 
             {terms.accepted ? (

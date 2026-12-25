@@ -24,6 +24,11 @@ import { ReviewWindowControls, ReviewWindowNote } from "./ReviewWindow";
 const STATUS = {
     draft_submitted: "Waiting for your review.",
     draft_approved: "Approved. The creator is publishing it now.",
+    // Everything after it: the draft was approved and the post is up.
+    content_submitted: "Approved.",
+    content_approved: "Approved.",
+    in_payment: "Approved.",
+    closed: "Approved.",
 };
 
 const formatWhen = (iso) => {

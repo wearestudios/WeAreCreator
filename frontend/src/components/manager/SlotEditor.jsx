@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { MANAGER_SLOT_EDITOR as IDS } from "@/constants/testIds";
+import { dayKey } from "@/lib/time";
 import { BigButton, TOUCH, formatDay } from "./shared";
 
 // An ISO timestamp split into the two values the inputs want.
@@ -53,8 +54,11 @@ export default function SlotEditor({ open, slot, campaign, onClose, onSubmit, bu
             setCapacity(slot.capacity ?? 4);
         } else {
             // An event's slots can only be on the event day, so it is filled in
-            // and left alone rather than offered as a choice.
-            setDate(isEvent ? toParts(campaign?.event_date).date : toParts(campaign?.start_date).date);
+            // and left alone rather than offered as a choice. A window that has
+            // already begun starts at today: its first day is in the past.
+            const today = dayKey(new Date());
+            const first = toParts(campaign?.start_date).date;
+            setDate(isEvent ? toParts(campaign?.event_date).date : first && first < today ? today : first);
             setStartTime("");
             setEndTime("");
             setCapacity(4);

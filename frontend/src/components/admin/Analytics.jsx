@@ -15,6 +15,7 @@ import { ArrowRight, Download, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { categoryLabel } from "@/lib/categories";
+import { CAMPAIGN_TYPE_LABEL } from "@/lib/campaignTypes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterSelect, PageHead } from "@/components/admin/shared";
 import { CALM, FOCUS } from "@/components/admin/console/tokens";
@@ -37,12 +38,6 @@ const DEFAULT_WINDOW = 180;
 const pct = (v) => (v === null || v === undefined ? "—" : `${v}%`);
 const num = (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("en-IN"));
 const money = (v) => formatInr(v);
-
-const TYPE_LABELS = {
-    launch: "Launch",
-    group_event: "Group event",
-    personal_table: "Personal table",
-};
 
 /** Horizontal bars, the highest in red. An unknown figure draws no bar. */
 function Bars({ title, rows, valueKey, format = pct, max, name = (k) => k }) {
@@ -317,7 +312,7 @@ export default function Analytics() {
                         rows={margin.by_campaign_type}
                         valueKey="average_margin"
                         format={money}
-                        name={(k) => TYPE_LABELS[k] || k}
+                        name={(k) => CAMPAIGN_TYPE_LABEL[k] || k}
                     />
                 </Ratio>
 

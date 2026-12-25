@@ -49,16 +49,6 @@ const payoutPromiseNote = (row) =>
         ? `Day ${row.payout_unpaid_days} since we approved it. We promised to pay by ${formatDate(row.payout_due_at)}`
         : null;
 
-// Collaboration states where the next move is ours. Mirrors ADMIN_ACTION_STATES
-// on the server; anything else is waiting on the brand or the creator.
-const ADMIN_ACTION_STATES = [
-    "applied",
-    "accepted",
-    "commercial_agreed",
-    "slot_booked",
-    "content_approved",
-];
-
 // What each step is actually called when you're the one doing it:
 // `ADVANCE_VERB`, shared with the collaboration page so the queue and the
 // page name one button the same way — including the barter close.
@@ -257,7 +247,9 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                         });
                         continue;
                     }
-                    if (ADMIN_ACTION_STATES.includes(state) && row.can_advance) {
+                    // Whose move it is depends on who runs the campaign, so the
+                    // server says. The badge counts the same rows.
+                    if (row.ours_to_move) {
                         rows.push({
                             id: `collab-${row.id}`,
                             kind: "collaboration",
@@ -575,6 +567,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
             const item = rows[i];
             if (!item || item.blocked) return;
             if (item.kind === "question") navigate(item.link);
+            else if (needsItsPage(item)) navigate(hrefFor(item));
             else approve(item);
         },
         onReject: (i) => {
@@ -631,15 +624,26 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                         {NO_WORD[peek.kind]}
                     </DecisionButton>
                 )}
-                <DecisionButton
-                    loud
-                    disabled={busy || peek.blocked}
-                    onClick={() => approve(peek)}
-                    title={peek.blocked ? "Verify the brand first" : undefined}
-                    data-testid={IDS.rowPrimaryAction(peek.id)}
-                >
-                    {nextLabelFor(peek)}
-                </DecisionButton>
+                {needsItsPage(peek) ? (
+                    <Link
+                        to={hrefFor(peek)}
+                        data-testid={IDS.rowPrimaryAction(peek.id)}
+                        className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-pill bg-primary px-6 text-body-lg font-semibold text-primary-foreground hover:bg-primary/90 ${CALM} ${FOCUS}`}
+                    >
+                        {nextLabelFor(peek)}
+                        <ArrowRight aria-hidden className="h-5 w-5" />
+                    </Link>
+                ) : (
+                    <DecisionButton
+                        loud
+                        disabled={busy || peek.blocked}
+                        onClick={() => approve(peek)}
+                        title={peek.blocked ? "Verify the brand first" : undefined}
+                        data-testid={IDS.rowPrimaryAction(peek.id)}
+                    >
+                        {nextLabelFor(peek)}
+                    </DecisionButton>
+                )}
             </>
         ));
 
@@ -851,6 +855,13 @@ const NO_WORD = {
     campaign: "Send back",
     collaboration: "Cancel",
 };
+
+/**
+ * Ours to decide, but not in one press: taking somebody on, and approving a
+ * draft or the live post, are made on the application's own page, where the
+ * pitch, the links and the disclosure box are.
+ */
+const needsItsPage = ({ kind, raw }) => kind === "collaboration" && !raw.can_advance;
 
 /** What the button that says yes is called. */
 function nextLabelFor(item) {

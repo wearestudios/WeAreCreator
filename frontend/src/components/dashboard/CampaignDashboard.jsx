@@ -360,7 +360,9 @@ export default function CampaignDashboard({ campaignId, backTo, backLabel = "Bac
         live === 0
             ? "No posts live yet"
             : live >= posts.total
-              ? `All ${formatIN(live)} posts live`
+              ? live === 1
+                  ? "1 post live"
+                  : `All ${formatIN(live)} posts live`
               : `${formatIN(live)} of ${formatIN(posts.total)} posts live`;
     const exportCsv = () => {
         downloadCsv(

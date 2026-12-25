@@ -26,7 +26,7 @@ const NOTES = {
     pending_review: "Waiting for WeAre to approve it.",
     upcoming: "Creators can apply now. It hasn't started yet.",
     open: "Creators can see it and apply.",
-    in_progress: "Every place is filled. The creators are making their posts.",
+    in_progress: "Every place is filled.",
     paused: "It takes no applications until it is resumed.",
     completed: "Its dates are over.",
     closed: "It was closed and takes no more applications.",
