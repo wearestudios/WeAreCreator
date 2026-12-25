@@ -442,8 +442,8 @@ function paymentDetail(r) {
         ].filter(Boolean),
         checks: [
             {
-                label: "Delivery address",
-                value: r.creator?.payout_ready ? "Payout details complete" : "Payout details are missing",
+                label: "Payout details",
+                value: r.creator?.payout_ready ? "Complete" : "Missing",
                 ok: Boolean(r.creator?.payout_ready),
             },
             r.payout_due_at && { label: "Due by", value: formatDate(r.payout_due_at) },
