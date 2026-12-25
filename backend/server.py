@@ -10505,7 +10505,13 @@ async def update_creator_profile(
             {"_id": ObjectId(user["_id"])}, {"$set": {"name": update["name"]}}
         )
 
-    return _serialize_creator_profile(result)
+    # **The same shape the read sends.** The builder redraws from this answer,
+    # and without the completeness it held "nothing done, nothing missing": the
+    # last save of a finished profile left "Send for review" off until a reload.
+    return {
+        **_serialize_creator_profile(result),
+        "profile_completeness": _profile_completeness(result),
+    }
 
 
 _UPCOMING_STATES = ("slot_booked",)
@@ -27156,8 +27162,9 @@ async def get_admin_campaign_detail(
     campaign = await _admin_campaign_or_404(campaign_id, user)
     cid = campaign["_id"]
 
-    brand_map = await _load_brand_map([campaign["brand_id"]])
-    brand = brand_map.get(campaign["brand_id"]) or {}
+    # The whole profile, not `_load_brand_map`: that map carries a name and a
+    # logo, so this page read every brand as unverified with no contact.
+    brand = await db.brand_profiles.find_one({"user_id": campaign["brand_id"]}) or {}
     brand_account = await db.users.find_one({"_id": campaign["brand_id"]}) or {}
 
     slots = (
@@ -38496,8 +38503,16 @@ async def update_slot(
     # Anyone booked on it is booked on the new time, not the old one.
     moved = 0
     if starts != _as_utc(slot.get("starts_at")):
+        # Somebody who named their own time keeps it while the new window still
+        # holds it. Moving them to the opening hour would change a booking
+        # nobody asked to change.
+        keeps = {"$gte": starts, **({"$lte": ends} if ends else {})}
         result = await db.collaborations.update_many(
-            {"slot_id": slot["_id"], "state": "slot_booked"},
+            {
+                "slot_id": slot["_id"],
+                "state": "slot_booked",
+                "$nor": [{"preferred_time": {"$ne": None}, "scheduled_at": keeps}],
+            },
             {"$set": {"scheduled_at": starts, "updated_at": now}},
         )
         moved = result.modified_count
@@ -38618,7 +38633,10 @@ async def _roster_rows(campaign: dict, *, reveal_contact: bool = True) -> list:
                 **row,
                 "state": state,
                 "slot_id": str(r["slot_id"]) if r.get("slot_id") else None,
-                "slot_time": _iso(slot.get("starts_at") or r.get("scheduled_at")),
+                # **The booking's own time first.** On a personal table it is the
+                # hour this creator picked; the slot's start is only when the
+                # window opens, and the door list was expecting them then.
+                "slot_time": _iso(r.get("scheduled_at") or slot.get("starts_at")),
                 "slot_ends_at": _iso(slot.get("ends_at")),
                 # Three plain words rather than nine pipeline states: on the day
                 # the only question is whether they turned up.

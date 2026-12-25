@@ -19,6 +19,8 @@ import { formatCompensation, isBarter, compensationLabel } from "@/lib/compensat
 import BudgetMeter from "@/components/campaign/BudgetMeter";
 import CampaignStatusBar from "@/components/campaign/CampaignStatusBar";
 import ShareLink from "@/components/campaign/ShareLink";
+import { CAMPAIGN_TYPE_LABEL } from "@/lib/campaignTypes";
+import { categoryLabel } from "@/lib/categories";
 import { isFinished } from "@/lib/campaignStage";
 import CreatorLists from "@/components/CreatorLists";
 import CommercialTerms from "@/components/admin/CommercialTerms";
@@ -785,12 +787,10 @@ export default function CampaignDetailPage() {
                                                     </div>
                                                     <dl className="grid gap-5 border-t border-border pt-6 sm:grid-cols-3">
                                                         <Field label="Category">
-                                                            {campaign.category}
+                                                            {categoryLabel(campaign.category)}
                                                         </Field>
                                                         <Field label="Type">
-                                                            {(
-                                                                campaign.campaign_type || "—"
-                                                            ).replace(/_/g, " ")}
+                                                            {CAMPAIGN_TYPE_LABEL[campaign.campaign_type] || "Not set"}
                                                         </Field>
                                                         <Field label="Compensation">
                                                             {compensationLabel(campaign)}

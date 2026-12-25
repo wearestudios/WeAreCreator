@@ -51,6 +51,7 @@ import {
 import { IST } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { categoryLabel } from "@/lib/categories";
+import { isWeareRun } from "@/lib/execution";
 
 import OnBehalfNote from "@/components/collab/OnBehalfNote";
 import RevisionAllowance from "@/components/collab/RevisionAllowance";
@@ -97,7 +98,13 @@ const STATE_META = {
     },
     draft_submitted: {
         label: "Review draft",
-        note: "A draft is in. Approve it, or send it back with a note — nothing is public yet.",
+        note: "A draft is in. Approve it or ask for a change. Nothing is public yet.",
+    },
+    // Our team reviews the draft on a campaign we run, so the brand is told
+    // rather than asked. See `boardState`.
+    draft_with_weare: {
+        label: "Draft in review",
+        note: "Our team is reviewing the draft. You approve the finished post.",
     },
     draft_approved: {
         label: "Draft approved",
@@ -135,6 +142,13 @@ const STATE_META = {
 };
 
 /** States where the next move is the brand's, so the word is tinted. */
+// The board's word for where somebody is. On a campaign we run, a draft waits
+// on our team, so it is not the brand's to review.
+const boardState = (applicant, campaign) =>
+    applicant.state === "draft_submitted" && isWeareRun(campaign)
+        ? "draft_with_weare"
+        : applicant.state;
+
 const YOURS = ["verified", "address_confirmed", "draft_submitted", "content_submitted"];
 
 const formatCompact = (n) => {
@@ -694,7 +708,7 @@ const ApplicantCard = ({
     onChanged,
 }) => {
     const [open, setOpen] = useState(false);
-    const meta = STATE_META[a.state] || {};
+    const meta = STATE_META[a.board_state] || {};
     const c = a.creator || {};
 
     return (
@@ -722,7 +736,7 @@ const ApplicantCard = ({
                 </div>
                 <div className="flex w-full items-center justify-between gap-5 sm:w-auto">
                     <Fee applicant={a} travelOnly={travelOnly} budget={budget} />
-                    <StatePill state={a.state} />
+                    <StatePill state={a.board_state} />
                 </div>
             </div>
 
@@ -991,6 +1005,7 @@ const FILTERS = [
             "address_confirmed",
             "dispatched",
             "received",
+            "draft_with_weare",
             "draft_approved",
             "content_approved",
             "in_payment",
@@ -1056,12 +1071,19 @@ export default function BrandCampaignApplicants() {
     };
 
     // Memoised so the filter counts below don't recompute on every render.
-    const applicants = useMemo(() => data?.applicants || [], [data]);
+    const applicants = useMemo(
+        () =>
+            (data?.applicants || []).map((a) => ({
+                ...a,
+                board_state: boardState(a, data.campaign),
+            })),
+        [data],
+    );
     const counts = useMemo(() => {
         const out = {};
         for (const f of FILTERS) {
             out[f.key] = f.states
-                ? applicants.filter((a) => f.states.includes(a.state)).length
+                ? applicants.filter((a) => f.states.includes(a.board_state)).length
                 : applicants.length;
         }
         return out;
@@ -1070,7 +1092,7 @@ export default function BrandCampaignApplicants() {
     const visible = useMemo(() => {
         const f = FILTERS.find((x) => x.key === filter);
         if (!f || !f.states) return applicants;
-        return applicants.filter((a) => f.states.includes(a.state));
+        return applicants.filter((a) => f.states.includes(a.board_state));
     }, [applicants, filter]);
 
     if (!data && !error) {
