@@ -12,6 +12,10 @@ export const CREATOR_HOME = {
 	focus: 'creator-home-focus',
 	focusAction: 'creator-home-focus-action',
 	briefsTile: 'creator-home-briefs',
+	quickTime: (at) => `creator-home-time-${at}`,
+	moreTimes: 'creator-home-more-times',
+	recommended: 'creator-home-recommended',
+	recommendedCard: (id) => `creator-home-recommended-${id}`,
 	needs: 'creator-home-needs',
 	need: (key) => `creator-home-need-${key}`,
 };

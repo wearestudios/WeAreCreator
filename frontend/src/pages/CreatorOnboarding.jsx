@@ -168,7 +168,7 @@ const Bars = ({ at }) => (
         {STEPS.map((s, i) => (
             <span
                 key={s.key}
-                className={cn("h-1.5 flex-1 rounded-full", i <= at ? "bg-primary" : "bg-border")}
+                className={cn("h-1.5 flex-1 rounded-full", i <= at ? "bg-foreground" : "bg-chart-quiet")}
             />
         ))}
     </div>
@@ -178,7 +178,7 @@ const chipClass = (on) =>
     cn(
         "inline-flex min-h-[3rem] items-center gap-2 rounded-control px-5 text-body font-medium transition-colors duration-150",
         FOCUS,
-        on ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted",
+        on ? "border border-foreground bg-foreground text-background" : "border border-line bg-card text-foreground hover:bg-muted",
     );
 
 /**
@@ -287,7 +287,7 @@ const ChipList = ({
                     onClick={() => add(draft)}
                     aria-label="Add"
                     className={cn(
-                        "grid w-14 flex-none place-items-center rounded-lg bg-card text-foreground hover:bg-muted",
+                        "grid w-14 flex-none place-items-center rounded-lg border border-line bg-card text-foreground hover:bg-muted",
                         FOCUS,
                     )}
                 >
@@ -308,7 +308,7 @@ const Field = ({ id, label, hint, children }) => (
     </div>
 );
 
-const inputClass = "h-14 rounded-lg border-transparent bg-card px-4 text-body-lg";
+const inputClass = "h-14 rounded-lg border-input bg-card px-4 text-body-lg";
 
 /** One of two or three, as a card. Selected is black, like everywhere else. */
 const Choice = ({ on, testid, onClick, Icon, label, hint }) => (
@@ -320,7 +320,7 @@ const Choice = ({ on, testid, onClick, Icon, label, hint }) => (
         className={cn(
             "flex min-h-[4.5rem] w-full items-center gap-4 rounded-xl px-5 py-4 text-left transition-colors duration-150",
             FOCUS,
-            on ? "bg-foreground text-background" : "bg-card text-foreground hover:bg-muted",
+            on ? "border border-foreground bg-foreground text-background" : "border border-line bg-card text-foreground hover:bg-muted",
         )}
     >
         {Icon && <Icon className="h-6 w-6 flex-none" aria-hidden="true" />}
@@ -351,7 +351,7 @@ const ReviewRow = ({ step, need, line, onOpen, testid }) => (
                 )}
             </span>
             {need && (
-                <span className="flex-none rounded-chip bg-primary px-3 py-1 text-label font-semibold text-primary-foreground">
+                <span className="flex-none rounded-chip bg-state-pending-wash px-3 py-1 text-label font-semibold text-state-pending">
                     Needed
                 </span>
             )}
@@ -722,7 +722,7 @@ export default function CreatorOnboarding() {
                                 data-testid={IDS.photoUpload}
                                 onClick={() => fileInputRef.current?.click()}
                                 className={cn(
-                                    "min-h-[2.75rem] rounded-control bg-foreground px-5 text-body font-semibold text-background hover:bg-foreground/85 disabled:opacity-60",
+                                    "min-h-[2.75rem] rounded-control border border-line bg-card px-5 text-body font-semibold text-foreground hover:bg-muted disabled:opacity-60",
                                     FOCUS,
                                 )}
                             >
@@ -841,7 +841,7 @@ export default function CreatorOnboarding() {
                             set("niches")([...new Set([...form.niches, ...form.genres])])
                         }
                         className={cn(
-                            "min-h-[3rem] rounded-control bg-foreground px-5 text-body font-semibold text-background hover:bg-foreground/85",
+                            "min-h-[3rem] rounded-control border border-line bg-card px-5 text-body font-semibold text-foreground hover:bg-muted",
                             FOCUS,
                         )}
                     >
@@ -1007,7 +1007,7 @@ export default function CreatorOnboarding() {
                     onChange={setText("about")}
                     rows={8}
                     maxLength={1500}
-                    className="rounded-xl border-transparent bg-card p-5 text-body-lg"
+                    className="rounded-xl border-input bg-card p-5 text-body-lg"
                     placeholder="What you make, who follows you and the work you want more of"
                 />
                 <p className="mt-2 text-right text-meta text-muted-foreground">
@@ -1247,7 +1247,7 @@ export default function CreatorOnboarding() {
                         disabled={busy}
                         aria-label="Back"
                         className={cn(
-                            "grid h-11 w-11 place-items-center rounded-control bg-foreground text-background hover:bg-foreground/85",
+                            "grid h-11 w-11 place-items-center rounded-control border border-line bg-card text-foreground hover:bg-muted",
                             FOCUS,
                         )}
                     >

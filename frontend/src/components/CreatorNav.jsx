@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { BriefcaseBusiness, House, Search, User } from "lucide-react";
 
 import CreatorAvatarMenu from "@/components/CreatorAvatarMenu";
-import PlacesBar, { ROUND } from "@/components/PlacesBar";
+import PlacesBar, { ACCOUNT } from "@/components/PlacesBar";
 import { api } from "@/lib/api";
 
 /**
- * The creator's four places, and the only navigation they have.
+ * The creator's five places, and the only navigation they have.
  *
  * On a phone it is a bar under the thumb rather than a menu button in the far
  * corner: a creator opens this standing up, with one hand. `PlacesBar` draws
@@ -17,30 +16,32 @@ const PLACES = [
         to: "/dashboard",
         label: "Home",
         testId: "nav-dashboard",
-        icon: House,
         here: (path) => path === "/dashboard",
     },
     {
         to: "/campaigns",
         label: "Campaigns",
         testId: "nav-campaigns",
-        icon: Search,
         here: (path) => path.startsWith("/campaigns"),
     },
     {
         to: "/dashboard/work",
-        label: "Work",
+        label: "My work",
         testId: "nav-work",
-        icon: BriefcaseBusiness,
         here: (path) => path.startsWith("/dashboard/work"),
     },
     {
+        to: "/dashboard/payments",
+        label: "Payments",
+        testId: "nav-payments",
+        here: (path) => path.startsWith("/dashboard/payments"),
+    },
+    {
         to: "/profile",
-        label: "Me",
+        label: "Account",
         testId: "nav-me",
-        icon: User,
-        // Payments and the profile builder are both reached from Me.
-        here: (path) => /^\/(profile|onboarding|dashboard\/payments|account)/.test(path),
+        // The profile builder is reached from Account.
+        here: (path) => /^\/(profile|onboarding|account)/.test(path),
     },
 ];
 
@@ -72,14 +73,14 @@ export default function CreatorNav({ user, onLogout }) {
             home="/dashboard"
             ownBottomAction={OWN_BOTTOM_ACTION}
             account={
-                // On a phone, Me is in the bar below and holds everything this
+                // On a phone, Account is in the bar below and holds everything this
                 // menu does.
                 <div className="hidden md:block">
                     <CreatorAvatarMenu
                         user={user}
                         profileImageUrl={avatar}
                         onLogout={onLogout}
-                        className={ROUND}
+                        className={ACCOUNT}
                     />
                 </div>
             }

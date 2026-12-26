@@ -106,10 +106,15 @@ export default function TakedownPanel({
         >
             {(takedown || asking) && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="app-name">Request takedown</h2>
+                    <h2 className="app-name">{takedown ? "Takedown requested" : "Request takedown"}</h2>
                     {/* Late is worked out on the server, like every deadline. */}
                     {takedown && (
-                        <span className="inline-flex h-9 items-center gap-1.5 rounded-control bg-foreground px-4 text-meta font-semibold text-background">
+                        <span className={
+                                "inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-meta font-semibold " +
+                                (takedown.overdue
+                                    ? "bg-state-rejected-wash text-state-rejected"
+                                    : "bg-muted text-foreground")
+                            }>
                             {takedown.overdue && <Clock aria-hidden="true" className="h-4 w-4" />}
                             {takedown.overdue
                                 ? "Response overdue"

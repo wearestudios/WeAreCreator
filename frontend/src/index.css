@@ -617,11 +617,11 @@
         letter-spacing: -0.01em;
         line-height: 1.3;
     }
-    /* The creator's menu floats over the foot of a phone. Whatever page it is
-     * on, the last thing on that page has to scroll clear of it. */
+    /* The menu sits along the foot of a phone. Whatever page it is on, the
+     * last thing on that page has to scroll clear of it. */
     @media (max-width: 767px) {
         body:has([data-bottom-bar]) {
-            padding-bottom: 6rem;
+            padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
         }
     }
 
@@ -642,6 +642,10 @@
     /* Behind words set over a photograph: white needs 4.5:1 on whatever the
      * picture is of, so the top and the foot are dark enough by themselves. */
     /* A photograph that runs into the ink of the card it heads. */
+    /* A heading takes its colour from the photograph's card, not the page. */
+    .on-photo :is(h1, h2, h3) {
+        color: inherit;
+    }
     .poster-shade {
         background: linear-gradient(
             to bottom,

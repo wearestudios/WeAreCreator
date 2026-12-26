@@ -79,17 +79,18 @@ const whenOf = (c) => {
 };
 
 const CampaignCard = ({ c, index, settleKey }) => (
-    <Settle index={index} settleKey={settleKey}>
+    <Settle index={index} settleKey={settleKey} className="h-full">
         {/* An <article>, not a <Link>. The brand's name inside it is a link of
             its own, and an anchor inside an anchor is invalid markup. The card
             stays clickable edge to edge through the stretched overlay on the
             title: one hit area, two destinations. */}
-        <article data-testid={`campaign-card-${c.id}`} className="group">
+        <article data-testid={`campaign-card-${c.id}`} className="group h-full">
             <BriefPhoto
                 campaign={c}
                 fee={formatCompensation(c).text}
                 when={whenOf(c)}
-                className="shadow-card"
+                plainRatio="min-h-[12rem]"
+                className="h-full"
             >
                 <div className="flex flex-wrap items-center gap-2 empty:hidden">
                     <BarterLabel campaign={c} />
@@ -98,7 +99,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     {isPrivate(c) && (
                         <span
                             data-testid={VISIBILITY.badge(c.id)}
-                            className="inline-flex items-center gap-1.5 rounded-chip bg-card px-2.5 py-1 text-label text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-chip bg-muted px-2.5 py-1 text-label text-foreground"
                         >
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             Invite-only
@@ -107,13 +108,13 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     {c.status === "upcoming" && (
                         <span
                             data-testid={`status-tag-${c.status}`}
-                            className="rounded-chip bg-card px-2.5 py-1 text-label text-foreground"
+                            className="rounded-chip bg-muted px-2.5 py-1 text-label text-foreground"
                         >
                             Opens soon
                         </span>
                     )}
                 </div>
-                <h2 className="app-name mt-2 !text-brand-white">
+                <h2 className="app-name mt-2">
                     <Link
                         to={`/campaigns/${c.id}`}
                         data-testid={`campaign-card-open-${c.id}`}
@@ -401,7 +402,7 @@ export default function Campaigns() {
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
                             placeholder="Search campaigns"
-                            className="h-[3.25rem] rounded-control border-0 bg-card pl-12 text-body shadow-card"
+                            className="h-[3.25rem] rounded-control border border-input bg-card pl-12 text-body"
                         />
                     </div>
                     <button

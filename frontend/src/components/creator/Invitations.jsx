@@ -100,7 +100,7 @@ export default function Invitations({ invitations, onChanged }) {
     return (
         <>
             <section>
-                <h2 className="text-h2">
+                <h2 className="text-h3">
                     {rows.length === 1 ? "1 invitation" : `${rows.length} invitations`}
                 </h2>
                 <ul data-testid={IDS.invitationList} className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">

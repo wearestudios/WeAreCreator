@@ -232,21 +232,8 @@ def test_it_copes_with_no_seed_at_all():
     assert 0 <= server._cover_hue(None) < 360
 
 
-def test_the_frontend_computes_the_same_number():
-    """The two have to agree or one brief is two colours: the card in the app
-    and the server-rendered share page of the same brief.
-
-    Checked two ways, because neither is enough on its own. The pinned table is
-    what the JS actually produced when run side by side with this — change the
-    Python and it fails. The source check is for the other direction: nothing
-    here executes the JS, so a change to *it* would otherwise go unnoticed.
-    """
-    js = (FRONTEND / "lib" / "cover.js").read_text()
-    body = js[js.index("export function coverHue"):js.index("export function coverGradient")]
-
-    for token in ("2166136261", "16777619", "Math.imul", ">>> 0", "% 360"):
-        assert token in body, f"coverHue is no longer FNV-1a — {token} is gone"
-
+def test_the_hue_never_moves():
+    """A colour a brief has already been shared under stays its colour."""
     for seed, hue in [
         ("k1", 249), ("k2", 72), ("", 358), ("Kaapi", 75),
         ("65a1b2c3d4e5f60718293a01", 44), ("65a1b2c3d4e5f60718293a02", 221),
@@ -416,28 +403,32 @@ def test_the_ratio_is_on_the_container_not_the_image():
 def test_a_broken_image_falls_back_rather_than_leaving_a_hole():
     src = component("components", "CampaignCover.jsx")
 
-    assert "onError={() => setBroken(true)}" in src
+    assert "setBroken(true);" in src and "onBroken?.();" in src
+    # A card with words on the photograph has to know too: white words on a
+    # card whose picture never came are no words at all.
+    photo = component("components", "campaign", "BriefPhoto.jsx")
+    assert "onBroken={() => setBroken(cover)}" in photo
+    assert "bg-card text-foreground" in photo
 
 
-def test_the_fallback_is_generated_from_the_id():
+def test_no_picture_is_the_brands_initial_on_a_plain_ground():
+    """Nothing drawn to stand in for a place nobody has shown us."""
     src = component("components", "CampaignCover.jsx")
 
-    assert "coverGradient(id)" in src
     assert "initialOf(" in src
+    assert "Gradient" not in src
 
 
 def test_the_generated_cover_is_never_grained():
-    """`.media-frame` and the gradient both set `background-image`, and one
-    silently wins — the same rule the design foundations state for `.grain-*`.
-    So the grain goes on the branch that reserves a box for a photograph, and
-    not on the branch that is already a gradient."""
+    """`.media-frame` says a photograph is on its way, so it belongs on the
+    branch that has one and not on the branch that never will."""
     src = component("components", "CampaignCover.jsx")
     # Comments stripped: both branches *talk* about the rule, and the check is
     # about which one applies the class.
     code = "\n".join(
         line for line in src.splitlines() if not line.strip().startswith("//")
     )
-    split = code.index("coverGradient(id)")
+    split = code.index("COVER.fallback(id)")
 
     assert "media-frame" not in code[split - 200:]
     assert "media-frame" in code[:split]

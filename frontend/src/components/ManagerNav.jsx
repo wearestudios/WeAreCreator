@@ -1,8 +1,7 @@
 import React from "react";
-import { CalendarDays, Clapperboard, House } from "lucide-react";
 
 import AccountMenu from "@/components/AccountMenu";
-import PlacesBar, { ROUND } from "@/components/PlacesBar";
+import PlacesBar, { ACCOUNT } from "@/components/PlacesBar";
 
 /** A campaign manager's places: the day, everything they run, and the month. */
 const PLACES = [
@@ -10,21 +9,18 @@ const PLACES = [
         to: "/manager",
         label: "Today",
         testId: "nav-manager",
-        icon: House,
         here: (path) => path === "/manager",
     },
     {
         to: "/manager/campaigns",
         label: "Campaigns",
         testId: "nav-manager-campaigns",
-        icon: Clapperboard,
         here: (path) => /^\/manager\/(campaigns|applications)/.test(path),
     },
     {
         to: "/calendar",
         label: "Calendar",
         testId: "nav-calendar",
-        icon: CalendarDays,
         here: (path) => path === "/calendar",
     },
 ];
@@ -38,7 +34,7 @@ export default function ManagerNav({ user, onLogout }) {
             places={PLACES}
             home="/manager"
             ownBottomAction={OWN_BOTTOM_ACTION}
-            account={<AccountMenu user={user} onLogout={onLogout} className={ROUND} />}
+            account={<AccountMenu user={user} onLogout={onLogout} className={ACCOUNT} />}
         />
     );
 }

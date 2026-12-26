@@ -56,7 +56,7 @@ function hoursWithin(slot) {
 }
 
 /** Every time this creator can take, soonest first: `{ at, slot }`. */
-function timesFrom(data) {
+export function timesFrom(data) {
     if (!data) return [];
     const open = (data.slots || []).filter((s) => !s.is_full);
     if (!data.picks_own_time) return open.map((slot) => ({ at: new Date(slot.starts_at), slot }));
@@ -72,6 +72,13 @@ function timesFrom(data) {
         }),
     );
     return [...byInstant.values()].sort((a, b) => a.at - b.at);
+}
+
+/** Take one. Refusals come back as the error the route raised. */
+export function bookTime(collabId, data, picked) {
+    const body = { slot_id: picked.slot.id };
+    if (data.picks_own_time) body.preferred_time = picked.at.toISOString();
+    return api.post(`/creator/collaborations/${collabId}/book-slot`, body);
 }
 
 /** One part of a date on its own: "Wed", "30", "Dec". */
@@ -99,7 +106,7 @@ function DayTile({ at, on, onPick }) {
             className={
                 "flex h-[5.25rem] w-[4.75rem] flex-none snap-start flex-col items-center justify-center rounded-xl " +
                 "transition-colors duration-150 " +
-                (on ? "bg-primary text-primary-foreground" : "bg-card shadow-card hover:bg-muted")
+                (on ? "bg-foreground text-background" : "border border-border bg-card hover:bg-muted")
             }
         >
             <span className="text-meta">{part(at, { weekday: "short" })}</span>
@@ -118,9 +125,9 @@ function TimeRow({ at, slot, on, ownTime, onPick }) {
                 aria-pressed={on}
                 onClick={onPick}
                 className={
-                    "flex min-h-[3.75rem] w-full items-center justify-between gap-4 rounded-xl px-5 py-3 text-left " +
+                    "flex min-h-[3.75rem] w-full items-center justify-between gap-4 rounded-control px-5 py-3 text-left " +
                     "transition-colors duration-150 " +
-                    (on ? "bg-foreground text-background" : "bg-card shadow-card hover:bg-muted")
+                    (on ? "bg-foreground text-background" : "border border-border bg-card hover:bg-muted")
                 }
             >
                 <span className="text-body-lg font-semibold">
@@ -181,9 +188,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
         setBusy(true);
         setError("");
         try {
-            const body = { slot_id: picked.slot.id };
-            if (ownTime) body.preferred_time = picked.at.toISOString();
-            await api.post(`/creator/collaborations/${collab.id}/book-slot`, body);
+            await bookTime(collab.id, data, picked);
             notifySuccess("Time submitted. You can see it on your home page.");
             onOpenChange(false);
             onBooked?.();

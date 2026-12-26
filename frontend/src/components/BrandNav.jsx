@@ -1,9 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BarChart3, CalendarDays, House, Megaphone, Plus, Store, Users } from "lucide-react";
+import { CalendarDays, Plus, Store } from "lucide-react";
 
 import AccountMenu from "@/components/AccountMenu";
-import PlacesBar, { ROUND } from "@/components/PlacesBar";
+import PlacesBar, { ACCOUNT, ROUND } from "@/components/PlacesBar";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,28 +17,24 @@ const PLACES = [
         to: "/dashboard",
         label: "Home",
         testId: "nav-dashboard",
-        icon: House,
         here: (path) => path === "/dashboard",
     },
     {
         to: "/brand/shortlist",
         label: "Shortlist",
         testId: "nav-shortlist",
-        icon: Users,
         here: (path) => /^\/brand\/(shortlist|campaigns\/[^/]+\/applicants|applications)/.test(path),
     },
     {
         to: "/brand/campaigns",
         label: "Campaigns",
         testId: "nav-brand-campaigns",
-        icon: Megaphone,
         here: (path) => path === "/brand/campaigns" || /^\/campaigns\/(?!new$)/.test(path),
     },
     {
         to: "/brand/results",
         label: "Results",
         testId: "nav-results",
-        icon: BarChart3,
         here: (path) => /^\/brand\/(results|campaigns\/[^/]+\/results)/.test(path),
     },
 ];
@@ -63,14 +59,14 @@ export default function BrandNav({ user, onLogout }) {
                     aria-label="Create campaign"
                     className={cn(
                         ROUND,
-                        "border-primary bg-primary text-primary-foreground hover:bg-primary/90 lg:flex lg:w-auto lg:items-center lg:gap-2 lg:px-6",
+                        "bg-primary text-primary-foreground hover:bg-primary/90 lg:flex lg:w-auto lg:items-center lg:px-5",
                     )}
                 >
-                    <Plus className="h-5 w-5 flex-none" aria-hidden="true" />
+                    <Plus className="h-5 w-5 flex-none lg:hidden" aria-hidden="true" />
                     <span className="hidden text-body font-semibold lg:inline">Create campaign</span>
                 </Link>
             }
-            account={<AccountMenu user={user} links={LINKS} onLogout={onLogout} className={ROUND} />}
+            account={<AccountMenu user={user} links={LINKS} onLogout={onLogout} className={ACCOUNT} />}
         />
     );
 }

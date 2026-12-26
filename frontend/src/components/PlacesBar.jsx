@@ -9,17 +9,20 @@ import { cn } from "@/lib/utils";
 const FOCUS =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-/** The round buttons at the right of the bar: bell, account, a phone's "new". */
+/** The buttons at the right of the bar: the bell, and a phone's "new". */
 export const ROUND = cn(
-    "grid h-11 w-11 flex-none place-items-center rounded-control border border-line bg-card text-foreground transition-colors duration-150 hover:bg-muted lg:h-[3.25rem] lg:w-[3.25rem]",
+    "grid h-11 w-11 flex-none place-items-center rounded-control text-foreground transition-colors duration-150 hover:bg-muted",
     FOCUS,
 );
 
+/** The account button: the one circle in the bar, because it is a person. */
+export const ACCOUNT = cn(ROUND, "rounded-full bg-muted hover:bg-chart-quiet");
+
 /**
  * The navigation a creator, a brand and a campaign manager all get: a few
- * places, in the middle of the top bar on a laptop and under the thumb on a
- * phone. One list feeds both, so a phone cannot find a different set from a
- * laptop.
+ * places beside the logo on a laptop, and along the foot of a phone. One list
+ * feeds both, so a phone cannot find a different set from a laptop. It is the
+ * same bar the console has: white, slim, words rather than icons.
  *
  * `ownBottomAction` matches the paths that carry their own button along the
  * bottom of a phone. Two bars stacked there is one covering the other.
@@ -31,21 +34,18 @@ export default function PlacesBar({ places, home, ownBottomAction, action, accou
         <>
             <header
                 data-testid="site-navbar"
-                className="sticky top-0 z-40 w-full bg-background/85 backdrop-blur-xl"
+                className="sticky top-0 z-40 w-full border-b border-border bg-background"
             >
-                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:h-[5.25rem] md:px-7 lg:gap-6">
+                <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 md:px-7">
                     <Link
                         to={home}
                         data-testid="nav-logo"
-                        className={cn("flex min-h-[2.75rem] flex-none items-center rounded-md", FOCUS)}
+                        className={cn("flex min-h-[2.75rem] flex-none items-center rounded-sm", FOCUS)}
                     >
-                        <Logo variant="horizontal" height={34} />
+                        <Logo variant="horizontal" height={32} />
                     </Link>
 
-                    <nav
-                        aria-label="Main"
-                        className="hidden items-center gap-1 rounded-control border border-line bg-card p-1 md:flex"
-                    >
+                    <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
                         {places.map((place) => {
                             const here = place.here(pathname);
                             return (
@@ -55,11 +55,11 @@ export default function PlacesBar({ places, home, ownBottomAction, action, accou
                                     data-testid={place.testId}
                                     aria-current={here ? "page" : undefined}
                                     className={cn(
-                                        "flex h-11 items-center rounded-control px-3.5 text-body font-medium transition-colors duration-150 lg:px-5",
+                                        "flex h-11 items-center rounded-sm px-3 text-body transition-colors duration-150 lg:px-3.5",
                                         FOCUS,
                                         here
-                                            ? "bg-foreground text-background"
-                                            : "text-muted-foreground hover:text-foreground",
+                                            ? "bg-muted font-semibold text-foreground"
+                                            : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                                     )}
                                 >
                                     {place.label}
@@ -68,10 +68,10 @@ export default function PlacesBar({ places, home, ownBottomAction, action, accou
                         })}
                     </nav>
 
-                    <div className="flex items-center gap-2 lg:gap-2.5">
-                        {action}
+                    <div className="ml-auto flex items-center gap-1.5">
                         <NotificationBell className={ROUND} />
                         {account}
+                        {action}
                     </div>
                 </div>
             </header>
@@ -81,28 +81,31 @@ export default function PlacesBar({ places, home, ownBottomAction, action, accou
                     data-bottom-bar
                     data-testid={NAV.bottomBar}
                     aria-label="Main"
-                    className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-1 rounded-control border border-line bg-card p-1.5 shadow-lg md:hidden"
+                    className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
                 >
                     {places.map((place) => {
                         const here = place.here(pathname);
-                        const Icon = place.icon;
                         return (
                             <Link
                                 key={place.to}
                                 to={place.to}
                                 data-testid={`${place.testId}-mobile`}
-                                aria-label={place.label}
                                 aria-current={here ? "page" : undefined}
                                 className={cn(
-                                    "flex h-[3.25rem] min-w-[3.25rem] flex-1 items-center justify-center gap-2 rounded-control text-body font-semibold transition-colors duration-150",
+                                    "relative flex h-14 min-w-0 flex-1 items-center justify-center text-label transition-colors duration-150",
                                     FOCUS,
                                     here
-                                        ? "flex-[1.7] bg-foreground text-background"
-                                        : "text-muted-foreground",
+                                        ? "font-semibold text-foreground"
+                                        : "font-medium text-muted-foreground",
                                 )}
                             >
-                                <Icon className="h-5 w-5 flex-none" aria-hidden="true" />
-                                {here && <span>{place.label}</span>}
+                                {here && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute inset-x-2 top-[-1px] h-[3px] bg-primary"
+                                    />
+                                )}
+                                {place.label}
                             </Link>
                         );
                     })}

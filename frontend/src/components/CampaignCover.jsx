@@ -1,9 +1,8 @@
 // The picture on a brief.
 //
 // One component for the card, the detail page and anywhere else a campaign is
-// drawn, because the fallback has to be the same picture in all of them — a
-// brief that is a green rectangle in the list and a blue one on its own page
-// reads as two different briefs.
+// drawn, because what stands in for a missing picture has to be the same in
+// all of them.
 //
 // The frame reserves its box before anything loads (`aspect-ratio`, which is
 // on the container rather than the image so an image that never arrives still
@@ -12,7 +11,7 @@ import React, { useState } from "react";
 
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { coverGradient, initialOf } from "@/lib/cover";
+import { initialOf } from "@/lib/cover";
 import { COVER } from "@/constants/testIds";
 
 /**
@@ -27,6 +26,7 @@ export default function CampaignCover({
     rounded = "rounded-lg",
     className = "",
     priority = false,
+    onBroken,
 }) {
     const [broken, setBroken] = useState(false);
 
@@ -43,17 +43,18 @@ export default function CampaignCover({
 
     if (src && !broken) {
         return (
-            // `media-frame` tints and grains the reserved box, so an empty one
-            // reads as a surface rather than a hole — correct here, and
-            // deliberately absent from the generated branch below: both it and
-            // the gradient set `background-image`, and one would silently win.
+            // `media-frame` tints the reserved box, so one still loading reads
+            // as a surface rather than a hole.
             <div className={`media-frame ${frame}`} data-testid={COVER.frame(id)}>
                 <img
                     src={src}
                     alt=""
                     loading={priority ? "eager" : "lazy"}
                     decoding="async"
-                    onError={() => setBroken(true)}
+                    onError={() => {
+                        setBroken(true);
+                        onBroken?.();
+                    }}
                     data-testid={COVER.image(id)}
                     className="absolute inset-0 h-full w-full object-cover"
                 />
@@ -61,19 +62,14 @@ export default function CampaignCover({
         );
     }
 
-    // Generated rather than a stock placeholder: the tint comes from the id, so
-    // two briefs next to each other in a list are never the same rectangle. No
-    // `media-frame` here — see above.
+    // No picture: the brand's initial on the plainest ground there is. It has
+    // no `media-frame`, which would read as a photograph still on its way.
     return (
-        <div
-            className={frame}
-            style={coverGradient(id)}
-            data-testid={COVER.frame(id)}
-        >
+        <div className={cn(frame, "bg-muted")} data-testid={COVER.frame(id)}>
             <span
                 aria-hidden="true"
                 data-testid={COVER.fallback(id)}
-                className="absolute inset-0 grid place-items-center text-[clamp(2.5rem,9vw,4.5rem)] font-bold leading-none text-tint/45"
+                className="absolute inset-0 grid place-items-center text-h3 font-semibold leading-none text-muted-foreground"
             >
                 {initial}
             </span>
