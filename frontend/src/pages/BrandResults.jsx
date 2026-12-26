@@ -18,7 +18,7 @@ const STARTED = ["in_progress", "completed", "closed"];
 
 export default function BrandResults() {
     const { data, error } = useBrandDashboard();
-    const latest = data?.home?.last_results?.campaign_id;
+    const latest = data?.home?.results?.[0]?.campaign_id;
     const campaigns = (data?.campaigns || [])
         .filter((c) => c.id === latest || (STARTED.includes(c.status) && c.filled_slots > 0))
         .sort((a, b) => (b.id === latest) - (a.id === latest));

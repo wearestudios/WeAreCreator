@@ -310,9 +310,12 @@ class TestSentBack:
 class TestBudgetOnTheBoard:
     def test_accept_reads_the_block_not_the_per_creator_fee(self):
         board = src("pages/BrandCampaignApplicants.jsx")
-        assert "overBudgetBy" in board
+        home = src("pages/BrandDashboardView.jsx")
+        dialog = src("components/brand/ChoiceDialogs.jsx")
+        assert "overBudgetBy" in dialog
+        assert "budgetBlock={budgetApplies(c) ? c.budget : null}" in home
         assert "budgetBlock={budgetApplies(campaign) ? campaign.budget : null}" in board
-        assert "disabled={busy || over != null}" in board
+        assert "disabled={busy || over != null}" in dialog
         assert "Boolean(budgetBlock?.exhausted)" in board
 
 

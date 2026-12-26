@@ -110,7 +110,7 @@ export const RowLink = ({ to, campaign, Icon, title, line, testid, urgent = fals
                 aria-hidden="true"
                 className={cn(
                     "grid h-12 w-12 flex-none place-items-center rounded-lg",
-                    urgent ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
+                    urgent ? "bg-state-pending-wash text-state-pending" : "bg-muted text-foreground",
                 )}
             >
                 {Icon && <Icon className="h-5 w-5" />}

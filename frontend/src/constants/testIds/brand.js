@@ -143,6 +143,11 @@ export const BRAND_HOME = {
     views: "brand-home-views",
     live: "brand-home-live",
     invoice: "brand-home-invoice",
+    waiting: (id) => `brand-home-waiting-${id}`,
+    accept: (id) => `brand-home-accept-${id}`,
+    decline: (id) => `brand-home-decline-${id}`,
+    campaign: (id) => `brand-home-campaign-${id}`,
+    results: "brand-home-results",
 };
 
 export const BRAND_CAMPAIGNS = {

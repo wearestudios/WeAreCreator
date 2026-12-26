@@ -17920,9 +17920,17 @@ async def brand_request_changes(
     return {"id": collab_id, "state": back_to, "revision_note": payload.reason.strip()}
 
 
-async def _brand_home(campaigns: list, awaiting: dict, filled: dict) -> dict:
-    """The four cards on the brand's home: who is waiting for a yes, the next
-    shoot, what the last finished work did, and the next invoice.
+BRAND_HOME_ROWS = 3
+
+
+async def _brand_home(
+    campaigns: list, awaiting: dict, may_see_creators: bool = True
+) -> dict:
+    """The four parts of the brand's home: who is waiting for a yes, the next
+    shoot, what the last few campaigns did, and the next invoice.
+
+    `may_see_creators` is the applicant board's own gate: a brand we have not
+    checked is told how many are waiting and not who they are.
 
     Each one is `None` when there is nothing to say, so the screen drops the
     card rather than drawing a nought. Collaborations are read through
@@ -17931,7 +17939,7 @@ async def _brand_home(campaigns: list, awaiting: dict, filled: dict) -> dict:
     """
     by_id = {c["_id"]: c for c in campaigns}
     if not by_id:
-        return {"shortlist": None, "next_shoot": None, "last_results": None, "next_invoice": None}
+        return {"shortlist": None, "next_shoot": None, "results": None, "next_invoice": None}
     collabs = [
         c
         for c in await db.collaborations.find(
@@ -17949,7 +17957,43 @@ async def _brand_home(campaigns: list, awaiting: dict, filled: dict) -> dict:
             "title": first.get("title"),
             "count": awaiting[first["_id"]],
             "campaigns": len(waiting),
+            "creators": [],
         }
+        # The first few by name, so the yes can be given from here. The rest
+        # are on the board, which this opens. A disputed row is on the board
+        # only, because nothing may move it.
+        rows = sorted(
+            (
+                c
+                for c in collabs
+                if may_see_creators
+                and c["campaign_id"] == first["_id"]
+                and c.get("state") == "verified"
+                and not _dispute_of(c)
+            ),
+            key=lambda c: (c.get("state_since") or c.get("created_at") or c["_id"].generation_time)
+            .replace(tzinfo=None),
+        )[:BRAND_HOME_ROWS]
+        ids = [c["creator_id"] for c in rows]
+        profiles = {
+            p["user_id"]: p
+            for p in await db.creator_profiles.find({"user_id": {"$in": ids}}).to_list(length=len(ids) or 1)
+        }
+        accounts = {
+            u["_id"]: u for u in await db.users.find({"_id": {"$in": ids}}).to_list(length=len(ids) or 1)
+        }
+        for c in rows:
+            seen = _brand_visible_creator(profiles.get(c["creator_id"]), accounts.get(c["creator_id"]))
+            shortlist["creators"].append(
+                {
+                    "id": str(c["_id"]),
+                    "quoted_rate": c.get("quoted_rate"),
+                    "creator": {
+                        k: seen.get(k)
+                        for k in ("name", "profile_image_url", "instagram_handle", "follower_count")
+                    },
+                }
+            )
 
     # The day counts from midnight here, so a shoot at eleven is still today's
     # shoot at noon.
@@ -17969,41 +18013,26 @@ async def _brand_home(campaigns: list, awaiting: dict, filled: dict) -> dict:
     next_shoot = None
     if days:
         when, cid = min(days, key=lambda d: d[0])
-        campaign = by_id[cid]
-        next_shoot = {
-            "campaign_id": str(cid),
-            "title": campaign.get("title"),
-            "category": campaign.get("category"),
-            "cover_image_url": campaign.get("cover_image_url"),
-            "starts_at": _iso(when),
-            "booked": sum(
-                1
-                for c in collabs
-                if c["campaign_id"] == cid
-                and c.get("scheduled_at")
-                and c.get("state") not in TERMINAL_COLLAB_STATES
-            ),
-            "filled_slots": filled.get(cid, 0),
-            "creators_needed": int(campaign.get("creators_needed") or 1),
-        }
+        next_shoot = {"campaign_id": str(cid), "starts_at": _iso(when)}
 
-    # `campaigns` is newest first, so the first with a measured post is the
-    # last one that did anything. An unread post has no views rather than none.
+    # `campaigns` is newest first, so the first few with a measured post are the
+    # last ones that did anything. An unread post has no views rather than none.
     posts = await db.post_performance.find(
         {"campaign_id": {"$in": list(by_id)}}, {"campaign_id": 1, "views": 1, "reach": 1}
     ).to_list(length=5000)
-    last_results = None
+    results = []
     for campaign in campaigns:
         mine = [p for p in posts if p["campaign_id"] == campaign["_id"]]
-        if mine:
-            last_results = {
-                "campaign_id": str(campaign["_id"]),
-                "title": campaign.get("title"),
-                "posts": len(mine),
-                "views": _sum_or_none(p.get("views") for p in mine),
-                "reach": _sum_or_none(p.get("reach") for p in mine),
-            }
-            break
+        if mine and len(results) < BRAND_HOME_ROWS:
+            results.append(
+                {
+                    "campaign_id": str(campaign["_id"]),
+                    "title": campaign.get("title"),
+                    "posts": len(mine),
+                    "views": _sum_or_none(p.get("views") for p in mine),
+                    "reach": _sum_or_none(p.get("reach") for p in mine),
+                }
+            )
 
     # Everything issued and not settled, dated by whichever falls due first.
     terms = await payment_terms_days()
@@ -18029,7 +18058,7 @@ async def _brand_home(campaigns: list, awaiting: dict, filled: dict) -> dict:
     return {
         "shortlist": shortlist,
         "next_shoot": next_shoot,
-        "last_results": last_results,
+        "results": results or None,
         "next_invoice": next_invoice,
     }
 
@@ -18072,6 +18101,7 @@ async def get_brand_dashboard(user: dict = Depends(require_roles(*BRAND_ROLES)))
         {"campaign_id": {"$in": ids}, "state": "content_submitted"}
     ) if ids else 0
 
+    publish_block = await _brand_publish_block(profile)
     return {
         "profile": _serialize_brand_profile(profile),
         # **Where the brand stands, on the screen it lands on.** Pending,
@@ -18088,8 +18118,10 @@ async def get_brand_dashboard(user: dict = Depends(require_roles(*BRAND_ROLES)))
                 else {}
             ),
         },
-        "publish_block": await _brand_publish_block(profile),
-        "home": await _brand_home(campaigns, awaiting_map, filled_map),
+        "publish_block": publish_block,
+        "home": await _brand_home(
+            campaigns, awaiting_map, may_see_creators=publish_block is None
+        ),
         "campaigns": campaign_rows,
         "totals": {
             "total_campaigns": len(campaign_rows),

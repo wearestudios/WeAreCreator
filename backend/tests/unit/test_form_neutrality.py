@@ -154,7 +154,9 @@ class TestASurfaceThatKnowsTheCityUsesIt:
         "rel,reader",
         [
             ("pages/CreatorProfile.jsx", "profile.city"),
-            ("pages/BrandDashboardView.jsx", "data?.profile?.city"),
+            # The brand's home prints no city at all now; it may still not
+            # invent one.
+            ("pages/BrandDashboardView.jsx", "data.profile?.business_name"),
         ],
     )
     def test_it_reads_the_record_rather_than_naming_one(self, rel, reader):

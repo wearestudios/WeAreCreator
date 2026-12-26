@@ -94,9 +94,9 @@ const LISTS = [
 
 const DAY = { day: "numeric", month: "short", year: undefined };
 const ITEM = "min-h-[2.75rem] gap-3 rounded-md px-3 text-body";
-const PILL = "inline-flex items-center gap-1.5 rounded-chip bg-muted px-3 py-1.5 text-meta font-medium";
+const PILL = "inline-flex items-center gap-1.5 rounded-chip bg-muted px-2.5 py-1 text-meta font-medium";
 const ROW_BUTTON =
-    "h-11 rounded-control border-transparent bg-muted px-5 text-body font-medium text-foreground shadow-none hover:bg-chart-quiet";
+    "h-11 rounded-control border-line bg-card px-5 text-body font-medium text-foreground shadow-none hover:bg-muted";
 
 const dates = (c) => {
     const from = c.event_date || c.start_date;
@@ -337,7 +337,7 @@ export default function BrandCampaigns() {
                                 {c.awaiting_decision > 0 && (
                                     <span
                                         data-testid={`brand-campaign-awaiting-${c.id}`}
-                                        className={cn(PILL, "bg-primary text-primary-foreground")}
+                                        className={cn(PILL, "bg-state-pending-wash text-state-pending")}
                                     >
                                         {c.awaiting_decision} to review
                                     </span>

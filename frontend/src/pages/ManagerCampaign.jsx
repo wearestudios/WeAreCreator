@@ -28,6 +28,7 @@ import AppPage, { BackLink, ErrorNote, FOCUS, PRIMARY_BUTTON } from "@/component
 import { LoadingAnnouncement } from "@/components/data/PageSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, formatApiError } from "@/lib/api";
+import Face from "@/components/app/Face";
 import { cn } from "@/lib/utils";
 import {
     MANAGER_CAMPAIGN as IDS,
@@ -46,7 +47,6 @@ import ShootWindowNote from "@/components/campaign/ShootWindowNote";
 import {
     ATTENDANCE_META,
     EmptyState,
-    Face,
     Pill,
     RowListSkeleton,
     formatDay,
@@ -285,7 +285,7 @@ export default function ManagerCampaign() {
                         aria-pressed={true}
                         aria-label="Close check-in"
                         data-testid={IDS.dayOfToggle}
-                        className={`grid h-11 w-11 flex-none place-items-center rounded-control bg-foreground text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`}
+                        className={`grid h-11 w-11 flex-none place-items-center rounded-control border border-line bg-card text-foreground transition-colors duration-150 hover:bg-muted ${FOCUS}`}
                     >
                         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -306,7 +306,7 @@ export default function ManagerCampaign() {
     }
 
     return (
-        <AppPage testid={IDS.page}>
+        <AppPage testid={IDS.page} narrow={dayOf && loading}>
             {loading ? (
                 <>
                     <LoadingAnnouncement>Loading the campaign…</LoadingAnnouncement>

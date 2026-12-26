@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { Phone } from "lucide-react";
 
 import AppPage, { ErrorNote, FOCUS, PRIMARY_BUTTON, RowLink, SECOND_BUTTON } from "@/components/app/AppPage";
+import Arrivals from "@/components/manager/Arrivals";
 import BriefPhoto from "@/components/campaign/BriefPhoto";
 import { LoadingAnnouncement } from "@/components/data/PageSkeleton";
 import { SafeSection } from "@/components/ErrorBoundary";
@@ -19,15 +20,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MANAGER_HOME as IDS } from "@/constants/testIds";
 import { cn } from "@/lib/utils";
 
-const TILE = "flex min-h-[8.5rem] flex-col justify-between rounded-xl bg-card p-5 shadow-card";
+const FIGURE = "min-w-0 bg-card px-4 py-3.5";
 
 /** The shoot this screen is about: today's, or the next one coming. */
-function Lead({ campaign: c, today }) {
+function Lead({ campaign: c, today, expected, arrived }) {
     const phone = today && c.on_site_contact ? String(c.on_site_contact).replace(/[^\d+]/g, "") : "";
     return (
         <BriefPhoto
             campaign={c}
-            ratio="min-h-[23rem] lg:min-h-[30rem]"
+            ratio="min-h-[20rem] lg:min-h-[26rem]"
+            plainRatio=""
             priority
             top={
                 phone.length >= 8 ? (
@@ -46,20 +48,30 @@ function Lead({ campaign: c, today }) {
             }
         >
             <div data-testid={IDS.card(c.id)} data-today={today ? "true" : "false"}>
-                <p data-testid={IDS.cardWhen(c.id)} className="text-body-lg">
+                <p data-testid={IDS.cardWhen(c.id)} className="text-body">
                     {today ? whenLine(c) : `Next, ${whenLine(c)}`}
                 </p>
-                <h1 className="app-title mb-4 mt-1">
+                <h1 className="app-title mt-1">
                     <Link to={`/manager/campaigns/${c.id}`} data-testid={IDS.cardOpen(c.id)}>
                         {c.title}
                     </Link>
                 </h1>
+                {/* A fraction, not a percentage: "2 of 7" is read at a door,
+                    "29%" is worked out. */}
+                {today && expected > 0 && (
+                    <>
+                        <Arrivals here={arrived} total={expected} onPhoto={Boolean(c.cover_image_url)} className="mt-4" />
+                        <p className="mt-2 text-meta">
+                            {arrived} of {expected} creators have arrived
+                        </p>
+                    </>
+                )}
                 <Link
                     to={`/manager/campaigns/${c.id}${today ? "?mode=day-of" : ""}`}
                     data-testid={IDS.cardDayOf(c.id)}
                     className={cn(
-                        "flex items-center justify-center",
-                        today ? PRIMARY_BUTTON : `${SECOND_BUTTON} w-full bg-card text-foreground hover:bg-muted`,
+                        "mt-4 flex items-center justify-center",
+                        today ? PRIMARY_BUTTON : `${SECOND_BUTTON} w-full border border-line bg-card text-foreground hover:bg-muted`,
                         FOCUS,
                     )}
                 >
@@ -73,12 +85,9 @@ function Lead({ campaign: c, today }) {
 function HomeSkeleton() {
     return (
         <div data-testid={IDS.skeleton} aria-hidden="true" className="grid gap-4 lg:grid-cols-2">
-            <Skeleton className="h-[23rem] rounded-xl lg:h-[30rem]" />
+            <Skeleton className="h-[20rem] rounded-xl lg:h-[26rem]" />
             <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                    <Skeleton className="h-[8.5rem] rounded-xl" />
-                    <Skeleton className="h-[8.5rem] rounded-xl" />
-                </div>
+                <Skeleton className="h-[5.25rem] rounded-xl" />
                 <Skeleton className="h-[5.5rem] rounded-xl" />
             </div>
         </div>
@@ -115,7 +124,7 @@ export default function ManagerHome() {
                     !error && (
                         <div
                             data-testid={IDS.empty}
-                            className="rounded-xl bg-card px-6 py-16 text-center shadow-card"
+                            className="rounded-xl border border-border bg-card px-6 py-16 text-center"
                         >
                             <h1 className="app-title">No upcoming campaigns</h1>
                             <p className="mx-auto mt-2 max-w-sm text-body text-muted-foreground">
@@ -126,35 +135,33 @@ export default function ManagerHome() {
                 ) : (
                     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
                         <SafeSection name="manager-lead">
-                            <Lead campaign={lead} today={groups.today.length > 0} />
+                            <Lead
+                                campaign={lead}
+                                today={groups.today.length > 0}
+                                expected={expected}
+                                arrived={arrived}
+                            />
                         </SafeSection>
                         <div className="space-y-3">
-                            <div className="grid grid-cols-2 gap-3">
-                                <div data-testid={IDS.dayBand} className={TILE}>
-                                    <span className="text-body font-medium">Expected today</span>
-                                    <span>
-                                        <span
-                                            data-testid={IDS.dayFigure("expected")}
-                                            className="app-figure block text-h1 leading-none"
-                                        >
-                                            {expected}
-                                        </span>
-                                        {/* A fraction, not a percentage: "2 of 7"
-                                            is read at a door, "29%" is worked out. */}
-                                        {arrived > 0 && (
-                                            <span className="mt-2 block text-meta text-muted-foreground">
-                                                {arrived} checked in
-                                            </span>
-                                        )}
+                            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-divider">
+                                <div data-testid={IDS.dayBand} className={FIGURE}>
+                                    <span className="block text-meta text-muted-foreground">
+                                        Expected today
+                                    </span>
+                                    <span
+                                        data-testid={IDS.dayFigure("expected")}
+                                        className="app-figure mt-1 block text-[1.5rem] leading-tight"
+                                    >
+                                        {expected}
                                     </span>
                                 </div>
-                                <div className={cn(TILE, waiting > 0 && "bg-state-pending-wash")}>
-                                    <span className="text-body font-medium">
+                                <div className={FIGURE}>
+                                    <span className="block text-meta text-muted-foreground">
                                         {waiting > 0 ? "Tasks" : "No open tasks"}
                                     </span>
                                     <span
                                         data-testid={waiting > 0 ? IDS.dayFigure("waiting") : IDS.awaitingClear}
-                                        className="app-figure block text-h1 leading-none"
+                                        className="app-figure mt-1 block text-[1.5rem] leading-tight"
                                     >
                                         {waiting}
                                     </span>
@@ -166,6 +173,7 @@ export default function ManagerHome() {
                             />
                             {next.length > 0 && (
                                 <SafeSection name="manager-next">
+                                    <h2 className="app-name pb-3 pt-3">Coming up</h2>
                                     <ul data-testid={IDS.upcomingSection} className="space-y-3">
                                         {next.map((c) => (
                                             <li key={c.id}>

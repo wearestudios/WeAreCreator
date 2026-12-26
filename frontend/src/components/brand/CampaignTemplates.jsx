@@ -31,6 +31,8 @@ import { DeliverableSummary } from "@/components/Deliverables";
 /**
  * The picker.
  *
+ * @param {object[]} initial  The saved campaigns, read by the page with the rest
+ *   of the form, so the button is there from the first paint or not at all.
  * @param {(fields: object) => void} onUse  Called with the brief block. The
  *   parent fills its own form in — this component knows nothing about the
  *   shape of that form, which is what stops it becoming a second version of it.
@@ -38,8 +40,8 @@ import { DeliverableSummary } from "@/components/Deliverables";
 const SECOND_PILL =
     "rounded-control border border-border text-body font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-export default function CampaignTemplates({ onUse }) {
-    const [templates, setTemplates] = useState(null);
+export default function CampaignTemplates({ onUse, initial }) {
+    const [templates, setTemplates] = useState(initial);
     const [busy, setBusy] = useState(null);
     const [open, setOpen] = useState(false);
 
@@ -48,15 +50,9 @@ export default function CampaignTemplates({ onUse }) {
             const { data } = await api.get("/brand/campaign-templates");
             setTemplates(data.templates || []);
         } catch {
-            // A shortcut, not the page. Failing to read it must not stop
-            // somebody posting a campaign the ordinary way.
             setTemplates([]);
         }
     }, []);
-
-    useEffect(() => {
-        load();
-    }, [load]);
 
     if (!templates || templates.length === 0) return null;
 

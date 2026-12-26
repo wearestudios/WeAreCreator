@@ -270,7 +270,9 @@ export default function CampaignDetail() {
                 <Card className="mt-6">
                     <h1 className="app-title">Campaign not found</h1>
                     <p className="mt-3 text-body text-muted-foreground">
-                        It may have been closed or removed.
+                        {error && error !== "Campaign not found"
+                                ? error
+                                : "It may have been closed or removed."}
                     </p>
                     <Button
                         onClick={() => navigate("/campaigns")}

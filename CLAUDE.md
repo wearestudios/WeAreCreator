@@ -5747,12 +5747,15 @@ follows.
 
 - **Home (`BrandDashboardView.jsx`) shows one job.** `leadFor` picks it: people
   waiting for a yes, then the campaign being filled, then the brief we are
-  reading, then the draft. The cards under it come from `_brand_home`, and each
+  reading, then the draft. When people are waiting they are named on the card
+  with Accept and Decline (`components/brand/ChoiceDialogs.jsx`, the board's
+  own dialogs), and the server names nobody while `publish_block` is set, the
+  same gate the board has. The cards under it come from `_brand_home`, and each
   is `None` when there is nothing to say, so the screen drops it rather than
   drawing a nought. `_brand_home` reads collaborations through
   `_brand_sees_collab`, the same line the applicant board draws.
 - **Campaigns (`/brand/campaigns`) holds every control**: pause, copy, export,
-  share, save as a template. The home page holds none.
+  share, save as a template. The home page holds none of those.
 - **Accept and Decline appear only where the server says so** (`can_accept`,
   `can_decline`), on the shortlist and the board alike.
 - **Posting a brief is one page of cards** with a preview beside it. What most
@@ -5770,12 +5773,13 @@ the day, and those two moments want opposite things. So there are three places,
 - **Today (`ManagerHome.jsx`)** leads with the shoot that is on, by the time of
   its first sitting (`next_slot_at`), and one button into check-in
   (`/manager/campaigns/:id?mode=day-of`). A waiting row opens the campaign
-  itself when only one is waiting (`awaitingHref`).
+  itself when only one is waiting (`awaitingHref`). `Arrivals` draws how many
+  are here, in words beside the line, on Today and in check-in alike.
 - **Campaigns (`/manager/campaigns`)** keeps the finished ones on a second tab,
   because performance still gets recorded days later.
 - **Check-in is its own page, not a tab.** The list is today's people in the
   order they are due, and it does not reorder when somebody is checked in.
-  "Here" is offered only at `slot_booked`, the one state the route accepts, and
+  "Check in" is offered only at `slot_booked`, the one state the route accepts, and
   the code to scan is only ever for a sitting that is today. The list re-reads
   every 15 seconds so people who scanned the code appear on it.
 - A campaign that will not load says so with a retry, rather than an empty page.

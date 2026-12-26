@@ -33,13 +33,13 @@ describe("the one thing on the brand's home", () => {
             home: { shortlist: { campaign_id: "c9", title: "Tasting", count: 3, campaigns: 1 } },
         });
         expect(lead.to).toBe("/brand/campaigns/c9/applicants");
-        expect(lead.figure).toBe(3);
+        expect(lead.title).toBe("3 creators ready for your approval");
     });
 
     it("then the campaign being filled, then the brief being read, then the draft", () => {
         const review = { id: "c2", title: "Launch", status: "pending_review" };
         const draft = { id: "c3", title: "Tour", status: "draft" };
-        expect(leadFor({ campaigns: [draft, review, live] }).figure).toBe("1 of 4");
+        expect(leadFor({ campaigns: [draft, review, live] }).title).toBe("1 of 4 creators confirmed");
         expect(leadFor({ campaigns: [draft, review] }).to).toBe("/brand/campaigns");
         expect(leadFor({ campaigns: [draft] }).to).toBe("/campaigns/c3/edit");
         expect(leadFor({ campaigns: [] }).to).toBe("/campaigns/new");
