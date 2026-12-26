@@ -8,7 +8,7 @@ import { EMAIL_AUTH as IDS } from "@/constants/testIds";
 import { cn } from "@/lib/utils";
 
 /**
- * One box, with its label inside it. `problem` shows once the box has been
+ * One box, with its label above it. `problem` shows once the box has been
  * left, never while somebody is still typing in it. `required` counts leaving
  * it empty as leaving it, and `reveal` shows every problem at once, after a
  * press on Send. `reserve` keeps the line under the box whether or not it says
@@ -42,12 +42,10 @@ export const AuthField = React.forwardRef(function AuthField(
     const Input = multiline ? "textarea" : "input";
     return (
         <div>
-            <div className={cn(BOX, "relative", shown && "border-destructive")}>
-                {/* The label and the box carry the padding between them, so
-                    the whole card is what somebody presses. */}
-                <label htmlFor={id} className="block cursor-text px-5 pt-3 text-meta text-muted-foreground">
-                    {label}
-                </label>
+            <label htmlFor={id} className="mb-1.5 block text-body font-medium">
+                {label}
+            </label>
+            <div className={cn(BOX, "relative rounded-control", shown && "border-destructive")}>
                 <Input
                     ref={ref}
                     id={id}
@@ -58,7 +56,7 @@ export const AuthField = React.forwardRef(function AuthField(
                     onBlur={() => (value || required) && setTouched(true)}
                     aria-invalid={Boolean(shown) || undefined}
                     aria-describedby={note ? `${id}-note` : undefined}
-                    className={cn(FIELD, "rounded-xl px-5 pb-3 pt-0.5", trailing && "pr-14", className)}
+                    className={cn(FIELD, "min-h-[3rem] rounded-control px-3.5 py-2.5", trailing && "pr-14", className)}
                     {...input}
                 />
                 {trailing}
@@ -71,7 +69,7 @@ export const AuthField = React.forwardRef(function AuthField(
                         shown ? problemTestId || `${testId}-problem` : hintTestId || `${testId}-hint`
                     }
                     className={cn(
-                        "mt-1.5 px-1 text-meta leading-snug",
+                        "mt-1.5 text-meta leading-snug",
                         reserve && "min-h-[1.25rem]",
                         shown ? "text-destructive" : "text-muted-foreground",
                     )}
@@ -125,7 +123,7 @@ export function SubmitButton({ busy, busyLabel, children, ...rest }) {
     return (
         <button
             type="submit"
-            className={`inline-flex min-h-[3.75rem] w-full items-center justify-center rounded-control bg-primary px-6 text-body-lg font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${FOCUS}`}
+            className={`inline-flex min-h-[3.125rem] w-full items-center justify-center rounded-control bg-primary px-6 text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${FOCUS}`}
             {...rest}
             disabled={busy || rest.disabled}
         >
@@ -142,7 +140,7 @@ export function SubmitButton({ busy, busyLabel, children, ...rest }) {
 }
 
 /** The white button beside the red one: Google, and the other way in. */
-export const WHITE_BUTTON = `inline-flex min-h-[3.5rem] w-full items-center justify-center gap-3 rounded-control border border-line bg-card px-5 text-body-lg font-medium text-foreground transition-colors duration-150 hover:bg-muted disabled:opacity-70 ${FOCUS}`;
+export const WHITE_BUTTON = `inline-flex min-h-[3.125rem] w-full items-center justify-center gap-3 rounded-control border border-line bg-card px-5 text-body font-medium text-foreground transition-colors duration-150 hover:bg-wash disabled:opacity-70 ${FOCUS}`;
 
 /** Between email and WhatsApp. Absent where WhatsApp cannot send a code. */
 export function MethodSwitch({ available, method, setMethod }) {

@@ -220,10 +220,9 @@ def _read(*parts):
 
 def test_each_caller_names_its_drawn_width():
     """`sizes` is how a phone gets the small file, and only the caller knows
-    the frame it draws. `PhotoHero` has the one default, for the laptop card
-    beside two doors."""
+    the frame it draws. There is no default to get wrong."""
     parts = _read("components", "marketing", "PublicParts.jsx")
-    assert 'sizes = "(min-width: 1024px) 66vw, 100vw"' in parts
+    assert "sizes =" not in parts
     callers = 0
     for path in [*(SRC / "pages").glob("*.jsx"), *(SRC / "components").rglob("*.jsx")]:
         for tag in re.findall(r"<PhotoCard\b(.*?)>\n", path.read_text(), re.S):

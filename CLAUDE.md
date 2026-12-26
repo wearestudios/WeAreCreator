@@ -1339,18 +1339,22 @@ table and a beam footer. They are deleted, not unmounted.
 
 ### What a page is made of
 
-A photograph with the headline on it, then white cards. A card is a title and
-at most one line; a second point is a second card.
+A plain headline in ink on white with its buttons beside it, then photographs,
+ruled lists and one grey panel. Nothing is a box round one sentence: a list is
+a title and a line under a rule, and the panel holds the one thing to do.
 
-- `components/marketing/PublicParts.jsx` has every part: `PhotoHero`,
-  `PhotoCard`, `Card`, `SayCard`, `RowTitle`, `Cta`. `MarketingPage` in
+- `components/marketing/PublicParts.jsx` has every part: `PageHead`,
+  `PhotoCard`, `Panel`, `Points`, `RowTitle`, `Cta`. `MarketingPage` in
   `Sections.jsx` is the frame with the menu, footer and `PageMeta`.
 - **Every word is in `content/marketing.js`** (`HOME`, `BRANDS`, `CREATORS`,
   `ABOUT`, `NOT_FOUND`, `ASK`), except the counted sections' own `COPY` and
   `Contact.jsx`'s. The tests evaluate the module in node.
-- **Red is the one button to press on a page's hero; every other is black.**
-- **Home**: the photograph and a door for each side, the five steps
-  (`#how-it-works`), two promises, then the counted sections. The evidence is
+- **Red is the button in the menu and the one under the headline.** Any other
+  is black, or outlined when it is the second of two.
+- **Home**: the headline with a button for each side, one example campaign at
+  each stage of the board (`HOME.board`, invented names, marked as examples),
+  the five steps (`#how-it-works`) beside what a creator is promised, then the
+  counted sections. The evidence is
   last because a section with nothing to show closes up, and above the steps
   that moved the page under somebody reading it (0.115 CLS at 1440).
 - **The five counted sections** (`ProofStrip`, `CountedGeography`,
@@ -1362,7 +1366,8 @@ at most one line; a second point is a second card.
   `RETIRED_MARKETING_PATHS` in `lib/siteNav.js`, 301s in `vercel.json`, and a
   test keeps the two in step.
 - `/about` is linked from the footer only. It names no person and no client.
-- Signing in and up share `components/auth/AuthFrame.jsx` and `Fields.jsx`.
+- Signing in and up share `components/auth/AuthFrame.jsx` and `Fields.jsx`: the
+  form on white, the photograph flush to the left half on a laptop.
   The photograph is lazy, so a phone, which never draws it, never fetches it.
 
 ### What the site may say
@@ -1371,7 +1376,7 @@ at most one line; a second point is a second card.
 `test_site_promises.py` ties each claim that is made to the code behind it, and
 `test_marketing_pages.py` holds the rest.
 
-- **The budgets**: home 145 words, brands 118, creators 92, contact 70, about
+- **The budgets**: home 145 words (its example board has 50 of its own), brands 118, creators 92, contact 70, about
   50; a headline is nine words and a line twenty.
 - **The enemy is disorganisation, never agencies.** WeAre Studios is one.
   `_FORBIDDEN_MARKETING_PHRASES` in `server.py` is the list.
@@ -1416,6 +1421,8 @@ mirrored by `FOOTER_COLUMNS` in `server.py`, which also builds the sitemap. A
 drift test compares them. The server's own pages draw the same two from
 `public_pages.header` and `footer`.
 
+- **The menu's red button asks what the page asks**: "Apply as a creator" on
+  `/for-creators` and a brand's page, "Create campaign" everywhere else.
 - On a phone the menu is a full sheet: focus is trapped, Escape closes it, and
   so does any change of path or hash.
 - The footer is on every page a signed-out person can land on. The signed-in
@@ -1436,7 +1443,9 @@ previews the site-wide card. `PageMeta.jsx` says how to buy that back.
 `backend/public_pages.py` is the look of the server's pages: colours, type,
 menu, footer and photographs, as pure functions over strings. **It carries the
 look's values a second time** because it cannot read `index.css`, so a
-colour that changes there changes here too.
+colour that changes there changes here too. A section there is `.part` (a
+heading under a rule), figures sit on one `.facts` strip, and `.panel` is the
+grey one with the button.
 
 ### Writing in
 
@@ -1849,8 +1858,8 @@ treatments there would read as two kinds of account. A logo is `object-contain`
 where a photo is `object-cover`, because cropping a mark to fill a square cuts
 it in half.
 
-- `_cover_hue` tints the server-rendered share page's own stand-in. It is FNV-1a:
-  summing character codes put neighbouring ObjectIds two degrees apart.
+- The server's pages do the same: `_photo_class` makes a `.photo` with no
+  picture a grey panel in ink, and `/c/{id}` becomes one column on white.
 - **The ratio is on the container, never on the `<img>`**, so an image that
   never arrives still occupies the space it claimed.
 - **The branch with no picture carries no `.media-frame`**, which says one is on

@@ -1,46 +1,41 @@
-// The pieces every public page is built from: a photograph with words on it,
-// a white card, and the two buttons.
+// The pieces every public page is built from: the headline a page opens on, a
+// photograph, a grey panel, a ruled list and the buttons.
 //
 // Layout only. Every word arrives from `content/marketing.js`.
 
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
 
 import { photoSlot } from "@/content/photoSlots";
 import { FOCUS } from "@/components/app/AppPage";
 import { cn } from "@/lib/utils";
 
-/** The grid every row of cards sits on: 16px apart, stacked on a phone. */
+/** The grid a row sits on: 16px apart, stacked on a phone. */
 export const ROW = "grid gap-3 md:gap-4";
 
-/** Red on a photograph, black on a white card. */
+/** Red is the page's one main button. A second one beside it is outlined, and
+ * the same ask further down the page is black. */
 const LOOK = {
     red: "bg-primary text-primary-foreground hover:bg-primary/90",
     black: "bg-foreground text-background hover:bg-foreground/85",
+    line: "border border-line bg-card text-foreground hover:bg-wash",
 };
 
-export function Cta({ ask, look = "red", arrow = false, testid, className }) {
+export function Cta({ ask, look = "red", testid, className }) {
     const classes = cn(
-        "inline-flex min-h-[3.25rem] items-center justify-center gap-2 self-start rounded-control px-7 text-body-lg font-semibold transition-colors duration-150",
+        "inline-flex min-h-[3.125rem] items-center justify-center self-start rounded-control px-5 text-body font-semibold transition-colors duration-150",
         LOOK[look],
         FOCUS,
         className,
     );
-    const inner = (
-        <>
-            {ask.label}
-            {arrow && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
-        </>
-    );
     const shared = { "data-cta": ask.cta, "data-testid": testid, className: classes };
     return ask.href ? (
         <a href={ask.href} target="_blank" rel="noopener noreferrer" {...shared}>
-            {inner}
+            {ask.label}
         </a>
     ) : (
         <Link to={ask.to} {...shared}>
-            {inner}
+            {ask.label}
         </Link>
     );
 }
@@ -80,54 +75,50 @@ export function PhotoCard({ photo, sizes, eager = false, shade = true, testid, c
     );
 }
 
-/** The photograph a page opens on, with the headline over its foot. */
-export function PhotoHero({
-    photo,
-    sizes = "(min-width: 1024px) 66vw, 100vw",
-    title,
-    lead,
-    ask,
-    askTestid,
-    testid,
-    className,
-}) {
-    return (
-        <PhotoCard
-            photo={photo}
-            eager
-            sizes={sizes}
-            testid={testid}
-            className={cn("min-h-[25.5rem] p-5 text-brand-white md:min-h-[34rem] md:p-9 lg:min-h-[42.5rem]", className)}
-        >
-            <h1 className="site-h1 max-w-[14ch] text-brand-white">{title}</h1>
-            <p className="mt-3 max-w-xl text-body leading-relaxed md:mt-5 md:text-xl">{lead}</p>
-            {ask && <Cta ask={ask} testid={askTestid} className="mt-5 md:mt-6" />}
-        </PhotoCard>
-    );
-}
+/**
+ * What a page opens on: the headline in ink on the white page, with the line
+ * and the buttons beside it on a laptop and under it on a phone. Whatever is
+ * photographed comes below, so the words never compete with a picture.
+ */
+export const PageHead = ({ title, lead, testid, children }) => (
+    <div
+        data-testid={testid}
+        className="grid gap-x-16 gap-y-5 pb-8 pt-9 md:pb-10 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-end"
+    >
+        <h1 className="site-h1 max-w-[15ch]">{title}</h1>
+        {(lead || children) && (
+            <div>
+                {lead && <p className="max-w-xl text-body-lg leading-relaxed md:text-lg">{lead}</p>}
+                {children && <div className="mt-5 flex flex-wrap gap-2.5">{children}</div>}
+            </div>
+        )}
+    </div>
+);
 
-/** A white card. */
-export const Card = ({ as: Tag = "div", testid, className, children }) => (
-    <Tag data-testid={testid} className={cn("app-card flex flex-col md:p-7", className)}>
+/** A quiet grey ground for the one thing on a row that is not a photograph. */
+export const Panel = ({ as: Tag = "section", testid, className, children }) => (
+    <Tag data-testid={testid} className={cn("flex flex-col rounded-xl bg-wash p-5 md:p-8", className)}>
         {children}
     </Tag>
 );
 
-/** One title, and one line at the foot of the card. */
-export const SayCard = ({ title, line, testid, className, as = "li", level = "h2" }) => {
-    const Heading = level;
-    return (
-        <Card as={as} testid={testid} className={cn("min-h-[11rem] justify-between gap-8 md:min-h-[17rem]", className)}>
-            <Heading className="site-h3 max-w-[16ch]">{title}</Heading>
-            <p className="max-w-[34rem] text-body-lg font-medium leading-snug">{line}</p>
-        </Card>
-    );
-};
+/** Things we say, side by side: a title with its line directly under it, and
+ * one rule over each. `points` are `{ key, title, line }`. */
+export const Points = ({ points, testid, itemTestid, className }) => (
+    <ul data-testid={testid} className={cn("grid gap-x-8 md:gap-x-10", className)}>
+        {points.map(({ key, title, line }) => (
+            <li key={key} data-testid={itemTestid?.(key)} className="border-t border-border py-5 md:pb-2">
+                <h2 className="site-h3">{title}</h2>
+                <p className="mt-1.5 max-w-[34rem] text-body-lg leading-snug text-muted-foreground">{line}</p>
+            </li>
+        ))}
+    </ul>
+);
 
-/** A row's heading, for a section that is a list of cards. */
+/** A row's heading. */
 export const RowTitle = ({ children, line, className }) => (
-    <div className={cn("px-1 pt-10 md:pt-14", className)}>
+    <div className={className}>
         <h2 className="site-h2">{children}</h2>
-        {line && <p className="mt-3 max-w-2xl text-body-lg text-muted-foreground">{line}</p>}
+        {line && <p className="mt-2 max-w-2xl text-body-lg text-muted-foreground">{line}</p>}
     </div>
 );

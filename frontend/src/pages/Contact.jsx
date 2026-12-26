@@ -29,7 +29,7 @@ import { Check, Mail, MessageCircle, Phone } from "lucide-react";
 
 import { FOCUS } from "@/components/app/AppPage";
 import { AuthError, AuthField, SubmitButton } from "@/components/auth/Fields";
-import { Card, Cta, ROW } from "@/components/marketing/PublicParts";
+import { Cta } from "@/components/marketing/PublicParts";
 import { MarketingPage } from "@/components/marketing/Sections";
 import { validatePhone, normalizePhone } from "@/components/OtpForm";
 import { ASK } from "@/content/marketing";
@@ -192,12 +192,12 @@ export default function Contact() {
             description="Contact the WeAre Creators team. Send a message, or reach either founder directly on WhatsApp. We reply within one working day."
             path="/contact"
         >
-            <div className={`${ROW} lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]`}>
-                <Card className="justify-between gap-12 md:p-9">
+            <div className="grid gap-10 pt-9 md:pt-14 lg:grid-cols-2 lg:items-start lg:gap-16">
+                <div className="lg:sticky lg:top-28">
                     <div>
-                        <h1 className="site-h1 max-w-[11ch]">{COPY.heading}</h1>
-                        <p className="mt-4 max-w-md text-body-lg md:text-xl">{COPY.line}</p>
-                        <Cta ask={ASK.chatWhatsapp} look="black" className="mt-7" />
+                        <h1 className="site-h1 max-w-[12ch]">{COPY.heading}</h1>
+                        <p className="mt-5 max-w-md text-body-lg md:text-lg">{COPY.line}</p>
+                        <Cta ask={ASK.chatWhatsapp} look="line" className="mb-10 mt-5" />
                     </div>
                     <div>
                         <ul>
@@ -216,7 +216,7 @@ export default function Contact() {
                             </a>
                         </p>
                     </div>
-                </Card>
+                </div>
 
                 {/* **Masked for the public-site recorder**, the form and the
                     confirmation both: the confirmation echoes the message
@@ -246,7 +246,7 @@ export default function Contact() {
                             data-testid={IDS.form}
                             onSubmit={onSubmit}
                             noValidate
-                            className="flex h-full flex-col gap-1.5"
+                            className="flex h-full flex-col gap-3"
                         >
                             {/* Off-screen rather than `display:none`, and
                                 `tabIndex={-1}` so it is never reachable by

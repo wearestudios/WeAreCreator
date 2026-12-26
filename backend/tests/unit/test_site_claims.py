@@ -94,11 +94,12 @@ def _everything():
 
 
 class TestHomePromises:
-    def test_home_makes_two_promises_and_both_are_kept(self):
-        """The fee in writing (`_issue_terms_snapshot`, below) and the payout
+    def test_home_makes_three_promises_and_all_are_kept(self):
+        """The full fee (`COMMISSION_TERMS`: on top, never taken out), the fee in writing (`_issue_terms_snapshot`, below) and the payout
         window (`_CREATOR_PAYOUT_MAX`, in test_site_promises)."""
         home = content()["HOME"]
-        assert [p["key"] for p in home["promises"]] == ["writing", "paid"]
+        assert [p["key"] for p in home["promises"]] == ["fee", "writing", "paid"]
+        assert "on top of" in server.COMMISSION_TERMS
         # Paid, not published: the draft gate is off on a new brief by default,
         # so "nothing goes live unapproved" would not be true of most of them.
         assert "approved before anyone is paid" in home["meta"]["description"]
@@ -133,7 +134,7 @@ class TestHomePromises:
     def test_both_sides_see_the_same_number(self):
         """The creator's own row and the brand's applicant board are served the
         one `agreed_amount`."""
-        assert "Both sides see the same fee" in content()["HOME"]["promises"][0]["line"]
+        assert "Both sides see the same fee" in content()["HOME"]["promises"][1]["line"]
         for fn in (server._serialize_collab_row, server._serialize_applicant):
             assert "agreed_amount" in inspect.getsource(fn), fn.__name__
 
@@ -362,4 +363,5 @@ class TestWhatIsNotTrueIsNotSaid:
         """A campaign fee can be set on a brief we run, so "you only pay when a
         deal is agreed" would be false on those briefs."""
         assert "only pay when" not in _everything()
-        assert content()["BRANDS"]["free"] == {"title": "Free to post", "line": "No retainer."}
+        free = content()["BRANDS"]["free"]
+        assert (free["title"], free["line"]) == ("Free to post", "No retainer.")

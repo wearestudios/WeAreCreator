@@ -1,7 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { FOCUS } from "@/components/app/AppPage";
-import { Card, ROW } from "@/components/marketing/PublicParts";
 import { MarketingPage } from "@/components/marketing/Sections";
 import { CIRCUMVENTION } from "@/constants/testIds";
 import { CIRCUMVENTION_TERMS } from "@/lib/platformTerms";
@@ -83,7 +82,7 @@ const LINK = "font-medium text-foreground underline underline-offset-4";
 
 const Section = ({ title, children }) => (
     <section className="border-t border-border py-8 first:border-t-0 first:pt-0 last:pb-0">
-        <h2 className="text-[1.375rem] font-semibold leading-snug">{title}</h2>
+        <h2 className="site-h3">{title}</h2>
         <div className="mt-3 space-y-4 text-body leading-relaxed text-muted-foreground">
             {children}
         </div>
@@ -97,8 +96,8 @@ const DOCUMENTS = [
 
 const Shell = ({ path, title, standfirst, children }) => (
     <MarketingPage testid="legal-page" title={title} description={standfirst} path={path}>
-        <div className={`${ROW} lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-start`}>
-            <Card className="lg:sticky lg:top-4 lg:min-h-[32rem]">
+        <div className="grid gap-10 pt-9 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:items-start lg:gap-16">
+            <div className="lg:sticky lg:top-28">
                 <h1 className="site-h1 max-w-[8ch]">{title}</h1>
                 <p className="mt-4 max-w-md text-body-lg leading-snug">{standfirst}</p>
                 <nav aria-label="Legal pages" className="mt-6 flex flex-wrap gap-2">
@@ -108,10 +107,10 @@ const Shell = ({ path, title, standfirst, children }) => (
                             to={doc.path}
                             data-testid={`legal-link-${doc.label.toLowerCase()}`}
                             aria-current={doc.path === path ? "page" : undefined}
-                            className={`inline-flex min-h-[2.875rem] items-center rounded-control px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
+                            className={`inline-flex min-h-[2.875rem] items-center rounded-control px-4 text-body transition-colors duration-150 ${FOCUS} ${
                                 doc.path === path
-                                    ? "bg-foreground text-background"
-                                    : "bg-muted hover:bg-border"
+                                    ? "bg-muted font-semibold"
+                                    : "font-medium hover:bg-muted"
                             }`}
                         >
                             {doc.label}
@@ -120,7 +119,7 @@ const Shell = ({ path, title, standfirst, children }) => (
                 </nav>
                 <p
                     data-testid="legal-draft-notice"
-                    className="mt-8 text-body leading-relaxed text-muted-foreground lg:mt-auto lg:pt-10"
+                    className="mt-8 text-body leading-relaxed text-muted-foreground max-w-md"
                 >
                     This is a plain-English summary of how WeAre Creators works today, published so
                     you can see what you're agreeing to. The full legal document is being finalised.
@@ -130,8 +129,8 @@ const Shell = ({ path, title, standfirst, children }) => (
                     </a>{" "}
                     for a copy or with any question.
                 </p>
-            </Card>
-            <Card className="md:p-9">{children}</Card>
+            </div>
+            <div className="max-w-[46rem]">{children}</div>
         </div>
     </MarketingPage>
 );

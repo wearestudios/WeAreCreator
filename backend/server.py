@@ -45420,26 +45420,6 @@ def _absolute_media_url(url: Optional[str], base: str) -> str:
     return f"{(base or '').rstrip('/')}{url}"
 
 
-def _cover_hue(seed: str) -> int:
-    """The hue of the generated fallback cover, derived from the campaign id.
-
-    A brief with no picture still has to look like itself rather than like every
-    other brief, so the tint is a function of the id — stable across renders,
-    different between neighbours in a list. `frontend/src/lib/cover.js` computes
-    the same number the same way, so the card in the app and the server-rendered
-    share page of the same brief are the same colour.
-
-    FNV-1a rather than a sum of character codes, which was the first version and
-    was measured to be useless: ids that differ in their last byte — which is
-    what consecutive ObjectIds are — came out two degrees apart, so a row of
-    coverless briefs was a row of the same rectangle.
-    """
-    h = 2166136261
-    for ch in (seed or "?"):
-        h = ((h ^ ord(ch)) * 16777619) & 0xFFFFFFFF
-    return h % 360
-
-
 def _share_summary(campaign: dict, brand: dict) -> str:
     """The one line that appears under the title in a WhatsApp preview.
 
@@ -45544,33 +45524,35 @@ def _share_checklist_html(campaign: dict) -> str:
             "you sign in.</p>"
         )
     return (
-        f'<section class="card"><h2>What to get right</h2>{"".join(out)}</section>'
+        f'<section class="part"><h2>What to get right</h2>{"".join(out)}</section>'
         if out
         else ""
     )
 
 
-# A brief is one photograph and what it asks for, side by side on a laptop. The
-# way in is pinned to the foot of the screen, because the page is the whole
-# brief and somebody decides part way down it.
+# A brief is one photograph and what it asks for, side by side on a laptop. With
+# no photograph it is one column instead, because a full-height grey panel is a
+# screen of nothing. The way in is pinned to the foot of the screen: the page is
+# the whole brief, and somebody decides part way down it.
 _SHARE_CSS = """
 .brief{max-width:96rem;margin:0 auto}
 .brief .photo{min-height:25rem;border-radius:0 0 14px 14px}
-.home{position:absolute;top:1.25rem;left:1.25rem}
-.about{padding:.75rem .75rem 0}
-.brief .fact b{font-size:1.45rem}
+.brief .photo.plain{min-height:0;border-radius:0;padding:5.5rem 1rem 0;background:none}
+.home{position:absolute;top:1.25rem;left:1rem}
+.about{padding:1.25rem 1rem 0}
 .brief dl>div{display:flex;gap:1rem}
 .brief dt{flex:0 0 8.5rem}.brief dd{flex:1;min-width:0}
-.brief .card h3{margin-top:1.25rem;font-size:1.05rem}
-.brief .card ul{margin-top:.35rem;padding-left:1.15rem;overflow-wrap:anywhere}
-.end{padding:.25rem .5rem}
-.cta{position:sticky;bottom:0;display:flex;gap:.6rem;padding:.75rem 0;background:#FFFFFF}
+.brief .part h3{margin-top:1.25rem;font-size:1.05rem}
+.brief .part ul{margin-top:.35rem;padding-left:1.15rem;overflow-wrap:anywhere}
+.ask-for>*+*{margin-top:.75rem}
+.cta{position:sticky;bottom:0;display:flex;gap:.6rem;padding:.75rem 0;background:#FFFFFF;border-top:1px solid #E0E0E4}
 .cta .primary{flex:1}
+.brief.solo{max-width:48rem}
 @media(min-width:62rem){
-.brief{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;padding:1.25rem 1.75rem 0}
-.brief .photo{position:sticky;top:1.25rem;height:calc(100vh - 2.5rem);min-height:34rem;border-radius:14px;padding:2.25rem}
-.brief h1{font-size:clamp(2.6rem,4.4vw,4.4rem)}
-.home{top:2rem;left:2.25rem}.about{padding:0}
+.brief:not(.solo){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:2.5rem;padding:1.25rem 2rem 0}
+.brief .photo:not(.plain){position:sticky;top:1.25rem;height:calc(100vh - 2.5rem);min-height:34rem;border-radius:14px;padding:2.25rem}
+.brief h1{font-size:clamp(2.6rem,4.4vw,4.25rem)}
+.brief .photo:not(.plain) .home{top:2rem;left:2.25rem}.brief:not(.solo) .about{padding:0}
 }
 """
 
@@ -45594,10 +45576,9 @@ def _cover_img(cover: str, *, lazy: bool = False) -> str:
     return f'<img src="{html_escape(cover)}" alt=""{loading}>'
 
 
-def _photo_fallback(seed: str, cover: str) -> tuple:
-    """`(class, style)` for a `.photo` box: the generated cover when there is no
-    picture, nothing when there is."""
-    return ("", "") if cover else (" fallback", f' style="--h:{_cover_hue(seed)}"')
+def _photo_class(cover: str) -> str:
+    """The class a `.photo` box wears when there is no picture to put in it."""
+    return "" if cover else " plain"
 
 
 def _money_figure(campaign: dict) -> tuple:
@@ -45681,7 +45662,7 @@ def _share_page_html(
         else '\n<meta property="og:image:width" content="1200">'
         '\n<meta property="og:image:height" content="630">'
     )
-    tint, tint_style = _photo_fallback(cid, cover)
+    plain = _photo_class(cover)
 
     # **Everything a signed-in creator reads before applying**, because this is
     # the link that gets pasted into WhatsApp and for most people it is the
@@ -45737,10 +45718,10 @@ def _share_page_html(
 <meta name="twitter:description" content="{summary}">
 <meta name="twitter:image" content="{og_image}">
 <style>{public_pages.SITE_CSS}{_SHARE_CSS}</style></head><body>
-<main class="brief">
-<div class="photo{tint}"{tint_style}>
+<main class="brief{"" if cover else " solo"}">
+<div class="photo{plain}">
   {_cover_img(cover)}
-  <a class="home" href="{app_base}/">{public_pages.logo(white=True)}</a>
+  <a class="home" href="{app_base}/">{public_pages.logo(white=bool(cover))}</a>
   <p>{brand_link}</p>
   <h1>{title}</h1>
   {f'<p>{e(brand["tagline"])}</p>' if brand.get("tagline") else ""}
@@ -45750,14 +45731,14 @@ def _share_page_html(
     <p class="fact"><b>{e(figure)}</b><span>{e(figure_note)}</span></p>
     <p class="fact"><b>{e(_share_when(campaign, sittings))}</b><span>{where}</span></p>
   </div>
-  <section class="card stack">
+  <section class="ask-for">
     {f'<div class="tags">{chips}</div>' if chips else ""}
     {f'<p class="lead-text">{promise}</p>' if promise else ""}
     {f'<p class="muted">Campaign ID {code}</p>' if code else ""}
   </section>
-  <section class="card"><h2>About the campaign</h2><div class="pre">{e(campaign.get("brief") or "")}</div></section>
+  <section class="part"><h2>About the campaign</h2><div class="pre">{e(campaign.get("brief") or "")}</div></section>
   {_share_checklist_html(campaign)}
-  <section class="card"><h2>Details</h2><dl class="lines">{rows}</dl></section>
+  <section class="part"><h2>Details</h2><dl class="lines">{rows}</dl></section>
   <p class="muted end">
     You need a creator account to apply. It is free: sign up, finish your
     profile, then apply to this campaign. We verify every creator before
@@ -45945,10 +45926,10 @@ def _brand_summary(brand: dict, live: int) -> str:
 
 
 _BRAND_PAGE_CSS = """
-.mark{display:grid;place-items:center;width:5.5rem;height:5.5rem;margin-bottom:auto;border-radius:12px;overflow:hidden;background:#fff}
+.mark{display:grid;place-items:center;width:5.5rem;height:5.5rem;margin-bottom:auto;border:1px solid #E0E0E4;border-radius:12px;overflow:hidden;background:#fff}
 .mark img{width:100%;height:100%;object-fit:contain}
 .side{align-content:start}
-.head{margin-top:1.5rem;padding:0 .35rem}
+.wide>.split,.wide>.stack:first-child{margin-top:1rem}
 """
 
 
@@ -45990,7 +45971,7 @@ def _brand_page_html(
         if c
     )
     # The page's photograph is one the brand put on its own brief. Without one
-    # it is the generated cover, never a stock room that is not theirs.
+    # it is a plain panel, never a stock room that is not theirs.
     cover = next(
         (
             _absolute_media_url(c["cover_image_url"], media_base)
@@ -45999,7 +45980,7 @@ def _brand_page_html(
         ),
         "",
     )
-    tint, tint_style = _photo_fallback(brand["id"], cover)
+    plain = _photo_class(cover)
 
     links = "".join(
         f'<a class="btn quiet" href="{e(href)}" rel="nofollow noopener" target="_blank">{label}</a>'
@@ -46042,7 +46023,7 @@ def _brand_page_html(
                 f'<p class="muted">{where}</p>{pin}</li>'
             )
         outlets = (
-            '<section class="card"><h2>Where to find them</h2><ul class="lines">'
+            '<section class="part"><h2>Where to find them</h2><ul class="lines">'
             + "".join(rows)
             + "</ul></section>"
         )
@@ -46052,26 +46033,25 @@ def _brand_page_html(
         for c in campaigns:
             cid = str(c["_id"])
             art = _absolute_media_url(c.get("cover_image_url"), media_base)
-            shade, shade_style = _photo_fallback(cid, art)
             figure, note = _money_figure(c)
             place = e(", ".join(x for x in (c.get("area"), c.get("city")) if x) or "")
             cards.append(
-                f'<a class="photo tile{shade}"{shade_style} href="{e(_share_url(c))}">'
+                f'<a class="photo tile{_photo_class(art)}" href="{e(_share_url(c))}">'
                 f"{_cover_img(art, lazy=True)}"
                 f'<span class="over"><span class="tag">{e(figure)}</span>'
                 f'<span class="tag dark">{e(_share_when(c))}</span></span>'
                 f'<span class="title">{e(c.get("title") or "A campaign")}</span>'
                 f'<span>{e(note)}{" · " + place if place else ""}</span></a>'
             )
-        briefs = f'<div class="row2">{"".join(cards)}</div>'
+        briefs = f'<div class="row2 tiles">{"".join(cards)}</div>'
     else:
         briefs = (
-            '<p class="card muted">There are no open campaigns right now.</p>'
+            '<p class="muted">There are no open campaigns right now.</p>'
         )
 
     about = f'<p class="pre">{e(brand["about"])}</p>' if brand.get("about") else ""
     side = (
-        f'<section class="card stack"><h2>About them</h2>{about}'
+        f'<section class="part"><h2>About them</h2>{about}'
         + (f'<div class="actions">{links}</div>' if links else "")
         + "</section>"
         if about or links
@@ -46117,10 +46097,10 @@ def _brand_page_html(
 <meta name="twitter:image" content="{og_image}">
 <script type="application/ld+json">{ld_json}</script>
 <style>{public_pages.SITE_CSS}{_BRAND_PAGE_CSS}</style></head><body>
-{public_pages.header(_app_base(), MENU_LINKS)}
+{public_pages.header(_app_base(), MENU_LINKS, CREATOR_ASK)}
 <main class="wide stack">
 <div class="{"split" if side else "stack"}">
-  <div class="photo hero{tint}"{tint_style}>
+  <div class="photo hero{plain}">
     {_cover_img(cover)}
     {mark}
     <div class="tags">{chips}</div>
@@ -46131,7 +46111,7 @@ def _brand_page_html(
 </div>
 <h2 class="head">Open campaigns</h2>
 {briefs}
-<section class="card big">
+<section class="panel ask-row">
   <h2>Apply to work with this brand</h2>
   <div class="actions">
     <a class="btn" href="{app_base}/signup?role=creator">Sign up to apply</a>
@@ -46291,6 +46271,9 @@ MENU_LINKS = (
     ("For creators", FOR_CREATORS_PATH),
     ("Contact", CONTACT_PATH),
 )
+# The one button on the bar, `ASK` in `content/marketing.js`.
+BRAND_ASK = ("Create campaign", "/signup?role=brand")
+CREATOR_ASK = ("Apply as a creator", "/signup?role=creator")
 
 FOOTER_COLUMNS = (
     (
@@ -46461,9 +46444,10 @@ def _case_study_summary(cs: dict) -> str:
 
 
 _WORK_CSS = """
-.top{padding:1rem .35rem .5rem;max-width:18ch}
-.figures .fact b{font-size:2rem}
-.figures .fact:first-child{background:#FF2731}
+.top{padding-top:1.75rem;max-width:18ch}
+.figures .fact b{font-size:2.25rem}
+.wide>.hero{margin-top:1rem}
+@media(min-width:48rem){.wide>.split{margin-top:2rem}.split .intro-head{padding-top:.5rem;align-content:start}}
 .roster{list-style:none;padding:0;display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))}
 .roster li{display:grid;gap:.2rem;justify-items:start}
 .avatar{display:grid;place-items:center;width:4rem;aspect-ratio:1/1;margin-bottom:.4rem;border-radius:999px;overflow:hidden;background:#EFEFF1;font-weight:600;font-size:1.25rem}
@@ -46471,10 +46455,9 @@ _WORK_CSS = """
 .gallery{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
 .shot{display:block;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:#EFEFF1}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
-blockquote{font-family:var(--title);font-weight:600;font-size:clamp(1.5rem,2.6vw,2.25rem);line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
-.head{margin-top:1.5rem;padding:0 .35rem}
-.faq p{max-width:68ch}.faq p+h3{margin-top:1.5rem}
-@media(min-width:48rem){.shelf{display:grid;gap:1rem;grid-template-columns:repeat(6,1fr)}
+blockquote{font-weight:600;max-width:32ch;font-size:clamp(1.5rem,2.6vw,2.25rem);line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+.faq h3{margin-top:1.35rem}.copy p+p{margin-top:.75rem}
+@media(min-width:48rem){.top{padding-top:3rem}.shelf{display:grid;gap:1rem;grid-template-columns:repeat(6,1fr)}
 .shelf>*{grid-column:span 3}.shelf>:nth-child(4n+1){grid-column:span 4}.shelf>:nth-child(4n+2){grid-column:span 2}
 .shelf>:last-child:nth-child(4n+1){grid-column:span 6}.shelf>:last-child:nth-child(4n+3){grid-column:span 6}}
 @media(max-width:47.99rem){.shelf{display:grid;gap:.75rem}}
@@ -46512,13 +46495,12 @@ def _work_tile(cs: dict, media_base: str) -> str:
     """One finished campaign as a photograph, on the shelf and on a city page."""
     e = html_escape
     hero = _absolute_media_url(cs.get("hero_image_url"), media_base)
-    tint, style = _photo_fallback(cs.get("slug") or "", hero)
     meta = " · ".join(
         x for x in (cs.get("brand_name"), cs.get("category_label"), cs.get("city")) if x
     )
     headline = cs.get("headline_result") or ""
     return (
-        f'<a class="photo tile{tint}"{style} href="{e(_case_study_url(cs["slug"]))}">'
+        f'<a class="photo tile{_photo_class(hero)}" href="{e(_case_study_url(cs["slug"]))}">'
         f"{_cover_img(hero, lazy=True)}<span>{e(meta)}</span>"
         f'<span class="title">{e(cs.get("title") or "A campaign")}</span>'
         + (f"<span>{e(headline)}</span>" if headline else "")
@@ -46562,17 +46544,17 @@ def _work_index_html(rows: list, media_base: str = "") -> str:
     )
     return f"""<!doctype html>
 <html lang="en-IN"><head>{head}</head><body>
-{public_pages.header(_app_base(), MENU_LINKS)}
+{public_pages.header(_app_base(), MENU_LINKS, BRAND_ASK)}
 <main class="wide stack">
 <h1 class="top">Campaigns managed by WeAre</h1>
 <div class="shelf">
 {tiles}
-<section class="card big">
-  <h2>Start a campaign</h2>
-  {empty}
-  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Post a campaign</a></div>
-</section>
 </div>
+{empty}
+<section class="panel ask-row">
+  <h2>Start a campaign</h2>
+  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Create campaign</a></div>
+</section>
 </main>
 {_public_footer("Creators are shown only with their consent.")}
 </body></html>"""
@@ -46593,11 +46575,11 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
     meta = " · ".join(
         x for x in (cs.get("brand_name"), cs.get("category_label"), cs.get("city")) if x
     )
-    tint, tint_style = _photo_fallback(cs["slug"], hero)
+    plain = _photo_class(hero)
 
     def prose(heading, body):
         return (
-            f'<section class="card"><h2>{heading}</h2><div class="pre">{e(body)}</div></section>'
+            f'<section class="part"><h2>{heading}</h2><div class="pre">{e(body)}</div></section>'
             if body
             else ""
         )
@@ -46642,7 +46624,7 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
                 f"{handle}{followers}</li>"
             )
         roster = (
-            f'<section class="card"><h2>Who made it</h2><ul class="roster">{"".join(items)}</ul></section>'
+            f'<section class="part"><h2>Who made it</h2><ul class="roster">{"".join(items)}</ul></section>'
         )
 
     gallery = ""
@@ -46666,7 +46648,7 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
             if l.get("url")
         )
         links = (
-            f'<section class="card"><h2>See it live</h2><div class="actions">{anchors}</div></section>'
+            f'<section class="part"><h2>See it live</h2><div class="actions">{anchors}</div></section>'
         )
 
     quote_html = ""
@@ -46675,7 +46657,7 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
         who = e(q.get("attribution") or "")
         role = f' — {e(q["role"])}' if q.get("role") else ""
         quote_html = (
-            f'<section class="card stack"><blockquote>{e(q.get("text") or "")}</blockquote>'
+            f'<section class="part"><blockquote>{e(q.get("text") or "")}</blockquote>'
             f'<p class="muted">{who}{role}</p></section>'
         )
 
@@ -46712,9 +46694,9 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
     )
     return f"""<!doctype html>
 <html lang="en-IN"><head>{head}</head><body>
-{public_pages.header(_app_base(), MENU_LINKS)}
+{public_pages.header(_app_base(), MENU_LINKS, BRAND_ASK)}
 <main class="wide stack">
-<div class="photo hero{tint}"{tint_style}>
+<div class="photo hero{plain}">
   {_cover_img(hero)}
   <p>{e(meta)}</p>
   <h1>{e(name)}</h1>
@@ -46723,14 +46705,14 @@ def _work_detail_html(cs: dict, media_base: str = "") -> str:
 {figures_html}
 {f'<div class="row2">{story}</div>' if story else ''}
 {gallery}
-{f'<section class="card"><h2>What was made</h2><p>{e(deliverables)}</p></section>' if deliverables else ''}
+{f'<section class="part"><h2>What was made</h2><p>{e(deliverables)}</p></section>' if deliverables else ''}
 {roster}
 {links}
 {quote_html}
-<section class="card big">
+<section class="panel ask-row">
   <h2>Start a campaign</h2>
   <div class="actions">
-    <a class="btn" href="{app_base}/signup?role=brand">Post a campaign</a>
+    <a class="btn" href="{app_base}/signup?role=brand">Create campaign</a>
     <a class="btn quiet" href="{_share_base()}{CASE_STUDY_PATH}">See more case studies</a>
   </div>
 </section>
@@ -46761,7 +46743,7 @@ _SURVEY_CSS = """
 .survey{max-width:44rem;margin:0 auto;padding:1rem .75rem 2rem}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:3.25rem;padding:0 .35rem}
 .intro h1{font-size:clamp(2.4rem,8vw,4rem);margin-top:2.5rem}
-.intro p{margin-top:1rem}.intro h1,.intro p:not(.card){padding:0 .35rem}
+.intro p{margin-top:1rem}.intro h1,.intro p:not(.panel){padding:0 .35rem}
 .q{border:0;margin:0;padding:2.5rem 0 0;min-width:0}
 .q h2{padding:0 .35rem}.q h2:focus{outline:0}
 .qnum{padding:0 .35rem .5rem}
@@ -47242,7 +47224,7 @@ def _survey_html(error: Optional[str] = None) -> str:
   <h1>{e(SURVEY_COPY["heading"])}</h1>
   <p class="lead-text">{e(SURVEY_COPY["intro"])}</p>
   <p><b>{e(SURVEY_COPY["howlong"])}</b></p>
-  <p class="card">{e(SURVEY_COPY["privacy"])}</p>
+  <p class="panel">{e(SURVEY_COPY["privacy"])}</p>
 </section>
 {err}
 <form id="survey" method="post" action="{e(SURVEY_PATH)}" novalidate>
@@ -47813,7 +47795,7 @@ def _landing_html(
     )
 
     rules_html = (
-        '<section class="card"><h2>What to know</h2>'
+        '<section class="part"><h2>What to know</h2>'
         + "".join(f"<p>{e(r)}</p>" for r in rules)
         + "</section>"
         if rules
@@ -47822,13 +47804,13 @@ def _landing_html(
 
     studies_html = (
         f'<h2 class="head">Campaigns we ran{(" in " + e(place)) if page["city"] else ""}</h2>'
-        f'<div class="row3">{"".join(_work_tile(cs, media_base) for cs in studies)}</div>'
+        f'<div class="row3 tiles">{"".join(_work_tile(cs, media_base) for cs in studies)}</div>'
         if studies
         else ""
     )
 
     links_html = (
-        '<nav class="card" aria-label="More on this"><h2>More on this</h2><div class="actions">'
+        '<nav class="part" aria-label="More on this"><h2>More on this</h2><div class="actions">'
         + "".join(
             f'<a class="btn quiet" href="{e(_landing_url(p["sector"], p["city"]))}">{e(text)}</a>'
             for p, text in siblings
@@ -47901,7 +47883,7 @@ def _landing_html(
     }
 
     faq_html = (
-        '<section class="card faq"><h2>Questions brands ask</h2>'
+        '<section class="part faq"><h2>Questions brands ask</h2>'
         + "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in faqs)
         + "</section>"
     )
@@ -47917,19 +47899,16 @@ def _landing_html(
     )
     return f"""<!doctype html>
 <html lang="en-IN"><head>{head}</head><body>
-{public_pages.header(_app_base(), MENU_LINKS)}
+{public_pages.header(_app_base(), MENU_LINKS, BRAND_ASK)}
 <main class="wide stack">
 <div class="split">
-  <section class="card big">
-    <p class="lead-text">{e(label or "Influencer marketing")}</p>
-    <div class="stack"><h1>{e(h1)}</h1><p class="lead-text">{e(summary)}</p></div>
-  </section>
-  <div class="photo tile">{picture}</div>
+  <div class="intro-head"><h1>{e(h1)}</h1><p class="lead-text">{e(summary)}</p></div>
+  <div class="photo tile bare">{picture}</div>
 </div>
 <div class="facts">{figures_html}</div>
 <div class="{"row3" if rules else "row2"}">
-<section class="card"><h2>How it runs</h2>
-<div class="stack">
+<section class="part"><h2>How it runs</h2>
+<div class="copy">
 <p>
   You post the campaign and we manage it. We shortlist creators, agree
   each fee in writing before the shoot, brief them, staff the shoot where
@@ -47941,8 +47920,8 @@ def _landing_html(
   in and their delivery record.
 </p>
 </div></section>
-<section class="card"><h2>What it costs</h2>
-<div class="stack">
+<section class="part"><h2>What it costs</h2>
+<div class="copy">
 <p>
   Our commission is charged to the brand <b>on top of</b> the creator's fee.
   The creator is paid the full fee they quote.
@@ -47957,9 +47936,9 @@ def _landing_html(
 {studies_html}
 {faq_html}
 {links_html}
-<section class="card big">
+<section class="panel ask-row">
   <h2>Start a campaign</h2>
-  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Post a campaign</a></div>
+  <div class="actions"><a class="btn" href="{app_base}/signup?role=brand">Create campaign</a></div>
 </section>
 </main>
 {_public_footer("Every figure on this page is counted live from the platform.")}

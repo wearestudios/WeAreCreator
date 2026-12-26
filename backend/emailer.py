@@ -165,38 +165,37 @@ async def send_email(
 #
 # Plain tables and inline styles, because an email client is not a browser:
 # there is no stylesheet, no flexbox worth relying on and no custom font. The
-# palette is the brand's two colours written literally, which is the one place
+# palette is the app's own colours written literally, which is the one place
 # in this codebase a hex literal is right — a CSS variable means nothing in
 # Gmail.
 #
 # **Everything a person typed is escaped**, and the only such value here is
 # their own name. A link is built by us and is never user input.
 
-_NAVY = "#0B1A33"
-_RED = "#C41E27"
-_INK = "#1F2937"
-_MUTED = "#5B6678"
+_RED = "#FF2731"
+_INK = "#17171A"
+_MUTED = "#63636B"
 
 
 def _layout(*, heading: str, body_html: str, button_label: str, button_url: str, footer: str) -> str:
     """One frame for every message, so three emails cannot drift apart."""
     return f"""<!doctype html>
-<html><body style="margin:0;padding:0;background:#F6F4F1;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F4F1;padding:32px 16px;">
+<html><body style="margin:0;padding:0;background:#F5F5F6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F5F6;padding:32px 16px;">
 <tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E3DED6;border-radius:12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E0E0E4;border-radius:14px;">
 <tr><td style="padding:28px 28px 0 28px;">
-<p style="margin:0;font:600 12px/1.4 Arial,Helvetica,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:{_RED};">WeAre Creators</p>
-<h1 style="margin:14px 0 0 0;font:600 24px/1.25 Georgia,'Times New Roman',serif;color:{_NAVY};">{heading}</h1>
+<p style="margin:0;font:700 15px/1.4 Arial,Helvetica,sans-serif;color:{_INK};">WeAre Creators</p>
+<h1 style="margin:14px 0 0 0;font:700 24px/1.25 Arial,Helvetica,sans-serif;color:{_INK};">{heading}</h1>
 </td></tr>
 <tr><td style="padding:16px 28px 0 28px;font:400 15px/1.6 Arial,Helvetica,sans-serif;color:{_INK};">
 {body_html}
 </td></tr>
 <tr><td style="padding:24px 28px 0 28px;">
-<a href="{button_url}" style="display:inline-block;padding:13px 22px;background:{_NAVY};color:#FFFFFF;font:600 15px/1 Arial,Helvetica,sans-serif;text-decoration:none;border-radius:8px;">{button_label}</a>
+<a href="{button_url}" style="display:inline-block;padding:13px 22px;background:{_RED};color:{_INK};font:600 15px/1 Arial,Helvetica,sans-serif;text-decoration:none;border-radius:10px;">{button_label}</a>
 </td></tr>
 <tr><td style="padding:20px 28px 28px 28px;font:400 13px/1.6 Arial,Helvetica,sans-serif;color:{_MUTED};">
-<p style="margin:0 0 10px 0;">Or paste this into your browser:<br><span style="word-break:break-all;color:{_NAVY};">{button_url}</span></p>
+<p style="margin:0 0 10px 0;">Or paste this into your browser:<br><span style="word-break:break-all;color:{_INK};">{button_url}</span></p>
 <p style="margin:0;">{footer}</p>
 </td></tr>
 </table>

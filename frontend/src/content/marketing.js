@@ -51,8 +51,8 @@ export const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, "")
 
 /** The asks, spelled once each. `cta` is the id `cta_click` reports. */
 export const ASK = {
-    postBrief: { label: "Post a campaign", to: "/signup?role=brand", cta: "post-brief" },
-    joinFree: { label: "Join as a creator", to: "/signup?role=creator", cta: "join-free" },
+    postBrief: { label: "Create campaign", to: "/signup?role=brand", cta: "post-brief" },
+    joinFree: { label: "Apply as a creator", to: "/signup?role=creator", cta: "join-free" },
     chatWhatsapp: { label: "Chat on WhatsApp", href: WHATSAPP_HREF, cta: "talk-whatsapp" },
 };
 
@@ -69,9 +69,44 @@ export const HOME = {
         // the money moves.
         lead: "WeAre finds and verifies the creators, agrees each fee in writing, runs the shoot and reports the results.",
     },
-    doors: {
-        brands: { label: "For brands", title: "Post a campaign and review a shortlist." },
-        creators: { label: "For creators", title: "Apply to paid campaigns and keep your full fee." },
+    // One campaign at each stage of the board every running campaign stands
+    // on. The names are invented, and the note under them says it is an example.
+    board: {
+        note: "Example campaigns",
+        stages: [
+            {
+                stage: "Finding creators",
+                chip: "4 to review",
+                tone: "quiet",
+                name: "Winter menu launch",
+                brand: "Corner Table",
+                bar: [3, 8, "places filled"],
+            },
+            {
+                stage: "Shoot",
+                chip: "Saturday, 9:00 am",
+                tone: "good",
+                name: "Weekend brunch",
+                brand: "Third Street Coffee",
+                bar: [8, 8, "places filled"],
+            },
+            {
+                stage: "Content review",
+                chip: "1 to review",
+                tone: "quiet",
+                name: "Dessert counter",
+                brand: "Corner Table",
+                bar: [3, 4, "submitted"],
+            },
+            {
+                stage: "Payment",
+                chip: "2 due",
+                tone: "waiting",
+                name: "Six cocktails",
+                brand: "Copper & Clay",
+                bar: [8, 10, "paid"],
+            },
+        ],
     },
     steps: {
         title: "How a campaign runs",
@@ -83,7 +118,14 @@ export const HOME = {
             { title: "See the results", line: "Views and shares for each creator." },
         ],
     },
+    creators: "For creators",
     promises: [
+        {
+            // `COMMISSION_TERMS`: charged to the brand on top of the fee.
+            key: "fee",
+            title: "You keep your full fee",
+            line: "Our commission is charged to the brand.",
+        },
         {
             key: "writing",
             title: "Terms are in writing",
@@ -118,7 +160,7 @@ export const BRANDS = {
             { name: "Dev", detail: "23K, cafés", fee: 8000 },
         ],
     },
-    free: { title: "Free to post", line: "No retainer." },
+    free: { key: "free", title: "Free to post", line: "No retainer." },
     promises: [
         {
             key: "fee",
@@ -197,7 +239,7 @@ export const ABOUT = {
         title: "What the studio does",
         line: "Plans and runs creator campaigns for brands, using this platform.",
     },
-    ask: { title: "Start a campaign" },
+    ask: { title: "Plan a campaign with us" },
 };
 
 export const NOT_FOUND = {

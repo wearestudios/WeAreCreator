@@ -258,7 +258,7 @@ def test_the_creator_page_says_the_six_things_a_creator_needs():
     assert "you keep 100%" in text
     assert "payment within 7 days" in text               # paid on approval
     assert "verified brands" in text                   # brands are checked
-    assert "join as a creator" in text                       # and it is free
+    assert "apply as a creator" in text                       # and it is free
 
 
 def test_the_creator_page_does_not_imply_a_cut_of_their_rate():
@@ -289,7 +289,7 @@ def test_the_brand_page_says_the_six_things_a_brand_needs():
 
 @pytest.mark.parametrize(
     "name,ask,label",
-    [("brands", "postBrief", "Post a campaign"), ("creators", "joinFree", "Join as a creator")],
+    [("brands", "postBrief", "Create campaign"), ("creators", "joinFree", "Apply as a creator")],
 )
 def test_each_audience_page_asks_for_one_thing_in_the_same_words(name, ask, label):
     """Every button on the page spreads one constant, which is what makes "the
@@ -309,14 +309,13 @@ def test_the_audience_pages_do_not_ask_for_the_other_audience():
     assert "role=brand" not in page_text("creators")
 
 
-def test_home_is_two_doors_with_the_brand_first():
-    """Both audiences land here, so home routes: one door each, the brand's
-    first and larger. It asks for nothing else."""
+def test_home_asks_each_side_once_with_the_brand_first():
+    """Both audiences land here, so the headline carries one button each: the
+    brand's first and red, the creator's outlined. Home asks nothing else."""
     src = read(*PAGES["home"])
     assert re.findall(r"ask=\{ASK\.(\w+)\}", src) == ["postBrief", "joinFree"]
-    assert src.index("door={doors.brands}") < src.index("door={doors.creators}")
-    for name in AUDIENCE:
-        assert "<Door" not in read(*PAGES[name]), name
+    assert '<Cta ask={ASK.postBrief} testid=' in src
+    assert '<Cta ask={ASK.joinFree} look="line"' in src
 
 
 # --- Previews and routing -----------------------------------------------------
@@ -493,7 +492,7 @@ def test_no_heading_uses_a_flat_text_size(name):
 @pytest.mark.parametrize("name", list(PAGES))
 def test_every_page_has_one_h1(name):
     src = copy_of(*PAGES[name])
-    assert src.count("<h1") + src.count("<PhotoHero") == 1, name
+    assert src.count("<h1") + src.count("<PageHead") == 1, name
 
 
 @pytest.mark.parametrize("name", [*PAGES, "notfound"])
@@ -548,9 +547,9 @@ def test_home_does_not_promise_that_every_brief_pays_money():
 # --- Home ---------------------------------------------------------------------
 
 
-def test_home_is_the_doors_the_steps_the_promises_and_the_evidence_in_order():
-    """The photograph and the two doors, then how it works, then two promises,
-    then what we can count. The evidence is last because a section that finds
+def test_home_is_the_headline_the_board_the_steps_and_the_evidence_in_order():
+    """The headline and its two buttons, one example campaign at each stage,
+    how it works beside what a creator is promised, then what we can count. The evidence is last because a section that finds
     nothing to show closes up, and above the steps it moved the page under
     somebody already reading them (0.115 CLS on a laptop).
 
@@ -561,8 +560,8 @@ def test_home_is_the_doors_the_steps_the_promises_and_the_evidence_in_order():
     src = copy_of(*PAGES["home"])
     body = src[src.index("export default function Home") :]
     assert re.findall(r"<([A-Z]\w+)", body[body.index("<MarketingPage") :]) == [
-        "MarketingPage", "PhotoHero", "Door", "Door",
-        "RowTitle", "Card", "SayCard",
+        "MarketingPage", "PageHead", "Cta", "Cta", "Board",
+        "RowTitle", "Panel", "RowTitle",
         "Suspense", "ProofStrip", "CountedGeography", "BrandWall", "CaseStudyStrip",
         "CreatorLeaderboard",
     ]
@@ -617,7 +616,9 @@ def test_our_payout_window_is_the_platform_default_and_said_as_one():
 # WeAre's verdict on the old site was "too many details", so each page is held
 # to about what it says now. A section that wants to say more has to argue
 # with a number, or take something out. The words of the counted sections are
-# their own and are not in this count.
+# their own and are not in this count. Home's example board is a picture made
+# of labels, so it has a budget of its own rather than a share of the page's.
+BOARD_WORDS = 50
 BUDGET = {
     "home": 145,
     "about": 50,
@@ -662,9 +663,25 @@ def _literals(block):
     return out
 
 
+def _board_strings():
+    return [text for _, text in _walk(content()["HOME"]["board"])]
+
+
+def test_the_example_board_stays_a_picture():
+    """Four stages, a name, a chip and a count each, and a line saying they are
+    examples. Longer than that and it is a paragraph in four columns."""
+    board = content()["HOME"]["board"]
+    assert [s["stage"] for s in board["stages"]] == [
+        "Finding creators", "Shoot", "Content review", "Payment",
+    ]
+    assert "example" in board["note"].lower()
+    assert sum(len(_words(t)) for t in _board_strings()) <= BOARD_WORDS
+
+
 def _copy_strings(name):
     if name in CONTENT_EXPORT:
-        return _page_strings(name, meta=False)
+        board = set(_board_strings()) if name == "home" else set()
+        return [s for s in _page_strings(name, meta=False) if s not in board]
     return _block_strings(read(*PAGES[name]), "const COPY = {")
 
 
@@ -1236,7 +1253,10 @@ def test_the_marketing_navbar_carries_the_pages_and_both_actions():
     sheet is the only navigation below md and anything missing there is
     unreachable on a phone."""
     nav = _code("src", "components", "marketing", "MarketingNavbar.jsx")
-    assert "Sign in" in nav and "Sign up" in nav
+    assert "Sign in" in nav
+    # The button asks what the page being read asks, on the bar and the sheet.
+    assert 'pathname === "/for-creators" ? ASK.joinFree : ASK.postBrief' in nav
+    assert nav.count("{ask.label}") == 2 and nav.count("to={ask.to}") == 2
     assert "MARKETING_LINKS.map" in nav and "...MARKETING_LINKS" in nav
 
 

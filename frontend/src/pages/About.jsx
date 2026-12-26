@@ -8,7 +8,7 @@
 // the site already makes. **No person is named and no client is named.**
 import React from "react";
 
-import { Card, Cta, PhotoHero, ROW } from "@/components/marketing/PublicParts";
+import { Cta, PageHead, PhotoCard } from "@/components/marketing/PublicParts";
 import { MarketingPage } from "@/components/marketing/Sections";
 import { MARKETING as IDS } from "@/constants/testIds";
 import { ABOUT, ASK } from "@/content/marketing";
@@ -35,9 +35,7 @@ export default function About() {
     const { meta, hero, studio, ask } = ABOUT;
     return (
         <MarketingPage testid={IDS.about} title={meta.title} description={meta.description} path="/about">
-            <PhotoHero
-                photo="creators-on-shoot"
-                sizes="100vw"
+            <PageHead
                 title={hero.title}
                 lead={
                     <>
@@ -46,15 +44,22 @@ export default function About() {
                 }
                 testid={IDS.aboutHero}
             />
-            <div className={`${ROW} md:grid-cols-2`}>
-                <Card as="section" testid={IDS.aboutStudio} className="min-h-[15rem] justify-between gap-8">
-                    <h2 className="site-h2 max-w-[14ch]">{studio.title}</h2>
-                    <p className="max-w-lg text-body-lg font-medium leading-snug">{studio.line}</p>
-                </Card>
-                <Card as="section" className="min-h-[15rem] justify-between gap-8">
-                    <h2 className="site-h2 max-w-[14ch]">{ask.title}</h2>
-                    <Cta ask={ASK.chatWhatsapp} look="black" testid={IDS.aboutAsk} />
-                </Card>
+            <PhotoCard
+                photo="creators-on-shoot"
+                shade={false}
+                eager
+                sizes="100vw"
+                className="-mt-12 min-h-[15rem] md:-mt-16 md:min-h-[28rem]"
+            />
+            <div className={"grid gap-10 md:grid-cols-2"}>
+                <section data-testid={IDS.aboutStudio} className="border-t border-border pt-5">
+                    <h2 className="site-h2">{studio.title}</h2>
+                    <p className="mt-2 max-w-lg text-body-lg leading-snug text-muted-foreground">{studio.line}</p>
+                </section>
+                <section className="flex flex-col border-t border-border pt-5">
+                    <h2 className="site-h2">{ask.title}</h2>
+                    <Cta ask={ASK.chatWhatsapp} look="black" testid={IDS.aboutAsk} className="mt-4" />
+                </section>
             </div>
         </MarketingPage>
     );

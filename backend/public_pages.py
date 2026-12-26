@@ -24,6 +24,7 @@ LINE = "#E0E0E4"
 INK = "#17171A"
 GREY = "#63636B"
 QUIET = "#EFEFF1"
+WASH = "#F5F5F6"
 RED = "#FF2731"
 
 _LATIN = (
@@ -55,11 +56,11 @@ a{{color:inherit}}
 p,h1,h2,h3,ul,dl,dd,figure,blockquote{{margin:0}}
 a:focus-visible,button:focus-visible,summary:focus-visible{{outline:2px solid {INK};outline-offset:2px}}
 h1,h2,h3,.title{{font-weight:600;text-wrap:balance;overflow-wrap:anywhere}}
-h1{{font-size:clamp(2.25rem,4.6vw,4rem);line-height:1.04;letter-spacing:-.03em}}
-h2{{font-size:clamp(1.5rem,2.2vw,2rem);line-height:1.12;letter-spacing:-.02em}}
+h1{{font-size:clamp(2.375rem,4.8vw,4.25rem);line-height:1.04;letter-spacing:-.03em}}
+h2{{font-size:clamp(1.5rem,2vw,1.875rem);line-height:1.12;letter-spacing:-.02em}}
 h3{{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}}
-.wide{{width:100%;max-width:96rem;margin:0 auto;padding:0 .75rem}}
-.stack{{display:grid;gap:.75rem}}
+.wide{{width:100%;max-width:96rem;margin:0 auto;padding:0 1rem}}
+.stack{{display:grid;gap:1.75rem}}
 .stack>*,.row2>*,.row3>*{{min-width:0}}
 .logo{{display:block;aspect-ratio:4.226;height:34px;background:{RED};-webkit-mask:url(/brand/lockup-horizontal.svg) center/contain no-repeat;mask:url(/brand/lockup-horizontal.svg) center/contain no-repeat}}
 .white{{background:#fff}}
@@ -71,23 +72,29 @@ h3{{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}}
 .menu summary{{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:2.75rem;padding:0 1.25rem;border:1px solid #C9C9CF;border-radius:10px;background:{CARD};font-weight:500}}
 .menu summary::-webkit-details-marker{{display:none}}
 .menu ul{{position:absolute;right:0;top:3.25rem;width:15rem;list-style:none;padding:.5rem 1.25rem;background:{CARD};border-radius:12px;border:1px solid {LINE}}}
-.menu li a{{display:flex;align-items:center;min-height:3.25rem;text-decoration:none;font-weight:600;font-size:1.05rem}}
+.menu .ask{{display:flex;margin:.5rem 0}}
+.menu li a:not(.btn){{display:flex;align-items:center;min-height:3.25rem;text-decoration:none;font-weight:600;font-size:1.05rem}}
 .btn{{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:0 1.5rem;border-radius:10px;border:0;background:{INK};color:#fff;font:600 1rem/1.2 "Instrument Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer}}
 .btn.primary{{background:{RED};color:{INK}}}
-.btn.quiet{{background:{QUIET};color:{INK}}}
+.btn.quiet{{background:{PAGE};border:1px solid #C9C9CF;color:{INK}}}
 .actions{{display:flex;flex-wrap:wrap;gap:.75rem}}
-.card{{background:{CARD};border:1px solid {LINE};border-radius:14px;padding:1.25rem}}
-.card>h2+*,.card>h3+*{{margin-top:.9rem}}
-.card>p+p{{margin-top:.75rem}}
+/* A section is a heading under a rule. Nothing on these pages is boxed but the
+   grey panel that holds the one thing to do. */
+.part{{border-top:1px solid {LINE};padding-top:1.35rem}}
+.part>h2+*,.part>h3+*{{margin-top:.75rem}}
+.part>p+p{{margin-top:.75rem}}.part>.actions{{margin-top:1.25rem}}
+.part p,.part .pre{{max-width:68ch}}
+.panel{{background:{WASH};border-radius:14px;padding:1.25rem}}
+.panel>h2+*,.panel>p+*{{margin-top:1rem}}
 .stack>h2{{margin-bottom:0}}
 [hidden]{{display:none!important}}
-.big{{display:flex;flex-direction:column;justify-content:space-between;gap:3rem}}
 .photo{{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:{INK};color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:.6rem;padding:1.25rem;text-decoration:none}}
 .photo>img{{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}}
 .photo::before{{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgb(10 10 12/.92),rgb(10 10 12/.72) 35%,rgb(10 10 12/.3) 68%,rgb(10 10 12/.12))}}
-/* The app's own generated cover, `coverGradient()` in `lib/cover.js`. */
-.fallback{{background:radial-gradient(120% 120% at 20% 0%,hsl(var(--h) 42% 32%) 0%,transparent 62%),linear-gradient(140deg,hsl(var(--h) 30% 20%),hsl(var(--h) 22% 11%))}}
-.hero{{min-height:25.5rem}}
+/* No picture is a plain grey panel in ink, as `BriefPhoto` is in the app. */
+.photo.plain{{background:{WASH};color:{INK}}}.photo.plain::before{{display:none}}
+.photo.bare{{padding:0}}.photo.bare::before{{display:none}}
+.hero{{min-height:25.5rem}}.hero.plain{{min-height:15rem}}
 .tile{{min-height:17rem}}
 .tile .title{{font-size:1.6rem;line-height:1.08;letter-spacing:-.025em}}
 .over{{position:absolute;top:1rem;left:1rem;right:1rem;display:flex;justify-content:space-between;gap:.5rem}}
@@ -95,34 +102,40 @@ h3{{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}}
 .tag.dark{{background:rgb(10 10 12/.72);color:#fff}}
 .tags{{display:flex;flex-wrap:wrap;gap:.5rem}}
 .quiet-tag{{background:{QUIET}}}
-.facts{{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.75rem}}
-.fact{{background:{QUIET};border-radius:12px;padding:1rem 1.15rem}}
-.fact b{{display:block;font-weight:600;font-size:1.5rem;line-height:1.1;letter-spacing:-.025em;overflow-wrap:anywhere}}
-.fact span{{display:block;margin-top:.3rem}}
-.fact.lead{{background:{RED}}}
+/* Figures on one strip. The rule between two is the container's own ground
+   showing through, so it is right however they wrap. */
+.facts{{display:flex;flex-wrap:wrap;gap:1px;overflow:hidden;background:{LINE};border:1px solid {LINE};border-radius:14px}}
+.fact{{flex:1 1 9.5rem;background:{PAGE};padding:1.1rem 1.25rem}}
+.fact b{{display:block;font-weight:600;font-size:1.625rem;line-height:1.1;letter-spacing:-.025em;overflow-wrap:anywhere}}
+.fact span{{display:block;margin-top:.3rem;color:{GREY}}}
 .muted{{color:{GREY}}}
 .lines{{list-style:none;padding:0}}
 .lines>*{{padding:.85rem 0;border-top:1px solid {LINE}}}
 .lines>*:first-child{{border-top:0}}
 .pre{{white-space:pre-line;overflow-wrap:anywhere}}
-.lead-text{{font-size:1.15rem;line-height:1.5}}
+.lead-text{{font-size:1.125rem;line-height:1.45;text-wrap:pretty}}
+.intro-head{{display:grid;gap:1rem;padding-top:1.75rem}}.intro-head .lead-text{{max-width:44ch;color:{GREY}}}
 .foot{{margin-top:2.5rem;padding-bottom:1.5rem}}
-.foot .in{{border-top:1px solid {LINE};padding:2.25rem .25rem 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2.5rem}}
+.foot .in{{border-top:1px solid {LINE};padding:2.25rem 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2.5rem}}
 .foot nav{{display:flex;flex-wrap:wrap;gap:2rem 3.5rem}}
 .foot nav a{{display:flex;align-items:center;min-height:2.75rem;text-decoration:none;font-weight:500}}
 .foot .logo{{height:46px}}
 .foot .note{{max-width:44ch;margin-top:1rem;color:{GREY}}}
 @media(min-width:48rem){{
-.wide{{padding:0 1.75rem}}.stack{{gap:1rem}}.facts{{gap:1rem}}
-.bar .wide{{min-height:4.25rem;padding:0 2rem;display:grid;grid-template-columns:1fr auto 1fr}}
-.bar nav{{display:flex;gap:2rem}}.bar .side{{display:flex;gap:1.25rem;justify-self:end}}.menu{{display:none}}
-.card{{padding:1.75rem}}.photo{{padding:1.5rem}}
-.hero{{min-height:34rem;padding:2.25rem}}.tile{{min-height:23rem}}
-.row2{{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}}
+.wide{{padding:0 2rem}}.stack{{gap:2.5rem}}
+.bar .wide{{min-height:4.25rem;padding:0 2rem;justify-content:flex-start}}
+.bar nav{{display:flex;gap:.25rem;margin-left:auto}}.bar .side{{display:flex;gap:.25rem}}.bar .side .btn{{margin-left:.75rem}}
+.bar nav a,.bar .side a:not(.btn){{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .875rem;border-radius:10px}}.bar nav a:hover,.bar .side a:not(.btn):hover{{background:{QUIET}}}
+.bar .side .btn{{min-height:2.75rem;padding:0 1.25rem;font-size:.9375rem}}.menu{{display:none}}
+.panel{{padding:2rem}}.photo{{padding:1.5rem}}
+.panel.ask-row{{display:flex;align-items:center;justify-content:space-between;gap:2rem}}.panel.ask-row>*{{margin-top:0}}
+.hero{{min-height:34rem;padding:2.25rem}}.hero.plain{{min-height:20rem}}.intro-head{{padding-top:3rem}}.tile{{min-height:23rem}}
+.row2{{display:grid;grid-template-columns:repeat(2,1fr);gap:2.5rem}}
 .row3{{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}}
-.split{{display:grid;grid-template-columns:1.9fr 1fr;gap:1rem}}
+.tiles{{gap:1rem}}
+.split{{display:grid;grid-template-columns:1.6fr 1fr;gap:2.5rem}}
 }}
-@media(max-width:47.99rem){{.row2,.row3,.split{{display:grid;gap:.75rem}}}}
+@media(max-width:47.99rem){{.row2,.row3,.split{{display:grid;gap:1.75rem}}.tiles{{gap:.75rem}}}}
 @media(prefers-reduced-motion:no-preference){{a,button,summary{{transition:background-color .15s ease}}}}
 """
 
@@ -140,22 +153,28 @@ def logo(white: bool = False) -> str:
     )
 
 
-def header(base: str, links) -> str:
-    """The site's menu. `links` are `(label, path)`, the React bar's own list.
+def header(base: str, links, ask) -> str:
+    """The site's menu. `links` are `(label, path)`, the React bar's own list, and
+    `ask` is the one button, for whoever the page being read is written for.
 
     A `<details>` on a phone, because these pages have to work with no script.
     """
     b = escape(base)
     items = [f'<a href="{b}{escape(path)}">{escape(label)}</a>' for label, path in links]
+
+    def button(classes: str) -> str:
+        label, path = ask
+        return f'<a class="{classes}" href="{b}{escape(path)}">{escape(label)}</a>'
+
     phone = "".join(
         f"<li>{a}</li>"
-        for a in (*items, f'<a href="{b}/login">Sign in</a>', f'<a href="{b}/signup">Sign up</a>')
+        for a in (*items, f'<a href="{b}/login">Sign in</a>', button("btn primary ask"))
     )
     return (
         f'<header class="bar"><div class="wide"><a href="{b}/">{logo()}</a>'
         f'<nav aria-label="Main">{"".join(items)}</nav>'
         f'<div class="side"><a href="{b}/login">Sign in</a>'
-        f'<a class="btn" href="{b}/signup">Sign up</a></div>'
+        f'{button("btn primary")}</div>'
         f'<details class="menu"><summary>Menu</summary><ul>{phone}</ul></details>'
         f"</div></header>"
     )

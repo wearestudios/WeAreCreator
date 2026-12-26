@@ -13,7 +13,7 @@ import React from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { FOCUS } from "@/components/app/AppPage";
-import { Card, PhotoCard, ROW } from "@/components/marketing/PublicParts";
+import { PhotoCard } from "@/components/marketing/PublicParts";
 import { MarketingPage } from "@/components/marketing/Sections";
 import { MARKETING as IDS } from "@/constants/testIds";
 import { NOT_FOUND } from "@/content/marketing";
@@ -29,15 +29,13 @@ export default function NotFound() {
             description="That page does not exist, or it has moved."
             path={pathname}
         >
-            <div className={`${ROW} md:grid-cols-2`}>
-                <Card className="min-h-[22rem] justify-between gap-10 md:min-h-[36rem] md:p-9">
-                    <div>
+            <div className="grid gap-10 pt-9 md:grid-cols-2 md:items-center md:gap-16 md:pt-14">
+                <div>
                         <h1 className="site-h1 max-w-[9ch]">{NOT_FOUND.title}</h1>
-                        <p className="mt-4 max-w-md text-body-lg text-muted-foreground md:text-xl">
+                        <p className="mt-4 max-w-md text-body-lg text-muted-foreground md:text-lg">
                             {NOT_FOUND.line}
                         </p>
-                    </div>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="mt-7 flex flex-wrap gap-2.5">
                         <Link
                             to="/campaigns"
                             data-testid="not-found-link-campaigns"
@@ -48,18 +46,18 @@ export default function NotFound() {
                         <Link
                             to="/"
                             data-testid="not-found-link-home"
-                            className={`${BUTTON} bg-muted hover:bg-border`}
+                            className={`${BUTTON} border border-line bg-card hover:bg-wash`}
                         >
                             Go home
                         </Link>
                     </div>
-                </Card>
+                </div>
                 <PhotoCard
                     photo="not-found"
                     shade={false}
                     eager
                     sizes="(min-width: 768px) 50vw, 100vw"
-                    className="min-h-[18rem]"
+                    className="min-h-[15rem] md:min-h-[30rem]"
                 />
             </div>
         </MarketingPage>
