@@ -83,7 +83,7 @@ export default function Completeness({ completeness }) {
                             <li
                                 key={row.field}
                                 data-testid={IDS.item(row.field)}
-                                className="rounded-pill border border-border bg-card px-3 py-1 text-meta text-muted-foreground"
+                                className="rounded-chip border border-border bg-card px-3 py-1 text-meta text-muted-foreground"
                             >
                                 {row.label}
                             </li>

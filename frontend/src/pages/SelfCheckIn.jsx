@@ -25,7 +25,7 @@ import { CHECKIN as IDS } from "@/constants/testIds";
 import { formatTime } from "@/lib/time";
 
 const DARK_BUTTON =
-    "h-[3.25rem] w-full rounded-pill bg-foreground text-body-lg font-semibold text-background hover:bg-foreground/90";
+    "h-[3.25rem] w-full rounded-control bg-foreground text-body-lg font-semibold text-background hover:bg-foreground/90";
 
 /** The words, held in the middle, so the button lands under a thumb. */
 const Middle = ({ children }) => (

@@ -112,7 +112,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                 <form onSubmit={submit} noValidate className="space-y-4">
                     <WhatWasAsked collab={collab} />
 
-                    <div className="grid grid-cols-2 gap-1 rounded-pill bg-muted p-1">
+                    <div className="grid grid-cols-2 gap-1 rounded-control bg-muted p-1">
                         {MODES.map(({ key, label, Icon, testid }) => (
                             <button
                                 key={key}
@@ -124,7 +124,7 @@ export default function SubmitDraftDialog({ open, onOpenChange, collab, onSubmit
                                     setErr("");
                                 }}
                                 className={
-                                    "inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-pill px-3 text-meta font-semibold transition-colors duration-150 " +
+                                    "inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-control px-3 text-meta font-semibold transition-colors duration-150 " +
                                     (mode === key
                                         ? "bg-foreground text-background"
                                         : "text-muted-foreground hover:text-foreground")

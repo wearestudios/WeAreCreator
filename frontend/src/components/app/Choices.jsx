@@ -56,7 +56,7 @@ export function PillChoice({ label, options, value, onChange, testid, optionTest
                             onClick={() => onChange(o.value)}
                             data-testid={optionTestid?.(o.value)}
                             className={cn(
-                                "min-h-[2.75rem] rounded-pill px-5 text-body font-medium transition-colors duration-150",
+                                "min-h-[2.75rem] rounded-control px-5 text-body font-medium transition-colors duration-150",
                                 FOCUS,
                                 on
                                     ? "bg-foreground text-background"

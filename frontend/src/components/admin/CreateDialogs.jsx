@@ -76,10 +76,10 @@ function CreateShell({
                 order does not decide it — measured, the plain form lost. */}
             <DialogContent
                 data-testid={testid}
-                className="max-h-[90vh] overflow-y-auto rounded-[1.875rem] border border-border bg-card p-6 ![background-image:none] sm:max-w-2xl md:p-8"
+                className="max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-card p-6 ![background-image:none] sm:max-w-2xl md:p-8"
             >
                 <DialogHeader className="text-left">
-                    <DialogTitle className="app-name text-[1.75rem]">{title}</DialogTitle>
+                    <DialogTitle className="app-name text-[1.375rem]">{title}</DialogTitle>
                     {blurb ? (
                         <DialogDescription className="text-body text-muted-foreground">
                             {blurb}
@@ -101,7 +101,7 @@ function CreateShell({
                         <Button
                             type="button"
                             variant="outline"
-                            className="h-12 rounded-pill px-6 text-body"
+                            className="h-12 rounded-control px-6 text-body"
                             data-testid={IDS.cancel}
                             onClick={() => onOpenChange(false)}
                         >
@@ -111,7 +111,7 @@ function CreateShell({
                             type="submit"
                             disabled={busy}
                             data-testid={IDS.submit}
-                            className="h-12 rounded-pill px-6 text-body font-semibold"
+                            className="h-12 rounded-control px-6 text-body font-semibold"
                         >
                             {busy ? "Adding…" : submitLabel}
                         </Button>

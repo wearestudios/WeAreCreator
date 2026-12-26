@@ -126,7 +126,7 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
                     <Button
                         variant="outline"
                         onClick={onCancel}
-                        className="h-14 flex-1 rounded-pill text-body-lg font-semibold"
+                        className="h-14 flex-1 rounded-control text-body-lg font-semibold"
                     >
                         Not now
                     </Button>
@@ -137,7 +137,7 @@ export function DisputeResolution({ collaborationId, amount: fee, name, onDone, 
                         busy || !note.trim() || (resolution === "partial_release" && amount === "")
                     }
                     data-testid={IDS.resolveSubmit}
-                    className="h-14 flex-[2] rounded-pill text-body-lg font-semibold"
+                    className="h-14 flex-[2] rounded-control text-body-lg font-semibold"
                 >
                     {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
                     Settle dispute
@@ -209,7 +209,7 @@ export default function DisputePanel({ collaborationId, dispute, actions = {}, o
                         why their payment has not moved is owed the reason on
                         the same screen, not in a support thread. */}
                     {open && dispute?.frozen && (
-                        <span className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-foreground px-4 text-meta font-semibold text-background">
+                        <span className="inline-flex h-9 items-center gap-1.5 rounded-control bg-foreground px-4 text-meta font-semibold text-background">
                             <Snowflake aria-hidden="true" className="h-4 w-4" />
                             Payment held
                         </span>

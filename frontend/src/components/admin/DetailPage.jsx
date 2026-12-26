@@ -17,7 +17,6 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DetailHero, PersonHero } from "@/components/admin/console/ListDetail";
-import { PillTabs } from "@/components/admin/shared";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ADMIN_DETAIL as IDS, BREADCRUMBS } from "@/constants/testIds";
 
@@ -136,7 +135,7 @@ export const Stat = ({ label, value, sub, testid, highlight }) => (
  * and only the open one is in the page, so a page is as long as what is being
  * read rather than as long as everything we hold.
  */
-export function DetailTabs({ tabs, label, value, onChange }) {
+export function DetailTabs({ tabs, label, value, onChange, boxed = false }) {
     const shown = tabs.filter((t) => t && t.node);
     // The page holds which tab is open only where something outside the strip
     // opens one.
@@ -146,15 +145,47 @@ export function DetailTabs({ tabs, label, value, onChange }) {
     const current = shown.find((t) => t.key === open) || shown[0];
     if (!current) return null;
     return (
-        <div className="min-w-0">
-            <PillTabs
-                label={label}
-                tabs={shown}
-                value={current.key}
-                onChange={setOpen}
-                testid={IDS.tab}
-            />
-            <div role="tabpanel" aria-label={current.label} className="mt-5 space-y-8">
+        <div className={boxed ? "min-w-0 rounded-xl border border-border bg-card" : "min-w-0"}>
+            <div
+                role="tablist"
+                aria-label={label}
+                className={`flex gap-6 overflow-x-auto border-b border-divider ${boxed ? "px-5" : ""}`}
+            >
+                {shown.map((t) => {
+                    const on = t.key === current.key;
+                    return (
+                        <button
+                            key={t.key}
+                            type="button"
+                            role="tab"
+                            aria-selected={on}
+                            data-testid={IDS.tab(t.key)}
+                            onClick={() => setOpen(t.key)}
+                            className={`relative h-12 flex-none whitespace-nowrap text-body transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                                on
+                                    ? "font-semibold text-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
+                            }`}
+                        >
+                            {t.label}
+                            {t.count != null && (
+                                <span className="ml-1 tabular-nums">({t.count})</span>
+                            )}
+                            {on && (
+                                <span
+                                    aria-hidden
+                                    className="absolute inset-x-0 bottom-0 h-[3px] bg-primary"
+                                />
+                            )}
+                        </button>
+                    );
+                })}
+            </div>
+            <div
+                role="tabpanel"
+                aria-label={current.label}
+                className={`space-y-8 ${boxed ? "p-5" : "pt-5"}`}
+            >
                 {current.node}
             </div>
         </div>
@@ -162,13 +193,13 @@ export function DetailTabs({ tabs, label, value, onChange }) {
 }
 
 /** What is done to a record now and then, behind one button. */
-export function MoreMenu({ items }) {
+export function MoreMenu({ items, className }) {
     const shown = items.filter(Boolean);
     if (shown.length === 0) return null;
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" data-testid={IDS.moreActions}>
+                <Button variant="outline" data-testid={IDS.moreActions} className={className}>
                     More
                     <ChevronDown className="h-4 w-4" />
                 </Button>
@@ -224,6 +255,8 @@ const HERO_COLUMNS = {
     person: "lg:grid-cols-[minmax(0,1.34fr)_minmax(0,1.56fr)_minmax(0,1fr)]",
 };
 
+const CARD_COLUMNS = "grid items-start gap-4 xl:grid-cols-[19rem_minmax(0,1fr)]";
+
 export function DetailShell({
     backTo,
     backLabel,
@@ -238,6 +271,10 @@ export function DetailShell({
     // set over it, `tiles` beside it and `side` after them. A person
     // has no picture to open on: `hero.person` is their name card instead.
     hero,
+    // A record drawn as one tall card down the left, with everything else
+    // beside it. The card carries the page's name and its actions.
+    card,
+    wide,
     tiles,
     side,
     subtitle,
@@ -275,7 +312,15 @@ export function DetailShell({
                 // Shaped like the header it replaces, so nothing moves when the
                 // record arrives.
                 <div data-testid={IDS.skeleton} aria-hidden="true">
-                    {hero ? (
+                    {wide ? (
+                        <div className={CARD_COLUMNS}>
+                            <Skeleton className="h-[44rem] rounded-xl" />
+                            <div className="space-y-4">
+                                <Skeleton className="h-[4.25rem] rounded-xl" />
+                                <Skeleton className="h-[36rem] rounded-xl" />
+                            </div>
+                        </div>
+                    ) : hero ? (
                         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.82fr)_minmax(0,1fr)]">
                             <Skeleton className="h-[16.25rem] rounded-xl lg:h-[20.625rem]" />
                             <div className="grid grid-cols-2 gap-4">
@@ -287,7 +332,7 @@ export function DetailShell({
                     ) : (
                         <Skeleton className="h-12 w-2/3 max-w-md rounded-lg" />
                     )}
-                    <Skeleton className="mt-5 h-64 rounded-xl" />
+                    {!wide && <Skeleton className="mt-5 h-64 rounded-xl" />}
                 </div>
             ) : notFound ? (
                 <div
@@ -309,6 +354,11 @@ export function DetailShell({
                     className="mt-10 rounded-md border border-destructive/30 bg-destructive/10 px-6 py-8"
                 >
                     <p className="text-meta text-destructive">{error}</p>
+                </div>
+            ) : card ? (
+                <div className={CARD_COLUMNS}>
+                    {card}
+                    <div className="min-w-0 space-y-4">{children}</div>
                 </div>
             ) : (
                 <>

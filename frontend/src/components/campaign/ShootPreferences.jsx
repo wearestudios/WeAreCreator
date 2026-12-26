@@ -35,7 +35,7 @@ import {
 } from "@/lib/shootWindows";
 
 const chip = (on) =>
-    "min-h-[2.75rem] rounded-pill border px-4 text-meta transition-colors duration-150 " +
+    "min-h-[2.75rem] rounded-control border px-4 text-meta transition-colors duration-150 " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
     "focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
     (on
@@ -179,7 +179,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                                     aria-label="Remove this window"
                                     data-testid={IDS.customRemove(i)}
                                     onClick={() => removeCustom(i)}
-                                    className="rounded-pill p-1.5 transition-colors duration-150 hover:bg-muted"
+                                    className="rounded-control p-1.5 transition-colors duration-150 hover:bg-muted"
                                 >
                                     <X className="h-3.5 w-3.5" />
                                 </button>
@@ -226,7 +226,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                         data-testid={IDS.customAdd}
                         onClick={addCustom}
                         disabled={full}
-                        className="inline-flex min-h-[3rem] items-center justify-center gap-1.5 rounded-pill border border-border px-4 text-meta text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+                        className="inline-flex min-h-[3rem] items-center justify-center gap-1.5 rounded-control border border-border px-4 text-meta text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                     >
                         <Plus className="h-4 w-4" />
                         Add

@@ -108,7 +108,7 @@ const Shell = ({ path, title, standfirst, children }) => (
                             to={doc.path}
                             data-testid={`legal-link-${doc.label.toLowerCase()}`}
                             aria-current={doc.path === path ? "page" : undefined}
-                            className={`inline-flex min-h-[2.875rem] items-center rounded-pill px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
+                            className={`inline-flex min-h-[2.875rem] items-center rounded-control px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
                                 doc.path === path
                                     ? "bg-foreground text-background"
                                     : "bg-muted hover:bg-border"

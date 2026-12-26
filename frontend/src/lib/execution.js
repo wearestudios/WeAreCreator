@@ -29,13 +29,13 @@ export const EXECUTION_META = {
         label: "Brand-run",
         brandNote: "You manage this campaign. Applications come to you.",
         adminNote: "The brand manages this campaign. Applications go to their manager.",
-        tone: "bg-state-done-wash text-state-done border-state-done/30",
+        tone: "bg-muted text-foreground",
     },
     weare: {
         label: "WeAre-run",
         brandNote: "WeAre manages this campaign. Applications go to our team, and we keep you informed.",
         adminNote: "Managed by WeAre. Applications go to the assigned manager.",
-        tone: "bg-primary/15 text-primary border-primary/40",
+        tone: "bg-muted text-foreground",
     },
 };
 

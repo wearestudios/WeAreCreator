@@ -196,7 +196,7 @@ export function PerformancePanel({ collaborationId, performance, delivered, onSa
                         onClick={tryInstagram}
                         disabled={fetching}
                         data-testid={IDS.fetch}
-                        className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
+                        className="h-12 rounded-control border-line bg-card px-5 hover:bg-muted"
                     >
                         {fetching ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -209,7 +209,7 @@ export function PerformancePanel({ collaborationId, performance, delivered, onSa
                         variant="outline"
                         onClick={() => setOpen(true)}
                         data-testid={IDS.edit}
-                        className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
+                        className="h-12 rounded-control border-line bg-card px-5 hover:bg-muted"
                     >
                         <BarChart3 className="mr-2 h-4 w-4" />
                         {performance ? "Correct by hand" : "Enter by hand"}
@@ -289,13 +289,13 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 data-testid={IDS.dialog}
-                className="max-w-xl gap-5 border border-border bg-card p-6 ![background-image:none] sm:rounded-[1.875rem] sm:p-8"
+                className="max-w-xl gap-5 border border-border bg-card p-6 ![background-image:none] sm:rounded-xl sm:p-8"
             >
                 <DialogHeader className="text-left">
                     <p className="text-meta text-muted-foreground">
                         Performance
                     </p>
-                    <DialogTitle className="app-name text-[1.75rem] leading-tight">
+                    <DialogTitle className="app-name text-[1.375rem] leading-tight">
                         Post results
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
@@ -343,7 +343,7 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
+                                className="h-12 rounded-control border-line bg-card px-5 hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -352,7 +352,7 @@ function PerformanceDialog({ open, onOpenChange, collaborationId, performance, o
                             type="submit"
                             disabled={busy}
                             data-testid={IDS.submit}
-                            className="h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-control bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                             {busy ? "Saving…" : "Save"}
                         </Button>
@@ -381,7 +381,7 @@ export function ReportActions({ campaignId, showcase, showcaseNote, onToggleShow
             <a href={href("csv")} data-testid={IDS.reportCsv}>
                 <Button
                     variant="outline"
-                    className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
+                    className="h-12 rounded-control border-line bg-card px-5 hover:bg-muted"
                 >
                     <Download className="mr-2 h-4 w-4" />
                     CSV
@@ -395,7 +395,7 @@ export function ReportActions({ campaignId, showcase, showcaseNote, onToggleShow
             >
                 <Button
                     variant="outline"
-                    className="h-12 rounded-pill border-border bg-card px-5 hover:bg-muted"
+                    className="h-12 rounded-control border-line bg-card px-5 hover:bg-muted"
                 >
                     <Printer className="mr-2 h-4 w-4" />
                     Printable report
@@ -408,7 +408,7 @@ export function ReportActions({ campaignId, showcase, showcaseNote, onToggleShow
                 disabled={busy}
                 data-testid={IDS.showcase}
                 className={
-                    "h-12 rounded-pill bg-card px-5 " +
+                    "h-12 rounded-control bg-card px-5 " +
                     (showcase
                         ? "border-primary/50 text-primary-ink hover:bg-primary/10"
                         : "border-border hover:bg-tint/5")

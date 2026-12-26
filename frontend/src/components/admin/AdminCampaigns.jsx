@@ -56,6 +56,7 @@ import ListDetail, {
     PickCard,
     Ring,
     StatBlock,
+    StatRow,
     usePair,
 } from "./console/ListDetail";
 import PeekPanel from "./console/PeekPanel";
@@ -165,15 +166,14 @@ function CampaignDetail({ campaign: c, onRefund }) {
         <>
             <DetailHero src={c.cover_image_url} over={c.brand_name} title={c.title} />
             <div className="p-[1.625rem] pt-[1.375rem]">
-                <div className="flex flex-wrap gap-3">
+                <StatRow>
                     <StatBlock
-                        loud
                         value={`${c.filled_slots} of ${c.creators_needed}`}
                         label="creators"
                     />
                     <StatBlock value={day ? dayOf(day) : "Not set"} label="shoot day" />
                     <StatBlock value={money(c)} label={isBarter(c) ? "no fee" : "each"} />
-                </div>
+                </StatRow>
                 <CampaignStatusBar campaign={c} className="mt-5" />
                 <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted-foreground">
                     {c.reference && <span>{c.reference}</span>}
@@ -678,7 +678,7 @@ export default function AdminCampaigns({
                     onClick={() => patch({ showcase: showcase ? "" : "1", page: 1 })}
                     data-testid={PERF_IDS.showcaseFilter}
                     className={
-                        `inline-flex h-10 flex-none items-center gap-1.5 rounded-pill border px-4 ${TEXT.body} ${CALM} ${FOCUS} ` +
+                        `inline-flex h-10 flex-none items-center gap-1.5 rounded-control border px-4 ${TEXT.body} ${CALM} ${FOCUS} ` +
                         (showcase
                             ? "border-foreground bg-foreground text-background"
                             : "border-border bg-card hover:bg-muted")
@@ -750,13 +750,12 @@ export default function AdminCampaigns({
                 listRef={listRef}
                 testid={IDS.list}
                 selectedKey={pair ? peek?.id : undefined}
-                card={(c, { selected }) => (
+                card={(c) => (
                     <PickCard
                         src={c.cover_image_url}
                         name={c.brand_name || c.title}
                         title={c.title}
                         sub={[c.brand_name, shootDay(c) && dayOf(shootDay(c))].filter(Boolean).join(", ")}
-                        selected={selected}
                         end={
                             c.status === "draft" || c.status === "pending_review" ? (
                                 <span className="flex-none text-meta font-medium">

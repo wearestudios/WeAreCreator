@@ -1,13 +1,13 @@
-"""The type: Geist for every word, Bricolage Grotesque for titles and figures.
+"""The type: Instrument Sans for every word, every title and every figure.
 
-WeAre picked the pair on 24 December 2026. It dressed the signed-in app first
-and every page since the public site joined it, so there is one look and
-nothing decides which pages wear it: `data-surface="app"` is written on
-`<html>` in the document itself.
+One family on every page. WeAre picked the look it belongs to on 26 December
+2026 ("Look 11"), in place of the pair before it, and nothing decides which
+pages wear it: `data-surface="app"` is written on `<html>` in the document
+itself.
 
 What is held here:
 
-* **Every family token is one of the two**, and no rule or component names a
+* **Every family token is that one**, and no rule or component names a
   family outside the tokens.
 * **The rules a file can break** (`font-serif`, tracked uppercase labels,
   mono, sub-12px and sub-400 type) are swept over every file a route renders,
@@ -15,7 +15,7 @@ What is held here:
 * **One title per screen**: `.app-title`, at 28px or more, lives on a page's
   own heading, and the files allowed to carry it are named below with a reason
   each. The public pages have their own larger steps, `.site-h1` to
-  `.site-h3`, in the same face.
+  `.site-h3`.
 
 The computed half, walking every element of a rendered screen, is measured in
 a browser; jsdom computes no stylesheet.
@@ -69,44 +69,41 @@ def _px(value: str) -> float:
 # ---------------------------------------------------------------------------
 
 
-#: family -> (file stem, axes in the file, the CSS weight range, fallback stem)
-APP_FACES = {
-    "Geist": ("geist", {"wght": (400, 800)}, "400 800", "Geist Fallback"),
-    "Bricolage Grotesque": (
-        "bricolage-grotesque", {"opsz": (12, 96), "wght": (500, 800)}, "500 800", "Bricolage Fallback",
-    ),
-}
+class TestTheOneFace:
+    FAMILY = "Instrument Sans"
+    AXES = {"wght": (400, 700)}
 
-
-@pytest.mark.parametrize("family", APP_FACES)
-class TestTheTwoFaces:
-    def test_it_is_self_hosted_with_its_own_rupee(self, family):
-        """The latin subset stops short of U+20B9, so the rupee sign is a small
-        file of its own. Without it every fee is drawn in a fallback face."""
-        stem, _, weights, _ = APP_FACES[family]
+    def test_it_is_self_hosted_with_its_own_rupee(self):
+        """The family has no U+20B9 in any of its files, so the rupee sign is
+        a small file of its own, cut from Geist. Without it every fee is drawn
+        in a fallback face."""
         bodies = [b for b in re.findall(r"@font-face\s*\{(.*?)\}", CSS, flags=re.S)
-                  if f'font-family: "{family}"' in b]
-        assert len(bodies) == 2, family
-        for name, unicode_range in ((f"{stem}-latin", "U+0000-00FF,"), (f"{stem}-rupee", "U+20B9;")):
+                  if f'font-family: "{self.FAMILY}"' in b]
+        assert len(bodies) == 2
+        for name, unicode_range in (("instrument-sans-latin", "U+0000-00FF,"),
+                                    ("instrument-sans-rupee", "U+20B9;")):
             face = next(b for b in bodies if f"{name}.woff2" in b)
             assert f'url("/fonts/{name}.woff2") format("woff2")' in face
-            assert f"font-weight: {weights};" in face
+            assert "font-weight: 400 700;" in face
             assert "font-display: swap;" in face
             assert f"unicode-range: {unicode_range}" in face
             assert (FONTS / f"{name}.woff2").is_file()
         assert "fonts.googleapis.com" not in CSS and "fonts.gstatic.com" not in INDEX_HTML
 
-    def test_the_files_carry_exactly_those_axes_and_the_rupee(self, family):
-        ttlib = pytest.importorskip("fontTools.ttLib")
-        stem, axes, _, _ = APP_FACES[family]
-        for part in ("latin", "rupee"):
-            font = ttlib.TTFont(FONTS / f"{stem}-{part}.woff2")
-            found = {a.axisTag: (a.minValue, a.maxValue) for a in font["fvar"].axes}
-            assert found == axes, (part, found)
-        assert 0x20B9 in ttlib.TTFont(FONTS / f"{stem}-rupee.woff2").getBestCmap()
+    def test_no_other_font_file_is_shipped(self):
+        assert sorted(p.name for p in FONTS.glob("*.woff2")) == [
+            "instrument-sans-latin.woff2", "instrument-sans-rupee.woff2"]
 
-    def test_it_has_metric_matched_fallbacks_for_desktop_and_android(self, family):
-        faces, base = _faces(), APP_FACES[family][3]
+    def test_the_files_carry_exactly_that_axis_and_the_rupee(self):
+        ttlib = pytest.importorskip("fontTools.ttLib")
+        for part in ("latin", "rupee"):
+            font = ttlib.TTFont(FONTS / f"instrument-sans-{part}.woff2")
+            found = {a.axisTag: (a.minValue, a.maxValue) for a in font["fvar"].axes}
+            assert found == self.AXES, (part, found)
+        assert 0x20B9 in ttlib.TTFont(FONTS / "instrument-sans-rupee.woff2").getBestCmap()
+
+    def test_it_has_metric_matched_fallbacks_for_desktop_and_android(self):
+        faces, base = _faces(), "Instrument Sans Fallback"
         for name, local in ((base, 'local("Arial")'), (f"{base} Android", 'local("Roboto")')):
             face = faces[name]
             assert local in face and "url(" not in face, name
@@ -114,28 +111,24 @@ class TestTheTwoFaces:
                 assert re.search(rf"{d}:\s*[\d.]+%;", face), (name, d)
         assert "Liberation Sans" in faces[base]
 
-    def test_the_build_script_and_readme_carry_it(self, family):
-        stem, _, weights, base = APP_FACES[family]
-        lo, hi = weights.split()
+    def test_the_build_script_and_readme_carry_it(self):
         script = (FRONTEND.parent / "scripts" / "build-fonts.py").read_text()
-        for part in ("latin", "rupee"):
-            assert f'"{stem}-{part}.woff2", ({lo}, {hi})' in script
-        assert f'"{base}"' in script and f'"{base} Android"' in script
         readme = (FONTS / "README.md").read_text()
-        assert f"{stem}-latin.woff2" in readme and f"wght {lo}–{hi}" in readme
+        for part in ("latin", "rupee"):
+            assert f'"instrument-sans-{part}.woff2", (400, 700)' in script
+            assert f"instrument-sans-{part}.woff2" in readme
+        assert '"Instrument Sans Fallback"' in script
+        assert '"Instrument Sans Fallback Android"' in script
+        assert "wght 400–700" in readme
 
+    def test_the_stack_names_its_fallbacks(self):
+        stack = " ".join(re.search(r"--font-sans:\s*([^;]+);", CSS).group(1).split())
+        assert stack.startswith(
+            '"Instrument Sans", "Instrument Sans Fallback", "Instrument Sans Fallback Android"')
 
-class TestTheStacks:
-    def test_each_stack_names_its_fallbacks(self):
-        stack = re.search(r"--font-sans:\s*([^;]+);", CSS).group(1)
-        assert stack.startswith('"Geist", "Geist Fallback", "Geist Fallback Android"')
-        title = re.search(r"--font-title:\s*([^;]+);", CSS).group(1)
-        assert title.startswith('"Bricolage Grotesque", "Bricolage Fallback", "Bricolage Fallback Android"')
-
-    def test_both_faces_are_preloaded_on_every_page_and_nothing_else_is(self):
+    def test_it_is_preloaded_on_every_page_and_nothing_else_is(self):
         preloads = re.findall(r'<link\s+rel="preload"[^>]*href="([^"]+)"[^>]*>', INDEX_HTML)
-        assert sorted(p.rsplit("/", 1)[1] for p in preloads) == [
-            "bricolage-grotesque-latin.woff2", "geist-latin.woff2"]
+        assert [p.rsplit("/", 1)[1] for p in preloads] == ["instrument-sans-latin.woff2"]
 
 
 # ---------------------------------------------------------------------------
@@ -157,7 +150,7 @@ class TestTheScope:
         """`font-serif` is still in the odd shared primitive. It must not be a
         way back to a second text face."""
         assert "--font-serif: var(--font-sans);" in CSS
-        for gone in ("--font-display", "--font-label", "--font-app", "--mkt-"):
+        for gone in ("--font-display", "--font-label", "--font-app", "--font-title", "--mkt-"):
             assert gone not in CSS, gone
 
     def test_nothing_names_a_family_outside_the_tokens(self):
@@ -168,7 +161,7 @@ class TestTheScope:
             assert decl.strip().startswith("var(--font-"), decl
         for p in list(APP_ONLY) + list(SHARED):
             code = code_of(p.read_text())
-            assert not re.search(r"Fraunces|Inter Tight|JetBrains|fontFamily", code), p.relative_to(SRC)
+            assert not re.search(r"Fraunces|Inter Tight|JetBrains|Bricolage|Geist|fontFamily", code), p.relative_to(SRC)
 
     def test_the_sizes_inside_it(self):
         """Body 15px, meta 13–13.5px, labels 12.5px — and nothing below 12px,
@@ -187,7 +180,7 @@ class TestTheScope:
         tw = (FRONTEND / "tailwind.config.js").read_text()
         assert 'label: ["var(--text-label)", { lineHeight: "1.4", fontWeight: "600" }]' in tw
 
-    def test_a_heading_inside_it_is_geist_semibold_and_yields_to_a_class(self):
+    def test_a_heading_inside_it_is_semibold_and_yields_to_a_class(self):
         body = _block('[data-surface="app"] :where(h1, h2, h3, h4, h5)')
         assert "font-weight: 600;" in body
         assert ":where(" in '[data-surface="app"] :where(h1, h2, h3, h4, h5)'
@@ -221,10 +214,9 @@ class TestTheAppsOwnFiles:
         assert len(APP_ONLY) >= 120
 
     def test_no_font_serif_by_class(self):
-        """`font-serif` points at Geist inside the scope anyway; in a file
+        """`font-serif` points at the sans inside the scope anyway; in a file
         that only renders there it is a word that says the opposite of what
-        happens. The way to the display face is `.app-title` and
-        `.app-figure`."""
+        happens."""
         assert not _offenders(APP_ONLY, r"\bfont-serif\b")
 
     def test_labels_are_sentence_case_and_untracked(self):
@@ -252,12 +244,12 @@ class TestTheAppsOwnFiles:
         assert not _offenders(list(APP_ONLY) + list(SHARED),
                               r"\bfont-(?:thin|extralight|light|black)\b|\bfont-\[[1-3]00\]")
 
-    def test_figures_are_tabular_and_heavy(self):
+    def test_figures_are_tabular_and_semibold(self):
         """Every figure is tabular already (set once on the document); a stat
-        is Bricolage Grotesque 700 at -0.035em through `.app-figure`."""
+        is semibold and slightly tightened through `.app-figure`."""
         m = re.search(r"\.app-figure\s*\{([^}]*)\}", CSS)
         assert m, "no .app-figure"
-        for d in ("font-family: var(--font-title);", "font-weight: 700;", "letter-spacing: -0.035em;", "font-variant-numeric: tabular-nums;"):
+        for d in ("font-weight: 600;", "letter-spacing: -0.02em;", "font-variant-numeric: tabular-nums;"):
             assert d in m.group(1), d
         html = re.search(r"html\s*\{\s*font-variant-numeric:\s*tabular-nums;", CSS)
         assert html, "the document-wide tabular rule moved"
@@ -276,6 +268,7 @@ TITLE_OWNERS = {
     "components/admin/DetailPage.jsx": (1, "every admin detail page's title, through DetailShell"),
     "components/admin/shared.jsx": (1, "every console section's header"),
     "components/admin/MorePage.jsx": (1, "the page behind the More tab"),
+    "components/admin/campaign/CampaignPoster.jsx": (1, "the campaign on its own page"),
     "components/admin/console/ListDetail.jsx": (
         2, "a record page's opening card, and the name at the top of an open row's detail"),
     "components/admin/console/TopNav.jsx": (1, "the phone's menu, a sheet over the page"),
@@ -309,10 +302,9 @@ def _titles(path: Path):
 
 
 class TestOneTitle:
-    def test_the_class_is_bricolage_700_and_never_below_28px(self):
+    def test_the_class_is_semibold_and_never_below_28px(self):
         body = re.search(r"\.app-title\s*\{([^}]*)\}", CSS).group(1)
-        assert "font-family: var(--font-title);" in body
-        assert "font-weight: 700;" in body
+        assert "font-weight: 600;" in body
         lo = re.search(r"font-size:\s*clamp\(([^,]+),", body).group(1)
         assert _px(lo) >= 28, lo
 
@@ -339,9 +331,6 @@ class TestOneTitle:
                 tag = code[tag_start:code.find(">", at)]
                 assert re.match(r"<(h1|h2|Dialog\.Title|Name)\b", tag), (rel, tag[:60])
                 cls = re.search(r'"([^"]*app-title[^"]*)"', tag).group(1)
-                # A record page's opening card sets its name larger still. It
-                # starts at the class's own ceiling, so the floor holds.
-                cls = re.sub(r"md:!text-\[clamp\(2\.625rem,[^\]]*\]", "", cls)
                 for bad in (r"\btext-(?:xs|sm|base|lg|xl|\dxl|h\d|body|meta|label|fluid|\[)",
                             r"\bfont-(?:normal|medium|semibold|bold|extrabold)\b",
                             r"\btracking-", r"\bleading-"):

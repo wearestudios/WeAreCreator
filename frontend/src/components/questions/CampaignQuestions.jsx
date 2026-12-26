@@ -150,7 +150,7 @@ export default function CampaignQuestions({ campaignId }) {
                                     onClick={send}
                                     disabled={sending || !draft.trim()}
                                     data-testid={QUESTIONS.send}
-                                    className="h-11 rounded-pill bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
+                                    className="h-11 rounded-control bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
                                 >
                                     {sending ? (
                                         <Loader2 className="h-4 w-4 animate-spin" />

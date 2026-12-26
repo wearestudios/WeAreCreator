@@ -84,7 +84,7 @@ export default function BriefWriter({ status, hasDraft, onDraft }) {
                     onClick={draft}
                     disabled={busy || spent || text.trim().length < 8}
                     data-testid="brief-writer-submit"
-                    className="h-11 w-full flex-none rounded-pill bg-muted px-5 text-body font-semibold transition-colors duration-150 hover:bg-border disabled:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
+                    className="h-11 w-full flex-none rounded-control bg-muted px-5 text-body font-semibold transition-colors duration-150 hover:bg-border disabled:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
                 >
                     {busy ? "Drafting…" : hasDraft ? "Regenerate" : "Fill the form"}
                 </button>
@@ -131,7 +131,7 @@ export function AiMark({ on, testid }) {
     return (
         <span
             data-testid={testid}
-            className="ml-2 inline-flex items-center gap-1 rounded-pill bg-muted px-2 py-0.5 align-middle text-meta normal-case tracking-normal text-muted-foreground"
+            className="ml-2 inline-flex items-center gap-1 rounded-chip bg-muted px-2 py-0.5 align-middle text-meta normal-case tracking-normal text-muted-foreground"
         >
             <Sparkles className="h-3 w-3" aria-hidden />
             AI draft

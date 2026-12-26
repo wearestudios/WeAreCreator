@@ -105,7 +105,7 @@ const Lead = ({ lead, wide }) => (
     <section
         data-testid={IDS.lead}
         className={cn(
-            "flex h-full flex-col justify-between gap-8 rounded-[1.75rem] bg-card p-6 shadow-card md:p-8",
+            "flex h-full flex-col justify-between gap-8 rounded-xl bg-card p-6 shadow-card md:p-8",
             wide ? "min-h-[17rem]" : "min-h-[19rem] lg:min-h-[27rem]",
         )}
     >
@@ -146,7 +146,7 @@ const NextShoot = ({ shoot }) => {
         <Link
             to={`/brand/campaigns/${shoot.campaign_id}/applicants`}
             data-testid={IDS.nextShoot}
-            className={cn("block h-full rounded-[1.75rem]", FOCUS)}
+            className={cn("block h-full rounded-xl", FOCUS)}
         >
             <BriefPhoto
                 campaign={{
@@ -175,8 +175,8 @@ const HomeSkeleton = () => (
     <div data-testid="brand-dashboard-skeleton" aria-hidden="true">
         <Skeleton className="h-11 w-2/3 max-w-md" />
         <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-            <Skeleton className="min-h-[19rem] rounded-[1.75rem] lg:min-h-[27rem]" />
-            <Skeleton className="min-h-[22rem] rounded-[1.75rem] lg:min-h-[27rem]" />
+            <Skeleton className="min-h-[19rem] rounded-xl lg:min-h-[27rem]" />
+            <Skeleton className="min-h-[22rem] rounded-xl lg:min-h-[27rem]" />
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {[0, 1, 2].map((i) => (
@@ -231,7 +231,7 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                         {justOnboarded && (
                             <section
                                 data-testid="brand-what-happens-next"
-                                className="rounded-[1.75rem] bg-card p-6 shadow-card md:p-8"
+                                className="rounded-xl bg-card p-6 shadow-card md:p-8"
                             >
                                 <h2 className="text-h3">What happens next</h2>
                                 <ol className="mt-4 grid gap-4 text-body leading-relaxed md:grid-cols-3 md:gap-8">

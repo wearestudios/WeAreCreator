@@ -1120,7 +1120,7 @@ export default function PostCampaign() {
                                             aria-label={`Remove time slot ${i + 1}`}
                                             data-testid={`pc-sitting-remove-${i}`}
                                             onClick={() => setSittings(sittings.filter((_, j) => j !== i))}
-                                            className={`-mr-2 grid h-11 w-11 flex-none place-items-center rounded-pill hover:bg-muted ${FOCUS}`}
+                                            className={`-mr-2 grid h-11 w-11 flex-none place-items-center rounded-control hover:bg-muted ${FOCUS}`}
                                         >
                                             <X aria-hidden="true" className="h-4 w-4" />
                                         </button>
@@ -1592,7 +1592,7 @@ export default function PostCampaign() {
                                     .map((t) => (
                                         <span
                                             key={t}
-                                            className="rounded-pill bg-card px-3 py-1 text-meta font-medium text-foreground"
+                                            className="rounded-chip bg-card px-3 py-1 text-meta font-medium text-foreground"
                                         >
                                             {t}
                                         </span>
@@ -1643,7 +1643,7 @@ export default function PostCampaign() {
                                 data-testid="pc-save-draft-btn"
                                 onClick={(e) => submit(e, "draft")}
                                 disabled={submitting || savingDraft}
-                                className={`h-[3.25rem] flex-1 whitespace-nowrap rounded-pill border border-border bg-card px-5 text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60 ${FOCUS}`}
+                                className={`h-[3.25rem] flex-1 whitespace-nowrap rounded-control border border-line bg-card px-5 text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60 ${FOCUS}`}
                             >
                                 {savingDraft ? "Saving…" : "Save draft"}
                             </button>
@@ -1654,7 +1654,7 @@ export default function PostCampaign() {
                             // Disabled rather than allowed and refused: the reason
                             // is on screen directly above it.
                             disabled={submitting || savingDraft || blocked}
-                            className={`h-[3.25rem] flex-[1.3] whitespace-nowrap rounded-pill bg-primary px-5 text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-50 ${FOCUS}`}
+                            className={`h-[3.25rem] flex-[1.3] whitespace-nowrap rounded-control bg-primary px-5 text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-50 ${FOCUS}`}
                         >
                             {submitting
                                 ? isDraftOrNew

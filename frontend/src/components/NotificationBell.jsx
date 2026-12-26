@@ -111,7 +111,7 @@ export const NotificationBell = ({ className }) => {
                     className={
                         className
                             ? `relative ${className}`
-                            : "relative grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-tint/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:h-9 md:w-9"
+                            : "relative grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-200 hover:bg-tint/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:h-9 md:w-9"
                     }
                 >
                     <Bell className="h-4 w-4" />

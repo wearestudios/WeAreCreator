@@ -124,7 +124,7 @@ export default function InstagramCallback() {
                                 onClick={retry}
                                 disabled={retrying}
                                 data-testid={IDS.retry}
-                                className="h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                                className="h-12 rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 {retrying ? (
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -162,7 +162,7 @@ export default function InstagramCallback() {
                                 onClick={retry}
                                 disabled={retrying}
                                 data-testid={IDS.retry}
-                                className="h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                                className="h-12 rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 {retrying ? (
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

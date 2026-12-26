@@ -109,74 +109,74 @@ export { categoryLabel } from "@/lib/categories";
 // a pill naming one state is a different job from a bar naming the journey.
 
 export const STATE_META = {
-    applied: { label: "Applied", tone: "bg-state-pending-wash text-state-pending border-state-pending/30" },
-    verified: { label: "Under review", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
-    accepted: { label: "Accepted", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
+    applied: { label: "Applied", tone: "bg-muted text-foreground" },
+    verified: { label: "Under review", tone: "bg-state-pending-wash text-state-pending" },
+    accepted: { label: "Accepted", tone: "bg-state-pending-wash text-state-pending" },
     commercial_agreed: {
         label: "Fee agreed",
-        tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
+        tone: "bg-state-pending-wash text-state-pending",
     },
     slot_booked: {
         label: "Time booked",
-        tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
+        tone: "bg-state-approved-wash text-state-approved",
     },
-    attended: { label: "Attended", tone: "bg-state-done-wash text-state-done border-state-done/30" },
+    attended: { label: "Attended", tone: "bg-muted text-foreground" },
     address_confirmed: {
         label: "Address confirmed",
-        tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
+        tone: "bg-muted text-foreground",
     },
     dispatched: {
         label: "Parcel sent",
-        tone: "bg-state-progress-wash text-state-progress border-state-progress/30",
+        tone: "bg-muted text-foreground",
     },
-    received: { label: "Arrived", tone: "Received" },
+    received: { label: "Arrived", tone: "bg-muted text-foreground" },
     draft_submitted: {
         label: "Draft in review",
-        tone: "bg-state-done-wash text-state-done border-state-done/30",
+        tone: "bg-state-pending-wash text-state-pending",
     },
     draft_approved: {
         label: "Draft approved",
-        tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
+        tone: "bg-state-approved-wash text-state-approved",
     },
     content_submitted: {
         label: "Content in review",
-        tone: "bg-state-done-wash text-state-done border-state-done/30",
+        tone: "bg-state-pending-wash text-state-pending",
     },
     content_approved: {
         label: "Approved",
-        tone: "bg-state-approved-wash text-state-approved border-state-approved/30",
+        tone: "bg-state-approved-wash text-state-approved",
     },
-    in_payment: { label: "In payment", tone: "bg-primary/15 text-foreground border-primary/30" },
-    closed: { label: "Paid", tone: "bg-muted text-muted-foreground border-input" },
+    in_payment: { label: "In payment", tone: "bg-state-pending-wash text-state-pending" },
+    closed: { label: "Paid", tone: "bg-state-approved-wash text-state-approved" },
     // A barter collaboration closes at approval with nothing paid, so "Paid"
     // would be the one false word on the row. Not a server state — the
     // Finished list picks it off the row's compensation type.
-    closed_barter: { label: "Finished", tone: "Completed" },
+    closed_barter: { label: "Finished", tone: "bg-state-approved-wash text-state-approved" },
     // Deliberately not "rejected". A brand picking someone else is not a
     // verdict on the creator, and the word it is given shouldn't imply one.
-    declined: { label: "Not selected", tone: "bg-muted text-muted-foreground border-input" },
-    cancelled: { label: "Cancelled", tone: "bg-muted text-muted-foreground border-input" },
+    declined: { label: "Not selected", tone: "bg-muted text-muted-foreground" },
+    cancelled: { label: "Cancelled", tone: "bg-state-rejected-wash text-state-rejected" },
     // The other two exits. Both rendered as the raw state word before —
     // "withdrawn" and "expired" in lower case on a creator's own list.
     // Withdrawn is theirs and no black mark; expired is nobody answering,
     // said the way `_PROCESS_BANNERS` says it rather than as a rejection.
-    withdrawn: { label: "Withdrawn", tone: "bg-muted text-muted-foreground border-input" },
-    expired: { label: "Expired", tone: "bg-muted text-muted-foreground border-input" },
-    pending: { label: "Pending", tone: "bg-state-pending-wash text-state-pending border-state-pending/30" },
-    paid: { label: "Paid", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    refunded: { label: "Refunded", tone: "bg-muted text-muted-foreground border-input" },
+    withdrawn: { label: "Withdrawn", tone: "bg-muted text-muted-foreground" },
+    expired: { label: "Expired", tone: "bg-muted text-muted-foreground" },
+    pending: { label: "Pending", tone: "bg-state-pending-wash text-state-pending" },
+    paid: { label: "Paid", tone: "bg-state-approved-wash text-state-approved" },
+    refunded: { label: "Refunded", tone: "bg-muted text-muted-foreground" },
 };
 
 export const StatePill = ({ state, testid }) => {
     const meta = STATE_META[state] || {
         label: state,
-        tone: "bg-muted text-muted-foreground border-input",
+        tone: "bg-muted text-muted-foreground",
     };
     return (
         <span
             data-testid={testid || `state-pill-${state}`}
             className={
-                "inline-flex flex-none items-center rounded-pill border px-2.5 py-1 text-label " +
+                "inline-flex flex-none items-center rounded-chip px-2.5 py-1 text-label " +
                 meta.tone
             }
         >
@@ -257,11 +257,11 @@ export const CardSkeleton = () => (
         </div>
         {[0, 1, 2, 3].map((i) => (
             <div key={i} className="mt-4 flex items-center gap-4">
-                <Skeleton className="h-9 w-9 flex-none rounded-pill" />
+                <Skeleton className="h-9 w-9 flex-none rounded-full" />
                 <Skeleton className="h-4 w-1/2" />
             </div>
         ))}
-        <Skeleton className="mt-6 h-[3.25rem] w-full rounded-pill" />
+        <Skeleton className="mt-6 h-[3.25rem] w-full rounded-control" />
     </div>
 );
 
@@ -271,7 +271,7 @@ export const HomeSkeleton = ({ testid }) => (
         data-testid={testid}
         className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start"
     >
-        <Skeleton className="min-h-[26rem] rounded-[1.75rem] lg:min-h-[32rem]" />
+        <Skeleton className="min-h-[26rem] rounded-xl lg:min-h-[32rem]" />
         <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
                 <Skeleton className="min-h-[8.5rem] rounded-xl" />

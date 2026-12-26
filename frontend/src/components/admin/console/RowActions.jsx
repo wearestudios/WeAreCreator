@@ -28,7 +28,7 @@ export function RowButton({ children, onClick, disabled, testid, tone = "plain",
             disabled={disabled}
             title={title}
             data-testid={testid}
-            className={`h-9 whitespace-nowrap rounded-pill border px-3.5 font-medium ${TEXT.meta} ${CALM} disabled:opacity-40 ${FOCUS} ${
+            className={`h-9 whitespace-nowrap rounded-control border px-3.5 font-medium ${TEXT.meta} ${CALM} disabled:opacity-40 ${FOCUS} ${
                 TONES[tone] || TONES.plain
             }`}
         >
@@ -44,7 +44,7 @@ export function PeekButton({ children, onClick, disabled, testid, tone = "plain"
             onClick={onClick}
             disabled={disabled}
             data-testid={testid}
-            className={`inline-flex items-center h-11 gap-1.5 whitespace-nowrap rounded-pill border px-[1.125rem] font-medium ${TEXT.body} ${CALM} disabled:opacity-40 ${FOCUS} ${
+            className={`inline-flex items-center h-11 gap-1.5 whitespace-nowrap rounded-control border px-[1.125rem] font-medium ${TEXT.body} ${CALM} disabled:opacity-40 ${FOCUS} ${
                 TONES[tone] || TONES.plain
             }`}
         >

@@ -154,7 +154,7 @@ export default function QuestionThread({
                             onClick={reply}
                             disabled={sending || !draft.trim()}
                             data-testid={QUESTIONS.replySend}
-                            className="h-11 rounded-pill bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
+                            className="h-11 rounded-control bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
                         >
                             {sending ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />

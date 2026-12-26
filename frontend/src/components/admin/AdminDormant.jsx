@@ -108,7 +108,7 @@ export default function AdminDormant() {
                     </div>
                     <Link
                         to="/admin/unfinished"
-                        className={`inline-flex h-12 items-center rounded-pill bg-foreground px-6 text-body font-semibold text-background ${CALM} ${FOCUS}`}
+                        className={`inline-flex h-12 items-center rounded-control bg-foreground px-6 text-body font-semibold text-background ${CALM} ${FOCUS}`}
                     >
                         See who
                     </Link>

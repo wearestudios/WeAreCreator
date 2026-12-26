@@ -98,7 +98,7 @@ export default function CampaignRow({ campaign: c }) {
                 {flagged && (
                     <span
                         data-testid={IDS.cardAttention(c.id)}
-                        className="mt-1.5 inline-block rounded-pill bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
+                        className="mt-1.5 inline-block rounded-chip bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
                     >
                         {worst.text}
                     </span>

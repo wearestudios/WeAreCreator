@@ -166,7 +166,7 @@ export default function Invitations({ invitations, onChanged }) {
                                         disabled={busyId === invite.id}
                                         onClick={() => decline(invite)}
                                         data-testid={IDS.invitationDecline(invite.id)}
-                                        className="h-[3.25rem] rounded-pill text-body font-semibold"
+                                        className="h-[3.25rem] rounded-control text-body font-semibold"
                                     >
                                         {busyId === invite.id ? (
                                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -178,7 +178,7 @@ export default function Invitations({ invitations, onChanged }) {
                                         type="button"
                                         onClick={() => openAccept(invite)}
                                         data-testid={IDS.invitationAccept(invite.id)}
-                                        className="h-[3.25rem] rounded-pill text-body font-semibold"
+                                        className="h-[3.25rem] rounded-control text-body font-semibold"
                                     >
                                         Accept
                                     </Button>
@@ -248,7 +248,7 @@ export default function Invitations({ invitations, onChanged }) {
                             type="button"
                             variant="outline"
                             onClick={() => setAccepting(null)}
-                            className="h-12 rounded-pill border-input bg-transparent px-5 sm:h-11"
+                            className="h-12 rounded-control border-input bg-transparent px-5 sm:h-11"
                         >
                             Back
                         </Button>
@@ -257,7 +257,7 @@ export default function Invitations({ invitations, onChanged }) {
                             onClick={accept}
                             disabled={submitting}
                             data-testid={IDS.invitationSubmit}
-                            className="h-12 rounded-pill bg-primary px-6 text-primary-foreground hover:bg-primary/90 sm:h-11"
+                            className="h-12 rounded-control bg-primary px-6 text-primary-foreground hover:bg-primary/90 sm:h-11"
                         >
                             {submitting ? (
                                 <>

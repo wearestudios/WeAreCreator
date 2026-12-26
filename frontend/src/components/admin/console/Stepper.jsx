@@ -6,7 +6,7 @@ import React from "react";
 import { Minus, Plus } from "lucide-react";
 
 const ROUND =
-    "flex h-11 w-11 flex-none items-center justify-center rounded-full bg-muted text-foreground transition-colors duration-150 hover:bg-border disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "flex h-11 w-11 flex-none items-center justify-center rounded-control bg-muted text-foreground transition-colors duration-150 hover:bg-border disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export default function Stepper({ label, value, onChange, min, max, step = 1, disabled, testid }) {
     const n = Number(value);
@@ -36,7 +36,7 @@ export default function Stepper({ label, value, onChange, min, max, step = 1, di
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 data-testid={testid}
-                className="app-figure stepper-input h-11 w-16 rounded-md bg-transparent text-center text-[1.625rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="app-figure stepper-input h-11 w-16 rounded-md bg-transparent text-center text-[1.375rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <button
                 type="button"

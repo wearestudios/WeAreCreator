@@ -334,7 +334,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                             <Button
                                 type="button"
                                 data-testid={IDS.reportDone}
-                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                                className="rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 Done
                             </Button>
@@ -352,7 +352,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                                     type="button"
                                     variant="outline"
                                     data-testid={IDS.cancel}
-                                    className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                                    className="rounded-control border-line bg-transparent hover:bg-tint/5"
                                 >
                                     Cancel
                                 </Button>
@@ -362,7 +362,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                                 onClick={send}
                                 disabled={sending || selected.length === 0}
                                 data-testid={IDS.submit}
-                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                                className="rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 {sending ? (
                                     <>

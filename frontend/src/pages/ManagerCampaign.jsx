@@ -57,13 +57,13 @@ import {
 
 /** The quieter jobs beside the red one. */
 const SIDE_BUTTON = cn(
-    "flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-pill border border-border bg-card px-6 text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60",
+    "flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-control border border-line bg-card px-6 text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60",
     FOCUS,
 );
 
 /** A round control on a row, big enough for a thumb. */
 const ROUND = cn(
-    "grid h-12 w-12 flex-none place-items-center rounded-pill bg-muted text-foreground transition-colors duration-150 hover:bg-border disabled:opacity-60",
+    "grid h-12 w-12 flex-none place-items-center rounded-control bg-muted text-foreground transition-colors duration-150 hover:bg-border disabled:opacity-60",
     FOCUS,
 );
 
@@ -285,7 +285,7 @@ export default function ManagerCampaign() {
                         aria-pressed={true}
                         aria-label="Close check-in"
                         data-testid={IDS.dayOfToggle}
-                        className={`grid h-11 w-11 flex-none place-items-center rounded-pill bg-foreground text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`}
+                        className={`grid h-11 w-11 flex-none place-items-center rounded-control bg-foreground text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`}
                     >
                         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -315,7 +315,7 @@ export default function ManagerCampaign() {
                             <Skeleton className="h-11 w-11 flex-none rounded-full" />
                             <Skeleton className="h-10 w-64 rounded-md" />
                         </div>
-                        <Skeleton className="mb-4 h-11 w-72 rounded-full" />
+                        <Skeleton className="mb-4 h-11 w-72 rounded-control" />
                         <div className="space-y-3">
                             {[0, 1, 2, 3].map((n) => (
                                 <Skeleton key={n} className="h-[5.25rem] rounded-xl" />
@@ -357,7 +357,7 @@ export default function ManagerCampaign() {
                                             onClick={() => setTab(t.key)}
                                             data-testid={IDS.tab(t.key)}
                                             className={cn(
-                                                "h-11 flex-none rounded-pill border px-5 text-body font-medium transition-colors duration-150",
+                                                "h-11 flex-none rounded-control border px-5 text-body font-medium transition-colors duration-150",
                                                 on
                                                     ? "border-foreground bg-foreground text-background"
                                                     : "border-border bg-card hover:bg-muted",
@@ -526,7 +526,7 @@ function RosterList({ rows, delivery, onRecord }) {
                             {r.slot_pending && (
                                 <span
                                     data-testid={ROSTER_IDS.rowPending(r.collaboration_id)}
-                                    className="rounded-pill bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
+                                    className="rounded-chip bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
                                 >
                                     To confirm
                                 </span>
@@ -545,7 +545,7 @@ function RosterList({ rows, delivery, onRecord }) {
                                             ? `${r.on_behalf.slot_booked.by_name || "WeAre"}: ${r.on_behalf.slot_booked.reason}`
                                             : undefined
                                     }
-                                    className="rounded-pill bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
+                                    className="rounded-chip bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
                                 >
                                     Booked by WeAre on their behalf
                                 </span>

@@ -249,7 +249,7 @@ const Focus = ({ focus }) => (
     <section
         data-testid={IDS.focus}
         className={
-            "relative flex flex-col justify-end overflow-hidden rounded-[1.75rem] bg-foreground " +
+            "relative flex flex-col justify-end overflow-hidden rounded-xl bg-foreground " +
             // With no photograph to show, a tall card is an empty one.
             (focus.campaign ? "min-h-[26rem] lg:min-h-[32rem]" : "min-h-[15rem] lg:min-h-[20rem]")
         }

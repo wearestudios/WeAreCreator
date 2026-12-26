@@ -102,7 +102,7 @@ export function PeekPanel({
                         <Dialog.Close
                             data-testid={IDS.close}
                             aria-label="Close"
-                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-pill border border-border bg-card ${CALM} hover:bg-muted ${FOCUS}`}
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-control border border-line bg-card ${CALM} hover:bg-muted ${FOCUS}`}
                         >
                             <X className="h-4 w-4" />
                         </Dialog.Close>
@@ -116,7 +116,7 @@ export function PeekPanel({
                             <Link
                                 to={href}
                                 data-testid={IDS.openFull}
-                                className={`${flush ? "w-full justify-center" : "ml-auto border border-border bg-card px-[1.125rem]"} inline-flex h-11 items-center gap-1.5 rounded-pill font-medium ${TEXT.body} ${CALM} hover:bg-muted ${FOCUS}`}
+                                className={`${flush ? "w-full justify-center" : "ml-auto border border-line bg-card px-[1.125rem]"} inline-flex h-11 items-center gap-1.5 rounded-control font-medium ${TEXT.body} ${CALM} hover:bg-muted ${FOCUS}`}
                             >
                                 Open full page
                                 <ExternalLink className="h-3.5 w-3.5" />

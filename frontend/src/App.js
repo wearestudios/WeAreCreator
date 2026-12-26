@@ -688,7 +688,7 @@ function App() {
                             info: "border-l-2 border-l-sky-400",
                             warning: "border-l-2 border-l-amber-400",
                             actionButton:
-                                "rounded-full bg-primary px-3 text-primary-foreground hover:bg-primary-hover",
+                                "rounded-control bg-primary px-3 text-primary-foreground hover:bg-primary-hover",
                             closeButton:
                                 "border-border bg-card text-muted-foreground hover:text-foreground",
                         },

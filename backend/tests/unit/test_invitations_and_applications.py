@@ -467,7 +467,7 @@ def test_an_answered_invitation_is_not_offered_again_by_the_ui():
 
 def test_both_applicant_boards_render_the_invited_group():
     admin = no_comments(
-        FRONTEND / "src" / "components" / "admin" / "CampaignDetailPage.jsx"
+        FRONTEND / "src" / "components" / "admin" / "campaign" / "CampaignCreators.jsx"
     )
     assert '{ key: "invited"' in admin
 

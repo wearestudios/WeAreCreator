@@ -36,7 +36,7 @@ function Lead({ campaign: c, today }) {
                         data-testid={IDS.cardCall(c.id)}
                         aria-label={`Call the venue contact for ${c.title}`}
                         className={cn(
-                            "grid h-12 w-12 place-items-center rounded-pill bg-card text-foreground transition-colors duration-150 hover:bg-muted",
+                            "grid h-12 w-12 place-items-center rounded-control bg-card text-foreground transition-colors duration-150 hover:bg-muted",
                             FOCUS,
                         )}
                     >
@@ -73,7 +73,7 @@ function Lead({ campaign: c, today }) {
 function HomeSkeleton() {
     return (
         <div data-testid={IDS.skeleton} aria-hidden="true" className="grid gap-4 lg:grid-cols-2">
-            <Skeleton className="h-[23rem] rounded-[1.75rem] lg:h-[30rem]" />
+            <Skeleton className="h-[23rem] rounded-xl lg:h-[30rem]" />
             <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                     <Skeleton className="h-[8.5rem] rounded-xl" />

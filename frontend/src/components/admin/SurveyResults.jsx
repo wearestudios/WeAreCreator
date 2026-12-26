@@ -58,7 +58,7 @@ function ClosedQuestion({ field, block, question }) {
                             </span>
                             <span className="col-span-2 h-2.5">
                                 <span
-                                    className={`block h-full rounded-pill ${n === top ? "bg-primary" : "bg-chart-quiet"}`}
+                                    className={`block h-full rounded-full ${n === top ? "bg-foreground" : "bg-chart-quiet"}`}
                                     style={{ width: `${pct(n, block.answered)}%` }}
                                 />
                             </span>
@@ -156,7 +156,7 @@ export default function SurveyResults() {
                     onClick={download}
                     disabled={busy}
                     data-testid={IDS.export}
-                    className={`inline-flex h-12 items-center gap-2 rounded-pill bg-foreground px-6 text-meta font-semibold text-background disabled:opacity-60 ${CALM} ${FOCUS}`}
+                    className={`inline-flex h-12 items-center gap-2 rounded-control bg-foreground px-6 text-meta font-semibold text-background disabled:opacity-60 ${CALM} ${FOCUS}`}
                 >
                     {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
                     Download answers
@@ -211,7 +211,7 @@ export default function SurveyResults() {
                     </div>
 
                     <div className="mt-10 space-y-4">
-                        <h2 className="app-name text-[1.75rem]">Written answers</h2>
+                        <h2 className="app-name text-[1.375rem]">Written answers</h2>
                         {/* Said where the text is read: these are the one part
                             of a response that may carry a name somebody typed. */}
                         <p data-testid={IDS.warning} className="text-meta text-muted-foreground">

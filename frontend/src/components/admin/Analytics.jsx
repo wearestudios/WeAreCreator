@@ -58,7 +58,7 @@ function Bars({ title, rows, valueKey, format = pct, max, name = (k) => k }) {
                         </div>
                         <div aria-hidden="true" className="mt-1.5 h-3">
                             <div
-                                className={`h-full rounded-pill ${i === lead ? "bg-primary" : "bg-chart-quiet"}`}
+                                className={`h-full rounded-full ${i === lead ? "bg-foreground" : "bg-chart-quiet"}`}
                                 style={{
                                     width: `${Math.min(100, ((Number(r[valueKey]) || 0) / ceiling) * 100)}%`,
                                 }}
@@ -82,13 +82,13 @@ function Ratio({ title, value, facts, note, onExport, children }) {
                         type="button"
                         onClick={onExport}
                         aria-label={`Download ${title.toLowerCase()}`}
-                        className={`-mr-2 -mt-2 grid h-11 w-11 flex-none place-items-center rounded-pill hover:bg-muted ${CALM} ${FOCUS}`}
+                        className={`-mr-2 -mt-2 grid h-11 w-11 flex-none place-items-center rounded-control hover:bg-muted ${CALM} ${FOCUS}`}
                     >
                         <Download className="h-4 w-4" aria-hidden="true" />
                     </button>
                 )}
             </div>
-            <p className="app-figure mt-3 text-[3rem] leading-none">{value}</p>
+            <p className="app-figure mt-3 text-[1.75rem] leading-none">{value}</p>
             <p className="mt-3 text-body text-muted-foreground">{facts}</p>
             {note && <p className="mt-2 text-meta text-muted-foreground">{note}</p>}
             {children}
@@ -212,7 +212,7 @@ export default function Analytics() {
                 disabled={busy}
                 data-testid="analytics-refresh"
                 onClick={recompute}
-                className={`inline-flex h-11 items-center justify-center gap-2 rounded-pill border border-border bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
+                className={`inline-flex h-11 items-center justify-center gap-2 rounded-control border border-line bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
             >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Update now
@@ -331,12 +331,12 @@ export default function Analytics() {
 
                 <section className="app-card min-w-0">
                     <div className="flex items-start justify-between gap-3">
-                        <h2 className="app-name text-[1.75rem]">Categories short of brands</h2>
+                        <h2 className="app-name text-[1.375rem]">Categories short of brands</h2>
                         <button
                             type="button"
                             onClick={() => exportKind("supply")}
                             aria-label="Download creators and campaigns by category"
-                            className={`-mr-2 -mt-1 grid h-11 w-11 flex-none place-items-center rounded-pill hover:bg-muted ${CALM} ${FOCUS}`}
+                            className={`-mr-2 -mt-1 grid h-11 w-11 flex-none place-items-center rounded-control hover:bg-muted ${CALM} ${FOCUS}`}
                         >
                             <Download className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -362,7 +362,7 @@ export default function Analytics() {
                 </section>
 
                 <section className="app-card min-w-0">
-                    <h2 className="app-name text-[1.75rem]">Categories short of creators</h2>
+                    <h2 className="app-name text-[1.375rem]">Categories short of creators</h2>
                     {supply.recruit_for.length ? (
                         <ul className="mt-3 divide-y divide-divider border-t border-divider">
                             {supply.recruit_for.slice(0, 8).map((r) => (

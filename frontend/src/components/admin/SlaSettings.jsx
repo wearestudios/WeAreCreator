@@ -69,7 +69,7 @@ export default function SlaSettings() {
     // The heading is not something this page has to fetch, so it does not wait.
     const header = (
         <div>
-            <h2 className="app-name text-[1.75rem]">Reminders and deadlines</h2>
+            <h2 className="app-name text-[1.375rem]">Reminders and deadlines</h2>
             <p className="text-meta text-muted-foreground">
                 After this time we send a reminder and mark the item overdue.
             </p>

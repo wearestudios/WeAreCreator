@@ -2,6 +2,7 @@
 // campaign oversight view and the collaborations board render a state pill or a
 // rupee figure the same way rather than three ways.
 import React from "react";
+import { Link } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar } from "@/components/ui/calendar";
@@ -45,31 +46,31 @@ export const STATE_META = {
     // Not a collaboration state — there is no collaboration yet. It is what an
     // applicant board calls somebody we asked and who has not answered, and it
     // is here because that row sits in the same list as the real ones.
-    invited: { label: "Invited", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
-    applied: { label: "Applied", tone: "bg-state-pending-wash text-state-pending border-state-pending/30" },
-    verified: { label: "Verified", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
-    accepted: { label: "Accepted", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    commercial_agreed: { label: "Fee agreed", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    slot_booked: { label: "Time booked", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    attended: { label: "Attended", tone: "bg-state-done-wash text-state-done border-state-done/30" },
+    invited: { label: "Invited", tone: "bg-muted text-foreground" },
+    applied: { label: "Applied", tone: "bg-muted text-foreground" },
+    verified: { label: "Verified", tone: "bg-state-pending-wash text-state-pending" },
+    accepted: { label: "Accepted", tone: "bg-state-pending-wash text-state-pending" },
+    commercial_agreed: { label: "Fee agreed", tone: "bg-state-pending-wash text-state-pending" },
+    slot_booked: { label: "Time booked", tone: "bg-state-approved-wash text-state-approved" },
+    attended: { label: "Attended", tone: "bg-muted text-foreground" },
     // The delivery half. Same tones as the venue rungs they stand beside:
     // confirmed is agreed, in transit is in progress, arrived is done.
-    address_confirmed: { label: "Address confirmed", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    dispatched: { label: "Dispatched", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
-    received: { label: "Delivered", tone: "bg-state-done-wash text-state-done border-state-done/30" },
-    draft_submitted: { label: "Draft in review", tone: "bg-state-done-wash text-state-done border-state-done/30" },
-    draft_approved: { label: "Draft approved", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    content_submitted: { label: "Content submitted", tone: "bg-state-done-wash text-state-done border-state-done/30" },
-    content_approved: { label: "Content approved", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    in_payment: { label: "In payment", tone: "bg-primary/15 text-primary-ink border-primary/30" },
-    closed: { label: "Closed", tone: "bg-muted text-muted-foreground border-border" },
-    declined: { label: "Declined", tone: "bg-muted text-muted-foreground border-border" },
-    cancelled: { label: "Cancelled", tone: "bg-state-rejected-wash text-state-rejected border-state-rejected/25" },
+    address_confirmed: { label: "Address confirmed", tone: "bg-muted text-foreground" },
+    dispatched: { label: "Dispatched", tone: "bg-muted text-foreground" },
+    received: { label: "Delivered", tone: "bg-muted text-foreground" },
+    draft_submitted: { label: "Draft in review", tone: "bg-state-pending-wash text-state-pending" },
+    draft_approved: { label: "Draft approved", tone: "bg-state-approved-wash text-state-approved" },
+    content_submitted: { label: "Content submitted", tone: "bg-state-pending-wash text-state-pending" },
+    content_approved: { label: "Content approved", tone: "bg-state-approved-wash text-state-approved" },
+    in_payment: { label: "In payment", tone: "bg-state-pending-wash text-state-pending" },
+    closed: { label: "Closed", tone: "bg-muted text-muted-foreground" },
+    declined: { label: "Declined", tone: "bg-muted text-muted-foreground" },
+    cancelled: { label: "Cancelled", tone: "bg-state-rejected-wash text-state-rejected" },
     // The creator's own exit, and nobody's. Neither is a rejection, so neither
     // wears the red a decline does — a withdrawal happens before anybody is
     // committed, and an expiry is a decision that never got made.
-    withdrawn: { label: "Withdrawn", tone: "bg-muted text-muted-foreground border-border" },
-    expired: { label: "No answer", tone: "bg-muted text-muted-foreground border-border" },
+    withdrawn: { label: "Withdrawn", tone: "bg-muted text-muted-foreground" },
+    expired: { label: "No answer", tone: "bg-muted text-muted-foreground" },
 };
 
 /**
@@ -99,27 +100,27 @@ export const ADVANCE_VERB = {
 };
 
 export const CAMPAIGN_STATUS_META = {
-    draft: { label: "Draft", tone: "bg-muted text-muted-foreground border-border" },
+    draft: { label: "Draft", tone: "bg-muted text-muted-foreground" },
     pending_review: {
         label: "In review",
-        tone: "bg-state-pending-wash text-state-pending border-state-pending/30",
+        tone: "bg-state-pending-wash text-state-pending",
     },
-    rejected: { label: "Returned", tone: "bg-muted text-foreground border-border" },
-    upcoming: { label: "Upcoming", tone: "bg-state-progress-wash text-state-progress border-state-progress/30" },
-    open: { label: "Open", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    in_progress: { label: "In progress", tone: "bg-primary/15 text-primary-ink border-primary/30" },
+    rejected: { label: "Returned", tone: "bg-muted text-foreground" },
+    upcoming: { label: "Upcoming", tone: "bg-muted text-foreground" },
+    open: { label: "Open", tone: "bg-state-approved-wash text-state-approved" },
+    in_progress: { label: "In progress", tone: "bg-muted text-foreground" },
     paused: {
         label: "Paused",
-        tone: "bg-state-pending-wash text-state-pending border-state-pending/30",
+        tone: "bg-state-pending-wash text-state-pending",
     },
-    completed: { label: "Completed", tone: "bg-state-done-wash text-state-done border-state-done/30" },
-    closed: { label: "Closed", tone: "bg-muted text-muted-foreground border-border" },
+    completed: { label: "Completed", tone: "bg-muted text-foreground" },
+    closed: { label: "Closed", tone: "bg-muted text-muted-foreground" },
 };
 
 export const VERIFICATION_META = {
-    verified: { label: "Verified", tone: "bg-state-approved-wash text-state-approved border-state-approved/30" },
-    pending: { label: "Pending", tone: "bg-state-pending-wash text-state-pending border-state-pending/30" },
-    rejected: { label: "Rejected", tone: "bg-state-rejected-wash text-state-rejected border-state-rejected/25" },
+    verified: { label: "Verified", tone: "bg-state-approved-wash text-state-approved" },
+    pending: { label: "Pending", tone: "bg-state-pending-wash text-state-pending" },
+    rejected: { label: "Rejected", tone: "bg-state-rejected-wash text-state-rejected" },
 };
 
 // Campaigns you can still invite someone to. Mirrors INVITABLE_CAMPAIGN_STATUSES
@@ -182,13 +183,13 @@ export const formatCompact = (n) => {
 export const Pill = ({ meta, value, testid }) => {
     const m = meta[value] || {
         label: value || "—",
-        tone: "bg-muted text-muted-foreground border-border",
+        tone: "bg-muted text-muted-foreground",
     };
     return (
         <span
             data-testid={testid}
             className={
-                "inline-flex items-center rounded-full border px-2.5 py-1 text-label " +
+                "inline-flex items-center rounded-chip px-2.5 py-1 text-label " +
                 m.tone
             }
         >
@@ -252,7 +253,55 @@ export const PageHead = ({ title, children, testid }) => (
     </div>
 );
 
-/** A row of tabs drawn as pills; the one that is on is black. */
+/**
+ * The figures across the top of a screen, in one bordered strip.
+ *
+ * One strip rather than a card each, so six numbers read as one line. The
+ * cells are the caller's, and each opens the list it counted.
+ */
+export const FigureStrip = ({ children, columns, testid }) => (
+    <div
+        data-testid={testid}
+        className={`grid gap-px overflow-hidden rounded-xl border border-border bg-divider ${columns}`}
+    >
+        {children}
+    </div>
+);
+
+const FIGURE =
+    "flex min-w-0 flex-col items-start bg-card px-4 py-3.5 text-left transition-colors duration-150 hover:bg-wash " +
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+
+export const Figure = ({ label, value, note, late = false, to, onClick, testid }) => {
+    const body = (
+        <>
+            <span className="text-meta text-muted-foreground">{label}</span>
+            <span className="app-figure mt-1 text-[1.625rem] leading-tight">{value}</span>
+            {/* The line is always there, so a figure with nothing to add is
+                not a shorter cell than the one beside it. */}
+            <span
+                className={`mt-1.5 min-h-[1.5rem] text-label ${
+                    late && note
+                        ? "rounded-chip bg-state-rejected-wash px-2 py-0.5 text-state-rejected"
+                        : "font-normal text-foreground"
+                }`}
+            >
+                {note}
+            </span>
+        </>
+    );
+    return to ? (
+        <Link to={to} data-testid={testid} className={FIGURE}>
+            {body}
+        </Link>
+    ) : (
+        <button type="button" onClick={onClick} data-testid={testid} className={FIGURE}>
+            {body}
+        </button>
+    );
+};
+
+/** A row of tabs; the one that is on is black. */
 export const PillTabs = ({ tabs, value, onChange, testid, label }) => (
     <div role="tablist" aria-label={label} className="col-span-full flex max-w-full gap-2 overflow-x-auto">
         {tabs.map((t) => (
@@ -264,10 +313,10 @@ export const PillTabs = ({ tabs, value, onChange, testid, label }) => (
                 data-testid={testid?.(t.key)}
                 onClick={() => onChange(t.key)}
                 className={
-                    "h-11 flex-none rounded-pill border px-[1.125rem] text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
+                    "h-11 flex-none rounded-control border px-4 text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
                     (value === t.key
                         ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-card text-foreground hover:bg-muted")
+                        : "border-line bg-card text-foreground hover:bg-muted")
                 }
             >
                 {t.label}
@@ -291,7 +340,7 @@ export const FilterSelect = ({ label, value, onChange, options, testid, dense = 
             data-testid={testid}
             aria-label={label}
             className={
-                "w-full gap-2 rounded-pill border-border bg-card font-medium focus:ring-ring sm:w-auto sm:max-w-[15rem] " +
+                "w-full gap-2 rounded-control border-line bg-card font-medium focus:ring-ring sm:w-auto sm:max-w-[15rem] " +
                 (dense ? "h-11 px-4 text-meta md:h-10 " : "h-11 px-[1.125rem] text-body md:text-body ") +
                 className
             }
@@ -358,7 +407,7 @@ export const RowSkeleton = () => (
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-3 w-1/2" />
         </div>
-        <Skeleton className="h-6 w-24 flex-none rounded-full" />
+        <Skeleton className="h-6 w-24 flex-none rounded-chip" />
     </div>
 );
 
@@ -383,7 +432,7 @@ export const DateFilter = ({ value, onChange, label, testid, dense = false }) =>
                     className={
                         (dense
                             ? "inline-flex h-8 items-center gap-2 rounded border border-border bg-transparent px-2 text-meta transition-colors duration-150 hover:border-tint/25 "
-                            : "inline-flex h-11 items-center gap-2 rounded-pill border border-border bg-card px-4 text-body font-medium transition-colors duration-150 hover:bg-muted ") +
+                            : "inline-flex h-11 items-center gap-2 rounded-control border border-line bg-card px-4 text-body font-medium transition-colors duration-150 hover:bg-muted ") +
                         (value ? "text-foreground" : "text-muted-foreground")
                     }
                 >

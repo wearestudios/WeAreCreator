@@ -58,7 +58,7 @@ function IssuedPassword({ account, password, onDismiss }) {
     return (
         <div data-testid={MANAGER_IDS.issued} className="space-y-4">
             <DialogHeader className="text-left">
-                <DialogTitle className="app-name text-[1.75rem]">
+                <DialogTitle className="app-name text-[1.375rem]">
                     {account.name} can sign in
                 </DialogTitle>
                 <DialogDescription className="text-body text-muted-foreground">
@@ -157,7 +157,7 @@ function AddSomeone({ open, onClose, onAdded }) {
                 ) : (
                     <form onSubmit={submit} data-testid={ids.create} className="space-y-3">
                         <DialogHeader className="text-left">
-                            <DialogTitle className="app-name text-[1.75rem]">
+                            <DialogTitle className="app-name text-[1.375rem]">
                                 Add team member
                             </DialogTitle>
                             <DialogDescription className="text-body text-muted-foreground">
@@ -305,7 +305,7 @@ function ChangeBrands({ member, onClose, onChanged }) {
         <Dialog open={Boolean(member)} onOpenChange={(o) => !o && onClose()}>
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
                 <DialogHeader className="text-left">
-                    <DialogTitle className="app-name text-[1.75rem]">
+                    <DialogTitle className="app-name text-[1.375rem]">
                         {member?.name}'s brands
                     </DialogTitle>
                     <DialogDescription className="text-body text-muted-foreground">
@@ -352,7 +352,7 @@ function ChangeBrands({ member, onClose, onChanged }) {
 function People({ title, sees, rows, empty, testid, children }) {
     return (
         <section data-testid={testid} className="app-card flex min-w-0 flex-col lg:min-h-[20rem]">
-            <h2 className="app-name pb-3 text-[1.75rem]">{title}</h2>
+            <h2 className="app-name pb-3 text-[1.375rem]">{title}</h2>
             {!rows ? (
                 <div className="space-y-3 border-t border-border pt-3">
                     <Skeleton className="h-12" />
@@ -403,7 +403,7 @@ function Managers({ rows, onChanged }) {
                 <Person key={r.id} row={r} sub={r.email} testid={MANAGER_IDS.row(r.id)}>
                     <span
                         title={`${r.active_campaigns || 0} active`}
-                        className="app-figure text-[1.625rem]"
+                        className="app-figure text-[1.375rem]"
                     >
                         {r.active_campaigns || 0}
                         <span className="sr-only"> campaigns running</span>

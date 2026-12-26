@@ -36,7 +36,7 @@ import { DeliverableSummary } from "@/components/Deliverables";
  *   shape of that form, which is what stops it becoming a second version of it.
  */
 const SECOND_PILL =
-    "rounded-pill border border-border text-body font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "rounded-control border border-border text-body font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export default function CampaignTemplates({ onUse }) {
     const [templates, setTemplates] = useState(null);
@@ -132,7 +132,7 @@ export default function CampaignTemplates({ onUse }) {
                                     onClick={() => use(t)}
                                     disabled={busy === t.id}
                                     data-testid={IDS.use(t.id)}
-                                    className="h-11 rounded-pill bg-foreground px-5 text-body font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    className="h-11 rounded-control bg-foreground px-5 text-body font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 >
                                     Use
                                 </button>
@@ -142,7 +142,7 @@ export default function CampaignTemplates({ onUse }) {
                                     disabled={busy === t.id}
                                     data-testid={IDS.remove(t.id)}
                                     aria-label={`Remove ${t.name}`}
-                                    className="grid h-11 w-11 place-items-center rounded-pill transition-colors duration-150 hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="grid h-11 w-11 place-items-center rounded-control transition-colors duration-150 hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                                 </button>
@@ -209,7 +209,7 @@ export function SaveAsTemplate({ campaign, onClose }) {
                             type="submit"
                             disabled={busy || !name.trim()}
                             data-testid={IDS.saveSubmit}
-                            className="h-12 rounded-pill px-6 text-body font-semibold"
+                            className="h-12 rounded-control px-6 text-body font-semibold"
                         >
                             {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
                             Save

@@ -103,7 +103,7 @@ function LineList({ field, rows, onChange }) {
                     {rows.map((line, i) => (
                         <li
                             key={line}
-                            className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-muted py-1 pl-3 pr-1.5 text-meta"
+                            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-muted py-1 pl-3 pr-1.5 text-meta"
                         >
                             {line}
                             <button
@@ -111,7 +111,7 @@ function LineList({ field, rows, onChange }) {
                                 aria-label={`Remove ${line}`}
                                 data-testid={IDS.remove(field, i)}
                                 onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                                className="rounded-pill p-1.5 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="rounded-control p-1.5 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                                 <X aria-hidden="true" className="h-3 w-3" />
                             </button>
@@ -145,7 +145,7 @@ function LineList({ field, rows, onChange }) {
                     data-testid={IDS.add(field)}
                     onClick={add}
                     disabled={full || !draft.trim()}
-                    className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-pill border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+                    className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-control border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                 >
                     <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                     Add
@@ -280,7 +280,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                                                     brand_assets: assets.filter((_, j) => j !== i),
                                                 })
                                             }
-                                            className="rounded-pill p-3 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="rounded-control p-3 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             <X aria-hidden="true" className="h-4 w-4" />
                                         </button>
@@ -295,7 +295,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                             onClick={() =>
                                 set({ brand_assets: [...assets, { label: "", url: "" }] })
                             }
-                            className="mt-2 inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-pill border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+                            className="mt-2 inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-control border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                         >
                             <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                             Add a link

@@ -190,7 +190,7 @@ export const Navbar = () => {
                         <div
                             data-testid="nav-auth-loading"
                             aria-hidden
-                            className="h-9 w-28 animate-pulse rounded-full bg-muted"
+                            className="h-9 w-28 animate-pulse rounded-control bg-muted"
                         />
                     ) : signedIn ? (
                         <>
@@ -271,7 +271,7 @@ export const Navbar = () => {
                                 clipped reads as a pair somebody stopped
                                 proof-reading. */}
                             <Link to="/signup" data-testid="nav-signup-link">
-                                <Button className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover">
+                                <Button className="rounded-control bg-primary px-5 text-primary-foreground hover:bg-primary-hover">
                                     Sign up
                                 </Button>
                             </Link>
@@ -367,7 +367,7 @@ export const Navbar = () => {
                                     {checking ? (
                                         <div
                                             aria-hidden
-                                            className="h-11 w-full animate-pulse rounded-full bg-muted"
+                                            className="h-11 w-full animate-pulse rounded-control bg-muted"
                                         />
                                     ) : signedIn ? (
                                         <>
@@ -386,7 +386,7 @@ export const Navbar = () => {
                                             data-testid="nav-logout-btn-mobile"
                                             onClick={handleLogout}
                                             variant="outline"
-                                            className="h-11 w-full rounded-full border-border bg-transparent text-foreground hover:bg-tint/5"
+                                            className="h-11 w-full rounded-control border-line bg-transparent text-foreground hover:bg-tint/5"
                                         >
                                             Log out
                                         </Button>
@@ -398,7 +398,7 @@ export const Navbar = () => {
                                                     to="/signup"
                                                     data-testid="nav-signup-link-mobile"
                                                 >
-                                                    <Button className="h-11 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary-hover">
+                                                    <Button className="h-11 w-full rounded-control bg-primary text-primary-foreground hover:bg-primary-hover">
                                                         Sign up
                                                     </Button>
                                                 </Link>

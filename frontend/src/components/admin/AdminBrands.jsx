@@ -59,7 +59,7 @@ function BrandCard({ brand: b, onViewCampaigns }) {
                     to={`/admin/brands/${b.user_id}`}
                     onClick={(e) => e.stopPropagation()}
                     data-testid={IDS.open(b.user_id)}
-                    className={`app-figure block truncate text-[1.625rem] leading-tight ${FOCUS}`}
+                    className={`app-figure block truncate text-[1.375rem] leading-tight ${FOCUS}`}
                 >
                     {b.business_name || "Unnamed brand"}
                 </Link>
@@ -82,7 +82,7 @@ function BrandCard({ brand: b, onViewCampaigns }) {
                                     onViewCampaigns?.(b.user_id);
                                 }}
                                 data-testid={IDS.viewCampaigns(b.user_id)}
-                                className={`h-8 rounded-pill bg-muted px-3 text-meta font-medium ${FOCUS}`}
+                                className={`h-8 rounded-control bg-muted px-3 text-meta font-medium ${FOCUS}`}
                             >
                                 {b.active_campaign_count || 0} live
                             </button>

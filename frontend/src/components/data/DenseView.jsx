@@ -147,7 +147,7 @@ export function FilterChips({ chips, onClearAll, testid, className = "" }) {
                     // The whole chip is the target, not a 12px × inside it —
                     // these get tapped on a phone.
                     aria-label={`Remove filter ${c.label}: ${c.value}`}
-                    className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-tint/[0.04] py-1 pl-3 pr-2 text-meta transition-colors duration-200 hover:border-primary/50 hover:bg-primary/10"
+                    className="group inline-flex items-center gap-1.5 rounded-chip border border-border bg-tint/[0.04] py-1 pl-3 pr-2 text-meta transition-colors duration-200 hover:border-primary/50 hover:bg-primary/10"
                 >
                     <span className="text-muted-foreground">{c.label}:</span>
                     <span className="max-w-[12rem] truncate">{c.value}</span>
@@ -159,7 +159,7 @@ export function FilterChips({ chips, onClearAll, testid, className = "" }) {
                     type="button"
                     onClick={onClearAll}
                     data-testid={DENSE.clearAll}
-                    className="rounded-full px-2 py-1 text-label text-muted-foreground transition-colors duration-200 hover:text-primary-ink"
+                    className="rounded-chip px-2 py-1 text-label text-muted-foreground transition-colors duration-200 hover:text-primary-ink"
                 >
                     Clear all
                 </button>
@@ -224,7 +224,7 @@ export function ListEmptyState({
                         size="sm"
                         onClick={onClearFilters}
                         data-testid={DENSE.emptyClear}
-                        className="mt-1 rounded-full"
+                        className="mt-1 rounded-control"
                     >
                         {clearLabel}
                     </Button>
@@ -257,7 +257,7 @@ export function RowSkeleton({ className = "" }) {
                 <Skeleton className="h-4 w-40 max-w-[60%]" />
                 <Skeleton className="h-3 w-56 max-w-[80%]" />
             </div>
-            <Skeleton className="h-6 w-20 flex-none rounded-full" />
+            <Skeleton className="h-6 w-20 flex-none rounded-chip" />
         </div>
     );
 }
@@ -353,8 +353,8 @@ export function CreatorCardSkeleton() {
                 </div>
             </div>
             <div className="mt-6 flex gap-2">
-                <Skeleton className="h-6 w-20 rounded-full" />
-                <Skeleton className="h-6 w-16 rounded-full" />
+                <Skeleton className="h-6 w-20 rounded-chip" />
+                <Skeleton className="h-6 w-16 rounded-chip" />
             </div>
             <div className="mt-6 flex items-center justify-between">
                 <Skeleton className="h-4 w-24" />
@@ -401,8 +401,8 @@ export function ApplicantSkeleton() {
             </div>
             <Skeleton className="h-12 w-full" />
             <div className="flex gap-3">
-                <Skeleton className="h-9 w-28 rounded-full" />
-                <Skeleton className="h-9 w-24 rounded-full" />
+                <Skeleton className="h-9 w-28 rounded-control" />
+                <Skeleton className="h-9 w-24 rounded-control" />
             </div>
         </div>
     );

@@ -54,7 +54,7 @@ export default function ManagerCampaigns() {
                     data-testid={IDS.waitingClear}
                     aria-label={`Showing ${waitingRow.label}. Show all`}
                     className={cn(
-                        "mb-5 inline-flex h-11 items-center gap-2 rounded-pill bg-foreground pl-5 pr-4 text-body font-medium text-background",
+                        "mb-5 inline-flex h-11 items-center gap-2 rounded-control bg-foreground pl-5 pr-4 text-body font-medium text-background",
                         FOCUS,
                     )}
                 >
@@ -71,7 +71,7 @@ export default function ManagerCampaigns() {
                             onClick={() => pick(l.key)}
                             data-testid={IDS.listTab(l.key)}
                             className={cn(
-                                "h-11 rounded-pill border px-5 text-body font-medium transition-colors duration-150",
+                                "h-11 rounded-control border px-5 text-body font-medium transition-colors duration-150",
                                 list === l.key
                                     ? "border-foreground bg-foreground text-background"
                                     : "border-border bg-card hover:bg-muted",

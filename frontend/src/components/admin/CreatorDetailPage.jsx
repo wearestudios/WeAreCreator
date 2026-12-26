@@ -175,7 +175,7 @@ export default function CreatorDetailPage() {
                     badge: (
                         <>
                             {suspended && (
-                                <span className="rounded-pill bg-state-rejected-wash px-3 py-1 text-label text-state-rejected">
+                                <span className="rounded-chip bg-state-rejected-wash px-3 py-1 text-label text-state-rejected">
                                     Suspended
                                 </span>
                             )}

@@ -82,7 +82,7 @@ export default function ShareButton({
                 aria-label={copied ? "Link copied" : "Share this campaign"}
                 title={label}
                 className={
-                    "grid h-11 w-11 flex-none place-items-center rounded-pill border border-border bg-card text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background" +
+                    "grid h-11 w-11 flex-none place-items-center rounded-control border border-line bg-card text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background" +
                     " " +
                     className
                 }
@@ -98,7 +98,7 @@ export default function ShareButton({
             onClick={share}
             data-testid={SHARE.button(code)}
             className={
-                "inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill border border-border px-4 text-label transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
+                "inline-flex min-h-[2.75rem] items-center gap-2 rounded-control border border-border px-4 text-label transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
                 (copied ? "text-foreground " : "text-muted-foreground ") +
                 className
             }

@@ -74,7 +74,7 @@ export default function QuestionThreadsPanel({ campaignId, className = "", empty
                                     {t.creator?.name || "A creator"}
                                 </span>
                                 {t.unanswered && (
-                                    <span className="ml-2 rounded-pill bg-state-pending-wash px-2 py-0.5 text-label text-foreground">
+                                    <span className="ml-2 rounded-chip bg-state-pending-wash px-2 py-0.5 text-label text-foreground">
                                         Unanswered
                                     </span>
                                 )}

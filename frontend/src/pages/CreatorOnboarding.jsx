@@ -168,7 +168,7 @@ const Bars = ({ at }) => (
         {STEPS.map((s, i) => (
             <span
                 key={s.key}
-                className={cn("h-1.5 flex-1 rounded-pill", i <= at ? "bg-primary" : "bg-border")}
+                className={cn("h-1.5 flex-1 rounded-full", i <= at ? "bg-primary" : "bg-border")}
             />
         ))}
     </div>
@@ -176,7 +176,7 @@ const Bars = ({ at }) => (
 
 const chipClass = (on) =>
     cn(
-        "inline-flex min-h-[3rem] items-center gap-2 rounded-pill px-5 text-body font-medium transition-colors duration-150",
+        "inline-flex min-h-[3rem] items-center gap-2 rounded-control px-5 text-body font-medium transition-colors duration-150",
         FOCUS,
         on ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted",
     );
@@ -238,7 +238,7 @@ const ChipList = ({
                         aria-pressed={open === name}
                         onClick={() => setOpen(name)}
                         className={cn(
-                            "min-h-[2.75rem] flex-none whitespace-nowrap rounded-pill px-4 text-meta font-semibold transition-colors duration-150",
+                            "min-h-[2.75rem] flex-none whitespace-nowrap rounded-control px-4 text-meta font-semibold transition-colors duration-150",
                             FOCUS,
                             open === name
                                 ? "bg-foreground text-background"
@@ -351,7 +351,7 @@ const ReviewRow = ({ step, need, line, onOpen, testid }) => (
                 )}
             </span>
             {need && (
-                <span className="flex-none rounded-pill bg-primary px-3 py-1 text-label font-semibold text-primary-foreground">
+                <span className="flex-none rounded-chip bg-primary px-3 py-1 text-label font-semibold text-primary-foreground">
                     Needed
                 </span>
             )}
@@ -679,7 +679,7 @@ export default function CreatorOnboarding() {
         return (
             <div data-testid={IDS.skeleton} className="min-h-screen bg-background">
                 <main className="mx-auto max-w-2xl px-4 pt-[6.25rem]" aria-hidden="true">
-                    <Skeleton className="h-1.5 w-full rounded-pill" />
+                    <Skeleton className="h-1.5 w-full rounded-full" />
                     <Skeleton className="mt-7 h-11 w-3/4" />
                     <Skeleton className="mt-8 h-14 w-full rounded-lg" />
                     <Skeleton className="mt-4 h-14 w-full rounded-lg" />
@@ -722,7 +722,7 @@ export default function CreatorOnboarding() {
                                 data-testid={IDS.photoUpload}
                                 onClick={() => fileInputRef.current?.click()}
                                 className={cn(
-                                    "min-h-[2.75rem] rounded-pill bg-foreground px-5 text-body font-semibold text-background hover:bg-foreground/85 disabled:opacity-60",
+                                    "min-h-[2.75rem] rounded-control bg-foreground px-5 text-body font-semibold text-background hover:bg-foreground/85 disabled:opacity-60",
                                     FOCUS,
                                 )}
                             >
@@ -739,7 +739,7 @@ export default function CreatorOnboarding() {
                                     onClick={onRemoveImage}
                                     data-testid={IDS.photoRemove}
                                     className={cn(
-                                        "min-h-[2.75rem] rounded-pill px-3 text-body font-medium text-muted-foreground hover:text-foreground disabled:opacity-60",
+                                        "min-h-[2.75rem] rounded-control px-3 text-body font-medium text-muted-foreground hover:text-foreground disabled:opacity-60",
                                         FOCUS,
                                     )}
                                 >
@@ -841,7 +841,7 @@ export default function CreatorOnboarding() {
                             set("niches")([...new Set([...form.niches, ...form.genres])])
                         }
                         className={cn(
-                            "min-h-[3rem] rounded-pill bg-foreground px-5 text-body font-semibold text-background hover:bg-foreground/85",
+                            "min-h-[3rem] rounded-control bg-foreground px-5 text-body font-semibold text-background hover:bg-foreground/85",
                             FOCUS,
                         )}
                     >
@@ -1247,7 +1247,7 @@ export default function CreatorOnboarding() {
                         disabled={busy}
                         aria-label="Back"
                         className={cn(
-                            "grid h-11 w-11 place-items-center rounded-pill bg-foreground text-background hover:bg-foreground/85",
+                            "grid h-11 w-11 place-items-center rounded-control bg-foreground text-background hover:bg-foreground/85",
                             FOCUS,
                         )}
                     >
@@ -1263,7 +1263,7 @@ export default function CreatorOnboarding() {
                         disabled={busy}
                         data-testid={IDS.later}
                         className={cn(
-                            "min-h-[2.75rem] rounded-pill px-4 text-body font-semibold hover:bg-muted",
+                            "min-h-[2.75rem] rounded-control px-4 text-body font-semibold hover:bg-muted",
                             FOCUS,
                         )}
                     >

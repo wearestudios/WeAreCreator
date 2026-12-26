@@ -38,7 +38,7 @@ import {
 } from "./shared";
 
 const EXTRA = cn(
-    "inline-flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-pill bg-muted px-4 text-meta font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-60",
+    "inline-flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-muted px-4 text-meta font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-60",
     FOCUS,
 );
 
@@ -312,7 +312,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                         <span
                                             data-testid={IDS.done(id)}
                                             className={cn(
-                                                "inline-flex h-11 flex-none items-center gap-1.5 rounded-pill px-4 text-meta font-semibold",
+                                                "inline-flex h-11 flex-none items-center gap-1.5 rounded-control px-4 text-meta font-semibold",
                                                 row.attendance === "no_show"
                                                     ? "bg-state-rejected-wash text-state-rejected"
                                                     : "bg-muted",
@@ -343,7 +343,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                             aria-label={`Check in ${row.name}`}
                                             data-testid={IDS.checkIn(id)}
                                             className={cn(
-                                                "h-12 flex-none rounded-pill bg-primary px-6 text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover disabled:opacity-60",
+                                                "h-12 flex-none rounded-control bg-primary px-6 text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover disabled:opacity-60",
                                                 FOCUS,
                                             )}
                                         >
@@ -402,7 +402,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                     aria-expanded={everyone}
                     onClick={() => setEveryone((v) => !v)}
                     className={cn(
-                        "h-12 w-full rounded-pill text-body font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted",
+                        "h-12 w-full rounded-control text-body font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted",
                         FOCUS,
                     )}
                 >
@@ -447,7 +447,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                     data-testid={IDS.codeFor(s.id)}
                                     onClick={() => setPickedSitting(s.id)}
                                     className={cn(
-                                        "h-11 rounded-pill border px-5 text-body font-medium transition-colors duration-150",
+                                        "h-11 rounded-control border px-5 text-body font-medium transition-colors duration-150",
                                         s.id === qrSlotId
                                             ? "border-foreground bg-foreground text-background"
                                             : "border-border bg-card hover:bg-muted",
@@ -625,7 +625,7 @@ function RescheduleSheet({ row, slots, busy, onClose, onSubmit }) {
                                         onClick={() => setPicked(s.id)}
                                         data-testid={RESCHEDULE_IDS.option(s.id)}
                                         className={
-                                            "flex w-full items-center justify-between rounded-pill border px-6 text-left transition-colors duration-150 " +
+                                            "flex w-full items-center justify-between rounded-control border px-6 text-left transition-colors duration-150 " +
                                             TOUCH +
                                             " " +
                                             (on

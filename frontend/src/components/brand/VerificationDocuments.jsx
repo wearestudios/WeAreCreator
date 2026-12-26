@@ -146,7 +146,7 @@ function QueuedFile({ item, onRetry, onDismiss }) {
                             onClick={() => onRetry(item)}
                             data-testid={IDS.queueRetry(item.key)}
                             aria-label={`Try ${item.name} again`}
-                            className="grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                            className="grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:text-foreground"
                         >
                             <RotateCw className="h-3.5 w-3.5" />
                         </button>
@@ -156,7 +156,7 @@ function QueuedFile({ item, onRetry, onDismiss }) {
                         onClick={() => onDismiss(item.key)}
                         data-testid={IDS.queueDismiss(item.key)}
                         aria-label={`Dismiss ${item.name}`}
-                        className="grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                        className="grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:text-foreground"
                     >
                         <X className="h-3.5 w-3.5" />
                     </button>
@@ -227,7 +227,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                             onClick={remove}
                             disabled={removing}
                             data-testid={IDS.documentConfirmRemove(doc.id)}
-                            className="rounded-pill min-h-[2.75rem] px-3 text-label text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:opacity-60"
+                            className="rounded-control min-h-[2.75rem] px-3 text-label text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:opacity-60"
                         >
                             {removing ? "Removing…" : "Remove"}
                         </button>
@@ -236,7 +236,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                             onClick={() => setConfirming(false)}
                             disabled={removing}
                             data-testid={IDS.documentCancelRemove(doc.id)}
-                            className="rounded-pill min-h-[2.75rem] px-3 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                            className="rounded-control min-h-[2.75rem] px-3 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground"
                         >
                             Keep
                         </button>
@@ -247,7 +247,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                         onClick={() => setConfirming(true)}
                         data-testid={IDS.documentRemove(doc.id)}
                         aria-label={`Remove ${doc.original_name}`}
-                        className="flex-none grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-destructive"
+                        className="flex-none grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:text-destructive"
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>

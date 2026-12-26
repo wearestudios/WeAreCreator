@@ -79,7 +79,7 @@ export const QuietList = ({ rows, heads, rowTestId }) => (
                       <Link
                           to={r.href}
                           aria-label={`Open ${r.name}`}
-                          className={`inline-flex h-12 items-center justify-center rounded-pill border border-border bg-card px-6 text-body font-semibold hover:bg-muted ${CALM} ${FOCUS}`}
+                          className={`inline-flex h-12 items-center justify-center rounded-control border border-line bg-card px-6 text-body font-semibold hover:bg-muted ${CALM} ${FOCUS}`}
                       >
                           Open
                       </Link>

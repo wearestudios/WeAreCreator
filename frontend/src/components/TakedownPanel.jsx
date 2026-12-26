@@ -109,7 +109,7 @@ export default function TakedownPanel({
                     <h2 className="app-name">Request takedown</h2>
                     {/* Late is worked out on the server, like every deadline. */}
                     {takedown && (
-                        <span className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-foreground px-4 text-meta font-semibold text-background">
+                        <span className="inline-flex h-9 items-center gap-1.5 rounded-control bg-foreground px-4 text-meta font-semibold text-background">
                             {takedown.overdue && <Clock aria-hidden="true" className="h-4 w-4" />}
                             {takedown.overdue
                                 ? "Response overdue"
@@ -162,7 +162,7 @@ export default function TakedownPanel({
                                 type="button"
                                 onClick={() => setCode(r.code)}
                                 data-testid={IDS.reason(r.code)}
-                                className={`h-11 rounded-pill border px-4 text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                className={`h-11 rounded-control border px-4 text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                                     code === r.code
                                         ? "border-foreground bg-foreground text-background"
                                         : "border-border bg-card hover:bg-muted"

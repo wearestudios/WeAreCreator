@@ -229,7 +229,7 @@ export default function Contact() {
                            vanished, which is the one thing a confirmation has
                            to rule out. */
                         <div data-testid={IDS.done}>
-                            <span className="grid h-12 w-12 place-items-center rounded-pill bg-foreground text-background">
+                            <span className="grid h-12 w-12 place-items-center rounded-control bg-foreground text-background">
                                 <Check className="h-6 w-6" aria-hidden="true" />
                             </span>
                             <h2 className="site-h3 mt-5">{COPY.doneHeading}</h2>
@@ -271,7 +271,7 @@ export default function Contact() {
                                             data-testid={IDS.role(r.value)}
                                             aria-pressed={values.role === r.value}
                                             onClick={() => setValues((v) => ({ ...v, role: r.value }))}
-                                            className={`min-h-[2.875rem] rounded-pill px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
+                                            className={`min-h-[2.875rem] rounded-control px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
                                                 values.role === r.value
                                                     ? "bg-foreground text-background"
                                                     : "bg-muted text-foreground hover:bg-border"

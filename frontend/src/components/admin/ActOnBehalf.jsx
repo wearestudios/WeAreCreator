@@ -53,7 +53,7 @@ export function ActOnBehalfMenu({ actions, onPick, testidFor = {} }) {
                 <Button
                     variant="outline"
                     data-testid={IDS.trigger}
-                    className="rounded-full border-border bg-transparent hover:bg-muted"
+                    className="rounded-control border-line bg-transparent hover:bg-muted"
                 >
                     <UserCog className="mr-1.5 h-4 w-4" aria-hidden="true" />
                     Act on behalf of
@@ -323,7 +323,7 @@ export function OnBehalfActDialog({ open, onOpenChange, action, creatorName, sub
                             type="button"
                             variant="ghost"
                             onClick={() => onOpenChange(false)}
-                            className="rounded-full"
+                            className="rounded-control"
                         >
                             Cancel
                         </Button>
@@ -331,7 +331,7 @@ export function OnBehalfActDialog({ open, onOpenChange, action, creatorName, sub
                             type="submit"
                             data-testid={IDS.submit}
                             disabled={submitting}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                         >
                             {submitting && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
                             {copy.confirm}

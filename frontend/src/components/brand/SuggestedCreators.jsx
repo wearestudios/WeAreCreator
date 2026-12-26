@@ -61,7 +61,7 @@ const formatCompact = (n) => {
 
 const PAGE_SIZE = 6;
 const SMALL_PILL =
-    "inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill bg-card px-5 text-body font-medium text-foreground shadow-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "inline-flex min-h-[2.75rem] items-center gap-2 rounded-control bg-card px-5 text-body font-medium text-foreground shadow-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 function ScoreBreakdown({ row }) {
     const [open, setOpen] = useState(false);
@@ -409,10 +409,10 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                                                 src={mediaUrl(row.profile_image_url)}
                                                 alt=""
                                                 loading="lazy"
-                                                className="aspect-square h-11 w-11 flex-none rounded-pill border border-border object-cover"
+                                                className="aspect-square h-11 w-11 flex-none rounded-full border border-border object-cover"
                                             />
                                         ) : (
-                                            <span className="h-11 w-11 flex-none rounded-pill border border-border bg-muted" />
+                                            <span className="h-11 w-11 flex-none rounded-full border border-border bg-muted" />
                                         )}
                                         <div className="min-w-0 flex-1">
                                             <div className="font-bold text-h3 leading-tight">

@@ -81,7 +81,7 @@ export const Pill = ({ meta, value, testid, className = "" }) => {
         <span
             data-testid={testid}
             className={
-                "inline-flex items-center rounded-pill px-2.5 py-1 text-label " +
+                "inline-flex items-center rounded-chip px-2.5 py-1 text-label " +
                 m.tone +
                 " " +
                 className
@@ -127,7 +127,7 @@ export const RowSkeleton = () => (
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-3 w-1/3" />
         </div>
-        <Skeleton className="h-8 w-20 flex-none rounded-full" />
+        <Skeleton className="h-8 w-20 flex-none rounded-control" />
     </div>
 );
 
@@ -144,7 +144,7 @@ export const BigButton = ({ children, busy, className = "", ...props }) => (
     <Button
         {...props}
         disabled={busy || props.disabled}
-        className={`w-full rounded-pill text-body font-semibold ${TOUCH} ${className}`}
+        className={`w-full rounded-control text-body font-semibold ${TOUCH} ${className}`}
     >
         {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         {children}

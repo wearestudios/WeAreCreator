@@ -98,7 +98,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     {isPrivate(c) && (
                         <span
                             data-testid={VISIBILITY.badge(c.id)}
-                            className="inline-flex items-center gap-1.5 rounded-pill bg-card px-2.5 py-1 text-label text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-chip bg-card px-2.5 py-1 text-label text-foreground"
                         >
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             Invite-only
@@ -107,7 +107,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     {c.status === "upcoming" && (
                         <span
                             data-testid={`status-tag-${c.status}`}
-                            className="rounded-pill bg-card px-2.5 py-1 text-label text-foreground"
+                            className="rounded-chip bg-card px-2.5 py-1 text-label text-foreground"
                         >
                             Opens soon
                         </span>
@@ -117,7 +117,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     <Link
                         to={`/campaigns/${c.id}`}
                         data-testid={`campaign-card-open-${c.id}`}
-                        className="after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:rounded-[1.75rem] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                        className="after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
                     >
                         {c.title}
                     </Link>
@@ -153,7 +153,7 @@ const Pill = ({ on, onClick, testid, children }) => (
         onClick={onClick}
         data-testid={testid}
         className={cn(
-            "h-11 flex-none whitespace-nowrap rounded-pill first-letter:uppercase px-5 text-body font-semibold transition-colors duration-150",
+            "h-11 flex-none whitespace-nowrap rounded-control first-letter:uppercase px-5 text-body font-semibold transition-colors duration-150",
             on ? "bg-foreground text-background" : "bg-card shadow-card hover:bg-muted",
         )}
     >
@@ -166,7 +166,7 @@ const Choice = ({ name, value, onChange, any, options }) => (
     <Select value={value} onValueChange={onChange}>
         <SelectTrigger
             data-testid={`filter-${name}-trigger`}
-            className="h-12 w-full rounded-pill border-0 bg-muted px-5"
+            className="h-12 w-full rounded-control border-0 bg-muted px-5"
         >
             <SelectValue placeholder={any} />
         </SelectTrigger>
@@ -401,7 +401,7 @@ export default function Campaigns() {
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
                             placeholder="Search campaigns"
-                            className="h-[3.25rem] rounded-pill border-0 bg-card pl-12 text-body shadow-card"
+                            className="h-[3.25rem] rounded-control border-0 bg-card pl-12 text-body shadow-card"
                         />
                     </div>
                     <button
@@ -411,7 +411,7 @@ export default function Campaigns() {
                         aria-label={showMore ? "Hide filters" : "More filters"}
                         onClick={() => setShowMore((v) => !v)}
                         className={cn(
-                            "grid h-[3.25rem] w-[3.25rem] flex-none place-items-center rounded-pill transition-colors duration-150",
+                            "grid h-[3.25rem] w-[3.25rem] flex-none place-items-center rounded-control transition-colors duration-150",
                             showMore || behind.length > 0
                                 ? "bg-foreground text-background"
                                 : "bg-card shadow-card hover:bg-muted",
@@ -554,7 +554,7 @@ export default function Campaigns() {
                             key={i}
                             aria-hidden="true"
                             data-testid="campaigns-skeleton"
-                            className="aspect-[5/4] rounded-[1.75rem]"
+                            className="aspect-[5/4] rounded-xl"
                         />
                     ))}
                 {Array.isArray(items) && items.length === 0 && !error && (

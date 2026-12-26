@@ -75,7 +75,7 @@ export default function Earnings({ payments, inPaymentCollabs, earnings }) {
 
     return (
         <div className="space-y-6">
-            <section className="rounded-[1.75rem] bg-card p-6 shadow-card md:p-8">
+            <section className="rounded-xl bg-card p-6 shadow-card md:p-8">
                 <p className="text-body font-medium text-muted-foreground">Payments due</p>
                 <p
                     data-testid={IDS.pendingTotal}

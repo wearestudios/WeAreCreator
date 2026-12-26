@@ -55,7 +55,7 @@ function RangePicker({ value, onChange }) {
             role="radiogroup"
             aria-label="Date range"
             data-testid="brand-analytics-range"
-            className="inline-flex rounded-pill bg-muted p-1"
+            className="inline-flex rounded-control bg-muted p-1"
         >
             {BRAND_WINDOWS.map((w) => (
                 <button
@@ -66,7 +66,7 @@ function RangePicker({ value, onChange }) {
                     data-testid={`brand-analytics-range-${w.days ?? "all"}`}
                     onClick={() => onChange(w.days)}
                     className={
-                        "min-h-[2.5rem] rounded-pill px-4 text-meta font-medium transition-colors duration-150 " +
+                        "min-h-[2.5rem] rounded-control px-4 text-meta font-medium transition-colors duration-150 " +
                         (value === w.days
                             ? "bg-foreground text-background"
                             : "text-muted-foreground hover:text-foreground")
@@ -374,7 +374,7 @@ export function BrandAnalyticsSummary() {
                     <RangePicker value={days} onChange={setDays} />
                     <Button
                         variant="outline"
-                        className="h-11 rounded-pill px-5 text-body"
+                        className="h-11 rounded-control px-5 text-body"
                         data-testid="brand-analytics-rollup-export"
                         onClick={() =>
                             downloadCsv(

@@ -662,7 +662,7 @@ export default function ApplicationDetail({
                 person: {
                     avatar: <CreatorAvatar creator={app?.creator || {}} size="h-16 w-16" />,
                     badge: stage && (
-                        <span className="rounded-pill bg-foreground px-3.5 py-1.5 text-meta font-medium text-background">
+                        <span className="rounded-chip bg-foreground px-3.5 py-1.5 text-meta font-medium text-background">
                             {stage.label}
                         </span>
                     ),
@@ -964,7 +964,7 @@ export default function ApplicationDetail({
             >
                 <DialogContent className="max-w-md">
                     <DialogHeader className="text-left">
-                        <DialogTitle className="app-name text-[1.75rem]">
+                        <DialogTitle className="app-name text-[1.375rem]">
                             Request another time
                         </DialogTitle>
                         <DialogDescription className="text-body leading-relaxed text-muted-foreground">
@@ -1058,7 +1058,7 @@ export default function ApplicationDetail({
             <Dialog open={reviewing === "changes"} onOpenChange={(v) => !v && setReviewing(null)}>
                 <DialogContent className="max-w-md">
                     <DialogHeader className="text-left">
-                        <DialogTitle className="app-name text-[1.75rem]">
+                        <DialogTitle className="app-name text-[1.375rem]">
                             Request changes
                         </DialogTitle>
                         <DialogDescription className="text-body leading-relaxed text-muted-foreground">

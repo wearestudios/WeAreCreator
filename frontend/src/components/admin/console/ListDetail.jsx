@@ -87,7 +87,7 @@ export function Ring({ done, total, label }) {
                         strokeWidth="6"
                         strokeLinecap="round"
                         strokeDasharray={`${share * ROUND} ${ROUND}`}
-                        className="stroke-brand-red"
+                        className="stroke-foreground"
                     />
                 )}
             </svg>
@@ -99,24 +99,18 @@ export function Ring({ done, total, label }) {
 }
 
 /** One row of a list of cards: picture, name, one line, one figure. */
-export function PickCard({ src, name, title, sub, selected, end, round = false }) {
+export function PickCard({ src, name, title, sub, end, round = false }) {
     return (
         <div className="flex items-center gap-4 p-3 pr-4">
             <Thumb
                 src={src}
                 name={name}
-                className={round ? "h-14 w-14 rounded-pill text-h3" : undefined}
+                className={round ? "h-14 w-14 rounded-full text-h3" : undefined}
             />
             <div className="min-w-0 flex-1">
                 <div className="app-name line-clamp-2">{title}</div>
                 {sub && (
-                    <div
-                        className={`mt-1 truncate text-body ${
-                            selected ? "text-background" : "text-muted-foreground"
-                        }`}
-                    >
-                        {sub}
-                    </div>
+                    <div className="mt-1 truncate text-body text-muted-foreground">{sub}</div>
                 )}
             </div>
             {end}
@@ -140,7 +134,7 @@ export function DetailHero({
     const url = src && !broken ? mediaUrl(src) : null;
     return (
         <div
-            className={`relative isolate flex flex-col justify-end overflow-hidden bg-foreground p-[1.625rem] text-brand-white ${url ? "min-h-[16.25rem]" : "min-h-[9.5rem]"} ${className}`}
+            className={`relative isolate flex flex-col justify-end overflow-hidden bg-foreground p-5 text-brand-white ${url ? "min-h-[16.25rem]" : "min-h-[9.5rem]"} ${className}`}
         >
             {url && (
                 <>
@@ -160,8 +154,8 @@ export function DetailHero({
                 data-testid={testid}
                 className={
                     Name === "h1"
-                        ? "app-title mt-1 text-balance text-inherit md:!text-[clamp(2.625rem,4vw,3.625rem)]"
-                        : "app-figure text-balance text-[clamp(1.75rem,3vw,2.625rem)] leading-tight text-inherit"
+                        ? "app-title mt-1 text-balance text-inherit "
+                        : "app-figure text-balance text-h2 leading-tight text-inherit"
                 }
             >
                 {title}
@@ -171,17 +165,26 @@ export function DetailHero({
     );
 }
 
-/** A figure and what it counts. `loud` is the one that matters most. */
-export function StatBlock({ value, label, loud = false, testid }) {
+/** A figure and what it counts. Several stand in one bordered strip, `StatRow`. */
+export function StatBlock({ value, label, testid }) {
     return (
         <div
             data-testid={testid}
-            className={`min-w-0 flex-1 rounded-lg px-4 py-3.5 ${
-                loud ? "bg-primary text-primary-foreground" : "bg-muted"
-            }`}
+            className="min-w-0 flex-1 basis-24 bg-card px-4 py-3.5"
         >
-            <div className="app-figure truncate text-[1.625rem] leading-tight">{value}</div>
-            <div className="mt-0.5 truncate text-body">{label}</div>
+            <div className="app-figure truncate text-[1.375rem] leading-tight">{value}</div>
+            <div className="mt-0.5 truncate text-meta text-muted-foreground">{label}</div>
+        </div>
+    );
+}
+
+/** The strip the figures stand in: one border, a hairline between each. */
+export function StatRow({ children, className = "" }) {
+    return (
+        <div
+            className={`flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-divider ${className}`}
+        >
+            {children}
         </div>
     );
 }
@@ -205,7 +208,7 @@ export function PersonRow({ to, src, name, sub, ask, done, children, testid }) {
                 <Thumb
                     src={src}
                     name={name}
-                    className="h-[2.875rem] w-[2.875rem] rounded-pill !text-body-lg"
+                    className="h-[2.875rem] w-[2.875rem] rounded-full !text-body-lg"
                 />
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-body-lg font-semibold leading-snug">
@@ -218,7 +221,7 @@ export function PersonRow({ to, src, name, sub, ask, done, children, testid }) {
                     )}
                 </span>
                 {ask ? (
-                    <span className="inline-flex h-11 flex-none items-center rounded-pill bg-primary px-5 text-body font-semibold text-primary-foreground group-hover:bg-primary/90">
+                    <span className="inline-flex h-11 flex-none items-center rounded-control bg-primary px-5 text-body font-semibold text-primary-foreground group-hover:bg-primary/90">
                         {ask}
                     </span>
                 ) : done ? (
@@ -233,52 +236,6 @@ export function PersonRow({ to, src, name, sub, ask, done, children, testid }) {
 }
 
 export default ListDetail;
-
-const TONE = {
-    done: "bg-primary text-primary-foreground",
-    plain: "bg-card text-foreground",
-};
-
-/** One stage of a campaign, and everybody standing on it. */
-export function PeopleColumn({ title, people, empty, testid }) {
-    return (
-        <section data-testid={testid} className="app-card flex min-w-0 flex-col">
-            <h2 className="flex items-baseline justify-between text-body-lg font-semibold">
-                {title}
-                <span className="app-figure text-h3 leading-none">{people.length}</span>
-            </h2>
-            {people.length === 0 ? (
-                <p className="mt-4 text-body text-muted-foreground">{empty}</p>
-            ) : (
-                <ul className="mt-4 space-y-2.5">
-                    {people.map((x) => (
-                        <li key={x.key} data-testid={x.testid}>
-                            <Link
-                                to={x.to}
-                                className={`flex items-center gap-3 rounded-lg bg-muted p-2.5 hover:bg-chart-quiet ${CALM} ${FOCUS}`}
-                            >
-                                <span
-                                    aria-hidden
-                                    className={`grid h-[2.625rem] w-[2.625rem] flex-none place-items-center rounded-pill text-body font-semibold ${TONE[x.done ? "done" : "plain"]}`}
-                                >
-                                    {initialOf(x.name)}
-                                </span>
-                                <span className="min-w-0">
-                                    <span className="block truncate text-body-lg font-medium leading-snug">
-                                        {x.name}
-                                    </span>
-                                    <span className="block truncate text-meta text-muted-foreground">
-                                        {x.sub}
-                                    </span>
-                                </span>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
-    );
-}
 
 /** A piece of work on somebody's page: picture, name, where it is, one figure. */
 export function WorkRow({ src, name, title, sub, state, figure, testid }) {
@@ -334,14 +291,14 @@ export function FactsCard({ title, facts, children }) {
 /** A person at the head of their page, where a campaign has its picture. */
 export function PersonHero({ avatar, badge, title, line, actions, testid }) {
     return (
-        <section className="app-card flex min-w-0 flex-col md:!p-[1.875rem]">
+        <section className="app-card flex min-w-0 flex-col ">
             <div className="flex items-start justify-between gap-3">
                 {avatar}
                 <span className="flex flex-wrap justify-end gap-2">{badge}</span>
             </div>
             <h1
                 data-testid={testid}
-                className="app-title mt-auto break-words pt-10 md:!text-[clamp(2.625rem,4.2vw,4rem)]"
+                className="app-title mt-auto break-words pt-10 "
             >
                 {title}
             </h1>

@@ -76,7 +76,7 @@ const normalise = (v) => v.trim().replace(/\s+/g, " ");
  *  clever regex here only ever rejects somebody's real address. */
 const looksLikeEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
-const BIG_PILL = `h-[3.25rem] rounded-pill px-6 text-body font-semibold transition-colors duration-150 disabled:opacity-50 ${FOCUS}`;
+const BIG_PILL = `h-[3.25rem] rounded-control px-6 text-body font-semibold transition-colors duration-150 disabled:opacity-50 ${FOCUS}`;
 const RED = "bg-primary text-primary-foreground hover:bg-primary/90";
 const QUIET = "bg-muted hover:bg-border";
 
@@ -522,7 +522,7 @@ export default function BrandOnboarding() {
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid={BRAND_PAGE.preview}
-                        className="inline-flex h-12 sm:ml-auto items-center gap-2 self-center rounded-pill border border-border bg-card px-5 text-body font-semibold transition-colors duration-150 hover:bg-muted"
+                        className="inline-flex h-12 sm:ml-auto items-center gap-2 self-center rounded-control border border-line bg-card px-5 text-body font-semibold transition-colors duration-150 hover:bg-muted"
                     >
                         <ExternalLink aria-hidden="true" className="h-4 w-4" />
                         View your public page
@@ -662,7 +662,7 @@ export default function BrandOnboarding() {
                                     <span
                                         key={a}
                                         data-testid={`brand-onb-area-chip-${a}`}
-                                        className="inline-flex h-11 items-center gap-1 rounded-pill bg-foreground pl-4 pr-1.5 text-body text-background"
+                                        className="inline-flex h-11 items-center gap-1 rounded-control bg-foreground pl-4 pr-1.5 text-body text-background"
                                     >
                                         {a}
                                         {!fieldsLocked ? (
@@ -670,7 +670,7 @@ export default function BrandOnboarding() {
                                                 type="button"
                                                 onClick={() => removeArea(a)}
                                                 aria-label={`Remove ${a}`}
-                                                className={`grid h-8 w-8 place-items-center rounded-pill ${FOCUS}`}
+                                                className={`grid h-8 w-8 place-items-center rounded-control ${FOCUS}`}
                                             >
                                                 <X aria-hidden="true" className="h-4 w-4" />
                                             </button>
@@ -704,7 +704,7 @@ export default function BrandOnboarding() {
                                             type="button"
                                             onClick={() => addArea(s)}
                                             data-testid={`brand-onb-area-suggest-${s.replace(/\s+/g, "-")}`}
-                                            className={`h-11 rounded-pill bg-muted px-4 text-body transition-colors duration-150 hover:bg-border ${FOCUS}`}
+                                            className={`h-11 rounded-control bg-muted px-4 text-body transition-colors duration-150 hover:bg-border ${FOCUS}`}
                                         >
                                             {s}
                                         </button>
@@ -811,7 +811,7 @@ export default function BrandOnboarding() {
                                             data-testid={BRAND_PAGE.outletRemove(i)}
                                             onClick={() => removeOutlet(i)}
                                             aria-label={`Remove location ${i + 1}`}
-                                            className={`grid h-11 w-11 flex-none place-items-center rounded-pill transition-colors duration-150 hover:bg-border ${FOCUS}`}
+                                            className={`grid h-11 w-11 flex-none place-items-center rounded-control transition-colors duration-150 hover:bg-border ${FOCUS}`}
                                         >
                                             <X aria-hidden="true" className="h-4 w-4" />
                                         </button>
@@ -858,7 +858,7 @@ export default function BrandOnboarding() {
                                 type="button"
                                 data-testid={BRAND_PAGE.outletAdd}
                                 onClick={addOutlet}
-                                className={`flex h-12 items-center gap-2 rounded-pill bg-muted px-5 text-body font-semibold transition-colors duration-150 hover:bg-border ${FOCUS}`}
+                                className={`flex h-12 items-center gap-2 rounded-control bg-muted px-5 text-body font-semibold transition-colors duration-150 hover:bg-border ${FOCUS}`}
                             >
                                 <Plus aria-hidden="true" className="h-4 w-4" /> Add a location
                             </button>
@@ -895,7 +895,7 @@ export default function BrandOnboarding() {
                                                     )
                                                 }
                                                 className={
-                                                    `h-11 rounded-pill px-5 text-body font-medium transition-colors duration-150 ${FOCUS} ` +
+                                                    `h-11 rounded-control px-5 text-body font-medium transition-colors duration-150 ${FOCUS} ` +
                                                     (on
                                                         ? "bg-foreground text-background"
                                                         : "bg-muted hover:bg-border")
@@ -976,7 +976,7 @@ export default function BrandOnboarding() {
                                         <li
                                             key={m.field}
                                             data-testid={IDS.missingField(m.field)}
-                                            className="rounded-pill bg-state-pending-wash px-3 py-1 text-meta"
+                                            className="rounded-chip bg-state-pending-wash px-3 py-1 text-meta"
                                         >
                                             {m.label}
                                         </li>

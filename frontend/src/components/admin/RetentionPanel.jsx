@@ -112,7 +112,7 @@ export default function RetentionPanel() {
                     onClick={purge}
                     disabled={busy}
                     data-testid={IDS.purge}
-                    className={`inline-flex h-11 items-center justify-center gap-2 rounded-pill border border-border bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
+                    className={`inline-flex h-11 items-center justify-center gap-2 rounded-control border border-line bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
                 >
                     {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
                     Delete expired data

@@ -546,6 +546,8 @@ def test_the_brands_page_carries_what_the_decision_needs():
     ["BrandDetailPage.jsx", "CreatorDetailPage.jsx", "CampaignDetailPage.jsx", "CollaborationDetailPage.jsx"],
 )
 def test_every_entity_page_prints_its_reference(page):
+    # The campaign page's head is its own file.
+    page = {"CampaignDetailPage.jsx": "campaign/CampaignPoster.jsx"}.get(page, page)
     assert "reference" in no_comments(FRONTEND / "components" / "admin" / page)
 
 

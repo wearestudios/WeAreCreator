@@ -136,7 +136,7 @@ export function WorkNotes({
                     >
                         <span
                             aria-hidden="true"
-                            className="flex h-10 w-10 flex-none items-center justify-center rounded-pill bg-muted text-body font-semibold"
+                            className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-muted text-body font-semibold"
                         >
                             {(n.author_name || "?").trim().charAt(0).toUpperCase()}
                         </span>

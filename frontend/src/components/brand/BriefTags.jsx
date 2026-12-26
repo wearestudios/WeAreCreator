@@ -103,7 +103,7 @@ export default function BriefTags({ campaignId }) {
                                         aria-pressed={on}
                                         onClick={() => toggle(key, k)}
                                         data-testid={`brief-tag-${key}-${k}`}
-                                        className={`inline-flex items-center gap-1 rounded-pill border px-3 py-1 text-meta transition-colors duration-200 ${
+                                        className={`inline-flex items-center gap-1 rounded-chip border px-3 py-1 text-meta transition-colors duration-200 ${
                                             on
                                                 ? "border-foreground bg-foreground text-background"
                                                 : isSuggestion

@@ -145,7 +145,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                                             aria-label={`Remove link ${i + 1}`}
                                             data-testid={IDS.remove(i)}
                                             onClick={() => removeAt(i)}
-                                            className="absolute right-0.5 top-0.5 grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:bg-muted"
+                                            className="absolute right-0.5 top-0.5 grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:bg-muted"
                                         >
                                             <XIcon className="h-3.5 w-3.5" />
                                         </button>
@@ -158,7 +158,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                             data-testid={IDS.add}
                             onClick={addRow}
                             disabled={urls.length >= 25}
-                            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill bg-muted px-4 text-meta font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-40"
+                            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-control bg-muted px-4 text-meta font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-40"
                         >
                             <PlusIcon aria-hidden="true" className="h-4 w-4" />
                             Add another link

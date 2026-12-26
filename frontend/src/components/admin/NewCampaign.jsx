@@ -449,7 +449,7 @@ export default function NewCampaign({ onCreated }) {
                                     filling || writer.remaining <= 0 || line.trim().length < 8
                                 }
                                 data-testid={IDS.campaignFill}
-                                className={`h-12 w-full flex-none rounded-pill bg-muted px-6 text-body font-semibold transition-colors duration-150 hover:bg-border disabled:text-muted-foreground sm:w-auto ${FOCUS}`}
+                                className={`h-12 w-full flex-none rounded-control bg-muted px-6 text-body font-semibold transition-colors duration-150 hover:bg-border disabled:text-muted-foreground sm:w-auto ${FOCUS}`}
                             >
                                 {filling
                                     ? "Filling in…"
@@ -663,7 +663,7 @@ export default function NewCampaign({ onCreated }) {
                                                         rows.filter((_, j) => j !== i),
                                                     )
                                                 }
-                                                className={`-mr-2 grid h-11 w-11 flex-none place-items-center rounded-full hover:bg-muted ${FOCUS}`}
+                                                className={`-mr-2 grid h-11 w-11 flex-none place-items-center rounded-control hover:bg-muted ${FOCUS}`}
                                             >
                                                 <X aria-hidden className="h-4 w-4" />
                                             </button>
@@ -815,7 +815,7 @@ export default function NewCampaign({ onCreated }) {
                 <aside className="min-w-0 space-y-3.5 lg:sticky lg:top-5">
                     <label
                         className={
-                            "group relative flex min-h-[20rem] cursor-pointer flex-col justify-end overflow-hidden rounded-[1.875rem] bg-foreground p-6 text-brand-white focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background lg:min-h-[27.5rem]"
+                            "group relative flex min-h-[20rem] cursor-pointer flex-col justify-end overflow-hidden rounded-xl bg-foreground p-6 text-brand-white focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background lg:min-h-[27.5rem]"
                         }
                     >
                         {preview && (
@@ -828,7 +828,7 @@ export default function NewCampaign({ onCreated }) {
                                 <span aria-hidden className="shoot-shade absolute inset-0" />
                             </>
                         )}
-                        <span className="absolute right-5 top-5 inline-flex h-11 items-center gap-2 rounded-pill bg-card px-4 text-body font-semibold text-foreground transition-colors duration-150 group-hover:bg-muted">
+                        <span className="absolute right-5 top-5 inline-flex h-11 items-center gap-2 rounded-control bg-card px-4 text-body font-semibold text-foreground transition-colors duration-150 group-hover:bg-muted">
                             <ImagePlus aria-hidden className="h-4 w-4" />
                             {preview ? "Change photo" : "Add a photo"}
                         </span>
@@ -853,7 +853,7 @@ export default function NewCampaign({ onCreated }) {
                                         .map((t) => (
                                             <span
                                                 key={t}
-                                                className="rounded-pill bg-card px-3 py-1 text-meta font-medium text-foreground"
+                                                className="rounded-chip bg-card px-3 py-1 text-meta font-medium text-foreground"
                                             >
                                                 {t}
                                             </span>
@@ -869,7 +869,7 @@ export default function NewCampaign({ onCreated }) {
                             onClick={() => save("draft")}
                             disabled={Boolean(busy)}
                             data-testid={IDS.campaignDraft}
-                            className={`h-12 rounded-pill border border-border bg-card text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60 ${FOCUS}`}
+                            className={`h-12 rounded-control border border-line bg-card text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60 ${FOCUS}`}
                         >
                             {busy === "draft" ? "Saving…" : "Save draft"}
                         </button>
@@ -878,7 +878,7 @@ export default function NewCampaign({ onCreated }) {
                             onClick={() => save("open")}
                             disabled={Boolean(busy) || unchecked}
                             data-testid={IDS.submit}
-                            className={`h-12 rounded-pill bg-primary text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-50 ${FOCUS}`}
+                            className={`h-12 rounded-control bg-primary text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-50 ${FOCUS}`}
                         >
                             {busy === "open" ? "Publishing…" : "Publish"}
                         </button>

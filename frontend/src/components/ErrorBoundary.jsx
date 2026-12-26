@@ -99,7 +99,7 @@ export default class ErrorBoundary extends React.Component {
                             <a
                                 href="/"
                                 data-testid={IDS.pageHome}
-                                className="inline-flex h-12 min-h-[2.75rem] items-center justify-center gap-2 rounded-full border border-border px-6 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:border-tint/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                className="inline-flex h-12 min-h-[2.75rem] items-center justify-center gap-2 rounded-control border border-border px-6 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:border-tint/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             >
                                 <Home className="h-4 w-4" />
                                 Go to the home page
@@ -113,7 +113,7 @@ export default class ErrorBoundary extends React.Component {
                                 type="button"
                                 onClick={() => window.location.reload()}
                                 data-testid={IDS.chunkRetry}
-                                className="inline-flex h-12 min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-eyebrow uppercase tracking-eyebrow text-primary-foreground transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                className="inline-flex h-12 min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-6 text-eyebrow uppercase tracking-eyebrow text-primary-foreground transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             >
                                 <RotateCw className="h-4 w-4" />
                                 Try again
@@ -147,7 +147,7 @@ export default class ErrorBoundary extends React.Component {
                             <a
                                 href="/"
                                 data-testid={IDS.pageHome}
-                                className="inline-flex h-12 min-h-[2.75rem] items-center justify-center gap-2 rounded-full border border-border px-6 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:border-tint/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                className="inline-flex h-12 min-h-[2.75rem] items-center justify-center gap-2 rounded-control border border-border px-6 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:border-tint/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             >
                                 <Home className="h-4 w-4" />
                                 Go to the home page
@@ -156,7 +156,7 @@ export default class ErrorBoundary extends React.Component {
                                 type="button"
                                 onClick={() => window.location.reload()}
                                 data-testid={IDS.pageReload}
-                                className="inline-flex h-12 min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-eyebrow uppercase tracking-eyebrow text-primary-foreground transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                className="inline-flex h-12 min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-6 text-eyebrow uppercase tracking-eyebrow text-primary-foreground transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             >
                                 <RotateCw className="h-4 w-4" />
                                 Reload this page
@@ -192,7 +192,7 @@ export default class ErrorBoundary extends React.Component {
                             type="button"
                             onClick={this.retry}
                             data-testid={name ? IDS.sectionRetry(name) : IDS.sectionRetryAny}
-                            className="mt-4 inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-state-pending/40 px-4 text-eyebrow uppercase tracking-eyebrow text-state-pending transition-colors duration-200 hover:border-state-pending hover:text-state-pending focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-0 md:py-2"
+                            className="mt-4 inline-flex min-h-[2.75rem] items-center gap-2 rounded-control border border-state-pending/40 px-4 text-eyebrow uppercase tracking-eyebrow text-state-pending transition-colors duration-200 hover:border-state-pending hover:text-state-pending focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-0 md:py-2"
                         >
                             <RotateCw className="h-3.5 w-3.5" />
                             Try again

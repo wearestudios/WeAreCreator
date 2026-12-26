@@ -33,7 +33,7 @@ function Chip({ selected, children, onClick, testid }) {
             aria-pressed={selected}
             onClick={onClick}
             data-testid={testid}
-            className={`min-h-[2.75rem] rounded-pill border px-4 text-body transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            className={`min-h-[2.75rem] rounded-control border px-4 text-body transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                 selected
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground hover:border-foreground/40"
@@ -62,7 +62,7 @@ function Suggestions({ suggestions, onDecide, busy }) {
                 {items.map(({ kind, tag }) => (
                     <li
                         key={`${kind}-${tag}`}
-                        className="inline-flex items-center gap-1 rounded-pill border border-dashed border-border bg-card py-0.5 pl-3 pr-1 text-meta"
+                        className="inline-flex items-center gap-1 rounded-control border border-dashed border-line bg-card py-0.5 pl-3 pr-1 text-meta"
                     >
                         {kind === "shoots_in" ? `Shoots in ${labelOf(kind, tag)}` : labelOf(kind, tag)}
                         <button
@@ -71,7 +71,7 @@ function Suggestions({ suggestions, onDecide, busy }) {
                             onClick={() => onDecide(kind, tag, "accept")}
                             aria-label={`Keep ${labelOf(kind, tag)}`}
                             data-testid={`tags-keep-${kind}-${tag}`}
-                            className="rounded-pill p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="rounded-control p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                         >
                             <Check className="h-3.5 w-3.5" />
                         </button>
@@ -81,7 +81,7 @@ function Suggestions({ suggestions, onDecide, busy }) {
                             onClick={() => onDecide(kind, tag, "remove")}
                             aria-label={`Remove ${labelOf(kind, tag)}`}
                             data-testid={`tags-remove-${kind}-${tag}`}
-                            className="rounded-pill p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="rounded-control p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                         >
                             <X className="h-3.5 w-3.5" />
                         </button>
@@ -225,7 +225,7 @@ export default function TagEditor({ endpoint, decide = false, title = "Your topi
                                         aria-pressed={group === cat}
                                         onClick={() => setGroup(cat)}
                                         data-testid={`tag-group-${cat}`}
-                                        className={`min-h-[2.75rem] flex-none whitespace-nowrap rounded-pill px-4 text-meta font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                                        className={`min-h-[2.75rem] flex-none whitespace-nowrap rounded-control px-4 text-meta font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                                             group === cat
                                                 ? "bg-foreground text-background"
                                                 : "text-muted-foreground hover:text-foreground"

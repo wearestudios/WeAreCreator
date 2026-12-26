@@ -28,7 +28,8 @@ import pytest
 import server
 
 FRONTEND = Path(server.__file__).resolve().parents[1] / "frontend" / "src"
-CAMPAIGN_DETAIL_PAGE = FRONTEND / "components" / "admin" / "CampaignDetailPage.jsx"
+# Everyone on a campaign is one table with a file of its own, inside the page.
+CAMPAIGN_CREATORS = FRONTEND / "components" / "admin" / "campaign" / "CampaignCreators.jsx"
 
 
 def _bucket_of(state: str) -> str:
@@ -136,9 +137,9 @@ def test_the_campaign_page_reads_the_keys_the_server_sends():
     no collaboration and a board that listed only those showed a campaign we
     had asked six people to as empty.
     """
-    source = CAMPAIGN_DETAIL_PAGE.read_text()
+    source = CAMPAIGN_CREATORS.read_text()
     block = re.search(r"const GROUPS = \[(.*?)\];", source, re.S)
-    assert block, "GROUPS not found in CampaignDetailPage.jsx"
+    assert block, "GROUPS not found in CampaignCreators.jsx"
 
     keys = set(re.findall(r'key:\s*"([a-z_]+)"', block.group(1)))
 
@@ -153,8 +154,7 @@ def test_the_campaign_page_reads_the_keys_the_server_sends():
 def test_the_campaign_page_reads_the_row_fields_the_server_sends():
     """The rows were addressed as `a.id` and `a.creator.name`; this endpoint
     returns `collaboration_id` and a flat `name`, with no nested creator."""
-    source = CAMPAIGN_DETAIL_PAGE.read_text()
-    applicants = source[source.index('id="applicants"') : source.index('id="payments"')]
+    applicants = CAMPAIGN_CREATORS.read_text()
 
     assert "a.collaboration_id" in applicants
     assert "a.creator?.name" not in applicants

@@ -71,13 +71,13 @@ const SORTS = [
 function CreatorCard({ creator: c }) {
     const where = (c.tag_areas || []).slice(0, 1).map((a) => labelOf("areas", a))[0] || c.city;
     return (
-        <div className="flex min-h-[13rem] flex-col p-[1.375rem] md:min-h-[15.25rem]">
+        <div className="flex min-h-[10.5rem] flex-col p-5">
             <div className="flex items-start justify-between gap-3">
                 <Link
                     to={`/admin/creators/${c.user_id}`}
                     onClick={(e) => e.stopPropagation()}
                     data-testid={IDS.open(c.user_id)}
-                    className={`app-figure line-clamp-2 min-w-0 break-words text-[1.625rem] leading-tight ${FOCUS}`}
+                    className={`app-name line-clamp-2 min-w-0 break-words ${FOCUS}`}
                 >
                     {c.name || "Unnamed"}
                 </Link>
@@ -95,13 +95,13 @@ function CreatorCard({ creator: c }) {
                 </span>
             </div>
             <div className="mt-auto pt-6">
-                <p className="app-figure text-[2.75rem] leading-none">
+                <p className="app-figure text-[1.75rem] leading-none">
                     {c.follower_count != null ? compact(c.follower_count) : "—"}
                 </p>
-                <p className="mt-2 truncate text-body-lg first-letter:uppercase">
+                <p className="mt-2 truncate text-body first-letter:uppercase">
                     {(c.niches || []).slice(0, 2).join(", ") || "No niche yet"}
                 </p>
-                <p className="truncate text-body-lg text-muted-foreground">{where || "No area yet"}</p>
+                <p className="truncate text-body text-muted-foreground">{where || "No area yet"}</p>
             </div>
         </div>
     );

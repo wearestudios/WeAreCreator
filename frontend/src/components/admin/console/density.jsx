@@ -198,7 +198,7 @@ export function DensityToggle() {
             // Hidden below `sm`: on a phone the console's rows are a stacked
             // list rather than a table, and the pill pushed the console's own
             // label out of a 390px header. The stored choice still applies.
-            className="hidden items-center rounded-pill border border-border bg-card p-0.5 sm:inline-flex"
+            className="hidden items-center rounded-control border border-line bg-card p-0.5 sm:inline-flex"
         >
             {DENSITIES.map((d) => {
                 const on = density === d;
@@ -209,7 +209,7 @@ export function DensityToggle() {
                         aria-pressed={on}
                         data-testid={IDS.option(d)}
                         onClick={() => setDensity(d)}
-                        className={`min-h-[2.25rem] rounded-pill px-3 text-meta ${CALM} ${FOCUS} ${
+                        className={`min-h-[2.25rem] rounded-control px-3 text-meta ${CALM} ${FOCUS} ${
                             on
                                 ? "bg-primary text-primary-foreground"
                                 : "text-muted-foreground hover:text-foreground"

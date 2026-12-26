@@ -54,7 +54,7 @@ const Chips = ({ values, testid }) =>
     values?.length ? (
         <div data-testid={testid} className="flex flex-wrap gap-2">
             {values.map((v) => (
-                <span key={v} className="rounded-pill bg-muted px-3.5 py-1.5 text-meta font-medium">
+                <span key={v} className="rounded-chip bg-muted px-3.5 py-1.5 text-meta font-medium">
                     {categoryLabel(v)}
                 </span>
             ))}
@@ -198,7 +198,7 @@ const NameCard = ({ profile }) => {
         <section
             data-testid={HERO_IDS.section}
             className={
-                "relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 shadow-card md:p-7 " +
+                "relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-xl p-5 shadow-card md:p-7 " +
                 (photo ? "min-h-[22rem] bg-foreground text-brand-white" : "bg-card")
             }
         >
@@ -216,7 +216,7 @@ const NameCard = ({ profile }) => {
             <div className="relative flex items-center justify-between gap-3">
                 <span
                     data-testid={IDS.status}
-                    className="inline-flex items-center gap-1.5 rounded-pill bg-muted px-3.5 py-2 text-meta font-semibold text-foreground"
+                    className="inline-flex items-center gap-1.5 rounded-chip bg-muted px-3.5 py-2 text-meta font-semibold text-foreground"
                 >
                     {profile.verification_status === "verified" && (
                         <BadgeCheck aria-hidden="true" className="h-4 w-4" />
@@ -227,7 +227,7 @@ const NameCard = ({ profile }) => {
                     to="/profile/settings"
                     data-testid={IDS.settings}
                     aria-label="Settings"
-                    className="grid h-11 w-11 place-items-center rounded-pill bg-muted text-foreground transition-colors duration-150 hover:bg-card"
+                    className="grid h-11 w-11 place-items-center rounded-control bg-muted text-foreground transition-colors duration-150 hover:bg-card"
                 >
                     <SlidersHorizontal aria-hidden="true" className="h-5 w-5" />
                 </Link>
@@ -530,7 +530,7 @@ const Settings = ({ profile, onProfile }) => {
                 variant="outline"
                 onClick={leave}
                 data-testid={IDS.logout}
-                className="h-[3.25rem] w-full rounded-pill text-body-lg font-semibold"
+                className="h-[3.25rem] w-full rounded-control text-body-lg font-semibold"
             >
                 <LogOut className="mr-2 h-5 w-5" />
                 Log out
@@ -584,7 +584,7 @@ export default function CreatorProfile() {
                         <Button
                             asChild
                             variant="outline"
-                            className="h-11 flex-none rounded-pill px-5 text-body font-semibold"
+                            className="h-11 flex-none rounded-control px-5 text-body font-semibold"
                         >
                             <Link
                                 to={`/onboarding/creator?step=${page.step}`}
@@ -602,7 +602,7 @@ export default function CreatorProfile() {
                 <ErrorNote>{error}</ErrorNote>
             ) : !profile ? (
                 <div aria-hidden="true" className="space-y-4">
-                    <Skeleton className="h-[15rem] rounded-[1.75rem]" />
+                    <Skeleton className="h-[15rem] rounded-xl" />
                     <Skeleton className="h-[8.5rem] rounded-xl" />
                     <Skeleton className="h-[18rem] rounded-xl" />
                 </div>

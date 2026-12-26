@@ -36,7 +36,7 @@ const Method = ({ profile }) => {
             <Link
                 to={ready ? "/profile/pay" : "/onboarding/creator?step=pay"}
                 state={ready ? undefined : { back: "/dashboard/payments" }}
-                className="inline-flex min-h-[2.75rem] flex-none items-center rounded-pill border border-border px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted"
+                className="inline-flex min-h-[2.75rem] flex-none items-center rounded-control border border-border px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted"
             >
                 {ready ? "View" : "Add"}
             </Link>
@@ -57,7 +57,7 @@ export default function CreatorPayments() {
 
             {loading && (
                 <div aria-hidden="true" className="space-y-6">
-                    <Skeleton className="h-[13rem] rounded-[1.75rem]" />
+                    <Skeleton className="h-[13rem] rounded-xl" />
                     <Skeleton className="h-20 rounded-xl" />
                     <Skeleton className="h-20 rounded-xl" />
                 </div>

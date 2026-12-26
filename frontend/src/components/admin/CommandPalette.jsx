@@ -145,7 +145,7 @@ export function CommandPalette({ triggerClassName }) {
                     aria-describedby={undefined}
                     // Anchored high rather than centred: the list grows
                     // downwards, and a centred box jumps as results arrive.
-                    className="top-[8%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-[1.875rem] border border-border bg-card p-0"
+                    className="top-[8%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-xl border border-border bg-card p-0"
                 >
                     <DialogTitle className="sr-only">Search everything</DialogTitle>
 
@@ -242,7 +242,7 @@ export function CommandPalette({ triggerClassName }) {
                                                                 )}
                                                             </span>
                                                             {item.badge && (
-                                                                <span className="flex-none rounded-pill bg-muted px-3 py-1 text-meta">
+                                                                <span className="flex-none rounded-chip bg-muted px-3 py-1 text-meta">
                                                                     {labelFor(item.badge)}
                                                                 </span>
                                                             )}

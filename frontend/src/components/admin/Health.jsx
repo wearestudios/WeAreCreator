@@ -58,7 +58,7 @@ export function HealthPanel() {
                 {data?.critical > 0 && (
                     <span
                         data-testid={IDS.total}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-foreground px-5 text-meta font-semibold text-background"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-control bg-foreground px-5 text-meta font-semibold text-background"
                     >
                         <AlertTriangle aria-hidden="true" className="h-4 w-4" />
                         {data.critical} urgent
@@ -130,7 +130,7 @@ function HealthCheck({ check }) {
             <div className="flex items-start justify-between gap-3">
                 <span
                     data-testid={IDS.checkCount(check.key)}
-                    className={`app-figure text-[2.75rem] leading-none ${check.critical ? "text-brand-red" : ""}`}
+                    className={`app-figure text-[1.75rem] leading-none ${check.critical ? "text-state-rejected" : ""}`}
                 >
                     {check.count}
                 </span>
@@ -139,8 +139,8 @@ function HealthCheck({ check }) {
                     aria-expanded={open}
                     aria-label={`${open ? "Hide" : "See"} ${check.label.toLowerCase()}`}
                     onClick={() => setOpen((v) => !v)}
-                    className={`inline-flex h-11 items-center justify-center rounded-pill px-5 text-meta font-semibold ${CALM} ${FOCUS} ${
-                        open ? "bg-muted text-foreground" : "bg-foreground text-background"
+                    className={`inline-flex h-11 items-center justify-center rounded-control px-5 text-meta font-semibold ${CALM} ${FOCUS} ${
+                        open ? "bg-muted text-foreground" : "border border-line bg-card text-foreground hover:bg-muted"
                     }`}
                 >
                     {open ? "Close" : "See"}
@@ -183,7 +183,7 @@ function HealthCheck({ check }) {
                                     {item.slots_short > 0 && (
                                         <span
                                             data-testid={IDS.shortfall(item.id)}
-                                            className="flex-none rounded-pill bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
+                                            className="flex-none rounded-chip bg-state-pending-wash px-2.5 py-1 text-label text-state-pending"
                                         >
                                             {item.slots_short} short
                                             {item.days_left != null ? ` · ${item.days_left}d` : ""}
@@ -203,7 +203,7 @@ function HealthCheck({ check }) {
                                                 key={action.href}
                                                 to={action.href}
                                                 data-testid={IDS.action(item.id, action.label)}
-                                                className={`inline-flex h-9 items-center rounded-pill bg-muted px-3.5 text-meta font-medium hover:bg-chart-quiet ${CALM} ${FOCUS}`}
+                                                className={`inline-flex h-9 items-center rounded-control bg-muted px-3.5 text-meta font-medium hover:bg-chart-quiet ${CALM} ${FOCUS}`}
                                             >
                                                 {action.label}
                                             </Link>
@@ -234,7 +234,7 @@ function HealthCheck({ check }) {
 // ---------------------------------------------------------------------------
 
 /**
- * One bar a week, the latest in red. A week with nothing to measure draws no
+ * One bar a week, the latest in black. A week with nothing to measure draws no
  * bar at all: an empty slot is "we do not know", and a bar at nought is a claim.
  */
 function WeekBars({ points, weeks, unit = "" }) {
@@ -249,7 +249,7 @@ function WeekBars({ points, weeks, unit = "" }) {
                         title={
                             p == null ? undefined : `${p}${unit}, week of ${formatDate(weeks[i])}`
                         }
-                        className={`min-w-0 flex-1 rounded-t-sm ${i === last ? "bg-primary" : "bg-chart-quiet"}`}
+                        className={`min-w-0 flex-1 rounded-t-sm ${i === last ? "bg-foreground" : "bg-chart-quiet"}`}
                         style={{ height: p == null ? 0 : `${Math.max(3, (p / max) * 100)}%` }}
                     />
                 ))}
@@ -267,9 +267,9 @@ function SplitBar({ a, b, labelA, labelB }) {
     const total = a + b;
     return (
         <>
-            <div className="mt-6 flex h-3 w-full overflow-hidden rounded-pill bg-chart-quiet">
+            <div className="mt-6 flex h-3 w-full overflow-hidden rounded-full bg-chart-quiet">
                 <div
-                    className="rounded-pill bg-primary"
+                    className="rounded-control bg-primary"
                     style={{ width: `${total ? (a / total) * 100 : 0}%` }}
                 />
             </div>
@@ -288,7 +288,7 @@ function SplitBar({ a, b, labelA, labelB }) {
 const Card = ({ title, figure, testid, children }) => (
     <div data-testid={testid} className="app-card min-w-0">
         <h3 className="text-body font-semibold">{title}</h3>
-        <p className="app-figure mt-2 text-[2.5rem] leading-none">{figure}</p>
+        <p className="app-figure mt-2 text-[1.75rem] leading-none">{figure}</p>
         {children}
     </div>
 );
@@ -307,7 +307,7 @@ export function IntelligencePanel() {
     if (d === false) {
         return (
             <section>
-                <h2 className="app-name mb-4 text-[1.75rem]">Week by week</h2>
+                <h2 className="app-name mb-4 text-[1.375rem]">Week by week</h2>
                 <p
                     data-testid={INTEL_IDS.error}
                     role="alert"
@@ -321,7 +321,7 @@ export function IntelligencePanel() {
     if (!d) {
         return (
             <section>
-                <h2 className="app-name mb-4 text-[1.75rem]">Week by week</h2>
+                <h2 className="app-name mb-4 text-[1.375rem]">Week by week</h2>
                 <div
                     data-testid={INTEL_IDS.skeleton}
                     aria-hidden="true"
@@ -342,7 +342,7 @@ export function IntelligencePanel() {
 
     return (
         <section>
-            <h2 className="app-name mb-4 text-[1.75rem]">Week by week</h2>
+            <h2 className="app-name mb-4 text-[1.375rem]">Week by week</h2>
             <div data-testid={INTEL_IDS.section} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Card
                     testid={INTEL_IDS.chart("campaigns")}
@@ -490,7 +490,7 @@ export function ExportsPanel({ allAccess = false }) {
                                 {e.note}
                             </span>
                         </span>
-                        <span className="grid h-11 w-11 flex-none place-items-center rounded-pill bg-foreground text-background">
+                        <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-foreground text-background">
                             <Download aria-hidden="true" className="h-4 w-4" />
                         </span>
                     </button>

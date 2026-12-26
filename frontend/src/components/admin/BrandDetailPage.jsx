@@ -134,7 +134,7 @@ export default function BrandDetailPage() {
             hero={{
                 src: data?.campaigns?.find((c) => c.cover_image_url)?.cover_image_url,
                 badge: brand && (
-                    <span className="rounded-pill bg-brand-white px-3 py-1 text-label text-foreground">
+                    <span className="rounded-chip bg-brand-white px-3 py-1 text-label text-foreground">
                         {STATE_LABEL[brand.verification_state] || brand.verification_state}
                     </span>
                 ),

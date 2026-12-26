@@ -97,7 +97,7 @@ function FormatSplit({ formats: all }) {
             {formats.map((f) => (
                 <div
                     key={f.format}
-                    className="flex items-baseline gap-2 rounded-pill bg-muted px-4 py-2 text-meta"
+                    className="flex items-baseline gap-2 rounded-chip bg-muted px-4 py-2 text-meta"
                 >
                     <dt className="text-muted-foreground">{FORMAT_LABEL[f.format] || f.format}</dt>
                     <dd className="font-semibold tabular-nums">{formatIN(f.views)}</dd>
@@ -185,13 +185,13 @@ function PostTile({ post, index, animate }) {
                         />
                     )}
                     {post.media_type === "reel" ? (
-                        <span className="absolute right-2 top-2 rounded-pill bg-brand-navy/80 p-1.5 text-brand-white">
+                        <span className="absolute right-2 top-2 rounded-control bg-brand-navy/80 p-1.5 text-brand-white">
                             <Play className="h-3 w-3 fill-current" aria-hidden />
                             <span className="sr-only">Reel</span>
                         </span>
                     ) : null}
                     {post.media_type === "carousel" && post.carousel_count ? (
-                        <span className="absolute right-2 top-2 rounded-pill bg-brand-navy/80 px-2 py-0.5 text-xs font-medium tabular-nums text-brand-white">
+                        <span className="absolute right-2 top-2 rounded-chip bg-brand-navy/80 px-2 py-0.5 text-xs font-medium tabular-nums text-brand-white">
                             1/{post.carousel_count}
                         </span>
                     ) : null}
@@ -219,7 +219,7 @@ function PostTile({ post, index, animate }) {
 function EmptyState({ creators }) {
     return (
         <section data-testid={IDS.empty} className="app-card p-5 md:p-7">
-            <h2 className="app-name text-[1.75rem]">Nothing is live yet</h2>
+            <h2 className="app-name text-[1.375rem]">Nothing is live yet</h2>
             <p className="mt-1 text-body text-muted-foreground">
                 Results show up here as posts go live.
             </p>
@@ -231,7 +231,7 @@ function EmptyState({ creators }) {
                         className="flex items-center justify-between gap-4 py-4"
                     >
                         <span className="text-body font-medium">{c.name}</span>
-                        <span className="rounded-pill bg-muted px-3 py-1.5 text-meta">
+                        <span className="rounded-chip bg-muted px-3 py-1.5 text-meta">
                             {c.status}
                         </span>
                     </li>
@@ -244,7 +244,7 @@ function EmptyState({ creators }) {
 function Skeleton() {
     return (
         <div data-testid={IDS.loading} aria-hidden className="space-y-4">
-            <div className="h-12 w-2/3 rounded-pill bg-muted" />
+            <div className="h-12 w-2/3 rounded-control bg-muted" />
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
                 <div className="h-[27rem] rounded-xl bg-muted" />
                 <div className="flex flex-col gap-4">
@@ -283,7 +283,7 @@ function ViewsCard({ data, live, animate }) {
                     <Count value={totals.views} animate={animate} testid={IDS.totalViews} />
                 </p>
             ) : (
-                <p className="mt-2 app-name text-[1.75rem]">No numbers yet</p>
+                <p className="mt-2 app-name text-[1.375rem]">No numbers yet</p>
             )}
             <p data-testid={IDS.across} className="mt-3 text-body text-muted-foreground">
                 across {formatIN(live)} {live === 1 ? "post" : "posts"} from{" "}
@@ -406,7 +406,7 @@ export default function CampaignDashboard({ campaignId, backTo, backLabel = "Bac
                     variant="outline"
                     onClick={exportCsv}
                     data-testid={IDS.export}
-                    className="h-12 self-start rounded-pill border-border bg-card px-6 font-semibold hover:bg-muted"
+                    className="h-12 self-start rounded-control border-line bg-card px-6 font-semibold hover:bg-muted"
                 >
                     <Download className="mr-2 h-4 w-4" /> Download
                 </Button>

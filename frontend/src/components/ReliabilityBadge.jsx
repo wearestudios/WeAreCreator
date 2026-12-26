@@ -23,19 +23,19 @@ import { CheckCircle2, CircleDashed, Info, TriangleAlert } from "lucide-react";
 const BANDS = {
     strong: {
         Icon: CheckCircle2,
-        wrap: "border-state-approved/30 bg-state-approved-wash text-state-approved",
+        wrap: "bg-state-approved-wash text-state-approved",
     },
     steady: {
         Icon: CheckCircle2,
-        wrap: "border-border text-foreground/80",
+        wrap: "bg-muted text-foreground",
     },
     mixed: {
         Icon: TriangleAlert,
-        wrap: "border-state-pending/30 bg-state-pending-wash text-state-pending",
+        wrap: "bg-state-pending-wash text-state-pending",
     },
     new: {
         Icon: CircleDashed,
-        wrap: "border-border text-muted-foreground",
+        wrap: "bg-muted text-muted-foreground",
     },
 };
 
@@ -49,7 +49,7 @@ export function ReliabilityBadge({ reliability, className = "", testid }) {
             data-band={reliability.band}
             title={reliability.blurb}
             className={
-                "inline-flex max-w-full items-center gap-1.5 rounded border px-1.5 py-0.5 " +
+                "inline-flex max-w-full items-center gap-1.5 rounded-chip px-2 py-0.5 " +
                 `text-meta leading-tight ${band.wrap} ${className}`
             }
         >

@@ -83,7 +83,7 @@ export default function DisputeQueue({ allAccess = true, onChanged }) {
                     title: r.creator?.name || "Unnamed creator",
                     sub: r.campaign_title,
                     tag: r.payment_frozen && (
-                        <span className="rounded-pill bg-primary px-3.5 py-1.5 text-body font-medium text-primary-foreground">
+                        <span className="rounded-chip bg-state-rejected-wash px-2.5 py-1 text-meta font-medium text-state-rejected">
                             Payment on hold
                         </span>
                     ),

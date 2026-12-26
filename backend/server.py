@@ -27274,6 +27274,15 @@ async def get_admin_campaign_detail(
 
     needed = int(campaign.get("creators_needed") or 1)
     filled = (await _filled_counts_for([cid])).get(cid, 0)
+    by_state = {
+        row["_id"]: row["n"]
+        for row in await db.collaborations.aggregate(
+            [
+                {"$match": {"campaign_id": cid}},
+                {"$group": {"_id": "$state", "n": {"$sum": 1}}},
+            ]
+        ).to_list(length=50)
+    }
     performance = await _campaign_performance([cid], paid_total)
 
     return {
@@ -27311,6 +27320,8 @@ async def get_admin_campaign_detail(
             "paused_from_status": campaign.get("paused_from_status"),
             "closed_at": _iso(campaign.get("closed_at")),
             "reviewed_at": _iso(campaign.get("reviewed_at")),
+            # The column it stands in on the Overview board, off the same reader.
+            "stage": _board_stage(campaign, by_state, filled),
             "posted_by_weare": _posted_by_weare(campaign, brand),
             "staff_can_publish": _staff_can_publish(campaign, brand),
         },
@@ -32685,6 +32696,147 @@ async def list_admin_payments(
     }
 
 
+# The Overview's board: a running campaign stands in one of four columns.
+BOARD_STAGES = ("finding", "shoot", "review", "payment")
+# How many cards one column carries. The column's count is of all of them.
+BOARD_STAGE_CARDS = 4
+_BOARD_BEFORE_SHOOT = (
+    "accepted",
+    "commercial_agreed",
+    "slot_booked",
+    "address_confirmed",
+    "dispatched",
+)
+_BOARD_DRAFTS = ("draft_submitted", "content_submitted")
+_BOARD_IN_REVIEW = ("attended", "received", "draft_approved", *_BOARD_DRAFTS)
+
+
+def _board_stage(campaign: dict, counts: dict, filled: int) -> Optional[str]:
+    """Which column a campaign stands in, or `None` for one that is over.
+
+    Pure, and read off the applications rather than stored. A campaign still
+    looking for people is finding creators whatever the first of them has
+    already done; after that the slowest creator decides, because the stage a
+    campaign is in is the one it is waiting on.
+    """
+    has = lambda states: any(counts.get(s) for s in states)  # noqa: E731
+    running = campaign.get("status") in (*ACTIVE_CAMPAIGN_STATUSES, "paused")
+    if not running:
+        # Finished, except that somebody is still owed for it.
+        return "payment" if has(_AWAITING_PAYOUT_STATES) else None
+    needed = int(campaign.get("creators_needed") or 1)
+    if campaign.get("status") != "in_progress" and filled < needed:
+        return "finding"
+    if has(_BOARD_BEFORE_SHOOT):
+        return "shoot"
+    if has(_BOARD_IN_REVIEW):
+        return "review"
+    if has((*_AWAITING_PAYOUT_STATES, "closed")):
+        return "payment"
+    return "finding"
+
+
+async def _campaign_board(campaign_match: dict, late_by_campaign: dict) -> list:
+    """Every running campaign, in the column it is waiting in.
+
+    `late_by_campaign` is how many creators on each are past the date their
+    payment was promised for, counted by the caller from the rows it already
+    holds.
+    """
+    docs = await db.campaigns.find(
+        {
+            **campaign_match,
+            "status": {
+                "$in": [*ACTIVE_CAMPAIGN_STATUSES, "paused", *_CLOSED_CAMPAIGN_STATUSES]
+            },
+        }
+    ).to_list(length=5000)
+    ids = [d["_id"] for d in docs]
+    counts: dict = {}
+    for row in await db.collaborations.aggregate(
+        [
+            {"$match": {"campaign_id": {"$in": ids}}},
+            {
+                "$group": {
+                    "_id": {"campaign": "$campaign_id", "state": "$state"},
+                    "n": {"$sum": 1},
+                }
+            },
+        ]
+    ).to_list(length=None):
+        counts.setdefault(row["_id"]["campaign"], {})[row["_id"]["state"]] = row["n"]
+    filled = await _filled_counts_for(ids)
+
+    # The next time anybody is booked for, one per campaign. Read off the
+    # bookings, as the calendar is, so the two cannot name different times.
+    now = datetime.now(timezone.utc)
+    next_shoot: dict = {}
+    for row in (
+        await db.collaborations.find(
+            {
+                "campaign_id": {"$in": ids},
+                "scheduled_at": {"$gte": now},
+                "state": {"$nin": list(TERMINAL_COLLAB_STATES)},
+            },
+            {"campaign_id": 1, "scheduled_at": 1},
+        )
+        .sort("scheduled_at", 1)
+        .to_list(length=5000)
+    ):
+        next_shoot.setdefault(row["campaign_id"], row["scheduled_at"])
+
+    columns: dict = {stage: [] for stage in BOARD_STAGES}
+    for d in docs:
+        mine = counts.get(d["_id"]) or {}
+        stage = _board_stage(d, mine, filled.get(d["_id"], 0))
+        if stage:
+            columns[stage].append(d)
+    shown = [d for docs_ in columns.values() for d in docs_]
+    brands = await _load_brand_map([d["brand_id"] for d in shown if d.get("brand_id")])
+
+    def _card(d: dict) -> dict:
+        mine = counts.get(d["_id"]) or {}
+        sum_of = lambda states: sum(mine.get(s, 0) for s in states)  # noqa: E731
+        event = _aware(d.get("event_date"))
+        shoot_at = next_shoot.get(d["_id"]) or (event if event and event >= now else None)
+        return {
+            "id": str(d["_id"]),
+            "title": d.get("title"),
+            "brand_name": (brands.get(d.get("brand_id")) or {}).get("business_name"),
+            "cover_image_url": d.get("cover_image_url"),
+            "paused": d.get("status") == "paused",
+            "unstaffed": _execution_owner(d) == "weare" and not d.get("manager_id"),
+            "places": int(d.get("creators_needed") or 1),
+            "filled": filled.get(d["_id"], 0),
+            "to_review": sum_of(COLLAB_GROUP_APPLIED),
+            "shoot_at": _iso(shoot_at),
+            "awaiting_review": sum_of(_BOARD_DRAFTS),
+            # Delivered counts everything past review, so the bar in that
+            # column moves as posts are approved.
+            "signed_off": sum_of((*_AWAITING_PAYOUT_STATES, "closed")),
+            "paid": mine.get("closed", 0),
+            "late": late_by_campaign.get(d["_id"], 0),
+        }
+
+    board = []
+    for stage in BOARD_STAGES:
+        cards = [_card(d) for d in columns[stage]]
+        # What is wrong first, then the nearest shoot, then the emptiest.
+        cards.sort(
+            key=lambda c: (
+                -c["late"],
+                not c["unstaffed"],
+                c["shoot_at"] or "9999",
+                c["filled"] / c["places"],
+                c["title"] or "",
+            )
+        )
+        board.append(
+            {"stage": stage, "count": len(cards), "campaigns": cards[:BOARD_STAGE_CARDS]}
+        )
+    return board
+
+
 @admin_router.get("/dashboard")
 async def admin_dashboard(
     brand_id: Optional[str] = None,
@@ -32963,6 +33115,18 @@ async def admin_dashboard(
         ]
     )
 
+    # --- where every running campaign has got to ---------------------------
+    _default_days = await creator_payout_days()
+    late_by_campaign: dict = {}
+    for c in owed_collabs:
+        campaign = owed_campaigns.get(c["campaign_id"]) or {}
+        if not _payment_due_row(c, campaign, owed_payments.get(c["_id"])):
+            continue
+        promised = _aware(_payout_due_at(c, campaign, _default_days))
+        if promised and promised < datetime.now(timezone.utc):
+            late_by_campaign[c["campaign_id"]] = late_by_campaign.get(c["campaign_id"], 0) + 1
+    board = await _campaign_board(campaign_match, late_by_campaign)
+
     # --- the review queues -------------------------------------------------
     # Creator and brand vetting are platform-wide: they are not about any one
     # campaign, so they read zero when the view is scoped to one.
@@ -33142,6 +33306,8 @@ async def admin_dashboard(
                 **previous,
             },
         },
+        # Four columns, always all four, in `BOARD_STAGES` order.
+        "board": board,
         # Weekly, oldest first, always `DASHBOARD_SERIES_WEEKS` of them — the
         # shape under the headline figure, which is a different question from
         # the figure itself.
@@ -45357,7 +45523,7 @@ def _share_checklist_html(campaign: dict) -> str:
 # brief and somebody decides part way down it.
 _SHARE_CSS = """
 .brief{max-width:96rem;margin:0 auto}
-.brief .photo{min-height:25rem;border-radius:0 0 30px 30px}
+.brief .photo{min-height:25rem;border-radius:0 0 14px 14px}
 .home{position:absolute;top:1.25rem;left:1.25rem}
 .about{padding:.75rem .75rem 0}
 .brief .fact b{font-size:1.45rem}
@@ -45366,11 +45532,11 @@ _SHARE_CSS = """
 .brief .card h3{margin-top:1.25rem;font-size:1.05rem}
 .brief .card ul{margin-top:.35rem;padding-left:1.15rem;overflow-wrap:anywhere}
 .end{padding:.25rem .5rem}
-.cta{position:sticky;bottom:0;display:flex;gap:.6rem;padding:.75rem 0;background:#F6F6F7}
+.cta{position:sticky;bottom:0;display:flex;gap:.6rem;padding:.75rem 0;background:#FFFFFF}
 .cta .primary{flex:1}
 @media(min-width:62rem){
 .brief{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;padding:1.25rem 1.75rem 0}
-.brief .photo{position:sticky;top:1.25rem;height:calc(100vh - 2.5rem);min-height:34rem;border-radius:30px;padding:2.25rem}
+.brief .photo{position:sticky;top:1.25rem;height:calc(100vh - 2.5rem);min-height:34rem;border-radius:14px;padding:2.25rem}
 .brief h1{font-size:clamp(2.6rem,4.4vw,4.4rem)}
 .home{top:2rem;left:2.25rem}.about{padding:0}
 }
@@ -45747,7 +45913,7 @@ def _brand_summary(brand: dict, live: int) -> str:
 
 
 _BRAND_PAGE_CSS = """
-.mark{display:grid;place-items:center;width:5.5rem;height:5.5rem;margin-bottom:auto;border-radius:24px;overflow:hidden;background:#fff}
+.mark{display:grid;place-items:center;width:5.5rem;height:5.5rem;margin-bottom:auto;border-radius:12px;overflow:hidden;background:#fff}
 .mark img{width:100%;height:100%;object-fit:contain}
 .side{align-content:start}
 .head{margin-top:1.5rem;padding:0 .35rem}
@@ -46271,7 +46437,7 @@ _WORK_CSS = """
 .avatar{display:grid;place-items:center;width:4rem;aspect-ratio:1/1;margin-bottom:.4rem;border-radius:999px;overflow:hidden;background:#EFEFF1;font-weight:600;font-size:1.25rem}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .gallery{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
-.shot{display:block;aspect-ratio:4/5;border-radius:24px;overflow:hidden;background:#EFEFF1}
+.shot{display:block;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:#EFEFF1}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
 blockquote{font-family:var(--title);font-weight:600;font-size:clamp(1.5rem,2.6vw,2.25rem);line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
 .head{margin-top:1.5rem;padding:0 .35rem}
@@ -46573,17 +46739,17 @@ _SURVEY_CSS = """
    keyboard, a screen reader and a browser with no script all get a real one. */
 .opt{position:relative;display:block;cursor:pointer}
 .opt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.opt span{display:flex;align-items:center;min-height:4rem;padding:.8rem 1.4rem;border:1px solid #E6E6E9;border-radius:30px;background:#fff;font-size:1.1rem;font-weight:500}
+.opt span{display:flex;align-items:center;min-height:4rem;padding:.8rem 1.4rem;border:1px solid #C9C9CF;border-radius:12px;background:#fff;font-size:1.1rem;font-weight:500}
 .opt input:checked+span{background:#17171A;border-color:#17171A;color:#fff}
 .opt input:disabled+span{color:#63636B;background:#EFEFF1}
 .opt input:focus-visible+span,select:focus,textarea:focus{outline:2px solid #17171A;outline-offset:2px}
-select,textarea{display:block;width:100%;margin-top:1.4rem;min-height:4rem;padding:.9rem 1.25rem;border:1px solid #C9C9CE;border-radius:24px;background:#fff;color:#17171A;font:500 1.05rem/1.4 Geist,system-ui,sans-serif}
+select,textarea{display:block;width:100%;margin-top:1.4rem;min-height:4rem;padding:.9rem 1.25rem;border:1px solid #8A8A92;border-radius:10px;background:#fff;color:#17171A;font:500 1.05rem/1.4 "Instrument Sans",system-ui,sans-serif}
 textarea{min-height:9rem;resize:vertical}
 .count{margin-top:.75rem;padding:0 .35rem}
 .go{display:flex;gap:.6rem;padding:1.5rem 0 .75rem}
 .go .btn{min-height:3.75rem}.go .primary{flex:1}
 .go .btn[disabled]{background:#EFEFF1;color:#63636B;cursor:default}
-.err{margin-top:1rem;padding:1rem 1.25rem;border-radius:24px;background:#FFE4E5;font-weight:500}
+.err{margin-top:1rem;padding:1rem 1.25rem;border-radius:12px;background:#FFE4E5;font-weight:500}
 .done{padding:2.5rem .35rem .75rem}.done h2{font-size:clamp(2.4rem,8vw,4rem)}.done p{margin-top:1rem}
 .end{padding:.5rem .35rem}
 /* With a script, one question at a time. Without one, all of them. */

@@ -247,7 +247,7 @@ export default function Applications({ applied, declined, quiet = false, onChang
                             title="No pending applications"
                             action={
                                 <Link to="/campaigns" data-testid={IDS.browse} className="mt-2">
-                                    <Button className="h-12 rounded-pill bg-primary text-primary-foreground hover:bg-primary/90">
+                                    <Button className="h-12 rounded-control bg-primary text-primary-foreground hover:bg-primary/90">
                                         Browse campaigns
                                     </Button>
                                 </Link>

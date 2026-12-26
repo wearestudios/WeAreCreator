@@ -16,11 +16,11 @@ behind. No page here asks a third party for anything.
 
 from html import escape
 
-# The "one accent" palette, from `html[data-surface="app"]` in `index.css`. Red
+# The palette, from `html[data-surface="app"]` in `index.css`. Red
 # is a fill with ink on it, never white: white on this red is 3.76:1.
-PAGE = "#F6F6F7"
+PAGE = "#FFFFFF"
 CARD = "#FFFFFF"
-LINE = "#E6E6E9"
+LINE = "#E0E0E4"
 INK = "#17171A"
 GREY = "#63636B"
 QUIET = "#EFEFF1"
@@ -42,50 +42,47 @@ def _face(family: str, file: str, weights: str, chars: str) -> str:
 
 _FONTS = "\n".join(
     (
-        _face("Geist", "geist-latin", "400 800", _LATIN),
-        _face("Geist", "geist-rupee", "400 800", "U+20B9"),
-        _face("Bricolage Grotesque", "bricolage-grotesque-latin", "500 800", _LATIN),
-        _face("Bricolage Grotesque", "bricolage-grotesque-rupee", "500 800", "U+20B9"),
+        _face("Instrument Sans", "instrument-sans-latin", "400 700", _LATIN),
+        _face("Instrument Sans", "instrument-sans-rupee", "400 700", "U+20B9"),
     )
 )
 
 SITE_CSS = f"""{_FONTS}
-:root{{--title:"Bricolage Grotesque",system-ui,sans-serif;--shadow:0 1px 2px rgb(20 20 30/.05),0 10px 28px rgb(20 20 30/.05)}}
 *{{box-sizing:border-box}}
 html{{-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}}
-body{{margin:0;background:{PAGE};color:{INK};font:15px/1.55 Geist,system-ui,-apple-system,sans-serif}}
+body{{margin:0;background:{PAGE};color:{INK};font:15px/1.55 "Instrument Sans",system-ui,-apple-system,sans-serif}}
 a{{color:inherit}}
 p,h1,h2,h3,ul,dl,dd,figure,blockquote{{margin:0}}
 a:focus-visible,button:focus-visible,summary:focus-visible{{outline:2px solid {INK};outline-offset:2px}}
-h1,h2,h3,.title{{font-family:var(--title);font-weight:700;text-wrap:balance;overflow-wrap:anywhere}}
-h1{{font-size:clamp(2.625rem,5.8vw,5.25rem);line-height:.98;letter-spacing:-.04em}}
-h2{{font-size:clamp(1.75rem,2.9vw,2.625rem);line-height:1.04;letter-spacing:-.03em}}
+h1,h2,h3,.title{{font-weight:600;text-wrap:balance;overflow-wrap:anywhere}}
+h1{{font-size:clamp(2.25rem,4.6vw,4rem);line-height:1.04;letter-spacing:-.03em}}
+h2{{font-size:clamp(1.5rem,2.2vw,2rem);line-height:1.12;letter-spacing:-.02em}}
 h3{{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}}
 .wide{{width:100%;max-width:96rem;margin:0 auto;padding:0 .75rem}}
 .stack{{display:grid;gap:.75rem}}
 .stack>*,.row2>*,.row3>*{{min-width:0}}
 .logo{{display:block;aspect-ratio:4.226;height:34px;background:{RED};-webkit-mask:url(/brand/lockup-horizontal.svg) center/contain no-repeat;mask:url(/brand/lockup-horizontal.svg) center/contain no-repeat}}
 .white{{background:#fff}}
-.bar{{position:sticky;top:0;z-index:10;background:{PAGE}}}
+.bar{{position:sticky;top:0;z-index:10;background:{PAGE};border-bottom:1px solid {LINE}}}
 .bar .wide{{display:flex;align-items:center;justify-content:space-between;min-height:4.25rem;padding:0 1rem}}
 .bar nav a,.bar .side a{{text-decoration:none;font-weight:500}}
 .bar nav,.bar .side{{display:none;align-items:center}}
 .menu{{position:relative}}
-.menu summary{{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:2.75rem;padding:0 1.25rem;border:1px solid {LINE};border-radius:999px;background:{CARD};font-weight:500}}
+.menu summary{{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:2.75rem;padding:0 1.25rem;border:1px solid #C9C9CF;border-radius:10px;background:{CARD};font-weight:500}}
 .menu summary::-webkit-details-marker{{display:none}}
-.menu ul{{position:absolute;right:0;top:3.25rem;width:15rem;list-style:none;padding:.5rem 1.25rem;background:{CARD};border-radius:24px;box-shadow:var(--shadow);border:1px solid {LINE}}}
+.menu ul{{position:absolute;right:0;top:3.25rem;width:15rem;list-style:none;padding:.5rem 1.25rem;background:{CARD};border-radius:12px;border:1px solid {LINE}}}
 .menu li a{{display:flex;align-items:center;min-height:3.25rem;text-decoration:none;font-weight:600;font-size:1.05rem}}
-.btn{{display:inline-flex;align-items:center;justify-content:center;min-height:3.25rem;padding:0 1.75rem;border-radius:999px;border:0;background:{INK};color:#fff;font:600 1rem/1.2 Geist,system-ui,sans-serif;text-decoration:none;cursor:pointer}}
+.btn{{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:0 1.5rem;border-radius:10px;border:0;background:{INK};color:#fff;font:600 1rem/1.2 "Instrument Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer}}
 .btn.primary{{background:{RED};color:{INK}}}
 .btn.quiet{{background:{QUIET};color:{INK}}}
 .actions{{display:flex;flex-wrap:wrap;gap:.75rem}}
-.card{{background:{CARD};border-radius:30px;box-shadow:var(--shadow);padding:1.25rem}}
+.card{{background:{CARD};border:1px solid {LINE};border-radius:14px;padding:1.25rem}}
 .card>h2+*,.card>h3+*{{margin-top:.9rem}}
 .card>p+p{{margin-top:.75rem}}
 .stack>h2{{margin-bottom:0}}
 [hidden]{{display:none!important}}
 .big{{display:flex;flex-direction:column;justify-content:space-between;gap:3rem}}
-.photo{{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;background:{INK};color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:.6rem;padding:1.25rem;text-decoration:none}}
+.photo{{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:{INK};color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:.6rem;padding:1.25rem;text-decoration:none}}
 .photo>img{{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}}
 .photo::before{{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgb(10 10 12/.92),rgb(10 10 12/.72) 35%,rgb(10 10 12/.3) 68%,rgb(10 10 12/.12))}}
 /* The app's own generated cover, `coverGradient()` in `lib/cover.js`. */
@@ -94,13 +91,13 @@ h3{{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}}
 .tile{{min-height:17rem}}
 .tile .title{{font-size:1.6rem;line-height:1.08;letter-spacing:-.025em}}
 .over{{position:absolute;top:1rem;left:1rem;right:1rem;display:flex;justify-content:space-between;gap:.5rem}}
-.tag{{display:inline-flex;align-items:center;min-height:2rem;padding:.2rem .9rem;border-radius:999px;background:#fff;color:{INK};font-size:.9rem;font-weight:500}}
+.tag{{display:inline-flex;align-items:center;min-height:2rem;padding:.2rem .7rem;border-radius:6px;background:#fff;color:{INK};font-size:.9rem;font-weight:500}}
 .tag.dark{{background:rgb(10 10 12/.72);color:#fff}}
 .tags{{display:flex;flex-wrap:wrap;gap:.5rem}}
 .quiet-tag{{background:{QUIET}}}
 .facts{{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.75rem}}
-.fact{{background:{QUIET};border-radius:24px;padding:1rem 1.15rem}}
-.fact b{{display:block;font-family:var(--title);font-size:1.65rem;line-height:1.1;letter-spacing:-.025em;overflow-wrap:anywhere}}
+.fact{{background:{QUIET};border-radius:12px;padding:1rem 1.15rem}}
+.fact b{{display:block;font-weight:600;font-size:1.5rem;line-height:1.1;letter-spacing:-.025em;overflow-wrap:anywhere}}
 .fact span{{display:block;margin-top:.3rem}}
 .fact.lead{{background:{RED}}}
 .muted{{color:{GREY}}}
@@ -117,7 +114,7 @@ h3{{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}}
 .foot .note{{max-width:44ch;margin-top:1rem;color:{GREY}}}
 @media(min-width:48rem){{
 .wide{{padding:0 1.75rem}}.stack{{gap:1rem}}.facts{{gap:1rem}}
-.bar .wide{{min-height:5rem;padding:0 2rem;display:grid;grid-template-columns:1fr auto 1fr}}
+.bar .wide{{min-height:4.25rem;padding:0 2rem;display:grid;grid-template-columns:1fr auto 1fr}}
 .bar nav{{display:flex;gap:2rem}}.bar .side{{display:flex;gap:1.25rem;justify-self:end}}.menu{{display:none}}
 .card{{padding:1.75rem}}.photo{{padding:1.5rem}}
 .hero{{min-height:34rem;padding:2.25rem}}.tile{{min-height:23rem}}
@@ -132,8 +129,7 @@ h3{{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}}
 HEAD = f"""<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="{PAGE}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>"""
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>"""
 
 
 def logo(white: bool = False) -> str:

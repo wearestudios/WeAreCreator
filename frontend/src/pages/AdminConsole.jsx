@@ -200,7 +200,7 @@ export default function AdminConsole() {
                 click somewhere else. `resetOn` is the path, so doing
                 that clears the fallback rather than carrying it to the
                 next screen. */}
-            <main className={`min-w-0 pb-10 ${GUTTER}`}>
+            <main className={`min-w-0 pb-10 pt-5 md:pt-6 ${GUTTER}`}>
                 <ErrorBoundary
                     variant="section"
                     name="admin-screen"

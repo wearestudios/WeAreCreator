@@ -37,7 +37,7 @@ export function StandingPill({ verification, block }) {
         <span
             data-testid={IDS.pill}
             data-state={block?.code || state}
-            className={`inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-meta font-medium ${meta.tone}`}
+            className={`inline-flex items-center gap-1.5 rounded-chip px-3 py-1.5 text-meta font-medium ${meta.tone}`}
         >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
             {meta.label}

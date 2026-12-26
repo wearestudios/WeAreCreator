@@ -16,62 +16,60 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ADMIN_PAYMENTS as IDS } from "@/constants/testIds";
 import { ConfirmDialog } from "./dialogs";
-import { CreatorAvatar, PageHead, PillTabs } from "./shared";
+import { CreatorAvatar, Figure, FigureStrip, PageHead, PillTabs } from "./shared";
 import BrandFilter, { CampaignFilter, usePicked } from "./console/BrandFilter";
 import { DueLine } from "./console/OverviewBands";
 import { CALM, FOCUS } from "./console/tokens";
 import { useLatest } from "@/lib/useLatest";
 
+const STRIP = "grid-cols-2 xl:grid-cols-4";
 const TABS = ["due", "paid", "from_brands"];
 const shortDate = (iso) => formatDate(iso, { day: "numeric", year: undefined });
 const plural = (n) => `${n} ${n === 1 ? "payment" : "payments"}`;
 
-function Tile({ id, label, amount, note, onClick }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            data-testid={IDS.tile(id)}
-            className={`app-card flex min-w-0 flex-col text-left ${CALM} ${FOCUS}`}
-        >
-            <span className="text-body-lg font-semibold">{label}</span>
-            <span className="app-figure mt-auto truncate pt-10 text-[clamp(2.25rem,4.2vw,3.75rem)] leading-none">
-                ₹{formatRupees(amount)}
-            </span>
-            <span className="mt-3 text-body">{note}</span>
-        </button>
-    );
-}
+/** The columns, shared by the heading and every row. */
+const COLUMNS =
+    "md:grid-cols-[2.5rem_minmax(0,1.2fr)_minmax(0,1.2fr)_7rem_minmax(0,1fr)_10rem]";
 
-/** One person, what for, when, how much, and the one thing to do about it. */
+const HEAD = {
+    due: ["Creator", "Campaign", "Amount", "Approved"],
+    paid: ["Creator", "Campaign", "Amount", "Paid"],
+    from_brands: ["Creator", "Campaign", "Amount", "Invoice"],
+};
+
+/** One person, what for, how much, when, and the one thing to do about it. */
 function Row({ row, when, sub, children }) {
     return (
         <li
             data-testid={IDS.row(row.id)}
-            className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-t border-border py-3 md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_7rem_6rem]"
+            className={`grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1.5 border-t border-divider px-4 py-3 ${COLUMNS}`}
         >
             <CreatorAvatar
+                size="h-10 w-10"
                 creator={{ name: row.creator_name, profile_image_url: row.profile_image_url }}
             />
             <Link
                 to={`/admin/collaborations/${row.collaboration_id}`}
-                className={`min-w-0 rounded-sm ${CALM} hover:text-muted-foreground ${FOCUS}`}
+                className={`flex min-h-[2.75rem] min-w-0 items-center rounded-sm font-semibold ${CALM} hover:underline ${FOCUS}`}
             >
-                <span className="block truncate text-body-lg font-semibold">
-                    {row.creator_name}
-                </span>
-                <span className="block truncate text-meta text-muted-foreground">
-                    {[row.campaign_title, row.brand_name].filter(Boolean).join(", ")}
-                </span>
+                <span className="truncate">{row.creator_name}</span>
             </Link>
-            <div className="col-start-2 row-start-2 min-w-0 md:col-start-auto md:row-start-auto">
-                <span className="block truncate text-body font-medium">{when}</span>
+            <span className="col-span-2 col-start-2 row-start-2 min-w-0 md:col-span-1 md:col-start-auto md:row-start-auto">
+                <span className="block truncate">{row.campaign_title}</span>
+                <span className="block truncate text-meta text-muted-foreground">
+                    {row.brand_name}
+                </span>
+            </span>
+            <span className="col-start-3 row-start-1 text-right font-semibold tabular-nums md:col-start-auto md:row-start-auto">
+                ₹{formatRupees(row.amount)}
+            </span>
+            <span className="col-start-2 row-start-3 min-w-0 md:col-start-auto md:row-start-auto md:pl-4">
+                <span className="block text-meta md:truncate md:text-body">{when}</span>
                 <span className="block text-meta text-muted-foreground">{sub}</span>
-            </div>
-            <span className="app-figure text-right text-h3">₹{formatRupees(row.amount)}</span>
-            <div className="col-start-3 row-start-2 flex justify-end md:col-start-auto md:row-start-auto ">
+            </span>
+            <span className="col-start-3 row-start-3 flex justify-end self-center md:col-start-auto md:row-start-auto">
                 {children}
-            </div>
+            </span>
         </li>
     );
 }
@@ -188,38 +186,50 @@ export default function PaymentsPage({ onChanged }) {
                 <CampaignFilter testid={IDS.campaignFilter} />
             </PageHead>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <FigureStrip columns={STRIP}>
                 {!t ? (
-                    [0, 1, 2].map((i) => <Skeleton key={i} className="h-[13rem] rounded-xl" />)
+                    [0, 1, 2, 3].map((i) => (
+                        <div key={i} aria-hidden="true" className="bg-card px-4 py-3.5">
+                            <Skeleton className="h-[5.25rem] rounded-sm" />
+                        </div>
+                    ))
                 ) : (
                     <>
-                        <Tile
-                            id="over"
-                            label={`Over ${t.over_after_days} days`}
-                            amount={t.over}
-                            note={plural(t.over_count)}
-                            onClick={() => setTab("due")}
-                        />
-                        <Tile
-                            id="due"
-                            label="Due"
-                            amount={t.due}
+                        <Figure
+                            testid={IDS.tile("due")}
+                            label="Payments due"
+                            value={`₹${formatRupees(t.due)}`}
                             note={plural(t.due_count)}
                             onClick={() => setTab("due")}
                         />
-                        <Tile
-                            id="paid"
+                        <Figure
+                            testid={IDS.tile("over")}
+                            label={`Unpaid over ${t.over_after_days} days`}
+                            value={`₹${formatRupees(t.over)}`}
+                            late={t.over_count > 0}
+                            note={plural(t.over_count)}
+                            onClick={() => setTab("due")}
+                        />
+                        <Figure
+                            testid={IDS.tile("paid")}
                             label={`Paid in ${t.paid_days} days`}
-                            amount={t.paid}
+                            value={`₹${formatRupees(t.paid)}`}
                             note={plural(t.paid_count)}
                             onClick={() => setTab("paid")}
                         />
+                        <Figure
+                            testid={IDS.tile("from-brands")}
+                            label="Due from brands"
+                            value={`₹${formatRupees(t.from_brands)}`}
+                            note={`${t.from_brands_count} ${t.from_brands_count === 1 ? "invoice" : "invoices"}`}
+                            onClick={() => setTab("from_brands")}
+                        />
                     </>
                 )}
-            </div>
+            </FigureStrip>
 
-            <div className="app-card mt-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+            <div className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4">
                     <PillTabs
                         label="Which payments"
                         value={tab}
@@ -237,20 +247,32 @@ export default function PaymentsPage({ onChanged }) {
                         onClick={download}
                         disabled={saving}
                         data-testid={IDS.download}
-                        className="h-11 px-6 text-body font-semibold"
+                        className="h-11 px-5 text-body font-semibold"
                     >
                         Download
                     </Button>
                 </div>
+                {rows.length > 0 && (
+                    <div
+                        aria-hidden="true"
+                        className={`hidden gap-x-3.5 border-t border-divider px-4 py-2 text-meta text-muted-foreground md:grid ${COLUMNS}`}
+                    >
+                        <span className="col-span-2">{HEAD[tab][0]}</span>
+                        <span>{HEAD[tab][1]}</span>
+                        <span className="text-right">{HEAD[tab][2]}</span>
+                        <span className="pl-4">{HEAD[tab][3]}</span>
+                        <span />
+                    </div>
+                )}
                 {!data && (
-                    <div aria-hidden="true" className="space-y-3">
+                    <div aria-hidden="true" className="space-y-3 px-4 pb-4">
                         {[0, 1, 2, 3].map((i) => (
                             <Skeleton key={i} className="h-16 rounded-md" />
                         ))}
                     </div>
                 )}
                 {data && rows.length === 0 && (
-                    <p className="app-figure border-t border-border py-12 text-h2">{EMPTY[tab]}</p>
+                    <p className="border-t border-divider px-4 py-10 text-body text-muted-foreground">{EMPTY[tab]}</p>
                 )}
                 {rows.length > 0 && (
                     <ul>
@@ -262,11 +284,7 @@ export default function PaymentsPage({ onChanged }) {
                                     when={dueWhen(row)}
                                     sub={
                                         row.over && !row.frozen ? (
-                                            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                                                <span
-                                                    aria-hidden
-                                                    className="h-2 w-2 flex-none rounded-full bg-primary"
-                                                />
+                                            <span className="inline-flex rounded-chip bg-state-rejected-wash px-2 py-0.5 text-label text-state-rejected">
                                                 {row.days} days ago
                                             </span>
                                         ) : (
@@ -277,11 +295,15 @@ export default function PaymentsPage({ onChanged }) {
                                     {!row.frozen && (
                                         <Button
                                             type="button"
+                                            // Red is for the ones that have
+                                            // waited too long. Twenty red
+                                            // buttons point at nothing.
+                                            variant={row.over ? "default" : "outline"}
                                             onClick={() => setPaying(row)}
                                             data-testid={IDS.pay(row.id)}
-                                            className="h-11 px-7 text-body font-semibold"
+                                            className="h-11 px-4 text-body font-semibold"
                                         >
-                                            Pay
+                                            Record payment
                                         </Button>
                                     )}
                                 </Row>

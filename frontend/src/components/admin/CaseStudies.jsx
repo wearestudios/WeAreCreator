@@ -567,7 +567,7 @@ const cardNote = (s) => {
 function StudyCard({ study, first, last, busy, onOpen, onMove }) {
     const name = study.title || "Untitled";
     const arrow =
-        "relative z-10 grid h-11 w-11 place-items-center rounded-pill bg-card text-foreground transition-colors duration-150 hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+        "relative z-10 grid h-11 w-11 place-items-center rounded-control bg-card text-foreground transition-colors duration-150 hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
     return (
         <article
             data-testid={IDS.row(study.id)}
@@ -610,7 +610,7 @@ function StudyCard({ study, first, last, busy, onOpen, onMove }) {
                 )}
             </div>
             <div className="px-[1.375rem] pb-[1.375rem] pt-4">
-                <h2 className="app-name text-[1.625rem] leading-tight">
+                <h2 className="app-name text-[1.375rem] leading-tight">
                     <button
                         type="button"
                         onClick={onOpen}
@@ -620,7 +620,7 @@ function StudyCard({ study, first, last, busy, onOpen, onMove }) {
                     </button>
                 </h2>
                 <div className="mt-3 flex items-center justify-between gap-3">
-                    <span className="flex-none rounded-pill bg-muted px-3 py-1 text-meta font-medium">
+                    <span className="flex-none rounded-chip bg-muted px-3 py-1 text-meta font-medium">
                         {study.status === "published" ? "On the website" : "Draft"}
                     </span>
                     <span className="truncate text-body text-muted-foreground">
@@ -789,7 +789,7 @@ export default function CaseStudies() {
             <Dialog open={picking} onOpenChange={(v) => !v && setPicking(false)}>
                 <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle className="app-name text-[1.75rem]">
+                        <DialogTitle className="app-name text-[1.375rem]">
                             Which campaign?
                         </DialogTitle>
                         <DialogDescription>

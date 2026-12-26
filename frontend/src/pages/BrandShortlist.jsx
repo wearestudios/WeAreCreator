@@ -55,7 +55,7 @@ export default function BrandShortlist() {
                 {!data && !error && (
                     <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {[0, 1, 2].map((i) => (
-                            <Skeleton key={i} className="aspect-[5/4] rounded-[1.75rem]" />
+                            <Skeleton key={i} className="aspect-[5/4] rounded-xl" />
                         ))}
                     </div>
                 )}
@@ -67,14 +67,14 @@ export default function BrandShortlist() {
                                 <Link
                                     to={`/brand/campaigns/${c.id}/applicants`}
                                     data-testid={IDS.campaign(c.id)}
-                                    className={cn("block rounded-[1.75rem]", FOCUS)}
+                                    className={cn("block rounded-xl", FOCUS)}
                                 >
                                     <BriefPhoto
                                         campaign={c}
                                         when={`${c.filled_slots ?? 0} of ${c.creators_needed} confirmed`}
                                         top={
                                             needsYou(c) > 0 ? (
-                                                <span className="rounded-pill bg-primary px-3.5 py-2 text-meta font-semibold text-primary-foreground">
+                                                <span className="rounded-chip bg-primary px-3.5 py-2 text-meta font-semibold text-primary-foreground">
                                                     {line(c)}
                                                 </span>
                                             ) : null

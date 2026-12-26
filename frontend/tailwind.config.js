@@ -39,7 +39,7 @@ module.exports = {
             },
             fontSize: {
                 eyebrow: ["var(--text-eyebrow)", { lineHeight: "1.4" }],
-                // The app's label (12.5px, Geist 600, sentence case) — the
+                // The app's label (12.5px, 600, sentence case) — the
                 // eyebrow's replacement inside `[data-surface="app"]`.
                 label: ["var(--text-label)", { lineHeight: "1.4", fontWeight: "600" }],
                 meta: ["var(--text-meta)", { lineHeight: "1.45" }],
@@ -49,22 +49,22 @@ module.exports = {
                 h2: ["var(--text-h2)", { lineHeight: "1.12", letterSpacing: "-0.015em", fontWeight: "600" }],
                 h1: ["var(--text-h1)", { lineHeight: "1.05", letterSpacing: "-0.025em", fontWeight: "600" }],
             },
-            // The radius scale: sm 10 · md 14 · lg 20 · xl 22 · pill. Read
-            // from index.css, where each surface lays its own over it. `rounded` (4px) stays Tailwind's,
-            // for the controls too small to carry 10px — a 16px checkbox at
-            // `rounded-sm` would be a circle.
+            // The radius scale: chip 6 · sm 8 · md 10 · control 10 · lg 12 ·
+            // xl 14. Read from index.css. There is no pill: a button and a
+            // chip are rectangles with a small corner, and `rounded-full` is
+            // for a face, a dot and a progress bar. `rounded` (4px) stays
+            // Tailwind's, for a 16px checkbox.
             borderRadius: {
                 sm: "var(--radius-sm)",
                 md: "var(--radius-md)",
                 lg: "var(--radius-lg)",
                 xl: "var(--radius-xl)",
-                // Buttons: a pill in the app, the small corner on the public site.
                 control: "var(--radius-control)",
-                pill: "9999px",
+                chip: "var(--radius-chip)",
             },
             boxShadow: {
-                // The app's resting card. Everything else that casts a
-                // shadow is floating.
+                // The hairline round a resting card. Everything that casts a
+                // real shadow is floating.
                 card: "var(--shadow-card)",
             },
             // **`text-primary` is a word, so it takes the ink.** `--primary`
@@ -152,6 +152,7 @@ module.exports = {
                 },
                 border: "hsl(var(--border))",
                 input: "hsl(var(--input))",
+                line: "hsl(var(--line))",
                 ring: "hsl(var(--ring))",
                 // **The base the console's alpha hairlines are applied to.**
                 // `border-tint/10` is what `border-white/10` used to be, and

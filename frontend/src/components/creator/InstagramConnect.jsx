@@ -132,7 +132,7 @@ export default function InstagramConnect({ onChanged }) {
             <div data-testid={IDS.skeleton} className="rounded-xl bg-card shadow-card p-6">
                 <Skeleton className="h-3 w-40" />
                 <Skeleton className="mt-4 h-6 w-2/3" />
-                <Skeleton className="mt-6 h-12 w-48 rounded-pill" />
+                <Skeleton className="mt-6 h-12 w-48 rounded-control" />
             </div>
         );
     }
@@ -160,7 +160,7 @@ export default function InstagramConnect({ onChanged }) {
                 {connected && (
                     <span
                         data-testid={IDS.badge}
-                        className="inline-flex flex-none items-center gap-1.5 rounded-pill border border-state-approved/40 bg-state-approved-wash px-2.5 py-1 text-label text-state-approved"
+                        className="inline-flex flex-none items-center gap-1.5 rounded-chip bg-state-approved-wash px-2.5 py-1 text-label text-state-approved"
                     >
                         <BadgeCheck className="h-3.5 w-3.5" />
                         Verified
@@ -227,7 +227,7 @@ export default function InstagramConnect({ onChanged }) {
                         disabled={!data.configured || busy}
                         data-testid={stale ? IDS.reconnect : IDS.connect}
                         className={
-                            "h-12 rounded-pill " +
+                            "h-12 rounded-control " +
                             // A dimmed ember button still reads as tappable.
                             // While the app is in review this is genuinely
                             // inert, so it looks inert: no brand colour, no
@@ -259,7 +259,7 @@ export default function InstagramConnect({ onChanged }) {
                             onClick={refresh}
                             disabled={busy}
                             data-testid={IDS.refresh}
-                            className="h-12 rounded-pill border-input bg-transparent hover:bg-muted"
+                            className="h-12 rounded-control border-input bg-transparent hover:bg-muted"
                         >
                             {busy ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

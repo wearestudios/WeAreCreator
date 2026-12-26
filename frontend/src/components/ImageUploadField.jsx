@@ -208,7 +208,7 @@ export default function ImageUploadField({
                         disabled={disabled || busy}
                         data-testid={testids.choose}
                         onClick={() => inputRef.current?.click()}
-                        className="h-11 rounded-pill border-border bg-transparent hover:bg-tint/5"
+                        className="h-11 rounded-control border-line bg-transparent hover:bg-tint/5"
                     >
                         {busy ? (
                             <>

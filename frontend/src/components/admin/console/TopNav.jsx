@@ -39,9 +39,9 @@ import { INT } from "@/lib/motion";
 /** The page gutter. The header and the screen under it read the same one. */
 export const GUTTER = "px-4 md:px-7";
 
-/** A round header control: search, notifications, the account. */
+/** A header control: search, notifications, the menu. */
 export const ROUND =
-    `grid h-11 w-11 flex-none place-items-center rounded-pill border border-border bg-card text-foreground md:h-[3.25rem] md:w-[3.25rem] ${CALM} hover:bg-muted ${FOCUS}`;
+    `grid h-11 w-11 flex-none place-items-center rounded-control text-foreground ${CALM} hover:bg-muted ${FOCUS}`;
 
 /**
  * How many are waiting.
@@ -54,7 +54,7 @@ export function Count({ count, testid }) {
     return (
         <span
             data-testid={testid}
-            className="grid h-5 min-w-[1.25rem] flex-none place-items-center rounded-pill bg-primary px-1.5 text-label tabular-nums text-primary-foreground"
+            className="grid h-5 min-w-[1.25rem] flex-none place-items-center rounded-chip bg-primary px-1.5 text-label tabular-nums text-primary-foreground"
         >
             {count > 99 ? "99+" : <AnimatedNumber value={count} format={INT} />}
         </span>
@@ -83,8 +83,10 @@ function TopLink({ section, counts, role, active }) {
             to={`/admin${to ? `/${to}` : ""}`}
             data-testid={IDS.item(key)}
             aria-current={active ? "page" : undefined}
-            className={`flex h-11 flex-none items-center gap-2 rounded-pill px-4 text-body font-medium 2xl:px-[1.125rem] ${CALM} ${FOCUS} ${
-                active ? "bg-foreground text-background" : "text-foreground hover:bg-muted"
+            className={`flex h-11 flex-none items-center gap-2 rounded-sm px-3.5 text-body ${CALM} ${FOCUS} ${
+                active
+                    ? "bg-muted font-semibold text-foreground"
+                    : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
         >
             {label}
@@ -113,14 +115,14 @@ export default function TopNav({ counts, role, onShowKeys }) {
     return (
         <header
             data-testid={SHELL_IDS.nav}
-            className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-5 pt-4 md:pt-5 ${GUTTER}`}
+            className={`flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-card py-2.5 ${GUTTER}`}
         >
             <Link
                 to="/admin"
                 data-testid="nav-logo"
-                className={`flex min-h-[2.75rem] flex-none items-center rounded-sm xl:flex-1 ${FOCUS}`}
+                className={`flex min-h-[2.75rem] flex-none items-center rounded-sm ${FOCUS}`}
             >
-                <Logo variant="horizontal" height={38} />
+                <Logo variant="horizontal" height={32} />
             </Link>
 
             {/* On a laptop too narrow for one row the menu takes a row of its
@@ -128,7 +130,7 @@ export default function TopNav({ counts, role, onShowKeys }) {
             <nav
                 aria-label="Admin sections"
                 data-testid={IDS.root}
-                className="order-last hidden max-w-full overflow-x-auto rounded-pill border border-border bg-card p-1 md:flex xl:order-none"
+                className="order-last hidden w-full gap-1 overflow-x-auto p-0.5 md:flex xl:order-none xl:w-auto"
             >
                 {topSectionsFor(role).map((section) => (
                     <TopLink
@@ -141,7 +143,7 @@ export default function TopNav({ counts, role, onShowKeys }) {
                 ))}
             </nav>
 
-            <div className="flex flex-none items-center justify-end gap-2 xl:flex-1">
+            <div className="ml-auto flex flex-none items-center justify-end gap-1.5">
                 {/* Boxed off: a search result with an unexpected shape must
                     not take the console down with it. */}
                 <ErrorBoundary
@@ -157,7 +159,7 @@ export default function TopNav({ counts, role, onShowKeys }) {
                     theme={theme}
                     onThemeChange={setTheme}
                     onLogout={handleLogout}
-                    buttonClassName={`${ROUND} hidden md:grid`}
+                    buttonClassName={`hidden h-11 w-11 flex-none place-items-center rounded-full bg-muted text-label font-semibold text-foreground md:grid ${CALM} hover:bg-chart-quiet ${FOCUS}`}
                 >
                     <DensityToggle />
                     <button
@@ -174,9 +176,8 @@ export default function TopNav({ counts, role, onShowKeys }) {
                     <Link
                         to="/admin/campaigns/new"
                         data-testid={IDS.newCampaign}
-                        className={`hidden h-[3.25rem] flex-none items-center gap-2 whitespace-nowrap rounded-pill bg-primary px-[1.375rem] text-body font-semibold text-primary-foreground md:inline-flex ${CALM} hover:bg-primary-hover ${FOCUS}`}
+                        className={`ml-1.5 hidden h-11 flex-none items-center whitespace-nowrap rounded-control bg-primary px-5 text-body font-semibold text-primary-foreground md:inline-flex ${CALM} hover:bg-primary-hover ${FOCUS}`}
                     >
-                        <Plus className="h-4 w-4" aria-hidden />
                         New campaign
                     </Link>
                 )}
@@ -211,8 +212,8 @@ function SheetLink({ section, counts, role, active, saved, onNavigate }) {
                 onClick={onNavigate}
                 data-testid={IDS.item(`sheet-${section.key}`)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[2.75rem] items-center justify-between gap-3 rounded-pill px-4 text-body font-medium ${CALM} ${FOCUS} ${
-                    active ? "bg-foreground text-background" : "text-foreground hover:bg-muted"
+                className={`flex min-h-[2.75rem] items-center justify-between gap-3 rounded-control px-4 text-body ${CALM} ${FOCUS} ${
+                    active ? "bg-muted font-semibold text-foreground" : "font-medium text-foreground hover:bg-muted"
                 }`}
             >
                 {section.label}
@@ -227,7 +228,7 @@ function SheetLink({ section, counts, role, active, saved, onNavigate }) {
                         navigate(`/admin/${section.to}`, { state: { savedFilter: set.state } });
                         onNavigate();
                     }}
-                    className={`flex min-h-[2.75rem] w-full items-center rounded-pill pl-8 pr-4 text-left text-meta text-muted-foreground ${CALM} hover:text-foreground ${FOCUS}`}
+                    className={`flex min-h-[2.75rem] w-full items-center rounded-control pl-8 pr-4 text-left text-meta text-muted-foreground ${CALM} hover:text-foreground ${FOCUS}`}
                 >
                     <span className="truncate">{set.name}</span>
                 </button>
@@ -305,7 +306,7 @@ export function AdminNavSheet({ open, onOpenChange, counts, role, onLogout }) {
                             <Link
                                 to="/admin/campaigns/new"
                                 onClick={close}
-                                className={`flex h-12 items-center justify-center gap-2 rounded-pill bg-primary text-body font-semibold text-primary-foreground ${FOCUS}`}
+                                className={`flex h-12 items-center justify-center gap-2 rounded-control bg-primary text-body font-semibold text-primary-foreground ${FOCUS}`}
                             >
                                 <Plus className="h-4 w-4" aria-hidden />
                                 New campaign
@@ -315,7 +316,7 @@ export function AdminNavSheet({ open, onOpenChange, counts, role, onLogout }) {
                             type="button"
                             data-testid="admin-sheet-logout"
                             onClick={onLogout}
-                            className={`h-11 rounded-pill text-body font-medium text-muted-foreground ${CALM} hover:text-foreground ${FOCUS}`}
+                            className={`h-11 rounded-control text-body font-medium text-muted-foreground ${CALM} hover:text-foreground ${FOCUS}`}
                         >
                             Log out
                         </button>

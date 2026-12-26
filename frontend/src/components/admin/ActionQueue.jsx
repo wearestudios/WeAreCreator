@@ -599,7 +599,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
             <Link
                 to={peek.link}
                 data-testid={IDS.row(peek.id) + "-answer"}
-                className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-pill bg-primary px-6 text-body-lg font-semibold text-primary-foreground hover:bg-primary/90 ${CALM} ${FOCUS}`}
+                className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-control bg-primary px-6 text-body-lg font-semibold text-primary-foreground hover:bg-primary/90 ${CALM} ${FOCUS}`}
             >
                 Answer
                 <ArrowRight aria-hidden className="h-5 w-5" />
@@ -628,7 +628,7 @@ export default function ActionQueue({ onChanged, feePercent, allAccess = true })
                     <Link
                         to={hrefFor(peek)}
                         data-testid={IDS.rowPrimaryAction(peek.id)}
-                        className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-pill bg-primary px-6 text-body-lg font-semibold text-primary-foreground hover:bg-primary/90 ${CALM} ${FOCUS}`}
+                        className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-control bg-primary px-6 text-body-lg font-semibold text-primary-foreground hover:bg-primary/90 ${CALM} ${FOCUS}`}
                     >
                         {nextLabelFor(peek)}
                         <ArrowRight aria-hidden className="h-5 w-5" />

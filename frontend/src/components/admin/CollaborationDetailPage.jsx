@@ -279,7 +279,7 @@ export default function CollaborationDetailPage() {
                             </p>
                             <p
                                 data-testid={DIDS.stat("payout")}
-                                className="app-figure mt-1 text-[2.375rem] leading-none"
+                                className="app-figure mt-1 text-[1.75rem] leading-none"
                             >
                                 ₹{formatRupees(payment.creator_payout)}
                             </p>

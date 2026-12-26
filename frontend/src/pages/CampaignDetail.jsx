@@ -256,7 +256,7 @@ export default function CampaignDetail() {
                     aria-hidden="true"
                     className="space-y-4"
                 >
-                    <Skeleton className="aspect-[4/5] rounded-[1.75rem] sm:aspect-[16/9] lg:aspect-[5/2]" />
+                    <Skeleton className="aspect-[4/5] rounded-xl sm:aspect-[16/9] lg:aspect-[5/2]" />
                     <div className="grid grid-cols-2 gap-4">
                         <Skeleton className="h-[9rem] rounded-xl" />
                         <Skeleton className="h-[9rem] rounded-xl" />
@@ -319,7 +319,7 @@ export default function CampaignDetail() {
                     {isPrivate(campaign) && (
                         <span
                             data-testid={VISIBILITY.badge(campaign.id)}
-                            className="inline-flex items-center gap-1.5 rounded-pill bg-card px-3 py-1.5 text-label text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-chip bg-card px-3 py-1.5 text-label text-foreground"
                         >
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             Invite-only
@@ -328,7 +328,7 @@ export default function CampaignDetail() {
                     {campaign.status !== "open" && (
                         <span
                             data-testid={`detail-status-${campaign.status}`}
-                            className="rounded-pill bg-card px-3 py-1.5 text-label text-foreground"
+                            className="rounded-chip bg-card px-3 py-1.5 text-label text-foreground"
                         >
                             {campaign.status === "upcoming" ? "Opens soon" : "Closed for applications"}
                         </span>

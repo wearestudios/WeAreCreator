@@ -4,20 +4,19 @@
 Inputs are the latin woff2 files this repository serves, as fetched once from
 their upstreams (see `frontend/public/fonts/README.md` for the exact URLs):
 
-  Geist      @fontsource-variable/geist (wght): every word
-  Bricolage Grotesque  @fontsource-variable/bricolage-grotesque (opsz, wght):
-             a screen's title and its big figures
+  Instrument Sans  @fontsource-variable/instrument-sans (wght): every word and
+             every figure
 
-Neither latin file carries the rupee sign; it is in the latin-ext build. So
-each family also gets a one-glyph file cut from latin-ext, declared under
-`unicode-range: U+20B9`, or every fee in the app would be drawn in a fallback
-face beside figures that are not.
+**Instrument Sans has no rupee sign in any of its files.** So the family gets a
+one-glyph file cut from Geist (latin-ext), whose rupee is the same height and
+weight as Instrument's figures, declared as Instrument Sans under
+`unicode-range: U+20B9`. Without it the sign is drawn in whatever the device
+has, which is a different one on every phone.
 
 Two jobs:
 
-1. **Narrow the weight axis to what the product uses.** Geist ships 100-900
-   and is set at 400-800, because nothing here is lighter than 400. Pinning
-   the range is lossless inside it and drops the deltas outside it.
+1. **Hold the weight axis to 400-700**, which is all of Instrument Sans and the
+   part of Geist's the rupee sign needs.
 
 2. **Print `@font-face` descriptors for a metric-matched fallback**, so the
    swap from the local face to the webfont moves nothing. The arithmetic is
@@ -55,14 +54,12 @@ FALLBACKS = {
 
 BUILDS = [
     # (source, output, weight range or None)
-    ("geist-latin-wght-normal.woff2", "geist-latin.woff2", (400, 800)),
-    ("bricolage-grotesque-latin-opsz-normal.woff2", "bricolage-grotesque-latin.woff2", (500, 800)),
+    ("instrument-sans-latin-wght-normal.woff2", "instrument-sans-latin.woff2", (400, 700)),
 ]
 
-# (latin-ext source, output, weight range): the rupee sign and nothing else.
+# (source, output, weight range): the rupee sign and nothing else.
 RUPEE = [
-    ("geist-latin-ext-wght-normal.woff2", "geist-rupee.woff2", (400, 800)),
-    ("bricolage-grotesque-latin-ext-opsz-normal.woff2", "bricolage-grotesque-rupee.woff2", (500, 800)),
+    ("geist-latin-ext-wght-normal.woff2", "instrument-sans-rupee.woff2", (400, 700)),
 ]
 
 
@@ -119,15 +116,11 @@ def main(src: Path, out: Path) -> None:
         print(f"{target}: {(out / target).stat().st_size} bytes")
 
     fb = {k: TTFont(v if v.startswith("/") else src / v) for k, v in FALLBACKS.items()}
-    # Geist is matched at the weight most words are set in, and Bricolage at
-    # about the size and weight of a title.
-    geist = static_at(out / "geist-latin.woff2", {"wght": 400})
-    bricolage = static_at(out / "bricolage-grotesque-latin.woff2", {"opsz": 40, "wght": 700})
+    # Matched at the weight most words are set in.
+    sans = static_at(out / "instrument-sans-latin.woff2", {"wght": 400})
     rows = {
-        "Geist Fallback": descriptors(geist, fb["sans"], SAMPLE),
-        "Geist Fallback Android": descriptors(geist, fb["sans-android"], SAMPLE),
-        "Bricolage Fallback": descriptors(bricolage, fb["sans"], SAMPLE),
-        "Bricolage Fallback Android": descriptors(bricolage, fb["sans-android"], SAMPLE),
+        "Instrument Sans Fallback": descriptors(sans, fb["sans"], SAMPLE),
+        "Instrument Sans Fallback Android": descriptors(sans, fb["sans-android"], SAMPLE),
     }
     for family, d in rows.items():
         print(family, " ".join(f"{k}: {v};" for k, v in d.items()))

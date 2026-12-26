@@ -57,7 +57,7 @@ import OnBehalfNote from "@/components/collab/OnBehalfNote";
 import RevisionAllowance from "@/components/collab/RevisionAllowance";
 
 const QUIET_BUTTON =
-    "h-11 rounded-pill border-transparent bg-muted px-5 text-body font-medium text-foreground shadow-none hover:bg-chart-quiet";
+    "h-11 rounded-control border-transparent bg-muted px-5 text-body font-medium text-foreground shadow-none hover:bg-chart-quiet";
 
 const STATE_META = {
     applied: {
@@ -190,7 +190,7 @@ const StatePill = ({ state }) => (
     <span
         data-testid={`applicant-state-${state}`}
         className={cn(
-            "inline-flex flex-none items-center rounded-pill px-3 py-1.5 text-meta font-medium",
+            "inline-flex flex-none items-center rounded-chip px-3 py-1.5 text-meta font-medium",
             YOURS.includes(state) ? "bg-state-pending-wash text-state-pending" : "bg-muted",
         )}
     >
@@ -348,7 +348,7 @@ function AcceptDialog({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="rounded-pill border-input bg-transparent hover:bg-muted"
+                                className="rounded-control border-input bg-transparent hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -357,7 +357,7 @@ function AcceptDialog({
                             type="submit"
                             data-testid="accept-confirm-btn"
                             disabled={busy || over != null}
-                            className="rounded-pill font-semibold"
+                            className="rounded-control font-semibold"
                         >
                             {busy ? (
                                 <>
@@ -467,7 +467,7 @@ function ReasonDialog({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="rounded-pill border-input bg-transparent hover:bg-muted"
+                                className="rounded-control border-input bg-transparent hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -478,8 +478,8 @@ function ReasonDialog({
                             disabled={busy}
                             className={
                                 destructive
-                                    ? "rounded-pill border border-state-rejected/40 bg-transparent text-state-rejected hover:bg-state-rejected-wash"
-                                    : "rounded-pill bg-primary text-primary-foreground hover:bg-primary-hover"
+                                    ? "rounded-control border border-state-rejected/40 bg-transparent text-state-rejected hover:bg-state-rejected-wash"
+                                    : "rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                             }
                         >
                             {busy ? (
@@ -548,13 +548,13 @@ const Photo = ({ applicant: a, className }) =>
             src={mediaUrl(a.creator.profile_image_url)}
             alt=""
             data-testid={`applicant-photo-${a.id}`}
-            className={cn("aspect-square flex-none rounded-pill object-cover", className)}
+            className={cn("aspect-square flex-none rounded-full object-cover", className)}
         />
     ) : (
         <span
             aria-hidden="true"
             className={cn(
-                "grid aspect-square flex-none place-items-center rounded-pill bg-muted text-body font-semibold",
+                "grid aspect-square flex-none place-items-center rounded-control bg-muted text-body font-semibold",
                 className,
             )}
         >
@@ -610,7 +610,7 @@ const ChoiceCard = ({
             as="li"
             index={index}
             data-testid={`applicant-row-${a.id}`}
-            className="flex min-h-[26rem] flex-col rounded-[1.75rem] bg-card p-6 shadow-card"
+            className="flex min-h-[26rem] flex-col rounded-xl bg-card p-6 shadow-card"
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -666,7 +666,7 @@ const ChoiceCard = ({
                         disabled={busy}
                         variant="outline"
                         onClick={() => onDecline(a)}
-                        className="h-[3.25rem] flex-1 rounded-pill text-body-lg font-semibold"
+                        className="h-[3.25rem] flex-1 rounded-control text-body-lg font-semibold"
                     >
                         Decline
                     </Button>
@@ -801,7 +801,7 @@ const ApplicantCard = ({
                             rel="noreferrer"
                             data-testid={`applicant-content-${a.id}-${i}`}
                             className={cn(
-                                "inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill bg-muted px-4 text-body font-medium transition-colors duration-150 hover:bg-chart-quiet",
+                                "inline-flex min-h-[2.75rem] items-center gap-2 rounded-control bg-muted px-4 text-body font-medium transition-colors duration-150 hover:bg-chart-quiet",
                                 FOCUS,
                             )}
                         >
@@ -839,7 +839,7 @@ const ApplicantCard = ({
                             data-testid={`applicant-approve-btn-${a.id}`}
                             disabled={busy}
                             onClick={() => onApprove(a)}
-                            className="h-11 rounded-pill px-5 text-body font-semibold"
+                            className="h-11 rounded-control px-5 text-body font-semibold"
                         >
                             Approve content
                         </Button>
@@ -882,7 +882,7 @@ const ApplicantCard = ({
                     data-testid={`applicant-details-${a.id}`}
                     onClick={() => setOpen((v) => !v)}
                     className={cn(
-                        "inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-pill px-3 text-body font-medium text-muted-foreground hover:text-foreground",
+                        "inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-control px-3 text-body font-medium text-muted-foreground hover:text-foreground",
                         FOCUS,
                     )}
                 >
@@ -1097,7 +1097,7 @@ export default function BrandCampaignApplicants() {
             <AppPage testid="brand-applicants-loading">
                 <div aria-hidden="true">
                     <Skeleton className="h-11 w-3/4 max-w-lg rounded-lg" />
-                    <Skeleton className="mt-4 h-11 w-full max-w-md rounded-pill" />
+                    <Skeleton className="mt-4 h-11 w-full max-w-md rounded-control" />
                     <div className="mt-6 space-y-4">
                         <ApplicantListSkeleton rows={3} testid="applicants-skeleton" />
                     </div>
@@ -1193,7 +1193,7 @@ export default function BrandCampaignApplicants() {
                             data-testid={`applicants-filter-${f.key}`}
                             onClick={() => setFilter(f.key)}
                             className={cn(
-                                "inline-flex min-h-[2.75rem] flex-none items-center gap-2 rounded-pill px-5 text-body font-medium transition-colors duration-150",
+                                "inline-flex min-h-[2.75rem] flex-none items-center gap-2 rounded-control px-5 text-body font-medium transition-colors duration-150",
                                 FOCUS,
                                 active
                                     ? "bg-foreground text-background"

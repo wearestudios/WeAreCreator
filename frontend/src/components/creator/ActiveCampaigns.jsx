@@ -144,7 +144,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     data-testid={IDS.primary(collab.id)}
                     disabled={confirming === "address"}
                     onClick={() => confirmDelivery("address")}
-                    className="h-[3.25rem] w-full rounded-pill text-body font-semibold"
+                    className="h-[3.25rem] w-full rounded-control text-body font-semibold"
                 >
                     <Icon className="mr-2 h-4 w-4" />
                     {confirming === "address" ? "Confirming…" : "Confirm my address"}
@@ -157,7 +157,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     data-testid={IDS.primary(collab.id)}
                     disabled={confirming === "received"}
                     onClick={() => confirmDelivery("received")}
-                    className="h-[3.25rem] w-full rounded-pill text-body font-semibold"
+                    className="h-[3.25rem] w-full rounded-control text-body font-semibold"
                 >
                     <Icon className="mr-2 h-4 w-4" />
                     {confirming === "received" ? "Confirming…" : "Mark as received"}
@@ -169,7 +169,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                 <Button
                     data-testid={IDS.primary(collab.id)}
                     onClick={() => onBook(collab)}
-                    className="h-[3.25rem] w-full rounded-pill text-body font-semibold"
+                    className="h-[3.25rem] w-full rounded-control text-body font-semibold"
                 >
                     <Icon className="mr-2 h-4 w-4" />
                     Book a time
@@ -181,7 +181,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                 <Button
                     data-testid={IDS.primary(collab.id)}
                     onClick={() => onDraft(collab)}
-                    className="h-[3.25rem] w-full rounded-pill text-body font-semibold"
+                    className="h-[3.25rem] w-full rounded-control text-body font-semibold"
                 >
                     <Icon className="mr-2 h-4 w-4" />
                     {next.action === "resubmit_draft" ? "Replace draft" : "Submit draft"}
@@ -193,7 +193,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                 <Button
                     data-testid={IDS.primary(collab.id)}
                     onClick={() => onSubmit(collab)}
-                    className="h-[3.25rem] w-full rounded-pill text-body font-semibold"
+                    className="h-[3.25rem] w-full rounded-control text-body font-semibold"
                 >
                     <Icon className="mr-2 h-4 w-4" />
                     {/* **"Send your work" is a lie on a brief whose
@@ -220,7 +220,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
                     rel="noreferrer"
                     data-testid={IDS.primary(collab.id)}
                 >
-                    <Button className="h-[3.25rem] w-full rounded-pill text-body font-semibold">
+                    <Button className="h-[3.25rem] w-full rounded-control text-body font-semibold">
                         <MapPin className="mr-2 h-4 w-4" />
                         Get directions
                     </Button>
@@ -230,7 +230,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
         if (next.action === "add_payout_details") {
             return (
                 <Link to="/onboarding/creator" data-testid={IDS.primary(collab.id)}>
-                    <Button className="h-[3.25rem] w-full rounded-pill text-body font-semibold">
+                    <Button className="h-[3.25rem] w-full rounded-control text-body font-semibold">
                         <Icon className="mr-2 h-4 w-4" />
                         Add payout details
                     </Button>
@@ -244,7 +244,7 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
         <li
             id={`job-${collab.id}`}
             data-testid={IDS.card(collab.id)}
-            className="scroll-mt-24 rounded-[1.75rem] bg-card p-5 shadow-card md:p-6"
+            className="scroll-mt-24 rounded-xl bg-card p-5 shadow-card md:p-6"
         >
             <div className="flex items-center gap-4">
                 <span className="w-[4.5rem] flex-none">
@@ -621,7 +621,7 @@ export default function ActiveCampaigns({ collaborations, onRefresh, openJob, on
                     title="No active campaigns"
                     action={
                         <Link to="/campaigns" className="mt-2">
-                            <Button className="h-12 rounded-pill px-6 font-semibold">
+                            <Button className="h-12 rounded-control px-6 font-semibold">
                                 Browse campaigns
                             </Button>
                         </Link>

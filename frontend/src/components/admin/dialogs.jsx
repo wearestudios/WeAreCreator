@@ -52,7 +52,7 @@ const MIN_REASON = 3;
 // box borrows the look of `FieldCard`; it is a Label and an Input rather than
 // that component because a note can sit between the two here.
 const SHELL =
-    "max-w-xl gap-5 rounded-t-[1.875rem] border border-border bg-card p-6 ![background-image:none] sm:rounded-[1.875rem] sm:p-8";
+    "max-w-xl gap-5 rounded-t-xl border border-border bg-card p-6 ![background-image:none] sm:rounded-xl sm:p-8";
 const BOX = `${FIELD} mt-0.5 h-auto rounded-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:h-auto md:text-[1.125rem]`;
 
 /**
@@ -136,7 +136,7 @@ export function ConfirmDialog({
                     {kicker && <p className="text-meta text-muted-foreground">{kicker}</p>}
                     <DialogTitle
                         data-testid={ADMIN_CONFIRM.title}
-                        className="app-name text-[1.75rem] leading-tight"
+                        className="app-name text-[1.375rem] leading-tight"
                     >
                         {title}
                     </DialogTitle>
@@ -213,7 +213,7 @@ export function ConfirmDialog({
                                 type="button"
                                 variant="outline"
                                 data-testid={ADMIN_CONFIRM.cancel}
-                                className="h-12 rounded-pill border-border bg-card px-6 hover:bg-muted"
+                                className="h-12 rounded-control border-line bg-card px-6 hover:bg-muted"
                             >
                                 Back
                             </Button>
@@ -224,8 +224,8 @@ export function ConfirmDialog({
                             data-testid={ADMIN_CONFIRM.submit}
                             className={
                                 destructive
-                                    ? "h-12 rounded-pill bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
-                                    : "h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
+                                    ? "h-12 rounded-control bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
+                                    : "h-12 rounded-control bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                             }
                         >
                             {submitting ? (
@@ -352,7 +352,7 @@ export function AdvanceDialog({
             <DialogContent data-testid={ADMIN_ADVANCE.dialog} className={SHELL}>
                 <DialogHeader className="text-left">
                     <p className="text-meta text-muted-foreground">Next step</p>
-                    <DialogTitle className="app-name text-[1.75rem] leading-tight">
+                    <DialogTitle className="app-name text-[1.375rem] leading-tight">
                         {title}
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
@@ -466,7 +466,7 @@ export function AdvanceDialog({
                                 type="button"
                                 variant="outline"
                                 data-testid={ADMIN_ADVANCE.cancel}
-                                className="h-12 rounded-pill border-border bg-card px-6 hover:bg-muted"
+                                className="h-12 rounded-control border-line bg-card px-6 hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -475,7 +475,7 @@ export function AdvanceDialog({
                             type="submit"
                             disabled={submitting}
                             data-testid={ADMIN_ADVANCE.submit}
-                            className="h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-control bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                             {submitting ? (
                                 <>
@@ -634,7 +634,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
             <DialogContent data-testid={ADMIN_CAMPAIGN_EDIT.dialog} className={SHELL}>
                 <DialogHeader className="text-left">
                     <p className="text-meta text-muted-foreground">Edit campaign</p>
-                    <DialogTitle className="app-name text-[1.75rem] leading-tight">
+                    <DialogTitle className="app-name text-[1.375rem] leading-tight">
                         {campaign?.title}
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-meta text-muted-foreground">
@@ -695,7 +695,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                         )}
                                         onClick={() => setCompensation(opt.value)}
                                         className={
-                                            "min-h-[3rem] rounded-pill border px-3 py-2 text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card " +
+                                            "min-h-[3rem] rounded-control border px-3 py-2 text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card " +
                                             (on
                                                 ? "border-foreground bg-foreground text-background"
                                                 : "border-border bg-card hover:bg-muted")
@@ -871,7 +871,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                                 type="button"
                                 variant="outline"
                                 data-testid={ADMIN_CAMPAIGN_EDIT.cancel}
-                                className="h-12 rounded-pill border-border bg-card px-6 hover:bg-muted"
+                                className="h-12 rounded-control border-line bg-card px-6 hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -880,7 +880,7 @@ export function CampaignEditDialog({ campaign, open, onOpenChange, onSubmit, sub
                             type="submit"
                             disabled={submitting}
                             data-testid={ADMIN_CAMPAIGN_EDIT.submit}
-                            className="h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-control bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                             {submitting ? (
                                 <>
@@ -973,7 +973,7 @@ export function OnBehalfSlotDialog({ open, onOpenChange, collab, onSubmit, submi
             <DialogContent data-testid={ADMIN_ON_BEHALF.dialog} className={SHELL}>
                 <DialogHeader className="text-left">
                     <p className="text-meta text-muted-foreground">On the creator's behalf</p>
-                    <DialogTitle className="app-name text-[1.75rem] leading-tight">
+                    <DialogTitle className="app-name text-[1.375rem] leading-tight">
                         Book a time for {collab?.creator?.name || "the creator"}
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
@@ -1086,7 +1086,7 @@ export function OnBehalfSlotDialog({ open, onOpenChange, collab, onSubmit, submi
                                 type="button"
                                 variant="outline"
                                 data-testid={ADMIN_ON_BEHALF.cancel}
-                                className="h-12 rounded-pill border-border bg-card px-6 hover:bg-muted"
+                                className="h-12 rounded-control border-line bg-card px-6 hover:bg-muted"
                             >
                                 Cancel
                             </Button>
@@ -1095,7 +1095,7 @@ export function OnBehalfSlotDialog({ open, onOpenChange, collab, onSubmit, submi
                             type="submit"
                             disabled={submitting || !slots || slots.length === 0}
                             data-testid={ADMIN_ON_BEHALF.submit}
-                            className="h-12 rounded-pill bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
+                            className="h-12 rounded-control bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                             {submitting ? (
                                 <>

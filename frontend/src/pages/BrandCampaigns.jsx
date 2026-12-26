@@ -94,9 +94,9 @@ const LISTS = [
 
 const DAY = { day: "numeric", month: "short", year: undefined };
 const ITEM = "min-h-[2.75rem] gap-3 rounded-md px-3 text-body";
-const PILL = "inline-flex items-center gap-1.5 rounded-pill bg-muted px-3 py-1.5 text-meta font-medium";
+const PILL = "inline-flex items-center gap-1.5 rounded-chip bg-muted px-3 py-1.5 text-meta font-medium";
 const ROW_BUTTON =
-    "h-11 rounded-pill border-transparent bg-muted px-5 text-body font-medium text-foreground shadow-none hover:bg-chart-quiet";
+    "h-11 rounded-control border-transparent bg-muted px-5 text-body font-medium text-foreground shadow-none hover:bg-chart-quiet";
 
 const dates = (c) => {
     const from = c.event_date || c.start_date;
@@ -369,7 +369,7 @@ export default function BrandCampaigns() {
                                     disabled={busy}
                                     data-testid={`brand-campaign-publish-${c.id}`}
                                     onClick={() => publish(c)}
-                                    className="h-11 rounded-pill px-5 text-body font-semibold"
+                                    className="h-11 rounded-control px-5 text-body font-semibold"
                                 >
                                     Submit for review
                                 </Button>
@@ -428,7 +428,7 @@ export default function BrandCampaigns() {
                                     aria-label={`More for ${c.title}`}
                                     disabled={busy}
                                     className={cn(
-                                        "grid h-11 w-11 place-items-center rounded-pill bg-muted transition-colors duration-150 hover:bg-chart-quiet",
+                                        "grid h-11 w-11 place-items-center rounded-control bg-muted transition-colors duration-150 hover:bg-chart-quiet",
                                         FOCUS,
                                     )}
                                 >
@@ -566,7 +566,7 @@ export default function BrandCampaigns() {
                                 data-testid={EXECUTION.filterOption(opt.value)}
                                 onClick={() => setExecution(opt.value)}
                                 className={cn(
-                                    "min-h-[2.75rem] rounded-pill px-4 text-meta font-medium transition-colors duration-150",
+                                    "min-h-[2.75rem] rounded-control px-4 text-meta font-medium transition-colors duration-150",
                                     FOCUS,
                                     on ? "bg-foreground text-background" : "bg-muted text-foreground",
                                 )}
@@ -612,7 +612,7 @@ export default function BrandCampaigns() {
                             </Button>
                         ) : (
                             !campaigns.length && (
-                                <Button asChild className="mt-3 h-[3.25rem] rounded-pill px-7 text-body-lg font-semibold">
+                                <Button asChild className="mt-3 h-[3.25rem] rounded-control px-7 text-body-lg font-semibold">
                                     <Link to="/campaigns/new" data-testid="brand-campaigns-post-link">
                                         Create campaign
                                     </Link>
@@ -651,7 +651,7 @@ export default function BrandCampaigns() {
                             data-testid={BRAND_CAMPAIGN_CONTROLS.pauseConfirm}
                             disabled={!pausing.reason.trim() || busyId === pausing.campaign?.id}
                             onClick={() => pauseCampaign(pausing.campaign, pausing.reason.trim())}
-                            className="h-12 rounded-pill px-6 text-body font-semibold"
+                            className="h-12 rounded-control px-6 text-body font-semibold"
                         >
                             Pause campaign
                         </Button>
@@ -683,7 +683,7 @@ export default function BrandCampaigns() {
                     <AlertDialogFooter>
                         <AlertDialogCancel
                             data-testid="brand-campaign-confirm-cancel"
-                            className="h-12 rounded-pill px-6 text-body"
+                            className="h-12 rounded-control px-6 text-body"
                         >
                             Cancel
                         </AlertDialogCancel>
@@ -694,7 +694,7 @@ export default function BrandCampaigns() {
                                     ? deleteDraft(confirm.campaign)
                                     : closeCampaign(confirm.campaign)
                             }
-                            className="h-12 rounded-pill px-6 text-body font-semibold"
+                            className="h-12 rounded-control px-6 text-body font-semibold"
                         >
                             {confirm.kind === "delete" ? "Delete draft" : "Close campaign"}
                         </AlertDialogAction>

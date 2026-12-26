@@ -77,7 +77,7 @@ export default function ReceivedEvidence({ collabId, record, className = "" }) {
                         size="sm"
                         onClick={open}
                         disabled={loading}
-                        className="rounded-full"
+                        className="rounded-control"
                     >
                         {loading ? (
                             <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />

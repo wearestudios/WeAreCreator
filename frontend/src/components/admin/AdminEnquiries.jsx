@@ -109,7 +109,7 @@ export default function AdminEnquiries({ onChanged }) {
                 detail={(r) => ({
                     title: r.name || "Unnamed",
                     tag: (
-                        <span className="rounded-pill bg-muted px-3.5 py-1.5 text-body font-medium">
+                        <span className="rounded-chip bg-muted px-3.5 py-1.5 text-body font-medium">
                             {ROLE_LABEL[r.role] || "Other"}
                         </span>
                     ),

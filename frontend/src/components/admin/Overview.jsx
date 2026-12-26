@@ -1,34 +1,29 @@
-// The console's first screen: six tiles, each one a door.
+// The console's first screen: figures, a board and the tasks.
 //
-// Two filters, brand and campaign, and they narrow every tile at once. The
+// Two filters, brand and campaign, and they narrow all of it at once. The
 // campaigns table that used to sit under all this is the Campaigns screen.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { api } from "@/lib/api";
 import { notifyError } from "@/lib/feedback";
-import { formatDayLong, istCalendarDate } from "@/lib/time";
+import { cellKey, dayKey, istCalendarDate, todayKey } from "@/lib/time";
 import { ADMIN_OVERVIEW as IDS } from "@/constants/testIds";
 import {
-    DueTile,
-    LiveTile,
-    MonthTile,
-    NeedsTile,
-    NextShootTile,
+    BODY,
     OverviewSkeleton,
-    PaidTile,
-    ROW_ONE,
-    ROW_TWO,
-    WIDE,
+    OverviewStrip,
+    StageBoard,
+    TasksCard,
 } from "./console/OverviewBands";
 import { useAdminConsole } from "@/pages/AdminConsole";
 import BrandFilter, { CampaignFilter, usePicked } from "./console/BrandFilter";
 import { PageHead } from "./shared";
 import { useLatest } from "@/lib/useLatest";
 
-/** From the first of this month, far enough on to find the next shoot. */
+/** From today, far enough on to find the next shoot. */
 const calendarWindow = () => {
     const today = istCalendarDate();
-    const start = new Date(today.getFullYear(), today.getMonth(), 1);
+    const start = today;
     const end = new Date(today.getFullYear(), today.getMonth() + 3, 0, 23, 59, 59);
     return { start: start.toISOString(), end: end.toISOString() };
 };
@@ -61,7 +56,7 @@ export default function Overview() {
             const [{ data: dash }, { data: payments }, calendar] = await Promise.all([
                 api.get("/admin/dashboard", { params: { limit: 1, ...picked } }),
                 api.get("/admin/payments", { params: picked }),
-                // The one tile that may be missing without the page being
+                // The one figure that may be missing without the page being
                 // wrong: a calendar that failed is an empty calendar here and
                 // an error on its own screen.
                 api
@@ -86,17 +81,24 @@ export default function Overview() {
         load();
     }, [load]);
 
-    const next = useMemo(() => {
+    const { next, week } = useMemo(() => {
         const now = Date.now();
-        return (data?.shoots || []).find((s) => new Date(s.starts_at).getTime() >= now);
+        const today = istCalendarDate();
+        const last = cellKey(
+            new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6),
+        );
+        const from = todayKey();
+        const shoots = data?.shoots || [];
+        return {
+            next: shoots.find((s) => new Date(s.starts_at).getTime() >= now),
+            week: shoots.filter((s) => dayKey(s.starts_at) >= from && dayKey(s.starts_at) <= last)
+                .length,
+        };
     }, [data]);
 
     return (
         <section data-testid={IDS.section}>
-            <PageHead
-                title={formatDayLong(new Date()).replace(/^(\w+) (?=\d)/, "$1, ")}
-                testid={IDS.title}
-            >
+            <PageHead title="Overview" testid={IDS.title}>
                 <BrandFilter testid={IDS.filterBrand} />
                 <CampaignFilter testid={IDS.filterCampaign} />
             </PageHead>
@@ -105,29 +107,21 @@ export default function Overview() {
                 <OverviewSkeleton />
             ) : (
                 <>
-                    <div className={ROW_ONE}>
-                        <LiveTile
-                            campaigns={data.dash.campaigns}
-                            operations={data.dash.operations}
-                        />
-                        <div className={`grid min-w-0 ${WIDE}`}>
-                            <PaidTile
-                                period={data.dash.period}
-                                series={data.dash.paid_series}
-                            />
-                        </div>
-                        <MonthTile shoots={data.shoots} />
-                    </div>
-                    <div className={ROW_TWO}>
-                        <NeedsTile
+                    <OverviewStrip
+                        campaigns={data.dash.campaigns}
+                        operations={data.dash.operations}
+                        awaiting={data.dash.awaiting}
+                        payments={data.payments}
+                        shoots={week}
+                        next={next}
+                    />
+                    <div className={BODY}>
+                        <StageBoard board={data.dash.board} />
+                        <TasksCard
                             awaiting={data.dash.awaiting}
-                            due={data.payments.totals.due_count}
+                            payments={data.payments}
                             allAccess={allAccess}
                         />
-                        <DueTile payments={data.payments} />
-                        <div className={`grid min-w-0 ${WIDE}`}>
-                            <NextShootTile shoot={next} />
-                        </div>
                     </div>
                 </>
             )}

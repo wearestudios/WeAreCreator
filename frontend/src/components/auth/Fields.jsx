@@ -125,7 +125,7 @@ export function SubmitButton({ busy, busyLabel, children, ...rest }) {
     return (
         <button
             type="submit"
-            className={`inline-flex min-h-[3.75rem] w-full items-center justify-center rounded-pill bg-primary px-6 text-body-lg font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${FOCUS}`}
+            className={`inline-flex min-h-[3.75rem] w-full items-center justify-center rounded-control bg-primary px-6 text-body-lg font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${FOCUS}`}
             {...rest}
             disabled={busy || rest.disabled}
         >
@@ -142,7 +142,7 @@ export function SubmitButton({ busy, busyLabel, children, ...rest }) {
 }
 
 /** The white button beside the red one: Google, and the other way in. */
-export const WHITE_BUTTON = `inline-flex min-h-[3.5rem] w-full items-center justify-center gap-3 rounded-pill border border-border bg-card px-5 text-body-lg font-medium text-foreground transition-colors duration-150 hover:bg-muted disabled:opacity-70 ${FOCUS}`;
+export const WHITE_BUTTON = `inline-flex min-h-[3.5rem] w-full items-center justify-center gap-3 rounded-control border border-line bg-card px-5 text-body-lg font-medium text-foreground transition-colors duration-150 hover:bg-muted disabled:opacity-70 ${FOCUS}`;
 
 /** Between email and WhatsApp. Absent where WhatsApp cannot send a code. */
 export function MethodSwitch({ available, method, setMethod }) {

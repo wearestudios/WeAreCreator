@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <!-- The page ground. On Android Chrome this paints the address bar, so
              any other colour shows as a seam above the page. -->
-        <meta name="theme-color" content="#F6F6F7" />
+        <meta name="theme-color" content="#FFFFFF" />
 
         <title>WeAre Creators: influencer marketing across India, managed end to end</title>
         <meta
@@ -13,13 +13,10 @@
             content="WeAre Creators runs influencer marketing campaigns across India, end to end. Brands post a campaign. We find verified creators, agree every fee in writing, run the shoot and report the results. Food and drink, hospitality, retail, real estate, fashion, travel, wellness and lifestyle."
         />
 
-        <!-- Fonts are self-hosted (see the top of src/index.css). Two
-             preloads, on every page: Geist, which sets the text, and
-             Bricolage Grotesque, which sets the title and is the LCP element
-             on the public pages. crossorigin is required on a font preload
-             even same-origin, or the browser fetches the file twice. -->
-        <link rel="preload" href="%PUBLIC_URL%/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
-        <link rel="preload" href="%PUBLIC_URL%/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+        <!-- The font is self-hosted (see the top of src/index.css) and one
+             file, preloaded on every page. crossorigin is required on a font
+             preload even same-origin, or the browser fetches it twice. -->
+        <link rel="preload" href="%PUBLIC_URL%/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
 
         <!-- Icons. SVG for anything current, PNG for Safari and home screens.
              All of them are the tree knocked out of a brand-red tile, generated

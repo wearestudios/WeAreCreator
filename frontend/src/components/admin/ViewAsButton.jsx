@@ -57,7 +57,7 @@ export function ViewAsButton({ userId, name, role, disabled }) {
                 disabled={disabled || !userId}
                 onClick={() => setOpen(true)}
                 data-testid={IDS.start(userId)}
-                className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                className="rounded-control border-line bg-transparent hover:bg-tint/5"
             >
                 <Eye className="mr-2 h-4 w-4" />
                 View as
@@ -83,7 +83,7 @@ export function ViewAsButton({ userId, name, role, disabled }) {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-2">
-                        <AlertDialogCancel className="rounded-full border-border bg-transparent hover:bg-tint/5">
+                        <AlertDialogCancel className="rounded-control border-line bg-transparent hover:bg-tint/5">
                             Cancel
                         </AlertDialogCancel>
                         <AlertDialogAction
@@ -93,7 +93,7 @@ export function ViewAsButton({ userId, name, role, disabled }) {
                             }}
                             disabled={busy}
                             data-testid={IDS.start("confirm")}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                         >
                             {busy ? (
                                 <>

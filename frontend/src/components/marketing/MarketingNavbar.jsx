@@ -26,7 +26,7 @@ const LINK = `inline-flex min-h-[2.75rem] items-center rounded-sm text-body font
  * too light to be a word at this size. */
 const HERE = "underline decoration-primary decoration-[3px]";
 
-const JOIN = `inline-flex items-center justify-center rounded-pill bg-foreground font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`;
+const JOIN = `inline-flex items-center justify-center rounded-control bg-foreground font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`;
 
 export function MarketingNavbar() {
     const [open, setOpen] = useState(false);
@@ -79,7 +79,7 @@ export function MarketingNavbar() {
                         <button
                             type="button"
                             data-testid={IDS.navMenuButton}
-                            className={`inline-flex min-h-[2.75rem] items-center rounded-pill border border-border bg-card px-5 text-body font-medium md:hidden ${FOCUS}`}
+                            className={`inline-flex min-h-[2.75rem] items-center rounded-control border border-line bg-card px-5 text-body font-medium md:hidden ${FOCUS}`}
                         >
                             Menu
                         </button>

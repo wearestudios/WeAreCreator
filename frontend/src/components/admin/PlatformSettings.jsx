@@ -196,7 +196,7 @@ export default function PlatformSettings() {
                     <div className="app-card flex min-h-[15rem] flex-col justify-between">
                         <p className="text-body font-medium">Standard commission</p>
                         <div>
-                            <p className="app-figure text-[5rem] leading-none">{feePercent}%</p>
+                            <p className="app-figure text-[1.75rem] leading-none">{feePercent}%</p>
                             <p className="mt-2 text-body">on top of creator fees</p>
                         </div>
                     </div>

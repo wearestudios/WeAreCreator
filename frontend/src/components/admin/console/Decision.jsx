@@ -26,7 +26,7 @@ import { categoryLabel } from "@/lib/categories";
 import { businessTypeLabel } from "@/lib/businessTypes";
 import { formatCompensation, formatInr, isBarter, isTravelOnly } from "@/lib/compensation";
 import { formatDate } from "@/lib/time";
-import { StatBlock, Thumb } from "./ListDetail";
+import { StatBlock, StatRow, Thumb } from "./ListDetail";
 import { CALM, FOCUS, labelFor } from "./tokens";
 
 export const KIND_ICON = {
@@ -56,7 +56,7 @@ export function waited(ageing, since) {
     return days < 1 ? "today" : plural(days, "day");
 }
 
-/** One row of the list. Black when it is the one open beside it. */
+/** One row of the list. Outlined, with a black icon, when it is the one open. */
 export function DecisionRow({ kind, title, sub, wait, late, selected, badge, before, ids = {} }) {
     const Icon = KIND_ICON[kind] || User;
     return (
@@ -65,7 +65,7 @@ export function DecisionRow({ kind, title, sub, wait, late, selected, badge, bef
             <span
                 data-testid={ids.kind}
                 className={`grid h-12 w-12 flex-none place-items-center rounded-md ${
-                    selected ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                    selected ? "bg-foreground text-background" : "bg-muted text-foreground"
                 }`}
             >
                 <Icon aria-hidden className="h-5 w-5" />
@@ -78,9 +78,7 @@ export function DecisionRow({ kind, title, sub, wait, late, selected, badge, bef
                     {title}
                 </span>
                 <span
-                    className={`flex items-center gap-1.5 text-body ${
-                        selected ? "text-background" : "text-muted-foreground"
-                    }`}
+                    className="flex items-center gap-1.5 text-body text-muted-foreground"
                 >
                     <span className="truncate" data-testid={ids.secondary}>
                         {sub}
@@ -90,7 +88,7 @@ export function DecisionRow({ kind, title, sub, wait, late, selected, badge, bef
                         <span
                             data-testid={ids.age}
                             className={`flex-none whitespace-nowrap ${
-                                late ? `font-semibold ${selected ? "" : "text-foreground"}` : ""
+                                late ? "font-medium text-state-rejected" : ""
                             }`}
                         >
                             {late && (
@@ -136,11 +134,11 @@ export function DecisionDetail({
                     <Thumb
                         src={src}
                         name={name}
-                        className="h-16 w-16 rounded-pill text-[1.625rem] md:h-[5.25rem] md:w-[5.25rem] md:text-[2.125rem]"
+                        className="h-16 w-16 rounded-full text-[1.625rem] "
                     />
                 )}
                 <div className="min-w-0 flex-1 basis-40">
-                    <h2 className="app-figure text-balance text-[clamp(1.75rem,3vw,2.75rem)] leading-tight">
+                    <h2 className="app-figure text-balance text-h2 leading-tight">
                         {title || name}
                     </h2>
                     {sub && <p className="mt-1 text-body-lg text-muted-foreground">{sub}</p>}
@@ -152,7 +150,7 @@ export function DecisionDetail({
                         target="_blank"
                         rel="noreferrer"
                         data-testid={link.testid}
-                        className={`inline-flex h-12 flex-none items-center gap-2.5 rounded-pill border border-border bg-card px-6 text-body font-semibold hover:bg-muted ${CALM} ${FOCUS}`}
+                        className={`inline-flex h-12 flex-none items-center gap-2.5 rounded-control border border-line bg-card px-6 text-body font-semibold hover:bg-muted ${CALM} ${FOCUS}`}
                     >
                         {link.label}
                         <ArrowUpRight aria-hidden className="h-4 w-4" />
@@ -161,11 +159,11 @@ export function DecisionDetail({
             </div>
 
             {stats.length > 0 && (
-                <div className="mt-[1.375rem] flex flex-wrap gap-3">
-                    {stats.map((s, i) => (
-                        <StatBlock key={s.label} loud={i === 0} value={s.value} label={s.label} />
+                <StatRow className="mt-[1.375rem]">
+                    {stats.map((s) => (
+                        <StatBlock key={s.label} value={s.value} label={s.label} />
                     ))}
-                </div>
+                </StatRow>
             )}
 
             {note && (
@@ -179,7 +177,7 @@ export function DecisionDetail({
                         <li key={m.text} className="flex items-end gap-3">
                             <Thumb
                                 name={m.name || "?"}
-                                className="h-10 w-10 flex-none rounded-pill text-body"
+                                className="h-10 w-10 flex-none rounded-full text-body"
                             />
                             <p className="min-w-0 whitespace-pre-wrap break-words rounded-lg bg-muted px-4 py-3 text-body-lg">
                                 {m.text}
@@ -235,7 +233,7 @@ export function DecisionButton({ loud = false, as: As = "button", children, ...r
     return (
         <As
             type={As === "button" ? "button" : undefined}
-            className={`inline-flex h-14 min-w-[7.5rem] whitespace-nowrap items-center justify-center gap-2 rounded-pill border px-5 text-body-lg font-semibold disabled:opacity-40 ${CALM} ${FOCUS} ${
+            className={`inline-flex h-12 min-w-[7.5rem] whitespace-nowrap items-center justify-center gap-2 rounded-control border px-5 text-body-lg font-semibold disabled:opacity-40 ${CALM} ${FOCUS} ${
                 loud
                     ? "flex-[2] basis-48 border-primary bg-primary text-primary-foreground hover:bg-primary/90"
                     : "flex-1 border-border bg-card text-foreground hover:bg-muted"
