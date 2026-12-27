@@ -68,21 +68,21 @@ export default function SlotEditor({ open, slot, campaign, onClose, onSubmit, bu
     const submit = () => {
         const starts = toIso(date, startTime);
         if (!starts) {
-            setErr(isEvent ? "Pick a time." : "Pick a date and a start time.");
+            setErr(isEvent ? "Choose a time." : "Choose a date and a start time.");
             return;
         }
         if (!isEvent && !endTime) {
-            setErr("A window needs an end time too.");
+            setErr("Enter an end time.");
             return;
         }
         const ends = isEvent ? null : toIso(date, endTime);
         if (ends && new Date(ends) <= new Date(starts)) {
-            setErr("The window has to end after it starts.");
+            setErr("The end time must be after the start time.");
             return;
         }
         const n = Number(capacity);
         if (!Number.isInteger(n) || n < 1) {
-            setErr("At least one place.");
+            setErr("Enter at least one place.");
             return;
         }
         setErr("");
@@ -104,7 +104,7 @@ export default function SlotEditor({ open, slot, campaign, onClose, onSubmit, bu
                 <SheetDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
                     {isEvent
                         ? `Fixed time on ${formatDay(campaign?.event_date) || "the event day"}.`
-                        : "An availability window creators can book into."}
+                        : "A time window that creators can book within."}
                 </SheetDescription>
 
                 <div className="mt-6 space-y-5">
@@ -202,7 +202,7 @@ export default function SlotEditor({ open, slot, campaign, onClose, onSubmit, bu
                         </div>
                         {booked > 0 && (
                             <p className="mt-2 text-meta text-muted-foreground">
-                                {booked} already booked — it can't go below that.
+                                {booked} already booked. The number can't be lower.
                             </p>
                         )}
                     </div>
@@ -222,7 +222,7 @@ export default function SlotEditor({ open, slot, campaign, onClose, onSubmit, bu
                         data-testid={IDS.submit}
                         className="bg-primary text-primary-foreground hover:bg-primary-hover"
                     >
-                        {editing ? "Save slot" : "Add time"}
+                        {editing ? "Save time" : "Add time"}
                     </BigButton>
                     <BigButton
                         type="button"

@@ -14,7 +14,7 @@ import { AREAS, LANGUAGES, NICHE_LABELS, labelOf } from "@/lib/niches";
 import { Button } from "@/components/ui/button";
 
 const KINDS = [
-    { key: "niche", label: "What it's about", options: NICHE_LABELS },
+    { key: "niche", label: "Topics", options: NICHE_LABELS },
     { key: "languages", label: "Language", options: LANGUAGES },
     { key: "areas", label: "Area", options: AREAS },
 ];
@@ -73,9 +73,9 @@ export default function BriefTags({ campaignId }) {
         <section data-testid="brief-tags" className="rounded-xl bg-card p-card-sm md:p-card shadow-card">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 className="font-bold text-h3">Tags creators are matched on</h2>
+                    <h2 className="font-bold text-h3">Matching tags</h2>
                     <p className="mt-1 max-w-measure text-meta text-muted-foreground">
-                        Suggestions are dashed. Tick the ones that fit and confirm — nothing applies until you do.
+                        Suggested tags are dashed. Select the ones that fit and confirm. Nothing is applied until you do.
                     </p>
                 </div>
                 {data.ai_on ? (
@@ -103,7 +103,7 @@ export default function BriefTags({ campaignId }) {
                                         aria-pressed={on}
                                         onClick={() => toggle(key, k)}
                                         data-testid={`brief-tag-${key}-${k}`}
-                                        className={`inline-flex items-center gap-1 rounded-pill border px-3 py-1 text-meta transition-colors duration-200 ${
+                                        className={`inline-flex items-center gap-1 rounded-chip border px-3 py-1 text-meta transition-colors duration-200 ${
                                             on
                                                 ? "border-foreground bg-foreground text-background"
                                                 : isSuggestion

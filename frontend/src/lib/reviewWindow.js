@@ -33,28 +33,28 @@ export function reviewWindowText(reviewWindow, now = new Date()) {
 
     if (reviewWindow.auto_approved_at && reviewWindow.approved_via === "review_window_elapsed") {
         return {
-            text: `Approved automatically when the review window ran out`,
+            text: `Approved automatically when the review period ended`,
             exact: exactOf(reviewWindow.auto_approved_at),
             tone: "done",
         };
     }
     if (reviewWindow.auto_approved_at && reviewWindow.approved_via === "admin_forced") {
         return {
-            text: "Approved by the WeAre team before the window ran out",
+            text: "Approved by the WeAre team before the review period ended",
             exact: exactOf(reviewWindow.auto_approved_at),
             tone: "done",
         };
     }
     if (reviewWindow.frozen_by_dispute) {
         return {
-            text: "Auto-approval is on hold while the dispute is open",
+            text: "Automatic approval is on hold while the dispute is open",
             exact: reviewWindow.deadline_at ? exactOf(reviewWindow.deadline_at) : null,
             tone: "paused",
         };
     }
     if (reviewWindow.paused) {
         return {
-            text: "Auto-approval is paused by the WeAre team",
+            text: "Automatic approval is paused by the WeAre team",
             exact: reviewWindow.deadline_at ? exactOf(reviewWindow.deadline_at) : null,
             tone: "paused",
         };
@@ -66,14 +66,14 @@ export function reviewWindowText(reviewWindow, now = new Date()) {
     if (deadline.getTime() <= now.getTime()) {
         // Due, and the sweep has not reached it yet. Saying "in 0 days" or
         // counting backwards would both be stranger than the truth.
-        return { text: "Auto-approving now", exact: exactOf(reviewWindow.deadline_at), tone: "due" };
+        return { text: "Approving automatically now", exact: exactOf(reviewWindow.deadline_at), tone: "due" };
     }
     const days = daysFromToday(deadline);
     const text =
         days <= 0
-            ? "Auto-approves today"
+            ? "Approves automatically today"
             : days === 1
-              ? "Auto-approves tomorrow"
-              : `Auto-approves in ${days} days`;
+              ? "Approves automatically tomorrow"
+              : `Approves automatically in ${days} days`;
     return { text, exact: exactOf(reviewWindow.deadline_at), tone: days <= 1 ? "due" : "calm" };
 }

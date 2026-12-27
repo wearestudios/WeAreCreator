@@ -30,7 +30,7 @@ const money = (v) => formatInr(v);
 const SOURCE = {
     campaign: "set on this campaign",
     brand: "agreed with this brand",
-    default: "the standard rate — nothing negotiated",
+    default: "the standard rate",
 };
 
 /**
@@ -72,7 +72,7 @@ export function CommissionControl({
             setReason_("");
             onSaved?.(data);
         } catch (err) {
-            notifyError(err, { fallback: "That rate didn't save." });
+            notifyError(err, { fallback: "The rate couldn't be saved." });
         } finally {
             setBusy(false);
         }
@@ -172,7 +172,7 @@ export function CampaignFeePanel({ campaignId, campaignFee, refund, onSaved }) {
             setReason("");
             onSaved?.(data);
         } catch (err) {
-            notifyError(err, { fallback: "That fee didn't save." });
+            notifyError(err, { fallback: "The fee couldn't be saved." });
         } finally {
             setBusy(false);
         }
@@ -186,7 +186,7 @@ export function CampaignFeePanel({ campaignId, campaignFee, refund, onSaved }) {
                 reason: decision.trim(),
             });
             notifySuccess(
-                state === "refunded" ? "Refund recorded." : "Recorded — the fee stands."
+                state === "refunded" ? "Refund recorded." : "Recorded. The fee is kept."
             );
             setDecision("");
             onSaved?.();
@@ -224,7 +224,7 @@ export function CampaignFeePanel({ campaignId, campaignFee, refund, onSaved }) {
                         id="fee-why"
                         data-testid={IDS.feeReason}
                         value={reason}
-                        placeholder="Agreed in the brief call"
+                        placeholder="Agreed on the kick-off call"
                         onChange={(e) => setReason(e.target.value)}
                         className="mt-1 h-10"
                     />
@@ -250,7 +250,7 @@ export function CampaignFeePanel({ campaignId, campaignFee, refund, onSaved }) {
                 >
                     <p className={`${TEXT.meta} flex items-center gap-1.5 text-muted-foreground`}>
                         <Receipt aria-hidden="true" className="h-3 w-3" />
-                        Campaign fee — {money(refund.campaign_fee)}
+                        Campaign fee: {money(refund.campaign_fee)}
                     </p>
                     {/* The server's sentence, drawn rather than rebuilt. */}
                     <p data-testid={IDS.refundReason} className="mt-2 text-meta">
@@ -266,7 +266,7 @@ export function CampaignFeePanel({ campaignId, campaignFee, refund, onSaved }) {
                             <span>
                                 {refund.decided_state === "refunded"
                                     ? "Refunded"
-                                    : "Fee stands"}{" "}
+                                    : "Fee kept"}{" "}
                                 by {refund.decided_by_name || "somebody"} —{" "}
                                 {refund.decided_reason}
                                 {/* An admin deciding against the rule is a
@@ -276,7 +276,7 @@ export function CampaignFeePanel({ campaignId, campaignFee, refund, onSaved }) {
                                         data-testid={IDS.refundOverridden}
                                         className="ml-1 text-state-pending"
                                     >
-                                        (against the reckoning)
+                                        (differs from the calculation)
                                     </span>
                                 )}
                             </span>
@@ -287,7 +287,7 @@ export function CampaignFeePanel({ campaignId, campaignFee, refund, onSaved }) {
                                 data-testid={IDS.refundReasonInput}
                                 rows={2}
                                 value={decision}
-                                placeholder="What you decided, and on what. This is quoted to the brand."
+                                placeholder="The decision and the reason for it. The brand sees this."
                                 onChange={(e) => setDecision(e.target.value)}
                             />
                             <div className="flex flex-wrap gap-2">
@@ -306,15 +306,14 @@ export function CampaignFeePanel({ campaignId, campaignFee, refund, onSaved }) {
                                     disabled={busy || decision.trim().length < 3}
                                     className="h-10"
                                 >
-                                    The fee stands
+                                    Keep the fee
                                 </Button>
                             </div>
                             {/* Neither button is the default and neither is
                                 pre-selected: the reckoning is an input to the
                                 decision, not the decision. */}
                             <p className={`${TEXT.meta} text-muted-foreground`}>
-                                A reason either way — it goes in the audit log and to the
-                                brand.
+                                A reason is required either way. The brand sees it, and it stays in the activity log.
                             </p>
                         </div>
                     )}
@@ -359,7 +358,7 @@ export function DeliveryCostPanel({ campaignId, deliveryCost, onSaved }) {
             setReason("");
             onSaved?.();
         } catch (err) {
-            notifyError(err, { fallback: "That cost didn't save." });
+            notifyError(err, { fallback: "The cost couldn't be saved." });
         } finally {
             setBusy(false);
         }
@@ -392,7 +391,7 @@ export function DeliveryCostPanel({ campaignId, deliveryCost, onSaved }) {
                         id="delivery-cost-why"
                         data-testid={IDS.deliveryCostReason}
                         value={reason}
-                        placeholder="Manager's evening, samples posted"
+                        placeholder="For example: manager's evening, samples posted"
                         onChange={(e) => setReason(e.target.value)}
                         className="mt-1 h-10"
                     />
@@ -409,8 +408,8 @@ export function DeliveryCostPanel({ campaignId, deliveryCost, onSaved }) {
             </div>
             <p className={`${TEXT.meta} text-muted-foreground`}>
                 {initial === ""
-                    ? "Not recorded — this brief's margin reports revenue until it is."
-                    : `Recorded at ${money(Number(initial))}. Clear the box to mark it unknown again.`}
+                    ? "Not recorded. Profit for this campaign can't be calculated until it is."
+                    : `Recorded at ${money(Number(initial))}. Clear the box to remove it.`}
             </p>
         </div>
     );

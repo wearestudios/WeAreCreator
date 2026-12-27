@@ -18,7 +18,7 @@ import { MarketingPage } from "@/components/marketing/Sections";
 import { MARKETING as IDS } from "@/constants/testIds";
 import { NOT_FOUND } from "@/content/marketing";
 
-const BUTTON = `inline-flex min-h-[3.25rem] items-center rounded-pill px-7 text-body-lg font-semibold transition-colors duration-150 ${FOCUS}`;
+const BUTTON = `inline-flex min-h-[3.25rem] items-center rounded-control px-7 text-body-lg font-semibold transition-colors duration-150 ${FOCUS}`;
 
 export default function NotFound() {
     const { pathname } = useLocation();
@@ -43,7 +43,7 @@ export default function NotFound() {
                             data-testid="not-found-link-campaigns"
                             className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}
                         >
-                            See open briefs
+                            View live campaigns
                         </Link>
                         <Link
                             to="/"

@@ -8,7 +8,7 @@ import { homePathFor, useAuth } from "@/context/AuthContext";
 import { notifySuccess } from "@/lib/feedback";
 import { safeNext, withNext } from "@/lib/nextPath";
 
-const FRAME = { testId: IDS.googlePage, photo: "auth-signup", line: "Nearly there." };
+const FRAME = { testId: IDS.googlePage, photo: "auth-signup", line: "Google sign-in" };
 
 /**
  * Where Google sends somebody back.
@@ -43,7 +43,7 @@ export default function GoogleReturn() {
             }
             notifySuccess(
                 res.password_removed
-                    ? "Signed in with Google. Your old password no longer works, because that email had never been confirmed."
+                    ? "Signed in with Google. Your old password no longer works, because that email address was never confirmed."
                     : `Welcome back, ${res.user.name}`,
             );
             return navigate(next || homePathFor(res.user.role), { replace: true });
@@ -63,7 +63,7 @@ export default function GoogleReturn() {
     return (
         <AuthFrame
             {...FRAME}
-            title="That didn't work"
+            title="Google sign-in was not completed"
             lead={failed.error}
         >
             <GoogleButton available />

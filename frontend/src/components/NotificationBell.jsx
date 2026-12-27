@@ -111,7 +111,7 @@ export const NotificationBell = ({ className }) => {
                     className={
                         className
                             ? `relative ${className}`
-                            : "relative grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-tint/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:h-9 md:w-9"
+                            : "relative grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-200 hover:bg-tint/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:h-9 md:w-9"
                     }
                 >
                     <Bell className="h-4 w-4" />
@@ -131,7 +131,7 @@ export const NotificationBell = ({ className }) => {
                 data-testid="nav-notifications-panel"
                 className="w-[min(24rem,calc(100vw-1.5rem))] rounded-xl border-border bg-background p-3"
             >
-                <h2 className="px-2 pb-3 pt-1 text-body-lg font-semibold">What&apos;s new</h2>
+                <h2 className="px-2 pb-3 pt-1 text-body-lg font-semibold">Notifications</h2>
                 {items === null ? (
                     <div className="space-y-2" aria-hidden="true">
                         {[0, 1, 2].map((i) => (
@@ -143,7 +143,7 @@ export const NotificationBell = ({ className }) => {
                         data-testid="nav-notifications-empty"
                         className="rounded-lg bg-card px-4 py-8 text-center text-meta text-muted-foreground"
                     >
-                        Nothing yet. We tell you here when something moves.
+                        No notifications yet.
                     </p>
                 ) : (
                     <ul className="max-h-[min(28rem,65vh)] space-y-2 overflow-y-auto">

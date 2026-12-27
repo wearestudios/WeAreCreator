@@ -294,7 +294,7 @@ class TestRoster:
         assert "attachment" in r.headers["content-disposition"]
 
         rows = list(csv.reader(io.StringIO(r.text)))
-        assert rows[0] == ["Slot time", "Name", "Instagram", "Phone",
+        assert rows[0] == ["Booked time", "Name", "Instagram", "Phone",
                            "Attendance", "State"]
         assert len(rows) == 2, "header plus the one creator"
         assert rows[1][4] == "expected"

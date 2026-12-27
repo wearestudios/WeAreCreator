@@ -9,22 +9,29 @@
 // Three calls rather than one. The detail, the applicants and the trail change
 // at different rates and are refetched independently, so accepting one creator
 // does not re-download the audit log.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { BarChart3, Copy, Download, Pause, Play, Send, UserCog, XCircle } from "lucide-react";
+import { BarChart3, Copy, Download, Pause, Play, UserCog, XCircle } from "lucide-react";
 
 import { api, formatApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/feedback";
 import { formatCompensation, isBarter, compensationLabel } from "@/lib/compensation";
 import BudgetMeter from "@/components/campaign/BudgetMeter";
-import CampaignStatusBar from "@/components/campaign/CampaignStatusBar";
 import ShareLink from "@/components/campaign/ShareLink";
 import { CAMPAIGN_TYPE_LABEL } from "@/lib/campaignTypes";
 import { categoryLabel } from "@/lib/categories";
 import { isFinished } from "@/lib/campaignStage";
 import CreatorLists from "@/components/CreatorLists";
 import CommercialTerms from "@/components/admin/CommercialTerms";
-import { budgetApplies } from "@/lib/budget";
+import CampaignPoster from "@/components/admin/campaign/CampaignPoster";
+import {
+    CreatorsTable,
+    PickedCreator,
+    peopleOnIt,
+    usePicked,
+} from "@/components/admin/campaign/CampaignCreators";
+import StageStrip from "@/components/admin/campaign/StageStrip";
+import { budgetApplies, budgetOf, formatMoney } from "@/lib/budget";
 import { isPrivate, visibilityLabel } from "@/lib/visibility";
 import ExecutionBadge, { ExecutionNote } from "@/components/ExecutionBadge";
 import { DeliverableList } from "@/components/Deliverables";
@@ -63,8 +70,6 @@ import {
     CAMPAIGN_STATUS_META,
     INVITABLE_STATUSES,
     Pill,
-    StatePill,
-    formatDate,
     formatDateTime,
     formatRupees,
 } from "@/components/admin/shared";
@@ -76,91 +81,10 @@ import {
     ReportActions,
     downloadPostsReport,
 } from "@/components/admin/Performance";
-import { PeopleColumn } from "@/components/admin/console/ListDetail";
-import { compact } from "@/components/admin/console/format";
-import { labelFor } from "@/components/admin/console/tokens";
-import { formatDate as shortDate, formatTime } from "@/lib/time";
+import { formatDate, formatTime } from "@/lib/time";
 import { useAdminConsole } from "@/pages/AdminConsole";
 
-// The applicant board's columns, in pipeline order. The server groups them;
-// this names them.
-// These keys are the ones GET /admin/campaigns/{id}/applicants actually
-// returns — it spreads `_APPLICANT_BUCKETS` by name. They used to be
-// active/completed/ended, which match nothing on the server, so every group
-// resolved to undefined and the section rendered its empty state however many
-// applicants a campaign had.
-// Invited leads, because it is the group with nothing under it yet: an
-// invitation is somebody we asked and who has not answered, and a board that
-// only listed collaborations showed a campaign we had invited six people to as
-// empty.
-const GROUPS = [
-    { key: "invited", label: "Invited, not answered" },
-    { key: "applied", label: "Waiting on us" },
-    { key: "approved", label: "Approved" },
-    { key: "rejected", label: "Declined & cancelled" },
-];
-
-// Where somebody stands, in the three words a campaign is run by. Everything
-// after a booking is on the third: the work, the post and the payment.
-const DAY = { day: "numeric", year: undefined };
-const AGREED = ["accepted", "commercial_agreed"];
-const NEXT = { accepted: "Fee to agree", commercial_agreed: "To pick a time" };
-
-function peopleColumns(applicants) {
-    const row = (a, sub, done) => ({
-        key: a.collaboration_id,
-        testid: IDS.columnRow(a.collaboration_id),
-        to: `/admin/applications/${a.collaboration_id}`,
-        name: a.name || "Unnamed",
-        sub,
-        done,
-    });
-    const on = applicants?.approved || [];
-    return [
-        {
-            key: "new",
-            title: "New",
-            empty: "Nobody waiting.",
-            people: [
-                ...(applicants?.applied || []),
-                // Checked, and nobody has said yes to them yet.
-                ...on.filter((a) => a.state === "verified"),
-            ].map((a) =>
-                row(
-                    a,
-                    [
-                        a.follower_count != null && compact(a.follower_count),
-                        a.quoted_rate != null && `asks ₹${formatRupees(a.quoted_rate)}`,
-                    ]
-                        .filter(Boolean)
-                        .join(", ") || "Applied",
-                ),
-            ),
-        },
-        {
-            key: "agreed",
-            title: "Fee agreed",
-            empty: "Nobody yet.",
-            people: on.filter((a) => AGREED.includes(a.state)).map((a) => row(a, NEXT[a.state])),
-        },
-        {
-            key: "booked",
-            title: "Booked",
-            empty: "Nobody yet.",
-            people: on
-                .filter((a) => a.state !== "verified" && !AGREED.includes(a.state))
-                .map((a) =>
-                    row(
-                        a,
-                        a.state === "slot_booked" && a.scheduled_at
-                            ? `${shortDate(a.scheduled_at, DAY)}, ${formatTime(a.scheduled_at)}`
-                            : labelFor(a.state),
-                        true,
-                    ),
-                ),
-        },
-    ];
-}
+const DAY = { day: "numeric", month: "short", year: undefined };
 
 export default function CampaignDetailPage() {
     const { id } = useParams();
@@ -275,10 +199,10 @@ export default function CampaignDetailPage() {
         setBusy("duplicate");
         try {
             const { data } = await api.post(`/admin/campaigns/${id}/duplicate`, {});
-            notifySuccess("Duplicated as a draft — set its dates.");
+            notifySuccess("Copied as a draft. Set its dates to publish.");
             navigate(`/admin/campaigns/${data.id}?action=edit`);
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be duplicated." });
+            notifyError(err, { fallback: "The campaign couldn't be copied." });
         } finally {
             setBusy(null);
         }
@@ -305,6 +229,8 @@ export default function CampaignDetailPage() {
     const canClose = !["closed", "completed"].includes(status);
     const canInvite = INVITABLE_STATUSES.includes(status);
     const postsIn = detail?.totals?.posts_in || 0;
+    // One red button: whatever this campaign is waiting for.
+    const waiting = campaign?.staff_can_publish || canReview || canResume;
     const canReport = isFinished(campaign) || postsIn > 0;
 
     const publish = () =>
@@ -321,16 +247,18 @@ export default function CampaignDetailPage() {
         }
     };
 
-    const groups = useMemo(() => {
-        if (!applicants) return null;
-        return GROUPS.map((g) => ({ ...g, rows: applicants[g.key] || [] }));
-    }, [applicants]);
-
     const money = campaign ? formatCompensation(campaign) : null;
-    const isTable = campaign?.campaign_type === "personal_table";
+    const budget = budgetApplies(campaign) ? budgetOf(campaign) : null;
     const day = campaign && (campaign.event_date || campaign.start_date);
-    const everyone = groups?.reduce((n, g) => (g.key === "invited" ? n : n + g.rows.length), 0);
-    const columns = useMemo(() => peopleColumns(applicants), [applicants]);
+    const when = !day
+        ? "Not set"
+        : campaign.event_date
+          ? `${formatDate(day, { weekday: "short", ...DAY })}, ${formatTime(day)}`
+          : campaign.end_date
+            ? `${formatDate(day, DAY)} to ${formatDate(campaign.end_date, DAY)}`
+            : formatDate(day, DAY);
+    const { row, key: pickedKey, pick, panelRef } = usePicked(applicants);
+    const [tab, setTab] = useState("people");
 
     return (
         <DetailShell
@@ -355,60 +283,40 @@ export default function CampaignDetailPage() {
             error={error}
             notFound={notFound}
             notFoundMessage="This campaign doesn't exist, or it was removed."
-            hero={{ src: campaign?.cover_image_url, over: detail?.brand?.business_name }}
-            tiles={
+            wide
+            card={
                 campaign && (
-                    <>
-                        <div className="col-span-2 grid">
-                            <Stat
-                                testid={DIDS.stat("filled")}
-                                label="Creators"
-                                value={`${detail.totals.filled_slots} of ${detail.totals.creators_needed}`}
-                                sub={
-                                    detail.totals.spots_left > 0
-                                        ? `${detail.totals.spots_left} ${detail.totals.spots_left === 1 ? "seat" : "seats"} open`
-                                        : "Full"
-                                }
-                            />
-                        </div>
-                        <Stat
-                            label="Shoot"
-                            value={day ? shortDate(day, DAY) : "Not set"}
-                            sub={
-                                isTable && campaign.end_date
-                                    ? `to ${shortDate(campaign.end_date, DAY)}`
-                                    : campaign.event_date
-                                      ? formatTime(campaign.event_date)
-                                      : null
-                            }
-                        />
-                        <Stat
-                            testid={IDS.compensation}
-                            label="Each"
-                            value={isBarter(campaign) ? "Barter" : `₹${money.amount ?? "—"}`}
-                            sub={
-                                isBarter(campaign)
-                                    ? "no fee"
-                                    : compensationLabel(campaign).toLowerCase()
-                            }
-                        />
-                    </>
-                )
-            }
-            subtitle={
-                campaign && (
-                    <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted-foreground">
-                        <Pill meta={CAMPAIGN_STATUS_META} value={status} testid={IDS.status} />
-                        {campaign.area && <span>{campaign.area}</span>}
-                        {campaign.reference && <span>{campaign.reference}</span>}
-                    </span>
-                )
-            }
-            aside={
-                campaign && (
-                    <>
+                    <CampaignPoster
+                        campaign={campaign}
+                        title={campaign.title}
+                        sub={[detail.brand?.business_name, campaign.area]
+                            .filter(Boolean)
+                            .join(", ")}
+                        status={
+                            <Pill meta={CAMPAIGN_STATUS_META} value={status} testid={IDS.status} />
+                        }
+                        facts={[
+                            [
+                                "Places filled",
+                                `${detail.totals.filled_slots} of ${detail.totals.creators_needed}`,
+                                DIDS.stat("filled"),
+                            ],
+                            ["Date", when],
+                            [
+                                "Fee per creator",
+                                isBarter(campaign) ? "Barter, no fee" : money.text,
+                                IDS.compensation,
+                            ],
+                            budget && [
+                                "Budget",
+                                `${formatMoney(budget.committed)} of ${formatMoney(budget.total)}`,
+                            ],
+                            ["Manager", campaign.manager_name || "Not assigned"],
+                        ].filter(Boolean)}
+                    >
                         {campaign.staff_can_publish && (
                             <Button
+                                className="col-span-2"
                                 data-testid={DIDS.action("publish")}
                                 disabled={busy === "publish"}
                                 onClick={publish}
@@ -436,19 +344,20 @@ export default function CampaignDetailPage() {
                                     data-testid={DIDS.action("reject")}
                                     onClick={() => setDialog({ kind: "reject" })}
                                 >
-                                    Send back
+                                    Request changes
                                 </Button>
                             </>
                         )}
                         {canResume && (
                             <Button
+                                className="col-span-2"
                                 data-testid={DIDS.action("resume")}
                                 disabled={busy === "resume"}
                                 onClick={() =>
                                     act(
                                         "resume",
                                         () => api.post(`/admin/campaigns/${id}/resume`, {}),
-                                        "Back on the feed",
+                                        "Campaign resumed",
                                     )
                                 }
                             >
@@ -459,9 +368,10 @@ export default function CampaignDetailPage() {
                         {canReport && (
                             <Button
                                 variant="outline"
+                                className="col-span-2"
                                 data-testid={DIDS.action("report")}
                                 disabled={busy === "report" || postsIn === 0}
-                                title={postsIn === 0 ? "No creator has sent a post yet" : undefined}
+                                title={postsIn === 0 ? "No posts submitted yet" : undefined}
                                 onClick={downloadReport}
                             >
                                 <Download className="h-4 w-4" />
@@ -470,15 +380,24 @@ export default function CampaignDetailPage() {
                         )}
                         {canInvite && (
                             <Button
-                                variant="outline"
+                                variant={waiting ? "outline" : "default"}
+                                className="col-span-2"
                                 data-testid={DIDS.action("invite")}
                                 onClick={() => setDialog({ kind: "invite" })}
                             >
-                                <Send className="h-4 w-4" />
-                                Invite
+                                Invite creators
                             </Button>
                         )}
+                        <Button
+                            variant="outline"
+                            data-testid={DIDS.action("edit")}
+                            onClick={() => setDialog({ kind: "edit" })}
+                        >
+                            Edit
+                        </Button>
+                        <ShareLink campaign={campaign} />
                         <MoreMenu
+                            className="col-span-2"
                             items={[
                                 // The results dashboard the brand reads, so an
                                 // admin answering "how did it do" sees the same.
@@ -511,187 +430,38 @@ export default function CampaignDetailPage() {
                                 },
                             ]}
                         />
-                    </>
+                    </CampaignPoster>
                 )
             }
         >
             {detail && (
                 <>
-                    <CampaignStatusBar campaign={campaign} />
-
-                    <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
-                        {columns.map((c) => (
-                            <PeopleColumn key={c.key} testid={IDS.column(c.key)} {...c} />
-                        ))}
-                        <section className="app-card flex min-w-0 flex-col">
-                            <h2 className="text-body-lg font-semibold">What we asked for</h2>
-                            <DeliverableList campaign={campaign} className="mt-4" />
-                            <p className="mt-4 line-clamp-6 whitespace-pre-wrap text-body text-muted-foreground">
-                                {campaign.brief}
-                            </p>
-                            <div className="mt-auto flex flex-wrap gap-2 pt-5">
-                                <Button
-                                    variant="outline"
-                                    className="flex-1"
-                                    data-testid={DIDS.action("edit")}
-                                    onClick={() => setDialog({ kind: "edit" })}
-                                >
-                                    Edit
-                                </Button>
-                                <ShareLink campaign={campaign} className="flex-1" />
-                            </div>
-                        </section>
-                    </div>
+                    <StageStrip
+                        campaign={campaign}
+                        filled={detail.totals.filled_slots}
+                        needed={detail.totals.creators_needed}
+                    />
 
                     <DetailTabs
-                        label="More about this campaign"
+                        label="Campaign sections"
+                        boxed
+                        value={tab}
+                        onChange={setTab}
                         tabs={[
                             {
                                 key: "people",
-                                label: "Everyone",
-                                count: everyone,
+                                label: "Creators",
+                                count: peopleOnIt(applicants),
                                 node: (
                                     <>
-                                        <Section
-                                            id="applicants"
-                                            title="Applicants"
-                                            // Invited rows are in the section but not in the
-                                            // count: nobody has applied, and "Applicants 2" over
-                                            // two people who have not answered says otherwise.
-                                            count={
-                                                groups
-                                                    ? groups.reduce(
-                                                          (n, g) =>
-                                                              g.key === "invited"
-                                                                  ? n
-                                                                  : n + g.rows.length,
-                                                          0,
-                                                      )
-                                                    : undefined
-                                            }
-                                        >
-                                            {!groups ? null : groups.every(
-                                                  (g) => g.rows.length === 0,
-                                              ) ? (
-                                                <p
-                                                    data-testid={IDS.applicantsEmpty}
-                                                    className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
-                                                >
-                                                    Nobody has applied yet. Invite creators, or wait
-                                                    — a brief usually takes a day or two to gather
-                                                    applications.
-                                                </p>
-                                            ) : (
-                                                <div className="space-y-8">
-                                                    {groups
-                                                        .filter((g) => g.rows.length > 0)
-                                                        .map((g) => (
-                                                            <div
-                                                                key={g.key}
-                                                                data-testid={IDS.applicantGroup(
-                                                                    g.key,
-                                                                )}
-                                                            >
-                                                                <p className="text-label text-muted-foreground">
-                                                                    {g.label}
-                                                                    <span className="ml-2 text-primary-ink">
-                                                                        {g.rows.length}
-                                                                    </span>
-                                                                </p>
-                                                                <ul className="mt-3 divide-y divide-divider rounded-md border border-border bg-card">
-                                                                    {g.rows.map((a) => (
-                                                                        <li
-                                                                            key={
-                                                                                a.collaboration_id ||
-                                                                                `invite-${a.invitation_id}`
-                                                                            }
-                                                                            data-testid={IDS.applicant(
-                                                                                a.collaboration_id ||
-                                                                                    a.invitation_id,
-                                                                            )}
-                                                                            className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:gap-6"
-                                                                        >
-                                                                            {/* Flat on this endpoint — there is no
-                                                            nested `creator` block here, unlike the
-                                                            brand's board. */}
-                                                                            <CreatorLink
-                                                                                id={a.creator_id}
-                                                                                name={a.name}
-                                                                                className="min-w-0 flex-1 text-meta"
-                                                                            />
-                                                                            {a.creator_reference && (
-                                                                                <span className="flex-none text-meta tabular-nums text-muted-foreground">
-                                                                                    {
-                                                                                        a.creator_reference
-                                                                                    }
-                                                                                </span>
-                                                                            )}
-                                                                            {/* An invitation has no collaboration, so
-                                                            it has no quote, no agreed fee and
-                                                            nothing to open. It says when it was
-                                                            sent instead — the only question about
-                                                            an unanswered invitation is how long it
-                                                            has been unanswered. */}
-                                                                            {a.collaboration_id ? (
-                                                                                <>
-                                                                                    <span className="flex-none text-meta text-muted-foreground">
-                                                                                        quoted ₹
-                                                                                        {formatRupees(
-                                                                                            a.quoted_rate,
-                                                                                        )}
-                                                                                        {a.agreed_amount !=
-                                                                                        null
-                                                                                            ? ` · agreed ₹${formatRupees(a.agreed_amount)}`
-                                                                                            : ""}
-                                                                                    </span>
-                                                                                    <StatePill
-                                                                                        state={
-                                                                                            a.state
-                                                                                        }
-                                                                                    />
-                                                                                    <Link
-                                                                                        to={`/admin/applications/${a.collaboration_id}`}
-                                                                                        className="flex-none text-label text-muted-foreground transition-colors duration-150 hover:text-primary-ink"
-                                                                                    >
-                                                                                        Open
-                                                                                    </Link>
-                                                                                </>
-                                                                            ) : (
-                                                                                <>
-                                                                                    <span className="flex-none text-meta text-muted-foreground">
-                                                                                        invited{" "}
-                                                                                        {formatDate(
-                                                                                            a.created_at,
-                                                                                        )}
-                                                                                        {a.delivered_on_whatsapp
-                                                                                            ? ""
-                                                                                            : " · WhatsApp didn't go"}
-                                                                                    </span>
-                                                                                    <StatePill state="invited" />
-                                                                                </>
-                                                                            )}
-                                                                        </li>
-                                                                    ))}
-                                                                </ul>
-                                                            </div>
-                                                        ))}
-                                                </div>
-                                            )}
-                                        </Section>
-                                        {/* **People we would ask again, on the screen of the
-                        people who now do the asking.** This panel was on the
-                        brand's applicant board, where its only action —
-                        inviting everybody on a list at once — is no longer
-                        something a brand may do. Moved rather than deleted:
-                        the lists are operational knowledge ("creators who are
-                        good at launch nights") and inviting from one is a real
-                        job, it is simply ours. */}
-                                        <Section id="lists" title="Invite from a list">
-                                            <CreatorLists
-                                                campaignId={id}
-                                                onInvited={loadApplicants}
+                                        {applicants && (
+                                            <CreatorsTable
+                                                applicants={applicants}
+                                                campaign={campaign}
+                                                picked={pickedKey}
+                                                onPick={pick}
                                             />
-                                        </Section>
+                                        )}
                                     </>
                                 ),
                             },
@@ -701,24 +471,22 @@ export default function CampaignDetailPage() {
                                 node: (
                                     <QuestionThreadsPanel
                                         campaignId={id}
-                                        empty="No creator has asked anything yet."
+                                        empty="No questions yet."
                                     />
                                 ),
                             },
                             {
                                 key: "times",
-                                label: "Times",
+                                label: "Schedule",
                                 count: detail.slots.length,
                                 node: (
-                                    <Section id="slots" title="Slots" count={detail.slots.length}>
+                                    <Section id="slots" title="Booking times" count={detail.slots.length}>
                                         {detail.slots.length === 0 ? (
                                             <p
                                                 data-testid={IDS.slotsEmpty}
                                                 className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
                                             >
-                                                No slots yet. The campaign manager sets these once
-                                                the brief is approved — until then nobody can book a
-                                                time.
+                                                No times yet. The campaign manager adds them once the campaign is approved, and creators can book after that.
                                             </p>
                                         ) : (
                                             <ul className="divide-y divide-divider rounded-md border border-border bg-card">
@@ -740,7 +508,7 @@ export default function CampaignDetailPage() {
                                                         <span className="flex min-w-0 flex-1 flex-wrap gap-2">
                                                             {s.bookings.length === 0 ? (
                                                                 <span className="text-meta text-muted-foreground">
-                                                                    Nobody yet
+                                                                    None yet
                                                                 </span>
                                                             ) : (
                                                                 s.bookings.map((b) => (
@@ -750,7 +518,7 @@ export default function CampaignDetailPage() {
                                                                         data-testid={IDS.slotBooking(
                                                                             b.collaboration_id,
                                                                         )}
-                                                                        className="rounded-full border border-border px-2.5 py-1 text-meta transition-colors duration-150 hover:border-primary hover:text-primary-ink"
+                                                                        className="rounded-chip border border-border px-2.5 py-1 text-meta transition-colors duration-150 hover:border-primary hover:text-primary-ink"
                                                                     >
                                                                         {b.creator_name ||
                                                                             "Creator"}
@@ -767,11 +535,11 @@ export default function CampaignDetailPage() {
                             },
                             {
                                 key: "brief",
-                                label: "Full brief",
+                                label: "Details",
                                 node: (
                                     <div className="grid gap-5 lg:grid-cols-3">
                                         <div className="lg:col-span-2">
-                                            <Section id="brief" title="The brief">
+                                            <Section id="brief" title="Description">
                                                 <Panel className="space-y-6">
                                                     <p className="whitespace-pre-wrap text-body leading-relaxed text-foreground/90">
                                                         {campaign.brief}
@@ -799,9 +567,7 @@ export default function CampaignDetailPage() {
                                                             {visibilityLabel(campaign)}
                                                             {isPrivate(campaign) && (
                                                                 <span className="mt-1 block text-meta text-muted-foreground">
-                                                                    Invite-only — reachable through
-                                                                    invites, never through browse or
-                                                                    the share page.
+                                                                    Invite-only. Creators can open it only with an invitation.
                                                                 </span>
                                                             )}
                                                         </Field>
@@ -823,7 +589,7 @@ export default function CampaignDetailPage() {
                                                     </dl>
                                                     {campaign.review_reason && (
                                                         <p className="rounded-md border border-state-pending/30 bg-state-pending-wash p-4 text-body leading-relaxed text-state-pending">
-                                                            Sent back: {campaign.review_reason}
+                                                            Returned: {campaign.review_reason}
                                                         </p>
                                                     )}
                                                     {campaign.pause_reason && (
@@ -842,7 +608,7 @@ export default function CampaignDetailPage() {
                                         fixing a brief should not be editing it
                                         through a different door. */}
                                                     <ImageUploadField
-                                                        hint="Shown on the brief and on shared links. Optional — a brief with none gets a generated cover."
+                                                        hint="Shown on the campaign page and on shared links. Optional. Without one, a generated cover is used."
                                                         shape="cover"
                                                         value={campaign.cover_image_url}
                                                         onChange={loadDetail}
@@ -877,8 +643,7 @@ export default function CampaignDetailPage() {
                                                             data-testid={IDS.brandManaged}
                                                             className="mt-4 text-meta text-muted-foreground"
                                                         >
-                                                            No brand account. The WeAre team runs
-                                                            this campaign.
+                                                            No brand account. The WeAre team manages this campaign.
                                                         </p>
                                                     ) : (
                                                         <dl className="mt-5 space-y-4">
@@ -939,7 +704,7 @@ export default function CampaignDetailPage() {
                                                         data-testid={IDS.managerName}
                                                         className="font-bold text-h3"
                                                     >
-                                                        {campaign.manager_name || "Nobody assigned"}
+                                                        {campaign.manager_name || "Not assigned"}
                                                     </p>
                                                     <dl className="mt-5 space-y-4">
                                                         <Field label="Phone">
@@ -957,13 +722,13 @@ export default function CampaignDetailPage() {
                             },
                             {
                                 key: "money",
-                                label: "Money",
+                                label: "Payments",
                                 node: (
                                     <>
                                         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                                             <Stat
                                                 testid={DIDS.stat("slots")}
-                                                label="Slot capacity"
+                                                label="Booking capacity"
                                                 value={`${detail.totals.slot_booked}/${detail.totals.slot_capacity}`}
                                             />
                                             <Stat
@@ -973,7 +738,7 @@ export default function CampaignDetailPage() {
                                             />
                                             <Stat
                                                 testid={DIDS.stat("committed")}
-                                                label="Still owed"
+                                                label="Outstanding"
                                                 value={`₹${formatRupees(detail.totals.committed)}`}
                                             />
                                         </div>
@@ -1011,8 +776,7 @@ export default function CampaignDetailPage() {
                                                     data-testid={IDS.paymentsEmpty}
                                                     className="rounded-md border border-border bg-card px-6 py-8 text-meta text-muted-foreground"
                                                 >
-                                                    No payments yet. One is raised when a
-                                                    collaboration reaches payment.
+                                                    No payments yet. A payment is created when a collaboration reaches that stage.
                                                 </p>
                                             ) : (
                                                 <ul className="divide-y divide-divider rounded-md border border-border bg-card">
@@ -1088,7 +852,7 @@ export default function CampaignDetailPage() {
                             },
                             {
                                 key: "history",
-                                label: "History",
+                                label: "Activity",
                                 count: audit?.length,
                                 node: allAccess && (
                                     <Section
@@ -1099,30 +863,68 @@ export default function CampaignDetailPage() {
                                         <AuditTrail
                                             rows={audit}
                                             formatWhen={formatDateTime}
-                                            emptyMessage="Nothing has happened on this campaign yet."
+                                            emptyMessage="No activity yet."
                                         />
                                     </Section>
                                 ),
                             },
                         ]}
                     />
+                    {tab === "people" && (
+                        <>
+                            {row && (
+                                <PickedCreator
+                                    a={row}
+                                    campaign={campaign}
+                                    panelRef={panelRef}
+                                    onDecline={(a) => setDialog({ kind: "decline", row: a })}
+                                />
+                            )}
+                            {/* Creators worth asking again. Inviting is ours,
+                                so the saved lists are on this page and not on
+                                the brand's. */}
+                            <Section id="lists" title="Invite from a list">
+                                <CreatorLists campaignId={id} onInvited={loadApplicants} />
+                            </Section>
+                        </>
+                    )}
                 </>
             )}
 
             {/* ---- dialogs ---- */}
             <ConfirmDialog
+                open={dialog.kind === "decline"}
+                onOpenChange={(v) => !v && setDialog({ kind: null })}
+                kicker="Decline"
+                title={`Decline ${dialog.row?.name || "this creator"}?`}
+                description="The creator is told why. No fee was agreed, so no payment is due."
+                confirmLabel="Decline"
+                submitting={busy === "decline"}
+                onSubmit={(body) =>
+                    act(
+                        "decline",
+                        () =>
+                            api.post(
+                                `/admin/collaborations/${dialog.row.collaboration_id}/decline`,
+                                body,
+                            ),
+                        "Declined. The creator has been told",
+                    )
+                }
+            />
+            <ConfirmDialog
                 open={dialog.kind === "reject"}
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
-                kicker="Send back"
+                kicker="Request changes"
                 title={campaign?.title}
                 description="The brand is told what you write here, and it's what they'll fix before resubmitting."
-                confirmLabel="Send back"
+                confirmLabel="Request changes"
                 submitting={busy === "reject"}
                 onSubmit={(body) =>
                     act(
                         "reject",
                         () => api.post(`/admin/campaigns/${id}/reject`, body),
-                        "Sent back to the brand",
+                        "Returned to the brand",
                     )
                 }
             />
@@ -1131,7 +933,7 @@ export default function CampaignDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Pause"
                 title={campaign?.title}
-                description="Stops new applications. Work already under way carries on, and resuming puts it back where it was."
+                description="Stops new applications. Work already under way continues, and you can resume at any time."
                 confirmLabel="Pause"
                 submitting={busy === "pause"}
                 onSubmit={(body) =>
@@ -1143,7 +945,7 @@ export default function CampaignDetailPage() {
                 onOpenChange={(v) => !v && setDialog({ kind: null })}
                 kicker="Close"
                 title={campaign?.title}
-                description="Ends the campaign. Applications stop and it leaves the feed for good — this cannot be undone."
+                description="Ends the campaign permanently. It stops taking applications and leaves the feed. This cannot be undone."
                 confirmLabel="Close campaign"
                 destructive
                 submitting={busy === "close"}
@@ -1226,11 +1028,10 @@ function ReassignManagerDialog({
                 <DialogHeader className="text-left">
                     <p className="text-label text-primary-ink">Reassign</p>
                     <DialogTitle className="mt-3 font-bold text-h3 leading-tight">
-                        Who runs this campaign
+                        Campaign manager
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-body leading-relaxed text-muted-foreground">
-                        They get the roster, the daysheet and the check-in screen, and the brand is
-                        told who to contact.
+                        The manager gets the creator list, the day sheet and check-in. The brand is told who to contact.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -1275,8 +1076,7 @@ function ReassignManagerDialog({
                     )}
                     {!loadError && managers.length === 0 && !canCreate && (
                         <p className="text-body leading-relaxed text-muted-foreground">
-                            There are no WeAre managers yet. An admin creates them on the Team
-                            screen — until then a campaign stays with the brand&apos;s own person.
+                            There are no WeAre managers yet. An admin adds them on the Team screen. Until then, the brand&apos;s own contact manages the campaign.
                         </p>
                     )}
                     {!loadError && managers.length === 0 && canCreate && (
@@ -1293,7 +1093,7 @@ function ReassignManagerDialog({
                             >
                                 Create one on the Team screen
                             </Link>{" "}
-                            — until then a campaign stays with the brand&apos;s own person.
+                            . Until then, the brand&apos;s own contact manages the campaign.
                         </p>
                     )}
 
@@ -1302,7 +1102,7 @@ function ReassignManagerDialog({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                                className="rounded-control border-line bg-transparent hover:bg-tint/5"
                             >
                                 Back
                             </Button>
@@ -1311,7 +1111,7 @@ function ReassignManagerDialog({
                             type="submit"
                             disabled={submitting || !picked || picked === currentId}
                             data-testid={DIDS.action("reassign-submit")}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            className="rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                         >
                             {submitting ? "Reassigning…" : "Reassign"}
                         </Button>

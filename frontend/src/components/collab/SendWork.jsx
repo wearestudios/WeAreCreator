@@ -35,8 +35,7 @@ export function LabelReminder({ collab }) {
             <div>
                 <p className="text-body font-semibold">Label the post as paid</p>
                 <p className="mt-1 text-meta text-muted-foreground">
-                    {label || DISCLOSURE_LABELS[DEFAULT_DISCLOSURE]}. The law asks
-                    for it.
+                    {label || DISCLOSURE_LABELS[DEFAULT_DISCLOSURE]}. This is a legal requirement.
                 </p>
             </div>
         </div>
@@ -57,7 +56,7 @@ export function DropBox({ htmlFor, title, line, busy = false, disabled = false, 
             )}
             {...rest}
         >
-            <span className="grid h-11 w-11 flex-none place-items-center rounded-pill bg-foreground text-background">
+            <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-foreground text-background">
                 <Icon aria-hidden="true" className={cn("h-5 w-5", busy && "animate-spin")} />
             </span>
             <span className="min-w-0">

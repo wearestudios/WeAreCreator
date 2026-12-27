@@ -53,7 +53,7 @@ import { isAllAccess } from "@/lib/consoleScope";
  */
 export const ADMIN_SECTIONS = [
     { key: "overview", to: "", label: "Overview", Icon: LayoutDashboard, end: true, top: true, badge: "queue_rest" },
-    { key: "queue", parent: "overview", to: "queue", label: "Needs you", Icon: Inbox, badge: "queue_rest" },
+    { key: "queue", parent: "overview", to: "queue", label: "Tasks", Icon: Inbox, badge: "queue_rest" },
     { key: "campaigns", to: "campaigns", label: "Campaigns", Icon: Sparkles, top: true },
     {
         key: "campaign-reviews", parent: "campaigns",
@@ -111,7 +111,7 @@ export const ADMIN_SECTIONS = [
     {
         key: "deletions", parent: "more", group: "sort",
         to: "deletions",
-        label: "Delete my account requests",
+        label: "Account deletion requests",
         Icon: UserX,
         badge: "deletions_waiting",
         adminOnly: true,
@@ -120,8 +120,8 @@ export const ADMIN_SECTIONS = [
     { key: "performance", parent: "more", group: "doing", to: "performance", label: "Campaign results", Icon: Activity, adminOnly: true },
     { key: "analytics", parent: "more", group: "doing", to: "analytics", label: "Business numbers", Icon: TrendingUp, adminOnly: true },
     { key: "health", parent: "more", group: "doing", to: "health", label: "Health check", Icon: Stethoscope, badge: "health_issues", adminOnly: true },
-    { key: "dormant", parent: "more", group: "doing", to: "dormant", label: "Brands and creators gone quiet", Icon: MoonStar },
-    { key: "unfinished", parent: "more", group: "doing", to: "unfinished", label: "Unfinished profiles", Icon: UserRoundPen, adminOnly: true },
+    { key: "dormant", parent: "more", group: "doing", to: "dormant", label: "Inactive brands and creators", Icon: MoonStar },
+    { key: "unfinished", parent: "more", group: "doing", to: "unfinished", label: "Incomplete profiles", Icon: UserRoundPen, adminOnly: true },
     { key: "survey", parent: "more", group: "doing", to: "survey", label: "Creator survey", Icon: ClipboardList, adminOnly: true },
 
     { key: "team", parent: "more", group: "setup", to: "team", label: "Team and managers", Icon: UserCog, adminOnly: true },
@@ -144,8 +144,8 @@ export const sectionsFor = (role) =>
 export const topSectionsFor = (role) => sectionsFor(role).filter((s) => s.top);
 
 export const MORE_GROUPS = [
-    ["sort", "Sort out"],
-    ["doing", "How we are doing"],
+    ["sort", "Issues and requests"],
+    ["doing", "Performance"],
     ["setup", "Set up"],
 ];
 

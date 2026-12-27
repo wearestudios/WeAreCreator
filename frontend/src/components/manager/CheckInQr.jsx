@@ -81,7 +81,7 @@ export default function CheckInQr({ slotId }) {
                         <span data-testid={IDS.link} className="text-foreground/80">
                             {code.url.replace(/^https?:\/\//, "").split("?")[0]}
                         </span>{" "}
-                        from the link on their booking.
+                        using the link on their booking.
                     </p>
                 </>
             )}
@@ -92,7 +92,7 @@ export default function CheckInQr({ slotId }) {
                 data-testid={IDS.refresh}
                 onClick={load}
                 disabled={busy}
-                className="mt-5 h-11 rounded-pill border-0 bg-muted px-6 hover:bg-border"
+                className="mt-5 h-11 rounded-control border-0 bg-muted px-6 hover:bg-border"
             >
                 {busy ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -89,20 +89,17 @@ export default class ErrorBoundary extends React.Component {
                             Connection
                         </p>
                         <h1 className="mt-5 font-serif text-h1 leading-tight tracking-tight">
-                            This part didn't finish downloading.
+                            This section didn't finish loading.
                         </h1>
                         <p className="mt-5 text-body leading-relaxed text-muted-foreground">
-                            The app loads each section as you open it, and this
-                            one didn't arrive — usually a dropped connection, or
-                            an update that landed while this tab was open.
-                            Nothing you'd saved is affected.
+                            The connection may have dropped, or the site was updated while this tab was open. Your saved work is not affected.
                         </p>
 
                         <div className="mt-9 flex flex-col-reverse gap-3 sm:flex-row">
                             <a
                                 href="/"
                                 data-testid={IDS.pageHome}
-                                className="inline-flex h-12 min-h-[2.75rem] items-center justify-center gap-2 rounded-full border border-border px-6 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:border-tint/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                className="inline-flex h-12 min-h-[2.75rem] items-center justify-center gap-2 rounded-control border border-border px-6 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:border-tint/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             >
                                 <Home className="h-4 w-4" />
                                 Go to the home page
@@ -116,7 +113,7 @@ export default class ErrorBoundary extends React.Component {
                                 type="button"
                                 onClick={() => window.location.reload()}
                                 data-testid={IDS.chunkRetry}
-                                className="inline-flex h-12 min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-eyebrow uppercase tracking-eyebrow text-primary-foreground transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                className="inline-flex h-12 min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-6 text-eyebrow uppercase tracking-eyebrow text-primary-foreground transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             >
                                 <RotateCw className="h-4 w-4" />
                                 Try again
@@ -138,12 +135,10 @@ export default class ErrorBoundary extends React.Component {
                             WeAre Creators
                         </p>
                         <h1 className="mt-5 font-serif text-h1 leading-tight tracking-tight">
-                            Something on our side broke.
+                            Something went wrong on our side.
                         </h1>
                         <p className="mt-5 text-body leading-relaxed text-muted-foreground">
-                            Not you — this screen hit an error it didn't know how
-                            to handle. Reloading usually clears it, and nothing
-                            you'd already saved is affected.
+                            This page ran into an error. Reloading usually fixes it, and anything you saved is safe.
                         </p>
 
                         <div className="mt-9 flex flex-col-reverse gap-3 sm:flex-row">
@@ -152,7 +147,7 @@ export default class ErrorBoundary extends React.Component {
                             <a
                                 href="/"
                                 data-testid={IDS.pageHome}
-                                className="inline-flex h-12 min-h-[2.75rem] items-center justify-center gap-2 rounded-full border border-border px-6 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:border-tint/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                className="inline-flex h-12 min-h-[2.75rem] items-center justify-center gap-2 rounded-control border border-border px-6 text-eyebrow uppercase tracking-eyebrow text-muted-foreground transition-colors duration-200 hover:border-tint/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             >
                                 <Home className="h-4 w-4" />
                                 Go to the home page
@@ -161,7 +156,7 @@ export default class ErrorBoundary extends React.Component {
                                 type="button"
                                 onClick={() => window.location.reload()}
                                 data-testid={IDS.pageReload}
-                                className="inline-flex h-12 min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-eyebrow uppercase tracking-eyebrow text-primary-foreground transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                className="inline-flex h-12 min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-6 text-eyebrow uppercase tracking-eyebrow text-primary-foreground transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             >
                                 <RotateCw className="h-4 w-4" />
                                 Reload this page
@@ -169,8 +164,7 @@ export default class ErrorBoundary extends React.Component {
                         </div>
 
                         <p className="mt-8 border-t border-border pt-6 text-meta leading-relaxed text-muted-foreground">
-                            Still stuck? Message us on WhatsApp and say what you
-                            were doing — we can see the error from here.
+                            If it keeps happening, message us on WhatsApp and tell us what you were doing.
                         </p>
                     </div>
                 </div>
@@ -192,14 +186,13 @@ export default class ErrorBoundary extends React.Component {
                             {label || "This section couldn't load"}
                         </p>
                         <p className="mt-2 text-body leading-relaxed text-state-pending">
-                            The rest of the page is fine. Try again, or reload if
-                            it keeps happening.
+                            The rest of the page is working. Try again, or reload if it continues.
                         </p>
                         <button
                             type="button"
                             onClick={this.retry}
                             data-testid={name ? IDS.sectionRetry(name) : IDS.sectionRetryAny}
-                            className="mt-4 inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-state-pending/40 px-4 text-eyebrow uppercase tracking-eyebrow text-state-pending transition-colors duration-200 hover:border-state-pending hover:text-state-pending focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-0 md:py-2"
+                            className="mt-4 inline-flex min-h-[2.75rem] items-center gap-2 rounded-control border border-state-pending/40 px-4 text-eyebrow uppercase tracking-eyebrow text-state-pending transition-colors duration-200 hover:border-state-pending hover:text-state-pending focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-0 md:py-2"
                         >
                             <RotateCw className="h-3.5 w-3.5" />
                             Try again

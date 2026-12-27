@@ -120,7 +120,7 @@ export function WorkNotes({
                 data-testid={WORK_NOTES.empty(collaborationId)}
                 className="py-2 text-body text-muted-foreground"
             >
-                No notes yet. Write down what was said on the call.
+                No notes yet. Record what was agreed on calls here.
             </p>
         ) : (
             <ol
@@ -136,7 +136,7 @@ export function WorkNotes({
                     >
                         <span
                             aria-hidden="true"
-                            className="flex h-10 w-10 flex-none items-center justify-center rounded-pill bg-muted text-body font-semibold"
+                            className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-muted text-body font-semibold"
                         >
                             {(n.author_name || "?").trim().charAt(0).toUpperCase()}
                         </span>
@@ -196,7 +196,7 @@ export function WorkNotes({
                 className="app-card flex min-w-0 flex-col"
             >
                 <h2 className="text-body-lg font-semibold">Notes</h2>
-                <p className="mb-4 text-meta text-muted-foreground">The creator can't see these.</p>
+                <p className="mb-4 text-meta text-muted-foreground">The creator can't see these notes.</p>
                 {bubbles}
                 <div className="mt-auto">{form}</div>
             </section>
@@ -231,7 +231,7 @@ export function WorkNotes({
                         className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1"
                     >
                         <span className="text-label text-muted-foreground">
-                            {agreed != null ? "Agreed" : "They quoted"}
+                            {agreed != null ? "Agreed" : "Creator quoted"}
                         </span>
                         <span className="text-h3 font-bold">₹{formatRupees(agreed ?? quoted)}</span>
                         {agreed != null && quoted != null && agreed !== quoted && (

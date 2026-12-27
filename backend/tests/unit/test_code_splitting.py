@@ -218,7 +218,7 @@ class TestAChunkThatNeverArrives:
         block = src[src.index("if (isChunkError(error))") :]
         block = block[: block.index('if (variant === "page")')]
         assert "window.location.reload()" in block
-        assert "didn't finish downloading" in block
+        assert "didn't finish loading" in block
 
     def test_it_is_decided_by_the_error_and_not_by_the_variant(self):
         """A chunk can fail under the route boundary or a section one, and the

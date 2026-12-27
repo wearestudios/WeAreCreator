@@ -52,8 +52,8 @@ export default function BrandHomepageLogo({ userId, block, onChanged }) {
                 action === "revoke" ? { reason: reason.trim() } : {});
             notifySuccess(
                 action === "approve"
-                    ? "Their logo can go on the home page"
-                    : "Taken off the home page",
+                    ? "Logo approved for the home page"
+                    : "Removed from the home page",
             );
             setAsking(false);
             setReason("");
@@ -68,7 +68,7 @@ export default function BrandHomepageLogo({ userId, block, onChanged }) {
     // Why it is not live, in the order somebody can act on. Consent first,
     // because it is the one thing that is not ours to fix.
     const blockers = [];
-    if (!optedIn) blockers.push("they have not given permission yet");
+    if (!optedIn) blockers.push("permission not given yet");
     if (!hasLogo) blockers.push("no logo uploaded");
     if (!campaignsRun) blockers.push("no finished campaign yet");
 
@@ -113,12 +113,12 @@ export default function BrandHomepageLogo({ userId, block, onChanged }) {
 
             {approvedAt && (
                 <p className={TEXT.meta}>
-                    Approved here {new Date(approvedAt).toLocaleDateString()}
+                    Approved by WeAre {new Date(approvedAt).toLocaleDateString()}
                 </p>
             )}
             {revokedAt && (
                 <p data-testid={IDS.revoked} className={TEXT.meta}>
-                    Taken off {new Date(revokedAt).toLocaleDateString()}
+                    Removed {new Date(revokedAt).toLocaleDateString()}
                     {revokedReason ? ` — ${revokedReason}` : ""}
                 </p>
             )}
@@ -129,7 +129,7 @@ export default function BrandHomepageLogo({ userId, block, onChanged }) {
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         data-testid={IDS.reason}
-                        placeholder="Why are they coming off the wall?"
+                        placeholder="Why is this logo being removed?"
                         rows={3}
                     />
                     <div className="flex gap-2">
@@ -141,7 +141,7 @@ export default function BrandHomepageLogo({ userId, block, onChanged }) {
                             onClick={() => act("revoke")}
                         >
                             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Take off the home page
+                            Remove from the home page
                         </Button>
                         <Button
                             size="sm"

@@ -56,14 +56,12 @@ export function checkFile(file, { maxBytes, acceptedMimes }) {
     if (!file) return "No file chosen.";
     if (file.size === 0) return "That file is empty.";
     if (maxBytes && file.size > maxBytes) {
-        return `That file is ${formatBytes(file.size)} — the limit is ${formatBytes(
-            maxBytes,
-        )}. A photo of the document usually comes in well under it.`;
+        return `That file is ${formatBytes(file.size)}. The limit is ${formatBytes( maxBytes, )}. A photo of the document is usually smaller.`;
     }
     // An empty browser-reported type is not a refusal: some Android pickers
     // send "" for a perfectly good PDF, and the server sniffs the bytes anyway.
     if (file.type && acceptedMimes?.length && !acceptedMimes.includes(file.type)) {
-        return `We can't read ${file.type || "that format"}. Send a PDF, JPEG, PNG, WebP or GIF.`;
+        return `${file.type || "This format"} is not supported. Upload a PDF, JPEG, PNG, WebP or GIF.`;
     }
     return null;
 }
@@ -134,7 +132,7 @@ function QueuedFile({ item, onRetry, onDismiss }) {
                             className="mt-1.5 text-meta text-muted-foreground"
                         >
                             {item.progress < 100
-                                ? `Uploading — ${item.progress}%`
+                                ? `Uploading: ${item.progress}%`
                                 : "Finishing up…"}
                         </p>
                     </>
@@ -148,7 +146,7 @@ function QueuedFile({ item, onRetry, onDismiss }) {
                             onClick={() => onRetry(item)}
                             data-testid={IDS.queueRetry(item.key)}
                             aria-label={`Try ${item.name} again`}
-                            className="grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                            className="grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:text-foreground"
                         >
                             <RotateCw className="h-3.5 w-3.5" />
                         </button>
@@ -158,7 +156,7 @@ function QueuedFile({ item, onRetry, onDismiss }) {
                         onClick={() => onDismiss(item.key)}
                         data-testid={IDS.queueDismiss(item.key)}
                         aria-label={`Dismiss ${item.name}`}
-                        className="grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                        className="grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:text-foreground"
                     >
                         <X className="h-3.5 w-3.5" />
                     </button>
@@ -229,7 +227,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                             onClick={remove}
                             disabled={removing}
                             data-testid={IDS.documentConfirmRemove(doc.id)}
-                            className="rounded-pill min-h-[2.75rem] px-3 text-label text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:opacity-60"
+                            className="rounded-control min-h-[2.75rem] px-3 text-label text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:opacity-60"
                         >
                             {removing ? "Removing…" : "Remove"}
                         </button>
@@ -238,7 +236,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                             onClick={() => setConfirming(false)}
                             disabled={removing}
                             data-testid={IDS.documentCancelRemove(doc.id)}
-                            className="rounded-pill min-h-[2.75rem] px-3 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                            className="rounded-control min-h-[2.75rem] px-3 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground"
                         >
                             Keep
                         </button>
@@ -249,7 +247,7 @@ function StoredDocument({ doc, onRemoved, disabled }) {
                         onClick={() => setConfirming(true)}
                         data-testid={IDS.documentRemove(doc.id)}
                         aria-label={`Remove ${doc.original_name}`}
-                        className="flex-none grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:text-destructive"
+                        className="flex-none grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:text-destructive"
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -429,15 +427,15 @@ export default function VerificationDocuments({
             className="space-y-4 rounded-xl border border-border bg-card p-5"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 className="text-h3 font-semibold">One paper is enough</h2>
+                <h2 className="text-h3 font-semibold">One document is enough</h2>
                 {/* **A count, not a target.** "1 of 12" reads as eleven still to
                     go, on a panel that says any one of them will do. */}
                 <span data-testid={IDS.documentCount} className="text-meta text-muted-foreground">
                     {documents.length === 0
                         ? "None yet"
                         : documents.length === 1
-                          ? "1 paper sent"
-                          : `${documents.length} papers sent`}
+                          ? "1 document submitted"
+                          : `${documents.length} documents submitted`}
                     {documents.length >= maxDocuments - 2 && documents.length > 0
                         ? `, ${maxDocuments} is the limit`
                         : ""}
@@ -478,7 +476,7 @@ export default function VerificationDocuments({
                                     )}
                                     <span>
                                         {a.label}
-                                        {have && <span className="sr-only">, sent. Add another</span>}
+                                        {have && <span className="sr-only">, submitted. Add another</span>}
                                     </span>
                                 </button>
                             );
@@ -498,8 +496,8 @@ export default function VerificationDocuments({
                     />
                     <p className="text-meta text-muted-foreground">
                         {uploading
-                            ? `Sending ${inFlight.length}. Hold on a moment.`
-                            : `A photo or a PDF, under ${formatBytes(maxBytes)}. Only our review team sees it.`}
+                            ? `Uploading ${inFlight.length}. Please wait.`
+                            : `A photo or PDF, under ${formatBytes(maxBytes)}. Only our review team can see it.`}
                     </p>
                 </>
             )}
@@ -541,8 +539,7 @@ export default function VerificationDocuments({
 
             {readOnly && documents.length > 0 && (
                 <p className="text-meta text-muted-foreground">
-                    Your documents are on file. Get in touch if one needs
-                    changing.
+                    Your documents are on file. Contact us if one needs to change.
                 </p>
             )}
         </section>

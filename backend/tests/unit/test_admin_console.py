@@ -105,15 +105,18 @@ def test_the_overview_skeleton_is_the_shape_of_the_thing_it_stands_in_for():
     """A placeholder that lands somewhere the real content does not is a
     shift, which is the one thing a skeleton exists to prevent.
 
-    The page and its skeleton stand in the same two rows by naming the same
-    constants, so neither can be moved without the other."""
+    The strip of figures, the board and the row the board shares with the
+    tasks are each one constant, named by the real thing and by its stand-in,
+    so neither can be moved without the other."""
     page = code_of(ADMIN / "Overview.jsx")
     bands = code_of(CONSOLE / "OverviewBands.jsx")
     skeleton = bands[bands.index("export function OverviewSkeleton") :]
-    for name in ("ROW_ONE", "ROW_TWO", "WIDE"):
+    drawn = bands[: bands.index("export function OverviewSkeleton")]
+    for name, real in (("STRIP", drawn), ("BOARD", drawn), ("BODY", page)):
         assert f"export const {name} = " in bands
-        assert name in skeleton, f"the skeleton does not use {name}"
-        assert re.search(rf"className=\{{(?:{name}|`[^`]*\$\{{{name}\}})", page), name
+        used = rf"(?:className|columns)=\{{{name}\}}"
+        assert re.search(used, skeleton), f"the skeleton does not use {name}"
+        assert re.search(used, real), f"nothing real stands in {name}"
     assert "grid-cols" not in page, "a third row the skeleton knows nothing about"
 
 
@@ -190,8 +193,10 @@ def test_a_state_is_never_colour_alone():
     a screenshot pasted into a message loses whatever legend the screen had."""
     code = code_of(CONSOLE / "StatusTag.jsx")
     assert "labelFor" in code
-    # The dot is decoration beside the word, so it is hidden from a reader.
-    assert code.count("aria-hidden") >= 2
+    # Both ways of drawing it print the word, and the dot beside one of them
+    # is decoration, so it is hidden from a reader.
+    assert code.count("{text}") == 2
+    assert code.count("rounded-full") == code.count("aria-hidden") == 1
 
 
 def test_one_tone_table_rather_than_one_per_screen():

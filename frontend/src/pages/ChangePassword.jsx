@@ -8,7 +8,7 @@ import { homePathFor, useAuth } from "@/context/AuthContext";
 import { notifySuccess } from "@/lib/feedback";
 import { passwordProblem } from "@/lib/passwords";
 
-const FRAME = { testId: IDS.changePage, photo: "auth-login", line: "Keep it yours." };
+const FRAME = { testId: IDS.changePage, photo: "auth-login", line: "Account security" };
 
 export default function ChangePassword() {
     const { user, changePassword, readOnly } = useAuth();
@@ -37,7 +37,7 @@ export default function ChangePassword() {
             title="Change your password"
             lead={
                 user?.has_password
-                    ? "You'll stay signed in here and be signed out everywhere else."
+                    ? "You stay signed in here and are signed out everywhere else."
                     : "This account signs in with WhatsApp, so there is no password to change."
             }
         >

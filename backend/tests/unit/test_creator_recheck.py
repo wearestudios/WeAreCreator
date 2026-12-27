@@ -155,7 +155,7 @@ def _blocked_reason(**profile):
 
 def test_new_applications_are_refused_while_rechecking():
     assert _blocked_reason(pending_review=True)["code"] == "pending_recheck"
-    assert "another look" in _blocked_reason(pending_review=True)["message"]
+    assert "reviewed again" in _blocked_reason(pending_review=True)["message"]
     # And the apply route consults it.
     assert "_creator_block(" in inspect.getsource(server.apply_to_campaign)
 

@@ -26,7 +26,7 @@ export default function PlatformProtections({ protections }) {
 
     return (
         <section data-testid={IDS.protections}>
-            <h2 className="mt-4 text-h2">What you get on every brief</h2>
+            <h2 className="mt-4 text-h2">Included with every campaign</h2>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {rows.map((p) => (

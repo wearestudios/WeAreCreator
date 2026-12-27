@@ -109,7 +109,7 @@ export default function SummaryLine({ campaignId, refreshKey, className = "" }) 
                 <div data-testid={IDS.summaryDetail}>
                     <div className="mt-4 grid gap-4 md:grid-cols-3">
                         <Points title="What worked" items={summary.worked} />
-                        <Points title="What didn't" items={summary.didnt} />
+                        <Points title="What to improve" items={summary.didnt} />
                         <Points title="Next time" items={summary.next} />
                     </div>
                     <p className="mt-4 text-meta text-muted-foreground">

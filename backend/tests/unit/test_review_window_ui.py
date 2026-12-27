@@ -179,11 +179,11 @@ def test_days_are_ist_calendar_days_whatever_the_browser_zone(tmp_path):
         _running("2026-10-01T17:00:00Z"),  # already due, sweep not run yet
     ], now, tmp_path)
     assert [o["text"] for o in out] == [
-        "Auto-approves today",
-        "Auto-approves tomorrow",
-        "Auto-approves in 2 days",
-        "Auto-approves in 7 days",
-        "Auto-approving now",
+        "Approves automatically today",
+        "Approves automatically tomorrow",
+        "Approves automatically in 2 days",
+        "Approves automatically in 7 days",
+        "Approving automatically now",
     ]
     assert [o["tone"] for o in out] == ["due", "due", "calm", "calm", "due"]
     # The hover carries the instant, in IST: 09:00 on 2 Oct, not 02:30.
@@ -205,8 +205,8 @@ def test_paused_frozen_and_finished_windows_say_so(tmp_path):
         {**base, "running": False},
         None,
     ], now, tmp_path)
-    assert out[0]["text"] == "Auto-approval is paused by the WeAre team"
-    assert out[1]["text"] == "Auto-approval is on hold while the dispute is open"
-    assert out[2]["text"] == "Approved automatically when the review window ran out"
-    assert out[3]["text"] == "Approved by the WeAre team before the window ran out"
+    assert out[0]["text"] == "Automatic approval is paused by the WeAre team"
+    assert out[1]["text"] == "Automatic approval is on hold while the dispute is open"
+    assert out[2]["text"] == "Approved automatically when the review period ended"
+    assert out[3]["text"] == "Approved by the WeAre team before the review period ended"
     assert out[4] is None and out[5] is None

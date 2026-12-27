@@ -101,7 +101,7 @@ function ProofThumb({ path, proof, onRemove, removing }) {
                     data-testid={IDS.remove(proof.id)}
                     onClick={() => onRemove(proof.id)}
                     disabled={removing}
-                    className="absolute right-1.5 top-1.5 rounded-pill bg-background/80 p-2 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+                    className="absolute right-1.5 top-1.5 rounded-control bg-background/80 p-2 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
                 >
                     <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
@@ -200,11 +200,11 @@ export function StoryProofUpload({ collabId, proof, onChanged }) {
                 data-testid={IDS.pick}
                 busy={busy}
                 disabled={full}
-                title={full ? "That's the most we can take" : "Add story screenshots"}
+                title={full ? "Maximum reached" : "Add story screenshots"}
                 line={
                     <span data-testid={IDS.required}>
-                        A story link is dead within a day, so a screenshot is what gets reviewed.{" "}
-                        {short > 0 ? `${short} still to add.` : "That's all of them, thank you."}
+                        Story links expire after 24 hours, so a screenshot is reviewed instead.{" "}
+                        {short > 0 ? `${short} more needed.` : "All screenshots added."}
                     </span>
                 }
             />

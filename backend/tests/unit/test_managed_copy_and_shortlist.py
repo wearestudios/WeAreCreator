@@ -419,7 +419,7 @@ def test_the_unverify_dialog_names_gates_that_exist():
     src = read("components", "admin", "BrandDetailPage.jsx")
     strings = _strings_of(src)
     assert "publishing, inviting and the creator directory" not in strings
-    assert "takes the brand back behind the gate" in strings
+    assert "shortlisting and approvals are closed until it is verified again" in strings
 
 
 def test_the_empty_applicant_board_does_not_offer_an_invite():
@@ -428,7 +428,7 @@ def test_the_empty_applicant_board_does_not_offer_an_invite():
     screen is worse than an empty state."""
     strings = _strings_of(read("pages", "BrandCampaignApplicants.jsx"))
     assert "invite creators yourself" not in strings
-    assert "our team is casting this brief now" in strings
+    assert "our team is selecting creators for this campaign" in strings
 
 
 # ---------------------------------------------------------------------------
@@ -537,6 +537,6 @@ class TestTheCommercialTermsAreStated:
         do, so a rewording that loses "never" quietly inverts it."""
         low = server.COMMISSION_TERMS.lower()
         assert "on top" in low
-        assert "never taken out of it" in low
+        assert "never deducted from it" in low
         for wrong in ("deducted from", "minus", "out of their fee"):
-            assert wrong not in low, wrong
+            assert wrong not in low.replace("never deducted from it", ""), wrong

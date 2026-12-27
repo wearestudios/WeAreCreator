@@ -20,9 +20,9 @@ import { SectionHead } from "./shared";
 
 // Why a held pitch came off the table, by the state it was resolved to.
 const RESOLVED_LABEL = {
-    withdrawn: "Didn't go in",
-    declined: "Taken back",
-    lapsed: "Lapsed",
+    withdrawn: "Not submitted",
+    declined: "Withdrawn",
+    lapsed: "Expired",
 };
 
 /**
@@ -36,7 +36,7 @@ function ResolvedHeld({ rows }) {
     if (!rows?.length) return null;
     return (
         <div data-testid={RESOLVED_IDS.panel} className="mt-6">
-            <p className="text-label text-muted-foreground">Pitches that didn&apos;t go in</p>
+            <p className="text-label text-muted-foreground">Applications not submitted</p>
             <ul className="mt-3 divide-y divide-divider overflow-hidden rounded-xl bg-card shadow-card">
                 {rows.map((row) => (
                     <li
@@ -79,10 +79,10 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
         setBusy(row.id);
         try {
             await api.delete(`/creator/held-applications/${row.id}`);
-            notifySuccess("Taken back");
+            notifySuccess("Application withdrawn");
             onChanged?.();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be taken back." });
+            notifyError(err, { fallback: "The application couldn't be withdrawn." });
         } finally {
             setBusy(null);
         }
@@ -91,7 +91,7 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
     return (
         <section data-testid={IDS.panel}>
             <SectionHead
-                title={`${held.length} pitch${held.length === 1 ? "" : "es"} ready to go in`}
+                title={`${held.length} ${held.length === 1 ? "application" : "applications"} on hold`}
             />
 
             {/* **The reassurance first, and it is the point.** Somebody looking
@@ -115,7 +115,7 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
                             to="/onboarding/creator"
                             className="underline underline-offset-4 hover:no-underline"
                         >
-                            Finish your profile
+                            Complete your profile
                         </Link>
                     </>
                 )}
@@ -137,13 +137,13 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
                             </Link>
                             <span className="mt-0.5 block text-meta text-muted-foreground">
                                 {row.brand_name}
-                                {row.created_at ? `, pitched ${formatDate(row.created_at)}` : ""}
+                                {row.created_at ? `, applied ${formatDate(row.created_at)}` : ""}
                             </span>
                         </span>
 
                         <span className="inline-flex flex-none items-center gap-1.5 text-label text-muted-foreground">
                             <Clock aria-hidden="true" className="h-3.5 w-3.5" />
-                            Held
+                            On hold
                         </span>
 
                         {/* Theirs to take back, for the same reason an
@@ -162,7 +162,7 @@ export default function HeldApplications({ held, resolved, outstanding, onChange
                             ) : (
                                 <X className="h-3.5 w-3.5" />
                             )}
-                            Take back
+                            Withdraw
                         </button>
                     </li>
                 ))}

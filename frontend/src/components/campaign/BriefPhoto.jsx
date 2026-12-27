@@ -10,7 +10,7 @@ import React from "react";
 import CampaignCover from "@/components/CampaignCover";
 import { cn } from "@/lib/utils";
 
-const PILL = "rounded-pill px-3.5 py-2 text-meta font-semibold";
+const PILL = "rounded-chip px-3.5 py-2 text-meta font-semibold";
 
 export default function BriefPhoto({
     campaign,
@@ -25,7 +25,7 @@ export default function BriefPhoto({
     return (
         <div
             className={cn(
-                "relative isolate flex flex-col justify-between gap-10 overflow-hidden rounded-[1.75rem] bg-foreground p-4",
+                "relative isolate flex flex-col justify-between gap-10 overflow-hidden rounded-xl bg-foreground p-4",
                 ratio,
                 className,
             )}

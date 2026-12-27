@@ -35,7 +35,7 @@ import {
 } from "@/lib/shootWindows";
 
 const chip = (on) =>
-    "min-h-[2.75rem] rounded-pill border px-4 text-meta transition-colors duration-150 " +
+    "min-h-[2.75rem] rounded-control border px-4 text-meta transition-colors duration-150 " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
     "focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
     (on
@@ -109,7 +109,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
         <div data-testid={IDS.section} className="space-y-6">
             <div>
                 <Label className="text-label text-muted-foreground">
-                    Days that don't work
+                    Unavailable days
                 </Label>
                 <div className="mt-3 flex flex-wrap gap-2">
                     {WEEKDAYS.map((d) => (
@@ -134,14 +134,14 @@ export default function ShootPreferences({ days, windows, onChange }) {
                     className="mt-2 text-meta leading-relaxed text-muted-foreground"
                 >
                     {shut.size === 0
-                        ? "Any day works. Tap the ones you can't take anybody."
+                        ? "All days are available. Select any that are not."
                         : `Creators can be booked on ${open.join(", ")}.`}
                 </p>
             </div>
 
             <div>
                 <Label className="text-label text-muted-foreground">
-                    Hours that work
+                    Available hours
                 </Label>
                 <div className="mt-3 flex flex-wrap gap-2">
                     {SHOOT_WINDOW_PRESETS.map((p) => (
@@ -179,7 +179,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                                     aria-label="Remove this window"
                                     data-testid={IDS.customRemove(i)}
                                     onClick={() => removeCustom(i)}
-                                    className="rounded-pill p-1.5 transition-colors duration-150 hover:bg-muted"
+                                    className="rounded-control p-1.5 transition-colors duration-150 hover:bg-muted"
                                 >
                                     <X className="h-3.5 w-3.5" />
                                 </button>
@@ -194,7 +194,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                             htmlFor="pc-window-start"
                             className="text-label text-muted-foreground"
                         >
-                            Or a custom window — from
+                            Or add a custom window, from
                         </Label>
                         <Input
                             id="pc-window-start"
@@ -226,7 +226,7 @@ export default function ShootPreferences({ days, windows, onChange }) {
                         data-testid={IDS.customAdd}
                         onClick={addCustom}
                         disabled={full}
-                        className="inline-flex min-h-[3rem] items-center justify-center gap-1.5 rounded-pill border border-border px-4 text-meta text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+                        className="inline-flex min-h-[3rem] items-center justify-center gap-1.5 rounded-control border border-border px-4 text-meta text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                     >
                         <Plus className="h-4 w-4" />
                         Add
@@ -238,8 +238,8 @@ export default function ShootPreferences({ days, windows, onChange }) {
                 )}
                 <p className="mt-2 text-meta leading-relaxed text-muted-foreground">
                     {picked.length === 0
-                        ? "Any time of day works. Pick windows if only some hours suit you."
-                        : "Slots can only be created inside these windows, so nobody books a shoot across your busiest hour."}
+                        ? "All hours are available. Choose windows if only some suit you."
+                        : "Times can only be created inside these windows."}
                 </p>
             </div>
         </div>

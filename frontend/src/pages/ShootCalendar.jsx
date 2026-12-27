@@ -117,7 +117,7 @@ function EntryRow({ entry, home }) {
                 {meta.label && (
                     <span
                         className={
-                            "flex-none rounded-pill border-0 px-2.5 py-1 text-label " +
+                            "flex-none rounded-chip border-0 px-2.5 py-1 text-label " +
                             (meta.tone || "bg-muted text-muted-foreground")
                         }
                     >
@@ -200,7 +200,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
     const shownDays = gone && !earlier ? ahead : agendaDays;
     const nextKey = agendaDays.find((k) => k >= todayKey);
     const round =
-        "grid h-11 w-11 flex-none place-items-center rounded-pill border border-border bg-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+        "grid h-11 w-11 flex-none place-items-center rounded-control border border-line bg-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
     // The console's calendar has no list under it on a laptop, so its days
     // name every shoot they hold.
@@ -219,7 +219,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                 <SelectTrigger
                                     data-testid={IDS.campaignFilter}
                                     aria-label="Campaign"
-                                    className="h-11 w-full gap-2 rounded-pill border-border bg-card px-[1.125rem] text-body font-medium sm:w-auto sm:max-w-[15rem]"
+                                    className="h-11 w-full gap-2 rounded-control border-line bg-card px-[1.125rem] text-body font-medium sm:w-auto sm:max-w-[15rem]"
                                 >
                                     <SelectValue placeholder="All campaigns" />
                                 </SelectTrigger>
@@ -249,7 +249,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                             variant="outline"
                             data-testid={IDS.today}
                             onClick={() => setMonth(startOfMonth(istCalendarDate()))}
-                            className="h-11 rounded-pill border-border bg-card px-[1.125rem] text-body md:h-11"
+                            className="h-11 rounded-control border-line bg-card px-[1.125rem] text-body md:h-11"
                         >
                             Today
                         </Button>
@@ -304,10 +304,10 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                     const tone = today
                                         ? "bg-foreground text-background"
                                         : key === nextKey
-                                          ? "bg-primary text-primary-foreground"
+                                          ? "border border-foreground bg-card"
                                           : rows.length
-                                            ? "bg-chart-quiet"
-                                            : "bg-card";
+                                            ? "border border-transparent bg-muted"
+                                            : "border border-border bg-card";
                                     return (
                                         <div
                                             key={key}
@@ -375,7 +375,7 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                     type="button"
                                     data-testid={IDS.earlier}
                                     onClick={() => setEarlier(true)}
-                                    className="h-11 rounded-pill border border-border bg-card px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-11 rounded-control border border-line bg-card px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     {gone === 1 ? "1 earlier day" : `${gone} earlier days`}
                                 </button>
@@ -386,11 +386,11 @@ export default function ShootCalendar({ embedded = false, filters = null }) {
                                     Icon={CalendarDays}
                                     filtered={campaign !== ALL}
                                     onClearFilters={() => setCampaign(ALL)}
-                                    filteredTitle="Nothing booked on that campaign this month."
-                                    filteredBody="Try another month, or clear the filter."
+                                    filteredTitle="No bookings for that campaign this month."
+                                    filteredBody="Choose another month, or clear the filter."
                                     clearLabel="All campaigns"
-                                    emptyTitle="Nothing booked this month."
-                                    emptyBody="Slots show up here the moment a creator books one."
+                                    emptyTitle="No bookings this month."
+                                    emptyBody="Bookings appear here once creators choose a time."
                                 />
                             ) : (
                                 shownDays.map((key) => (

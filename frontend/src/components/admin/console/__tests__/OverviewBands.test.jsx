@@ -1,6 +1,6 @@
-// The console's six tiles, rendered, because what is worth pinning here is
-// invisible to a source sweep: which queues are drawn, for whom, where each
-// tile goes, and what a tile says when there is nothing in it.
+// The console's figures, board and tasks, rendered, because what is worth
+// pinning here is invisible to a source sweep: which queues are drawn, for
+// whom, where each figure goes, and what is said when there is nothing in it.
 import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -8,13 +8,10 @@ import { MemoryRouter } from "react-router-dom";
 
 import {
     DueLine,
-    DueTile,
-    LiveTile,
-    MonthTile,
     NEEDS_DOING,
-    NeedsTile,
-    NextShootTile,
-    PaidTile,
+    OverviewStrip,
+    StageBoard,
+    TasksCard,
 } from "@/components/admin/console/OverviewBands";
 import { ADMIN_OVERVIEW as IDS } from "@/constants/testIds";
 
@@ -41,78 +38,156 @@ afterEach(() => {
 
 describe("what needs somebody", () => {
     test("only the queues with something in them, the costliest first", () => {
-        draw(<NeedsTile awaiting={{ brands_to_verify: 2, disputes_open: 1, creators_to_review: 0 }} />);
+        draw(<TasksCard awaiting={{ brands_to_verify: 2, disputes_open: 1, creators_to_review: 0 }} />);
         expect(rows()).toEqual(["disputes_open", "brands_to_verify"]);
         expect(byId(IDS.needsRow("disputes_open")).getAttribute("href")).toBe("/admin/disputes");
         expect(byId(IDS.needsEmpty)).toBeNull();
     });
 
     test("nothing waiting is said, not left blank", () => {
-        draw(<NeedsTile awaiting={{}} />);
-        expect(byId(IDS.needsEmpty).textContent).toBe("Nothing waiting.");
+        draw(<TasksCard awaiting={{}} />);
+        expect(byId(IDS.needsEmpty).textContent).toBe("No open tasks.");
     });
 
     test("a scoped console is not shown a queue it cannot open", () => {
         const awaiting = { creators_to_review: 3, enquiries_unhandled: 1, brands_to_verify: 1 };
-        draw(<NeedsTile awaiting={awaiting} allAccess={false} />);
+        draw(<TasksCard awaiting={awaiting} allAccess={false} />);
         expect(rows()).toEqual(["brands_to_verify"]);
-        draw(<NeedsTile awaiting={awaiting} allAccess />);
+        draw(<TasksCard awaiting={awaiting} allAccess />);
         expect(rows()).toHaveLength(3);
     });
 
-    test("five fit; past that the rest fold into one line with their sum", () => {
+    test("seven lines at most, and the link to the queue counts all of them", () => {
         const all = Object.fromEntries(NEEDS_DOING.map((r) => [r.key, 2]));
-        const five = Object.fromEntries(NEEDS_DOING.slice(0, 5).map((r) => [r.key, 2]));
-        draw(<NeedsTile awaiting={five} />);
-        expect(rows()).toHaveLength(5);
-        expect(byId(IDS.needsMore)).toBeNull();
-        draw(<NeedsTile awaiting={all} />);
-        expect(rows()).toHaveLength(4);
-        expect(byId(IDS.needsMore).textContent).toBe(`${(NEEDS_DOING.length - 4) * 2}Everything else`);
+        draw(<TasksCard awaiting={all} />);
+        expect(rows()).toHaveLength(7);
+        const more = byId(IDS.needsMore);
+        expect(more.textContent).toBe(`View all ${NEEDS_DOING.length * 2}`);
+        expect(more.getAttribute("href")).toBe("/admin/queue");
     });
 
     test("payments says the number the payments screen lists", () => {
-        draw(<NeedsTile awaiting={{ payouts_to_record: 1 }} due={4} />);
+        draw(
+            <TasksCard
+                awaiting={{ payouts_to_record: 1 }}
+                payments={{ due: [], totals: { due_count: 4 } }}
+            />,
+        );
         expect(byId(IDS.needsRow("payouts_to_record")).textContent).toContain("4");
     });
+
+    test("the two longest-waiting payments are named, and one on hold is not", () => {
+        const row = (id, extra) => ({
+            id,
+            collaboration_id: `c${id}`,
+            creator_name: `Creator ${id}`,
+            campaign_title: "Dinner",
+            amount: 4000,
+            days: 21,
+            over: true,
+            ...extra,
+        });
+        const due = [row(1, { frozen: true }), row(2), row(3), row(4), row(5, { over: false })];
+        draw(<TasksCard awaiting={{ payouts_to_record: 5 }} payments={{ due, totals: { due_count: 5 } }} />);
+        const drawn = [1, 2, 3, 4, 5].filter((id) => byId(IDS.needsPayment(id)));
+        expect(drawn).toEqual([2, 3]);
+        expect(byId(IDS.needsPayment(2)).getAttribute("href")).toBe("/admin/collaborations/c2");
+        expect(byId(IDS.needsPayment(2)).textContent).toContain("21 days");
+    });
 });
 
-describe("the live tile", () => {
-    test("counts, says the seats as people, and opens the live list", () => {
-        draw(<LiveTile campaigns={{ live: 7 }} operations={{ seats_needed: 18, seats_filled: 11 }} />);
-        expect(byId(IDS.liveCount).textContent).toBe("7");
-        expect(byId(IDS.liveSeats).textContent).toContain("11 of 18");
-        expect(byId(IDS.live).getAttribute("href")).toBe("/admin/campaigns?status=live");
-    });
+describe("the figures", () => {
+    const totals = { due: 148200, due_count: 3, over: 4000, over_count: 1, over_after_days: 15 };
+    const strip = (props) =>
+        draw(<OverviewStrip campaigns={{ live: 7 }} awaiting={{}} payments={{ totals }} shoots={0} {...props} />);
+    const figure = (key) => byId(IDS.figure(key));
 
-    test("with nothing live it makes no claim about seats", () => {
-        draw(<LiveTile campaigns={{ live: 0 }} operations={{ seats_needed: 0 }} />);
-        expect(byId(IDS.liveCount).textContent).toBe("0");
-        expect(byId(IDS.liveSeats)).toBeNull();
-    });
-});
-
-describe("the money tiles", () => {
-    const week = (paid, i) => ({ from: `2026-10-${String(i + 1).padStart(2, "0")}T00:00:00+00:00`, paid });
-
-    test("the chart says its best week in words", () => {
-        draw(<PaidTile period={{ days: 30, paid: 148200 }} series={[0, 9000, 21000].map(week)} />);
-        expect(byId(IDS.paidTotal).textContent).toBe("₹1,48,200");
-        expect(byId(IDS.paidChart).getAttribute("aria-label")).toContain("The most was ₹21,000");
-    });
-
-    test("twelve empty weeks are not a best week", () => {
-        draw(<PaidTile period={{ days: 30, paid: 0 }} series={[0, 0].map(week)} />);
-        expect(byId(IDS.paidChart).getAttribute("aria-label")).toBe(
-            "No payments in the last twelve weeks.",
+    test("each opens the list it counted", () => {
+        strip({ operations: { seats_needed: 18, seats_filled: 11, briefs_short: 2 } });
+        const doors = ["live", "places", "shoots", "due", "over", "approve"].map((k) =>
+            figure(k).getAttribute("href"),
         );
+        expect(doors).toEqual([
+            "/admin/campaigns?status=live",
+            "/admin/campaigns?status=live",
+            "/admin/calendar",
+            "/admin/payments",
+            "/admin/payments",
+            "/admin/campaign-reviews",
+        ]);
+        expect(figure("places").textContent).toContain("11 of 18");
+        expect(figure("places").textContent).toContain("7 open");
+        expect(figure("due").textContent).toContain("₹1,48,200");
     });
 
-    test("nobody owed is good news and says so", () => {
-        draw(<DueTile payments={{ due: [], totals: { due: 0 } }} />);
-        expect(byId(IDS.due).textContent).toContain("Everyone is paid.");
+    test("nothing is claimed about places when nothing is live", () => {
+        strip({ campaigns: { live: 0 }, operations: { seats_needed: 0 } });
+        expect(figure("places").textContent).toBe("Places filled0");
     });
 
+    test("only a late payment wears the late label", () => {
+        strip({});
+        expect(figure("over").querySelector(".bg-state-rejected-wash").textContent).toBe("1 payment");
+        strip({ payments: { totals: { ...totals, over: 0, over_count: 0 } } });
+        expect(container.querySelector(".bg-state-rejected-wash")).toBeNull();
+    });
+});
+
+describe("the board", () => {
+    const card = (id, extra) => ({
+        id,
+        title: `Campaign ${id}`,
+        brand_name: "Toit",
+        places: 4,
+        filled: 2,
+        to_review: 0,
+        awaiting_review: 0,
+        signed_off: 0,
+        paid: 0,
+        late: 0,
+        ...extra,
+    });
+    const column = (stage, campaigns, count = campaigns.length) => ({ stage, count, campaigns });
+    const board = (finding, count) =>
+        draw(
+            <StageBoard
+                board={[
+                    column("finding", finding, count),
+                    column("shoot", []),
+                    column("review", []),
+                    column("payment", []),
+                ]}
+            />,
+        );
+
+    test("four columns, and an empty one says so", () => {
+        board([card("a")]);
+        for (const key of ["finding", "shoot", "review", "payment"]) {
+            expect(byId(IDS.stage(key))).not.toBeNull();
+        }
+        expect(byId(IDS.stage("review")).textContent).toContain("No content to review.");
+        expect(byId(IDS.card("a")).getAttribute("href")).toBe("/admin/campaigns/a");
+    });
+
+    test("what is wrong outranks what is next", () => {
+        board([card("a", { to_review: 5, late: 1 }), card("b", { to_review: 5 }), card("c", { paused: true })]);
+        expect(byId(IDS.card("a")).textContent).toContain("1 late payment");
+        expect(byId(IDS.card("a")).textContent).not.toContain("to review");
+        expect(byId(IDS.card("b")).textContent).toContain("5 to review");
+        expect(byId(IDS.card("c")).textContent).toContain("Paused");
+    });
+
+    test("cards left out are counted and one press away", () => {
+        board([card("a")], 6);
+        const more = byId(IDS.stageMore("finding"));
+        expect(more.textContent).toBe("View 5 more");
+        expect(more.getAttribute("href")).toBe("/admin/campaigns?status=live");
+        board([card("a")]);
+        expect(byId(IDS.stageMore("finding"))).toBeNull();
+    });
+});
+
+describe("when a payment has to go", () => {
     test.each([
         [{ frozen: true, over: true }, "On hold, in dispute"],
         [{ over: true, days_left: -20 }, "Unpaid over 15 days"],
@@ -124,22 +199,5 @@ describe("the money tiles", () => {
     ])("%o reads %s", (row, text) => {
         draw(<DueLine row={row} overAfter={15} />);
         expect(container.textContent).toBe(text);
-    });
-});
-
-describe("the shoots", () => {
-    test("an empty calendar is a month with nothing marked", () => {
-        draw(<MonthTile shoots={[]} />);
-        expect(byId(IDS.month).textContent).toContain("0 shoots left");
-        expect(container.querySelector(".bg-primary")).toBeNull();
-    });
-
-    test("the next one opens its own campaign, and none opens the calendar", () => {
-        draw(<NextShootTile />);
-        expect(byId(IDS.nextShoot).getAttribute("href")).toBe("/admin/calendar");
-        expect(container.textContent).toContain("Nothing booked yet.");
-        const starts_at = new Date(Date.now() + 1000).toISOString();
-        draw(<NextShootTile shoot={{ campaign_id: "abc", campaign_title: "Dinner", starts_at }} />);
-        expect(byId(IDS.nextShoot).getAttribute("href")).toBe("/admin/campaigns/abc");
     });
 });

@@ -16,7 +16,7 @@ export default function ExecutionBadge({ campaign, className = "" }) {
         <span
             data-testid={EXECUTION.badge(owner)}
             className={
-                "inline-flex flex-none items-center rounded-full border px-2.5 py-1 text-label " +
+                "inline-flex flex-none items-center rounded-chip px-2.5 py-1 text-label " +
                 meta.tone +
                 (className ? ` ${className}` : "")
             }

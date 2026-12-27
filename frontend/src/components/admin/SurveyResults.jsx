@@ -41,10 +41,10 @@ function ClosedQuestion({ field, block, question }) {
             <h2 className="text-body font-semibold">{question?.text || field}</h2>
             <p className="mt-0.5 text-meta text-muted-foreground">
                 {block.answered} answered
-                {block.multi_select ? " · choose all that apply, so these add up to more" : ""}
+                {block.multi_select ? " · multiple answers allowed, so the total exceeds" : ""}
             </p>
             {entries.length === 0 ? (
-                <p className="mt-3 text-meta text-muted-foreground">Nobody answered this yet.</p>
+                <p className="mt-3 text-meta text-muted-foreground">No answers yet.</p>
             ) : (
                 <ul className="mt-3 space-y-2">
                     {entries.map(([value, n]) => (
@@ -58,7 +58,7 @@ function ClosedQuestion({ field, block, question }) {
                             </span>
                             <span className="col-span-2 h-2.5">
                                 <span
-                                    className={`block h-full rounded-pill ${n === top ? "bg-primary" : "bg-chart-quiet"}`}
+                                    className={`block h-full rounded-full ${n === top ? "bg-foreground" : "bg-chart-quiet"}`}
                                     style={{ width: `${pct(n, block.answered)}%` }}
                                 />
                             </span>
@@ -156,7 +156,7 @@ export default function SurveyResults() {
                     onClick={download}
                     disabled={busy}
                     data-testid={IDS.export}
-                    className={`inline-flex h-12 items-center gap-2 rounded-pill bg-foreground px-6 text-meta font-semibold text-background disabled:opacity-60 ${CALM} ${FOCUS}`}
+                    className={`inline-flex h-12 items-center gap-2 rounded-control bg-foreground px-6 text-meta font-semibold text-background disabled:opacity-60 ${CALM} ${FOCUS}`}
                 >
                     {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
                     Download answers
@@ -193,7 +193,7 @@ export default function SurveyResults() {
                     Icon={ClipboardList}
                     testid={IDS.empty}
                     emptyTitle="No responses yet"
-                    emptyBody="Answers appear here as they arrive. Nothing about who sent them is stored."
+                    emptyBody="Answers appear here as they arrive. No information about the sender is stored."
                 />
             )}
 
@@ -211,7 +211,7 @@ export default function SurveyResults() {
                     </div>
 
                     <div className="mt-10 space-y-4">
-                        <h2 className="app-name text-[1.75rem]">In their words</h2>
+                        <h2 className="app-name text-[1.375rem]">Written answers</h2>
                         {/* Said where the text is read: these are the one part
                             of a response that may carry a name somebody typed. */}
                         <p data-testid={IDS.warning} className="text-meta text-muted-foreground">

@@ -309,7 +309,7 @@ class TestWithdrawal:
             world.creator_user,
         ))
         assert err.status_code == 409
-        assert "taken on" in err.detail
+        assert "accepted for this campaign" in err.detail
 
     def test_withdrawing_twice_is_refused(self, world):
         run(server.withdraw_application(
@@ -816,11 +816,11 @@ class TestTheFormsMatchTheServer:
         assert 'name: "kill_fee"' in src
 
     def test_the_withholding_field_does_not_calculate_anything(self):
-        """Arithmetic, not the word — the hint copy says "it doesn't work the
-        rate out", which is the sentence this rule wants on screen."""
+        """Arithmetic, not the word — the hint copy says "this field
+        does not calculate it", which is the sentence this rule wants on screen."""
         src = no_comments(FRONTEND / "components" / "admin" / "CollaborationDetailPage.jsx")
         block = src.split('name: "tds_amount"', 1)[1].split("]}", 1)[0]
         for smell in ("0.1", "* 0.0", "creator_payout *", "TDS_RATE"):
             assert smell not in block
         # And the copy that makes the rule visible to whoever is filling it in.
-        assert "doesn't work the rate out" in block
+        assert "does not calculate it" in block

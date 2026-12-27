@@ -62,7 +62,7 @@ export default function ShareLink({ campaign, className = "" }) {
                             data-testid={IDS.copy}
                             disabled={!live}
                             onClick={copy}
-                            className="h-11 shrink-0 rounded-full px-4"
+                            className="h-11 shrink-0 rounded-control px-4"
                         >
                             {copied ? (
                                 <Check className="mr-2 h-4 w-4" aria-hidden="true" />

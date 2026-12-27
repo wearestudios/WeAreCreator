@@ -30,7 +30,7 @@ function Tile({ label, value, note, testid }) {
             <div>
                 <p
                     data-testid={testid}
-                    className="app-figure text-[2.75rem] leading-none xl:text-[3.5rem]"
+                    className="app-figure text-[1.75rem] leading-none"
                 >
                     {value}
                 </p>
@@ -53,7 +53,7 @@ function Months({ rows }) {
                     <span className="mb-2 text-meta font-semibold tabular-nums">{r.campaigns}</span>
                     <div
                         aria-hidden="true"
-                        className={`rounded-sm ${i === best ? "bg-primary" : "bg-chart-quiet"}`}
+                        className={`rounded-sm ${i === best ? "bg-foreground" : "bg-chart-quiet"}`}
                         style={{ height: `${Math.max(1, (r.campaigns / max) * 78)}%` }}
                     />
                     <span className="mt-2 text-label text-muted-foreground">
@@ -120,7 +120,7 @@ export default function Results() {
                     onClick={download}
                     disabled={busy}
                     data-testid={IDS.download}
-                    className={`inline-flex h-11 items-center justify-center rounded-pill border border-border bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
+                    className={`inline-flex h-11 items-center justify-center rounded-control border border-line bg-card px-5 text-meta font-semibold hover:bg-muted disabled:opacity-60 ${CALM} ${FOCUS}`}
                 >
                     Download
                 </button>
@@ -155,31 +155,31 @@ export default function Results() {
                             value={count(data.views)}
                             note={
                                 data.views === null
-                                    ? "none recorded in this time"
+                                    ? "none recorded in this period"
                                     : `from ${data.campaigns} ${data.campaigns === 1 ? "campaign" : "campaigns"}`
                             }
                             testid={IDS.views}
                         />
                         <Tile label="Shares" value={count(data.shares)} testid={IDS.shares} />
                         <Tile
-                            label="Cost for 1,000 views"
+                            label="Cost per 1,000 views"
                             value={formatInr(data.cost_per_thousand_views)}
-                            note="paid work only"
+                            note="paid campaigns only"
                             testid={IDS.cost}
                         />
                     </div>
                     <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
                         <div className="app-card min-w-0" data-testid={IDS.months}>
-                            <h2 className="app-name text-[1.75rem]">
-                                Campaigns finished each month
+                            <h2 className="app-name text-[1.375rem]">
+                                Campaigns completed each month
                             </h2>
                             <Months rows={data.finished_by_month} />
                         </div>
                         <div className="app-card min-w-0">
-                            <h2 className="app-name text-[1.75rem]">Best campaigns</h2>
+                            <h2 className="app-name text-[1.375rem]">Top campaigns</h2>
                             {data.best.length === 0 ? (
                                 <p className="mt-4 text-body text-muted-foreground">
-                                    No views recorded in this time.
+                                    No views recorded in this period.
                                 </p>
                             ) : (
                                 <ul className="mt-4 divide-y divide-divider border-t border-divider">

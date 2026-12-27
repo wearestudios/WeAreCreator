@@ -23,7 +23,7 @@ function Shortlist({ label, note, rows }) {
                     <li key={row.name} data-testid={IDS.shortlistRow(i)} className="flex items-center gap-4">
                         <span
                             aria-hidden="true"
-                            className="grid h-12 w-12 flex-none place-items-center rounded-pill bg-muted text-body-lg font-semibold"
+                            className="grid h-12 w-12 flex-none place-items-center rounded-full bg-muted text-body-lg font-semibold"
                         >
                             {row.name[0]}
                         </span>

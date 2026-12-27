@@ -22,7 +22,7 @@ const LOOK = {
 
 export function Cta({ ask, look = "red", arrow = false, testid, className }) {
     const classes = cn(
-        "inline-flex min-h-[3.25rem] items-center justify-center gap-2 self-start rounded-pill px-7 text-body-lg font-semibold transition-colors duration-150",
+        "inline-flex min-h-[3.25rem] items-center justify-center gap-2 self-start rounded-control px-7 text-body-lg font-semibold transition-colors duration-150",
         LOOK[look],
         FOCUS,
         className,

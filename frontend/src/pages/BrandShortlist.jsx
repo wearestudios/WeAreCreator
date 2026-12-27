@@ -21,11 +21,11 @@ const needsYou = (c) => c.awaiting_decision || 0;
 
 const line = (c) => {
     const waiting = needsYou(c);
-    if (waiting > 0) return `${waiting} waiting for you`;
+    if (waiting > 0) return `${waiting} to review`;
     if (c.applicant_count > 0) {
         return `${c.applicant_count} ${c.applicant_count === 1 ? "creator" : "creators"}`;
     }
-    return "We're still choosing";
+    return "Selection in progress";
 };
 
 export default function BrandShortlist() {
@@ -48,14 +48,14 @@ export default function BrandShortlist() {
         <AppPage testid={IDS.page}>
             <h1 className="app-title">Shortlist</h1>
             <p className="mt-2 max-w-2xl text-body-lg text-muted-foreground">
-                The creators on each of your campaigns. We check every one before you see them.
+                Creators for each campaign, verified by our team.
             </p>
 
             <div className="mt-6">
                 {!data && !error && (
                     <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {[0, 1, 2].map((i) => (
-                            <Skeleton key={i} className="aspect-[5/4] rounded-[1.75rem]" />
+                            <Skeleton key={i} className="aspect-[5/4] rounded-xl" />
                         ))}
                     </div>
                 )}
@@ -67,14 +67,14 @@ export default function BrandShortlist() {
                                 <Link
                                     to={`/brand/campaigns/${c.id}/applicants`}
                                     data-testid={IDS.campaign(c.id)}
-                                    className={cn("block rounded-[1.75rem]", FOCUS)}
+                                    className={cn("block rounded-xl", FOCUS)}
                                 >
                                     <BriefPhoto
                                         campaign={c}
                                         when={`${c.filled_slots ?? 0} of ${c.creators_needed} confirmed`}
                                         top={
                                             needsYou(c) > 0 ? (
-                                                <span className="rounded-pill bg-primary px-3.5 py-2 text-meta font-semibold text-primary-foreground">
+                                                <span className="rounded-chip bg-primary px-3.5 py-2 text-meta font-semibold text-primary-foreground">
                                                     {line(c)}
                                                 </span>
                                             ) : null
@@ -94,12 +94,12 @@ export default function BrandShortlist() {
                         className="flex flex-col items-center gap-3 rounded-xl bg-card px-6 py-16 text-center shadow-card"
                     >
                         <Users className="h-7 w-7" aria-hidden="true" />
-                        <p className="app-name">Nobody here yet</p>
+                        <p className="app-name">No creators yet</p>
                         <p className="max-w-md text-body text-muted-foreground">
-                            Post a brief and the creators we pick for it land here.
+                            Create a campaign and the creators we shortlist appear here.
                         </p>
                         <Button asChild className={cn(PRIMARY_BUTTON, "mt-3 w-auto")}>
-                            <Link to="/campaigns/new">Post a brief</Link>
+                            <Link to="/campaigns/new">Create campaign</Link>
                         </Button>
                     </div>
                 )}

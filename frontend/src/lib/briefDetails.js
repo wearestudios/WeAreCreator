@@ -20,11 +20,11 @@ export const BRIEF_TEXT_FIELDS = { caption_guidance: 'Caption' };
 // from the checklist itself — a creator reading "Do" does not need it
 // explained, and the explanations are what make a checklist unreadable.
 export const BRIEF_FIELD_HINTS = {
-	brief_dos: 'Things that have to be in the content.',
-	brief_donts: 'Things that must not appear.',
-	mandatory_hashtags: 'Typed with or without the #.',
-	mandatory_mentions: 'Handles the post has to tag.',
-	caption_guidance: 'What the caption should say, in a line or two.',
+	brief_dos: "Must appear in the content.",
+	brief_donts: "Must not appear in the content.",
+	mandatory_hashtags: "With or without the #.",
+	mandatory_mentions: "Accounts the post must tag.",
+	caption_guidance: "What the caption should say.",
 };
 
 export const MAX_BRIEF_LIST_ITEMS = 12;

@@ -43,30 +43,31 @@ const BANNER_TONE = {
     },
 };
 
-/** One step. Black is where it stands; a tick is behind it. */
+/** One step of the strip. A red line is where it stands; a tick is behind it. */
 const Stage = ({ stage, index, wide }) => (
     <li
         data-testid={APPLICATION.processStage(stage.key)}
         data-state={stage.current ? "current" : stage.done ? "done" : "todo"}
         aria-current={stage.current ? "step" : undefined}
         className={
-            "flex min-w-0 rounded-lg border transition-colors duration-150 " +
-            (wide
-                ? "min-h-[7rem] flex-col justify-between p-4 "
-                : "items-center gap-3 px-4 py-3 ") +
-            (stage.current
-                ? "border-foreground bg-foreground text-background"
-                : "border-border bg-card " +
-                  (stage.done ? "text-foreground" : "text-muted-foreground"))
+            "relative flex min-w-0 bg-card " +
+            (wide ? "flex-col gap-1 px-4 py-3 " : "items-center gap-3 px-4 py-3 ") +
+            (stage.done || stage.current ? "text-foreground" : "text-muted-foreground")
         }
     >
-        <span
-            aria-hidden="true"
-            className={"app-figure leading-none " + (wide ? "text-h2" : "w-5 text-h3")}
-        >
-            {stage.done ? <Check className={wide ? "h-6 w-6" : "h-5 w-5"} /> : index + 1}
+        <span aria-hidden="true" className="w-5 text-meta font-semibold tabular-nums">
+            {stage.done ? <Check className="h-4 w-4" /> : index + 1}
         </span>
         <span className="text-meta font-semibold leading-tight">{stage.label}</span>
+        {stage.current && (
+            <span
+                aria-hidden="true"
+                className={
+                    "absolute bg-primary " +
+                    (wide ? "inset-x-0 bottom-0 h-[3px]" : "inset-y-0 left-0 w-[3px]")
+                }
+            />
+        )}
     </li>
 );
 
@@ -102,7 +103,7 @@ const Steps = ({ stages, next, className }) => {
                         <span
                             aria-hidden="true"
                             className={
-                                "grid h-9 w-9 flex-none place-items-center rounded-pill text-meta font-semibold " +
+                                "grid h-9 w-9 flex-none place-items-center rounded-full text-meta font-semibold " +
                                 (stage.current
                                     ? "bg-primary text-primary-foreground"
                                     : stage.done
@@ -201,12 +202,11 @@ export default function ProcessFlow({ process, layout = "line", className = "" }
     return (
         <div data-testid={APPLICATION.process} className={"min-w-0 " + className}>
             {/* Above `md` the whole line, so the shape of the process is
-                visible at a glance — which is the only thing eight boxes are
-                for. Below it, the current stage and a count, because eight
-                boxes on a 390px screen are eight illegible boxes. */}
+                visible at a glance. Below it, the current stage and a count, because eight
+                columns on a 390px screen are eight illegible columns. */}
             {wide ? (
                 <ol
-                    className="grid auto-cols-fr grid-flow-col gap-3"
+                    className="grid auto-cols-fr grid-flow-col gap-px overflow-hidden rounded-xl border border-border bg-divider"
                     aria-label="Application process"
                 >
                     {stages.map((stage, i) => (
@@ -220,10 +220,10 @@ export default function ProcessFlow({ process, layout = "line", className = "" }
                         aria-expanded={open}
                         onClick={() => setOpen((v) => !v)}
                         data-testid={APPLICATION.processToggle}
-                        className="flex min-h-[2.75rem] w-full items-center gap-3 rounded-lg bg-foreground px-5 py-3 text-left text-background transition-colors duration-150"
+                        className="flex min-h-[2.75rem] w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors duration-150"
                     >
                         <span className="min-w-0 flex-1">
-                            <span className="block text-label">
+                            <span className="block text-label text-muted-foreground">
                                 {number ? `Step ${number} of ${count}` : "Ended"}
                             </span>
                             <span className="mt-0.5 block truncate text-body-lg font-semibold">
@@ -239,7 +239,7 @@ export default function ProcessFlow({ process, layout = "line", className = "" }
                         />
                     </button>
                     {open && (
-                        <ol className="mt-2 flex flex-col gap-2" aria-label="Application process">
+                        <ol className="mt-2 flex flex-col gap-px overflow-hidden rounded-xl border border-border bg-divider" aria-label="Application process">
                             {stages.map((stage, i) => (
                                 <Stage key={stage.key} stage={stage} index={i} />
                             ))}

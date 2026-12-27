@@ -54,7 +54,7 @@ const Chips = ({ values, testid }) =>
     values?.length ? (
         <div data-testid={testid} className="flex flex-wrap gap-2">
             {values.map((v) => (
-                <span key={v} className="rounded-pill bg-muted px-3.5 py-1.5 text-meta font-medium">
+                <span key={v} className="rounded-chip bg-muted px-3.5 py-1.5 text-meta font-medium">
                     {categoryLabel(v)}
                 </span>
             ))}
@@ -112,10 +112,10 @@ function FeaturingToggle({ value, onSaved }) {
         try {
             await api.put("/creator/profile", { homepage_opt_in: next });
             onSaved?.(next);
-            notifySuccess(next ? "You'll appear on the homepage" : "Taken off the homepage");
+            notifySuccess(next ? "Home page listing turned on" : "Removed from the home page");
         } catch (err) {
             setOn(!next);
-            notifyError(err, { fallback: "That didn't save." });
+            notifyError(err, { fallback: "The setting couldn't be saved." });
         } finally {
             setSaving(false);
         }
@@ -133,15 +133,15 @@ function FeaturingToggle({ value, onSaved }) {
             />
             <span className="text-body">
                 <span className="block font-semibold">
-                    Show my profile on the WeAre Creators homepage.
+                    Show my profile on the WeAre Creators home page.
                 </span>
                 <span
                     data-testid={IDS.homepageOptInState}
                     className="mt-1.5 block text-meta leading-relaxed text-muted-foreground"
                 >
                     {on
-                        ? "Your name, photo, Instagram handle, city and what you cover can appear on our homepage — never your number, your rate or your follower count. Turn this off and you come off straight away."
-                        : "You are not shown on the homepage. Turn this on and you may appear alongside other creators — name, photo, handle, city and what you cover, and nothing else."}
+                        ? "Your name, photo, Instagram handle, city and topics can appear on our home page. Your number, fee and follower count never do. Turn this off and you are removed immediately."
+                        : "You are not shown on the home page. If you turn this on, your name, photo, handle, city and topics can appear there."}
                 </span>
             </span>
         </label>
@@ -157,16 +157,15 @@ const RecheckNotice = ({ profile }) => {
         <div data-testid={IDS.recheckNotice} className="rounded-xl bg-state-pending-wash p-5">
             <p className="flex items-center gap-2 text-body-lg font-semibold">
                 <AlertTriangle aria-hidden="true" className="h-5 w-5 flex-none" />
-                We're taking another look
+                Changes in review
             </p>
             <p className="mt-2 text-body leading-relaxed">
                 You changed{" "}
                 <span data-testid={IDS.recheckFields}>
                     {(profile.pending_review_fields || []).join(", ") ||
-                        "something on your profile"}
+                        "some details"}
                 </span>
-                , so we're checking it before you pitch on anything new. Reviews usually finish
-                within 48 hours. Work you've already been accepted for carries on as normal.
+                . We are reviewing them, usually within 48 hours, before you can apply to new campaigns. Work you are already accepted for is not affected.
             </p>
         </div>
     );
@@ -174,14 +173,14 @@ const RecheckNotice = ({ profile }) => {
 
 const BADGE = {
     verified: "Verified",
-    pending: "Waiting for our check",
+    pending: "In review",
     rejected: "Not verified",
 };
 
 /** Pending means two things: ours to check, or theirs to finish and send. */
 const standing = (profile) => {
     if (profile.verification_status === "pending" && !profile.submitted_for_review_at) {
-        return "Not sent for review yet";
+        return "Not submitted yet";
     }
     return BADGE[profile.verification_status] || BADGE.pending;
 };
@@ -199,7 +198,7 @@ const NameCard = ({ profile }) => {
         <section
             data-testid={HERO_IDS.section}
             className={
-                "relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 shadow-card md:p-7 " +
+                "relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-xl p-5 shadow-card md:p-7 " +
                 (photo ? "min-h-[22rem] bg-foreground text-brand-white" : "bg-card")
             }
         >
@@ -217,7 +216,7 @@ const NameCard = ({ profile }) => {
             <div className="relative flex items-center justify-between gap-3">
                 <span
                     data-testid={IDS.status}
-                    className="inline-flex items-center gap-1.5 rounded-pill bg-muted px-3.5 py-2 text-meta font-semibold text-foreground"
+                    className="inline-flex items-center gap-1.5 rounded-chip bg-muted px-3.5 py-2 text-meta font-semibold text-foreground"
                 >
                     {profile.verification_status === "verified" && (
                         <BadgeCheck aria-hidden="true" className="h-4 w-4" />
@@ -228,7 +227,7 @@ const NameCard = ({ profile }) => {
                     to="/profile/settings"
                     data-testid={IDS.settings}
                     aria-label="Settings"
-                    className="grid h-11 w-11 place-items-center rounded-pill bg-muted text-foreground transition-colors duration-150 hover:bg-card"
+                    className="grid h-11 w-11 place-items-center rounded-control bg-muted text-foreground transition-colors duration-150 hover:bg-card"
                 >
                     <SlidersHorizontal aria-hidden="true" className="h-5 w-5" />
                 </Link>
@@ -258,7 +257,7 @@ const Hub = ({ profile }) => {
                     <div className="grid grid-cols-2 gap-4">
                         <Tile
                             to="/dashboard/payments"
-                            label="On its way"
+                            label="Payments due"
                             value={formatInr(data?.earnings?.pending_earnings ?? 0)}
                             testid={HERO_IDS.pending}
                         />
@@ -274,19 +273,19 @@ const Hub = ({ profile }) => {
                     <Place
                         to="/profile/about"
                         title="Your profile"
-                        line={niches ? `What a brand sees: ${niches}` : "What a brand sees"}
+                        line={niches ? `What brands see: ${niches}` : "What a brand sees"}
                         testid={IDS.row("about")}
                     />
                     <Place
                         to="/profile/pay"
-                        title="How you get paid"
-                        line={payoutMethodLabel(profile.payout_method) || "Not set up yet"}
+                        title="Payout details"
+                        line={payoutMethodLabel(profile.payout_method) || "Not added yet"}
                         testid={IDS.row("pay")}
                     />
                     <Place
                         to="/profile/address"
                         title="Address"
-                        line="Only for our team, never a brand"
+                        line="Visible to our team only, never to a brand"
                         testid={IDS.row("address")}
                     />
                     <Place
@@ -298,7 +297,7 @@ const Hub = ({ profile }) => {
                     <Place
                         to="/profile/settings"
                         title="Settings"
-                        line="Password, homepage, log out"
+                        line="Password, home page, log out"
                         testid={IDS.row("settings")}
                     />
                 </ul>
@@ -318,7 +317,7 @@ const About = ({ profile }) => (
             </Section>
         )}
 
-        <Section title="Where you post" testid={IDS.channels}>
+        <Section title="Platforms" testid={IDS.channels}>
             <dl className="grid gap-5 sm:grid-cols-2">
                 <Row label="Instagram" testid={IDS.instagram}>
                     {profile.instagram_handle && (
@@ -369,18 +368,18 @@ const About = ({ profile }) => (
             </dl>
         </Section>
 
-        <Section title="What you make" testid={IDS.work}>
+        <Section title="Your work" testid={IDS.work}>
             <dl className="space-y-5">
                 <Row label="Genres">
                     <Chips values={profile.genres} testid={IDS.genres} />
                 </Row>
-                <Row label="What you cover for brands">
+                <Row label="Types of campaign">
                     <Chips values={profile.niches} testid={IDS.niches} />
                 </Row>
                 <Row label="Platforms">
                     <Chips values={profile.platforms} />
                 </Row>
-                <Row label="Your usual rate" testid={IDS.rate}>
+                <Row label="Your usual fee" testid={IDS.rate}>
                     {profile.base_rate != null ? formatInr(profile.base_rate) : null}
                 </Row>
             </dl>
@@ -389,14 +388,14 @@ const About = ({ profile }) => (
         {/* The tags briefs are matched on, editable here because suggestions
             from Instagram arrive after onboarding, and this is where they are
             kept or removed. */}
-        <TagEditor endpoint="/creator/tags" decide title="Tags briefs are matched on" />
+        <TagEditor endpoint="/creator/tags" decide title="Tags used to match you with campaigns" />
     </>
 );
 
 const Pay = ({ profile }) => (
     <>
         <Section
-            title={payoutMethodLabel(profile.payout_method) || "Not set up yet"}
+            title={payoutMethodLabel(profile.payout_method) || "Not added yet"}
             testid={IDS.payout}
         >
             <dl className="grid gap-5 sm:grid-cols-2">
@@ -423,8 +422,7 @@ const Pay = ({ profile }) => (
                 <Row label="GSTIN">{profile.gstin}</Row>
             </dl>
             <p className="mt-4 text-meta text-muted-foreground">
-                Changing any of these means we'll re-check your profile before you can pitch on
-                something new.
+                If you change any of these, we review your profile again before you can apply to new campaigns.
             </p>
         </Section>
     </>
@@ -444,7 +442,7 @@ const Address = ({ profile }) => {
     });
     return (
         <>
-            <Section title="Where things reach you" testid={IDS.location}>
+            <Section title="Contact and address" testid={IDS.location}>
                 <dl className="grid gap-5 sm:grid-cols-2">
                     <Row label="City">{profile.city}</Row>
                     <Row label="Neighbourhood">{profile.address}</Row>
@@ -455,8 +453,7 @@ const Address = ({ profile }) => {
                         <span className="whitespace-pre-line">{profile.full_address}</span>
                     </Row>
                     <p className="mt-2 text-meta text-muted-foreground">
-                        Only the WeAre team sees this. We use it for physical invites and delivery
-                        campaigns.
+                        Visible to the WeAre team only. Used for deliveries and invitations.
                     </p>
                     {/* The saved pin, read-only — a static image, so
                         this page never loads a map script. */}
@@ -510,7 +507,7 @@ const Settings = ({ profile, onProfile }) => {
             {/* **Consent, one tap and saved on the switch.** Somebody who wants
                 off the homepage wants off it now; opening a form, finding the
                 section and pressing Save is three chances to give up. */}
-            <Section title="Being featured" testid={IDS.featuring}>
+            <Section title="Home page" testid={IDS.featuring}>
                 <FeaturingToggle
                     value={profile.homepage_opt_in}
                     onSaved={(next) => onProfile((p) => ({ ...p, homepage_opt_in: next }))}
@@ -521,11 +518,11 @@ const Settings = ({ profile, onProfile }) => {
                 <Place
                     to="/account/password"
                     title="Password"
-                    line="Change the one you log in with"
+                    line="Change your sign-in password"
                     testid={IDS.password}
                 />
-                <Place to="/terms" title="Terms" line="What you and we agreed to" />
-                <Place to="/privacy" title="Privacy" line="What we keep, and for how long" />
+                <Place to="/terms" title="Terms" line="Your agreement with us" />
+                <Place to="/privacy" title="Privacy" line="What we store, and for how long" />
             </ul>
 
             <Button
@@ -533,7 +530,7 @@ const Settings = ({ profile, onProfile }) => {
                 variant="outline"
                 onClick={leave}
                 data-testid={IDS.logout}
-                className="h-[3.25rem] w-full rounded-pill text-body-lg font-semibold"
+                className="h-[3.25rem] w-full rounded-control text-body-lg font-semibold"
             >
                 <LogOut className="mr-2 h-5 w-5" />
                 Log out
@@ -550,7 +547,7 @@ const Settings = ({ profile, onProfile }) => {
 // and `step` the builder screen it opens.
 const PAGES = {
     about: { title: "Your profile", edit: "Edit", step: "review", Body: About },
-    pay: { title: "How you get paid", edit: "Change", step: "pay", Body: Pay },
+    pay: { title: "Payout details", edit: "Change", step: "pay", Body: Pay },
     address: { title: "Address", edit: "Change", step: "address", Body: Address },
     settings: { title: "Settings", Body: Settings },
 };
@@ -587,7 +584,7 @@ export default function CreatorProfile() {
                         <Button
                             asChild
                             variant="outline"
-                            className="h-11 flex-none rounded-pill px-5 text-body font-semibold"
+                            className="h-11 flex-none rounded-control px-5 text-body font-semibold"
                         >
                             <Link
                                 to={`/onboarding/creator?step=${page.step}`}
@@ -605,7 +602,7 @@ export default function CreatorProfile() {
                 <ErrorNote>{error}</ErrorNote>
             ) : !profile ? (
                 <div aria-hidden="true" className="space-y-4">
-                    <Skeleton className="h-[15rem] rounded-[1.75rem]" />
+                    <Skeleton className="h-[15rem] rounded-xl" />
                     <Skeleton className="h-[8.5rem] rounded-xl" />
                     <Skeleton className="h-[18rem] rounded-xl" />
                 </div>

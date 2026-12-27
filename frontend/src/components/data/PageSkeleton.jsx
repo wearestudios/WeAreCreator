@@ -100,7 +100,7 @@ export function FormPageSkeleton({
                         {Array.from({ length: actions }).map((_, i) => (
                             <Skeleton
                                 key={i}
-                                className="h-12 w-full rounded-full md:w-36"
+                                className="h-12 w-full rounded-control md:w-36"
                             />
                         ))}
                     </div>
@@ -124,7 +124,7 @@ export function DetailPageSkeleton({ testid, cover = false }) {
             <Skeleton className="h-3 w-28" />
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
-                <Skeleton className="h-6 w-20 rounded-full" />
+                <Skeleton className="h-6 w-20 rounded-chip" />
                 <Skeleton className="h-3 w-32" />
             </div>
 
@@ -138,8 +138,8 @@ export function DetailPageSkeleton({ testid, cover = false }) {
             {cover && (
                 <>
                     <div className="mt-5 flex flex-wrap items-center gap-3">
-                        <Skeleton className="h-11 w-28 rounded-full" />
-                        <Skeleton className="h-6 w-36 rounded-full" />
+                        <Skeleton className="h-11 w-28 rounded-control" />
+                        <Skeleton className="h-6 w-36 rounded-chip" />
                     </div>
                     <Skeleton className="mt-8 aspect-[16/9] w-full max-w-3xl rounded-lg" />
                 </>
@@ -180,7 +180,7 @@ export function DetailPageSkeleton({ testid, cover = false }) {
                             </div>
                         </div>
                         {/* The apply button, or whatever stands in its place. */}
-                        <Skeleton className="h-12 w-full rounded-full" />
+                        <Skeleton className="h-12 w-full rounded-control" />
                     </div>
                 </aside>
             </div>

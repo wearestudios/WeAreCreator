@@ -55,7 +55,7 @@ function RangePicker({ value, onChange }) {
             role="radiogroup"
             aria-label="Date range"
             data-testid="brand-analytics-range"
-            className="inline-flex rounded-pill bg-muted p-1"
+            className="inline-flex rounded-control bg-muted p-1"
         >
             {BRAND_WINDOWS.map((w) => (
                 <button
@@ -66,7 +66,7 @@ function RangePicker({ value, onChange }) {
                     data-testid={`brand-analytics-range-${w.days ?? "all"}`}
                     onClick={() => onChange(w.days)}
                     className={
-                        "min-h-[2.5rem] rounded-pill px-4 text-meta font-medium transition-colors duration-150 " +
+                        "min-h-[2.5rem] rounded-control px-4 text-meta font-medium transition-colors duration-150 " +
                         (value === w.days
                             ? "bg-foreground text-background"
                             : "text-muted-foreground hover:text-foreground")
@@ -146,7 +146,7 @@ export function VersusHistory({ comparison, heading = "Against your last campaig
                 {heading}
             </p>
             <p className="mt-2 text-meta text-muted-foreground">
-                Measured against your previous{" "}
+                Compared with your previous{" "}
                 {comparison.campaigns_before === 1
                     ? "campaign"
                     : `${comparison.campaigns_before} campaigns`}
@@ -266,8 +266,7 @@ export default function CampaignAnalytics({
                         whether anybody counted. */}
                     {d.creators_counted < d.creators_taken && (
                         <p className="mt-2 text-meta text-muted-foreground">
-                            {d.creators_counted} of {d.creators_taken} counted; the rest
-                            are taken from the approval.
+                            {d.creators_counted} of {d.creators_taken} counted. The rest are taken from the approval.
                         </p>
                     )}
                 </section>
@@ -277,7 +276,7 @@ export default function CampaignAnalytics({
                 <section data-testid="brand-analytics-creators">
                     <div className="flex items-baseline justify-between">
                         <p className="text-label text-muted-foreground">
-                            Who performed
+                            Results by creator
                         </p>
                         <Button
                             variant="ghost"
@@ -370,12 +369,12 @@ export function BrandAnalyticsSummary() {
                 the viewport, which measured as 9px of horizontal page scroll
                 at 390. */}
             <div className="flex flex-wrap items-baseline justify-between gap-4">
-                <h2 className="text-h2">Everything you've run</h2>
+                <h2 className="text-h2">All campaigns</h2>
                 <div className="flex flex-wrap items-center gap-3">
                     <RangePicker value={days} onChange={setDays} />
                     <Button
                         variant="outline"
-                        className="h-11 rounded-pill px-5 text-body"
+                        className="h-11 rounded-control px-5 text-body"
                         data-testid="brand-analytics-rollup-export"
                         onClick={() =>
                             downloadCsv(
@@ -396,11 +395,11 @@ export function BrandAnalyticsSummary() {
                 <>
                     <VersusHistory
                         comparison={data.latest_versus_history}
-                        heading="Your latest campaign against the ones before"
+                        heading="Your latest campaign compared with earlier ones"
                     />
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <Figure label="Campaigns run" value={num(r.campaigns)} />
+                        <Figure label="Campaigns completed" value={num(r.campaigns)} />
                         <Figure label="People reached" value={num(r.total_reach)} />
                         <Figure
                             label="Cost per 1,000"
@@ -417,8 +416,7 @@ export function BrandAnalyticsSummary() {
                     data-testid="brand-analytics-empty-window"
                     className="rounded-xl bg-card p-6 text-body shadow-card text-muted-foreground"
                 >
-                    No campaigns finished in this window. Widen the range to see
-                    everything you've run.
+                    No campaigns completed in this period. Choose a wider range to see all of them.
                 </p>
             )}
         </section>

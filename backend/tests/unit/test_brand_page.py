@@ -208,7 +208,7 @@ def test_a_brand_with_nothing_open_says_so():
     """An empty area on a page somebody was linked to reads as broken."""
     html = server._brand_page_html(server._public_brand(profile()), [])
 
-    assert "Nothing open right now" in html
+    assert "There are no open campaigns right now" in html
 
 
 def test_every_brief_links_to_its_own_page():

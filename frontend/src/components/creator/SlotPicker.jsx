@@ -85,8 +85,8 @@ function placesLeft(n) {
 /** How many moves are left, from the counts on the row. */
 function movesLeft(collab) {
     const left = Math.max(0, (collab?.reschedule_limit ?? 0) - (collab?.reschedule_count ?? 0));
-    if (left === 0) return "After this, your manager has to move it for you";
-    return left === 1 ? "You can move it once more" : `You can move it ${left} times`;
+    if (left === 0) return "After this, only the campaign manager can reschedule it";
+    return left === 1 ? "You can reschedule once more" : `You can reschedule ${left} more times`;
 }
 
 function DayTile({ at, on, onPick }) {
@@ -184,7 +184,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
             const body = { slot_id: picked.slot.id };
             if (ownTime) body.preferred_time = picked.at.toISOString();
             await api.post(`/creator/collaborations/${collab.id}/book-slot`, body);
-            notifySuccess("Your time is in. It's on your home page.");
+            notifySuccess("Time submitted. You can see it on your home page.");
             onOpenChange(false);
             onBooked?.();
         } catch (e) {
@@ -202,7 +202,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent data-testid={IDS.dialog} className="max-w-lg">
                 <DialogHeader className="text-left">
-                    <DialogTitle className="text-h2">Pick a time</DialogTitle>
+                    <DialogTitle className="text-h2">Book a time</DialogTitle>
                     <DialogDescription className="text-body text-muted-foreground">
                         {collab?.campaign_title || data?.campaign_title}
                     </DialogDescription>
@@ -252,8 +252,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                                 data-testid={IDS.empty}
                                 className="rounded-xl bg-card p-5 text-body leading-relaxed text-muted-foreground shadow-card"
                             >
-                                There are no open times right now. Your campaign manager will
-                                add more, so please check again soon.
+                                No times are available right now. The campaign manager will add more, so please check again soon.
                             </p>
                         ) : (
                             <>
@@ -324,7 +323,7 @@ export default function SlotPicker({ open, onOpenChange, collab, onBooked }) {
                                         ? "Booking…"
                                         : picked
                                           ? `Book ${part(picked.at, { weekday: "short" })}, ${formatTime(picked.at)}`
-                                          : "Pick a time to book"}
+                                          : "Choose a time"}
                                 </Button>
                             </div>
                         )}

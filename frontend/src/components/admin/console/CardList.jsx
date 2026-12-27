@@ -107,7 +107,7 @@ export function CardList({
                             focused === index && !selected ? "ring-2 ring-ring ring-offset-2 ring-offset-background" : ""
                         } ${
                             selected
-                                ? "border-foreground bg-foreground text-background"
+                                ? "border-foreground bg-wash"
                                 : "border-border bg-card hover:border-input"
                         }`}
                     >

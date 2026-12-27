@@ -20,12 +20,12 @@ export { ReviewWindowNote };
 const CONTROLS = {
     extend: {
         path: "extend",
-        kicker: "Review window",
-        title: "Give the reviewer more time",
+        kicker: "Review period",
+        title: "Extend the review period",
         description:
-            "Moves the auto-approval deadline later. The reviewer and the creator see the new date.",
+            "Moves the automatic approval date later. The reviewer and the creator see the new date.",
         confirmLabel: "Extend",
-        placeholder: "e.g. The brand's marketing lead is away until Monday.",
+        placeholder: "For example: the brand's marketing lead is away until Monday.",
         extra: {
             name: "days",
             label: "Days to add",
@@ -33,35 +33,35 @@ const CONTROLS = {
             required: true,
             placeholder: "1 to 14",
         },
-        done: "Review window extended",
+        done: "Review period extended",
     },
     pause: {
         path: "pause",
         kicker: "Review window",
-        title: "Pause auto-approval",
+        title: "Pause automatic approval",
         description:
-            "Stops the clock until you resume it. The time it spends paused is given back.",
+            "Stops the countdown until you resume it. The paused time is added back.",
         confirmLabel: "Pause",
-        placeholder: "e.g. Waiting on legal sign-off for the claim in the caption.",
-        done: "Auto-approval paused",
+        placeholder: "For example: waiting for legal approval of the claim in the caption.",
+        done: "Automatic approval paused",
     },
     resume: {
         path: "resume",
         kicker: "Review window",
-        title: "Resume auto-approval",
-        description: "Starts the clock again, with the paused time added to the deadline.",
+        title: "Resume automatic approval",
+        description: "Restarts the countdown, with the paused time added to the deadline.",
         confirmLabel: "Resume",
-        placeholder: "e.g. Legal signed off.",
-        done: "Auto-approval resumed",
+        placeholder: "For example: legal has approved it.",
+        done: "Automatic approval resumed",
     },
     approve: {
         path: "approve-now",
         kicker: "Review window",
         title: "Approve the draft now",
         description:
-            "Ends the window and approves the draft as a WeAre decision. The creator can publish straight away. The disclosure is still checked when the live post comes in.",
+            "Ends the review period and approves the draft as a WeAre decision. The creator can publish immediately. The disclosure is still checked on the live post.",
         confirmLabel: "Approve now",
-        placeholder: "e.g. The brand confirmed by phone that they're happy with it.",
+        placeholder: "For example: the brand approved it by phone.",
         done: "Draft approved",
     },
 };

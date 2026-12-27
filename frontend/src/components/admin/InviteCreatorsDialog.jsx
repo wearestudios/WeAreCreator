@@ -38,7 +38,7 @@ const RESULT_META = {
     },
     // The invite is on their dashboard even when WhatsApp could not go.
     dashboard_only: {
-        label: "Invited, but no WhatsApp",
+        label: "Invited, WhatsApp message not delivered",
         tone: "text-foreground",
         Icon: Check,
     },
@@ -144,10 +144,10 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                 notifyWarning(
                     failed > 0
                         ? `Invited ${who}, ${failed} not invited`
-                        : `Invited ${who}, but no WhatsApp went`,
+                        : `Invited ${who}. The WhatsApp message was not delivered.`,
                 );
             } else {
-                notifyError("Nobody was invited. The detail is below.");
+                notifyError("No one was invited. See the details below.");
             }
             onSent?.();
         } catch (e) {
@@ -188,7 +188,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                         <p className="text-meta text-muted-foreground">
                             {countOutcomes(report).invited + countOutcomes(report).quiet} invited ·{" "}
                             {countOutcomes(report).failed} not invited ·{" "}
-                            {report.already_invited} already had one.
+                            {report.already_invited} already invited.
                         </p>
                         <ul className="mt-4 divide-y divide-divider">
                             {report.results.map((r) => {
@@ -252,7 +252,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                                     className="px-4 py-8 text-center text-meta text-muted-foreground"
                                 >
                                     {search
-                                        ? "No verified creator matches that."
+                                        ? "No matching verified creators."
                                         : "No verified creators to invite yet."}
                                 </p>
                             ) : (
@@ -321,7 +321,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                                 onChange={(e) => setNote(e.target.value)}
                                 data-testid={IDS.note}
                                 maxLength={500}
-                                placeholder="Why these creators — kept on the record, not sent"
+                                placeholder="Why these creators. Kept on the record and not sent"
                                 className="mt-2 h-11 md:h-10 rounded-md border-border bg-background/60 focus-visible:ring-ring"
                             />
                         </div>
@@ -334,7 +334,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                             <Button
                                 type="button"
                                 data-testid={IDS.reportDone}
-                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                                className="rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 Done
                             </Button>
@@ -352,7 +352,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                                     type="button"
                                     variant="outline"
                                     data-testid={IDS.cancel}
-                                    className="rounded-full border-border bg-transparent hover:bg-tint/5"
+                                    className="rounded-control border-line bg-transparent hover:bg-tint/5"
                                 >
                                     Cancel
                                 </Button>
@@ -362,7 +362,7 @@ export default function InviteCreatorsDialog({ campaign, open, onOpenChange, onS
                                 onClick={send}
                                 disabled={sending || selected.length === 0}
                                 data-testid={IDS.submit}
-                                className="rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                                className="rounded-control bg-primary text-primary-foreground hover:bg-primary-hover"
                             >
                                 {sending ? (
                                     <>

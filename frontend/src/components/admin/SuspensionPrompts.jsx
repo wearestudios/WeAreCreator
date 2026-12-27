@@ -31,10 +31,10 @@ export default function SuspensionPrompts({ data }) {
 
     return (
         <section data-testid={IDS.panel} className="app-card mb-5">
-            <h2 className="app-name">Worth a look</h2>
+            <h2 className="app-name">Repeated no-shows</h2>
             <p className="mt-0.5 text-body text-muted-foreground">
                 {prompts.length} {prompts.length === 1 ? "creator has" : "creators have"} missed{" "}
-                {data?.threshold ?? 3} or more shoots. Nothing happens until you decide.
+                {data?.threshold ?? 3} or more shoots. Their accounts are not affected until you decide.
             </p>
 
             <ul className="mt-3">
@@ -63,7 +63,7 @@ export default function SuspensionPrompts({ data }) {
                             asking somebody to decide blind. */}
                         <span className="text-body font-medium tabular-nums">
                             {p.no_shows} missed
-                            {typeof p.completed === "number" ? `, ${p.completed} finished` : ""}
+                            {typeof p.completed === "number" ? `, ${p.completed} completed` : ""}
                         </span>
 
                         {p.last_no_show_at && (

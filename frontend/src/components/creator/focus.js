@@ -5,14 +5,14 @@
 import { daysFromToday, formatDate, formatTime } from "@/lib/time";
 
 const TITLES = {
-    book_slot: ["Pick your time", "Pick a time"],
-    confirm_address: ["Check your address", "Check my address"],
-    confirm_received: ["Has it arrived?", "Tell us it arrived"],
-    submit_draft: ["Send your draft", "Send your draft"],
-    submit_content: ["Send your work", "Send your work"],
-    resubmit_content: ["Your work is in review", "See the details"],
-    resubmit_draft: ["Your draft is in review", "See the details"],
-    add_payout_details: ["Tell us where to pay you", "Add payout details"],
+    book_slot: ["Book your time", "Book a time"],
+    confirm_address: ["Confirm your address", "Confirm address"],
+    confirm_received: ["Has your parcel arrived?", "Mark as received"],
+    submit_draft: ["Submit your draft", "Submit your draft"],
+    submit_content: ["Submit your content", "Submit your content"],
+    resubmit_content: ["Your content is in review", "View details"],
+    resubmit_draft: ["Your draft is in review", "View details"],
+    add_payout_details: ["Add your payout details", "Add payout details"],
 };
 
 /** "Today", "Tomorrow", "Saturday", then a date once a weekday is ambiguous. */
@@ -55,14 +55,14 @@ const jobFocus = (row) => {
             campaign: coverOf(row),
             title: dayWord(row.slot_starts_at),
             line: `${title}, ${formatTime(row.slot_starts_at)}`,
-            action: address ? "Get directions" : "See the details",
+            action: address ? "Get directions" : "View details",
             directions: address
                 ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
                 : null,
             to: jobLink(row),
         };
     }
-    const [headline, action] = TITLES[row.next_action?.action] || [title, "See the details"];
+    const [headline, action] = TITLES[row.next_action?.action] || [title, "View details"];
     return {
         id: row.id,
         campaign: coverOf(row),
@@ -89,11 +89,11 @@ export const focusFor = (data) => {
         return {
             id: invitation.id,
             campaign: { ...coverOf(invitation), title: invitation.campaign_title || invitation.title },
-            title: "You're invited",
+            title: "You have an invitation",
             line: [invitation.campaign_title || invitation.title, invitation.brand_name]
                 .filter(Boolean)
                 .join(", "),
-            action: "See the invitation",
+            action: "View invitation",
             to: "/dashboard/work?tab=waiting",
         };
     }
@@ -106,11 +106,11 @@ export const focusFor = (data) => {
         return {
             id: null,
             campaign: null,
-            title: ready ? "Send your profile in" : "Finish your profile",
+            title: ready ? "Submit your profile" : "Complete your profile",
             line: ready
-                ? "It's complete. We check it, then you can pitch."
-                : "Brands see you once it's complete and we have checked it.",
-            action: ready ? "Send for review" : "Carry on",
+                ? "Your profile is complete. Submit it for review so that you can apply to campaigns."
+                : "Brands can see you once your profile is complete and approved.",
+            action: ready ? "Submit for review" : "Continue",
             to: "/onboarding/creator",
         };
     }
@@ -120,9 +120,9 @@ export const focusFor = (data) => {
         return {
             id: null,
             campaign: brief,
-            title: "A brief for you",
+            title: "Recommended campaign",
             line: [brief.title, brief.brand_name].filter(Boolean).join(", "),
-            action: "See the brief",
+            action: "View campaign",
             to: `/campaigns/${brief.id}`,
         };
     }
@@ -130,9 +130,9 @@ export const focusFor = (data) => {
     return {
         id: null,
         campaign: null,
-        title: "Find your next brief",
-        line: "Every brief says what it pays and when you'd shoot.",
-        action: "Browse briefs",
+        title: "Find your next campaign",
+        line: "Each campaign shows the fee and the shoot dates.",
+        action: "Browse campaigns",
         to: "/campaigns",
     };
 };

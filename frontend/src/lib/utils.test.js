@@ -54,7 +54,7 @@ describe("cn still overrides within one group", () => {
     ["p-card p-inner", "p-inner"],
     ["gap-2 gap-section", "gap-section"],
     ["py-2 py-row", "py-row"],
-    ["rounded-md rounded-pill", "rounded-pill"],
+    ["rounded-md rounded-control", "rounded-control"],
     ["max-w-md max-w-measure", "max-w-measure"],
     ["tracking-tight tracking-eyebrow", "tracking-eyebrow"],
   ];

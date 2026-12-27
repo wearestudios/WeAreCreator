@@ -6,8 +6,9 @@ server and not to the band is a queue nobody is told about — the same failure
 as the Created column, pointed the other way: there the page read a key the
 endpoint did not send, here the endpoint sends a key the page does not read.
 
-The second half pins what the page is *for*. It is six tiles, each a link to the
-list behind it, and only the queues with something in them are named. A page
+The second half pins what the page is *for*: six figures that each open the
+list they counted, a board of every running campaign in the stage it is waiting
+in, and the queues with something in them. A page
 that holds its own idea of what "too long" means is the fault `isStale` already
 cost this console, so every figure and threshold arrives decided.
 """
@@ -23,7 +24,7 @@ BANDS = FRONTEND / "components" / "admin" / "console" / "OverviewBands.jsx"
 OVERVIEW = FRONTEND / "components" / "admin" / "Overview.jsx"
 
 
-TILES = ("LiveTile", "PaidTile", "MonthTile", "NeedsTile", "DueTile", "NextShootTile")
+BANDS_ON_THE_PAGE = ("OverviewStrip", "StageBoard", "TasksCard")
 
 
 def source(path: Path) -> str:
@@ -79,16 +80,16 @@ class TestThePageHoldsNoThresholdsOfItsOwn:
         """`over_after_days` travels with the payments. A `15` typed into the
         component is a second definition of the thing the server decided."""
         src = source(BANDS)
-        assert "payments.totals.over_after_days" in src
+        assert "totals.over_after_days" in src
+        assert "payments?.totals" in part("OverviewStrip")
         assert not re.search(r"\b(?:days|DAYS)\s*[=:]\s*\d+", src)
 
     def test_it_computes_no_ageing(self):
-        """How late a payment is comes from the server. The calendar has to
-        make dates to draw a month; nothing else here may."""
+        """How late a payment is, and which stage a campaign stands in, come
+        from the server."""
         src = source(BANDS)
-        assert "Date.now(" not in src and "getTime(" not in src
-        for name in ("DueLine", "DueTile", "NeedsTile", "LiveTile", "PaidTile"):
-            assert "new Date(" not in part(name), name
+        for clock in ("Date.now(", "getTime(", "new Date("):
+            assert clock not in src, clock
         line = part("DueLine")
         for key in ("row.frozen", "row.over", "row.days_left"):
             assert key in line, key
@@ -104,15 +105,14 @@ class TestTheConsolesMotionRulesHold:
                 assert banned not in src, f"{path.name}: {banned}"
 
 
-class TestThePageIsSixTiles:
+class TestThePageIsFiguresABoardAndTasks:
     """WeAre: *"overview should be clickable tiles"*, and later that the page
     had "too many details"."""
 
-    @pytest.mark.parametrize("name", TILES)
-    def test_every_tile_is_on_the_page_and_goes_somewhere(self, name):
-        assert source(OVERVIEW).count(f"<{name}") == 1
-        body = part(name)
-        assert re.search(r"<Link\b[^>]*to=[\"{]`?[\"]?/admin/", body, re.S), name
+    @pytest.mark.parametrize("name", BANDS_ON_THE_PAGE)
+    def test_every_band_is_on_the_page_once_and_leads_somewhere(self, name):
+        assert source(OVERVIEW).count(f"<{name}\n") + source(OVERVIEW).count(f"<{name} ") == 1
+        assert re.search(r"\bto=(?:\"|\{`?)/admin/", part(name)), name
 
     def test_there_is_nothing_else_on_it(self):
         """The table, the status strip and the lifetime totals each have a
@@ -122,7 +122,8 @@ class TestThePageIsSixTiles:
             assert gone not in src, gone
 
     def test_live_opens_the_list_it_counted(self):
-        assert 'to="/admin/campaigns?status=live"' in part("LiveTile")
+        live = part("OverviewStrip").split('IDS.figure("live")')[1].split("/>")[0]
+        assert 'to="/admin/campaigns?status=live"' in live
         assert re.search(r'key: "live"', source(BANDS.parents[1] / "AdminCampaigns.jsx"))
 
     def test_each_request_is_made_once(self):
@@ -131,24 +132,35 @@ class TestThePageIsSixTiles:
         assert sorted(calls) == ["/admin/dashboard", "/admin/payments", "/calendar"]
 
 
-class TestTheTilesReadWhatTheServerSends:
-    @pytest.mark.parametrize("key", ["period", "paid_series", "campaigns", "operations", "awaiting"])
+class TestTheBandsReadWhatTheServerSends:
+    @pytest.mark.parametrize("key", ["campaigns", "operations", "awaiting", "board"])
     def test_each_block_is_read_and_sent(self, key):
         assert f"data.dash.{key}" in source(OVERVIEW), key
         body = source(Path(server.__file__)).split("async def admin_dashboard(")[1]
         assert f'"{key}":' in body[:40000], key
 
-    def test_the_live_tile_reads_keys_the_server_sends(self):
+    def test_the_strip_reads_keys_the_server_sends(self):
         body = source(Path(server.__file__))
         block = body.split('"operations": {')[1].split("},")[0]
-        read = set(re.findall(r"operations\??\.([a-z_]+)", part("LiveTile")))
-        assert read == {"seats_needed", "seats_filled"}
+        read = set(re.findall(r"operations\??\.([a-z_]+)", part("OverviewStrip")))
+        assert read == {"seats_needed", "seats_filled", "briefs_short"}
         for key in read:
             assert f'"{key}"' in block, key
 
-    def test_seats_read_as_a_fraction_and_never_as_a_percentage(self):
+    def test_places_read_as_a_fraction_and_never_as_a_percentage(self):
         """At these sizes "11 of 18" says how many people are still to be
         found; "61%" has to be converted back before it means anything."""
-        body = part("LiveTile")
-        assert "of {needed}" in body
+        body = part("OverviewStrip")
+        assert "${filled} of ${needed}" in body
         assert "%" not in body and "* 100" not in body
+
+    def test_the_board_names_every_stage_and_reads_only_what_a_card_carries(self):
+        bands = source(BANDS)
+        stages = bands.split("const STAGES = {")[1].split("\n};")[0]
+        assert tuple(re.findall(r"^    ([a-z]+): \{", stages, re.M)) == server.BOARD_STAGES
+        read = set(re.findall(r"\bc\.([a-z_]+)", stages + part("StageBoard")))
+        chips = bands.split("const chipOf = ")[1].split("\n};")[0]
+        read |= set(re.findall(r"\bcampaign\.([a-z_]+)", chips))
+        card = source(Path(server.__file__)).split("def _card(d: dict)")[1].split("\n    board = []")[0]
+        sent = set(re.findall(r'^\s{12}"([a-z_]+)":', card, re.M))
+        assert read == sent, read ^ sent

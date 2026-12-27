@@ -189,11 +189,15 @@ class TestEveryFigureLeadsToTheListBehindIt:
         hook = (FRONTEND / "lib" / "arrivingFilter.js").read_text()
         assert "useRef" in hook and "replace: true" in hook
 
-    def test_every_tile_is_one_door_and_never_two(self):
-        """A tile is a link to the list it counted. A figure no list in this
+    def test_every_figure_is_one_door_and_never_two(self):
+        """A figure is a link to the list it counted. A figure no list in this
         console holds (creators working) is not on the page as a door, and a
-        tile that is a link holds no second one inside it."""
+        figure that is a link holds no second one inside it."""
         src = BANDS.read_text()
         assert "Creators working" not in src
-        live = src.split("export function LiveTile", 1)[1].split("\nexport function", 1)[0]
-        assert live.count("<Link") == 1 and "status=live" in live
+        strip = src.split("export function OverviewStrip", 1)[1].split("\nconst STAGES", 1)[0]
+        figures = strip.split("<Figure\n")[1:]
+        assert len(figures) == 6
+        for figure in figures:
+            assert figure.count('to="/admin/') == 1, figure
+        assert "<Link" not in strip

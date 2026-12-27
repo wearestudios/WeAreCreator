@@ -36,7 +36,7 @@ import { DeliverableSummary } from "@/components/Deliverables";
  *   shape of that form, which is what stops it becoming a second version of it.
  */
 const SECOND_PILL =
-    "rounded-pill border border-border text-body font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "rounded-control border border-border text-body font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export default function CampaignTemplates({ onUse }) {
     const [templates, setTemplates] = useState(null);
@@ -74,7 +74,7 @@ export default function CampaignTemplates({ onUse }) {
         }
         onUse?.(template.brief_fields || {});
         setOpen(false);
-        notifySuccess(`Started from “${template.name}”`);
+        notifySuccess(`Copied from “${template.name}”`);
     };
 
     const remove = async (template) => {
@@ -98,14 +98,14 @@ export default function CampaignTemplates({ onUse }) {
                 data-testid={IDS.open}
                 className={`${SECOND_PILL} h-12 bg-card px-5`}
             >
-                Use an old brief
+                Copy a previous campaign
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent data-testid={IDS.picker} className="rounded-xl">
                     <DialogHeader>
-                        <DialogTitle className="text-h3">Your old briefs</DialogTitle>
+                        <DialogTitle className="text-h3">Saved campaigns</DialogTitle>
                         <DialogDescription className="text-body">
-                            Pick one and the form fills itself, all but the dates.
+                            Choose one to fill in the form. Dates are not copied.
                         </DialogDescription>
                     </DialogHeader>
                     <ul className="max-h-[60vh] space-y-2.5 overflow-y-auto">
@@ -132,7 +132,7 @@ export default function CampaignTemplates({ onUse }) {
                                     onClick={() => use(t)}
                                     disabled={busy === t.id}
                                     data-testid={IDS.use(t.id)}
-                                    className="h-11 rounded-pill bg-foreground px-5 text-body font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    className="h-11 rounded-control bg-foreground px-5 text-body font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 >
                                     Use
                                 </button>
@@ -142,7 +142,7 @@ export default function CampaignTemplates({ onUse }) {
                                     disabled={busy === t.id}
                                     data-testid={IDS.remove(t.id)}
                                     aria-label={`Remove ${t.name}`}
-                                    className="grid h-11 w-11 place-items-center rounded-pill transition-colors duration-150 hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="grid h-11 w-11 place-items-center rounded-control transition-colors duration-150 hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                                 </button>
@@ -176,7 +176,7 @@ export function SaveAsTemplate({ campaign, onClose }) {
             await api.post(`/brand/campaigns/${campaign.id}/save-as-template`, {
                 name: name.trim(),
             });
-            notifySuccess("Saved. You'll find it under old briefs when you post the next one.");
+            notifySuccess("Saved. You can copy it when you create your next campaign.");
             onClose();
         } catch (err) {
             notifyError(err, { fallback: "That couldn't be saved." });
@@ -190,16 +190,16 @@ export function SaveAsTemplate({ campaign, onClose }) {
             <DialogContent data-testid={IDS.save} className="rounded-xl">
                 <form onSubmit={save} className="space-y-5">
                     <DialogHeader>
-                        <DialogTitle className="text-h3">Keep this brief to use again</DialogTitle>
+                        <DialogTitle className="text-h3">Save for reuse</DialogTitle>
                         <DialogDescription className="text-body">
-                            Everything but the dates is kept. Give it a name you'll recognise.
+                            Everything except the dates is saved. Give it a name.
                         </DialogDescription>
                     </DialogHeader>
                     <Input
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         aria-label="Name"
-                        placeholder="e.g. Monthly in-store shoot"
+                        placeholder="For example: monthly in-store shoot"
                         maxLength={80}
                         data-testid={IDS.saveName}
                         className="h-12 rounded-lg text-body md:h-12 md:text-body"
@@ -209,7 +209,7 @@ export function SaveAsTemplate({ campaign, onClose }) {
                             type="submit"
                             disabled={busy || !name.trim()}
                             data-testid={IDS.saveSubmit}
-                            className="h-12 rounded-pill px-6 text-body font-semibold"
+                            className="h-12 rounded-control px-6 text-body font-semibold"
                         >
                             {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
                             Save

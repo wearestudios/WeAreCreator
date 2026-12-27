@@ -42,8 +42,8 @@ import { ADDRESS } from "@/constants/testIds";
 // searches every brand response shape. It is the strongest privacy promise
 // this product makes and it was invisible until it was written here.
 export const PRIVATE_ADDRESS_NOTE =
-    "We need this to send you hampers, product and invites on delivery " +
-    "campaigns. Only the WeAre team ever sees it — a brand never does, at any " +
+    "We use this address to send hampers, products and invitations for " +
+    "delivery campaigns. Only the WeAre team can see it. A brand never does, at any " +
     "stage of a campaign, including after you are booked.";
 
 export default function AddressPicker({
@@ -199,8 +199,7 @@ export default function AddressPicker({
 
             {status === "failed" && (
                 <p data-testid={ADDRESS.failed} className="mt-2 text-meta text-state-pending">
-                    Address suggestions couldn't load. Type it out in full instead — that
-                    works just as well.
+                    Address suggestions couldn't load. Please type the full address.
                 </p>
             )}
 
@@ -214,8 +213,7 @@ export default function AddressPicker({
                     />
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                         <p className="text-meta text-muted-foreground">
-                            Drag the pin to your door — autocomplete usually stops at the
-                            street.{" "}
+                            Drag the pin to your entrance. Address search usually stops at the street.{" "}
                             <span data-testid={ADDRESS.coords} className="text-foreground/70">
                                 {formatLatLng(lat, lng)}
                             </span>
@@ -269,8 +267,7 @@ export default function AddressPicker({
                     className="mt-2 flex items-start gap-2 text-meta text-muted-foreground"
                 >
                     <MapPin className="mt-0.5 h-3 w-3 flex-none" />
-                    No pin yet. Pick your address from the suggestions to drop one — a
-                    courier can find a pin when they can't find a door number.
+                    No pin yet. Choose your address from the suggestions to place one. It helps couriers find you.
                 </p>
             )}
         </div>

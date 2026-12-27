@@ -288,7 +288,7 @@ describe("NewCampaign", () => {
     test("an unfinished one says what is missing and sends nothing", async () => {
         await draw(<><NewCampaign /><Where /></>, "/admin/campaigns/new");
         await tap(byId(ADMIN_CREATE.submit));
-        expect(byId(ADMIN_CREATE.campaignPage).textContent).toContain("Still needed:");
+        expect(byId(ADMIN_CREATE.campaignPage).textContent).toContain("Required:");
         expect(api.post).not.toHaveBeenCalled();
         expect(where).toBe("/admin/campaigns/new");
     });

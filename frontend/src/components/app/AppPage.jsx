@@ -13,15 +13,15 @@ export const FOCUS =
 
 /** The one button to press on a screen. */
 export const PRIMARY_BUTTON =
-    "h-[3.25rem] w-full rounded-pill bg-primary px-7 text-body-lg font-semibold text-primary-foreground hover:bg-primary/90";
+    "h-[3.25rem] w-full rounded-control bg-primary px-7 text-body-lg font-semibold text-primary-foreground hover:bg-primary/90";
 
 /** The other button: black, for the way in to something. */
 export const SECOND_BUTTON =
-    "h-[3.25rem] rounded-pill bg-foreground px-7 text-body-lg font-semibold text-background hover:bg-foreground/85";
+    "h-[3.25rem] rounded-control bg-foreground px-7 text-body-lg font-semibold text-background hover:bg-foreground/85";
 
 /** A list switch: pills in a row, the chosen one black. */
 export const PILL_TAB =
-    "h-11 flex-none gap-2 rounded-pill border border-border bg-card px-5 text-body font-medium text-foreground shadow-none transition-colors duration-150 data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-none";
+    "h-11 flex-none gap-2 rounded-control border border-line bg-card px-5 text-body font-medium text-foreground shadow-none transition-colors duration-150 data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-none";
 
 export default function AppPage({ testid, narrow = false, children }) {
     return (
@@ -56,7 +56,7 @@ export const BackLink = ({ to, label = "Back", testid }) => (
         data-testid={testid}
         aria-label={label}
         className={cn(
-            "grid h-11 w-11 flex-none place-items-center rounded-pill bg-foreground text-background transition-colors duration-150 hover:bg-foreground/85",
+            "grid h-11 w-11 flex-none place-items-center rounded-control bg-foreground text-background transition-colors duration-150 hover:bg-foreground/85",
             FOCUS,
         )}
     >

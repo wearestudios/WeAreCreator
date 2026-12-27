@@ -728,7 +728,7 @@ class TestExpiry:
 
     def test_the_creator_is_told_it_was_not_about_them(self):
         banner = server._PROCESS_BANNERS["expired"]
-        assert "Nothing you did" in banner[2]
+        assert "does not affect your record" in banner[2]
 
     def test_a_live_campaign_expires_nothing(self):
         """A brief that is merely old is still one somebody might answer

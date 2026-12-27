@@ -105,7 +105,7 @@ export default function QuestionThread({
             if (preloaded) setExtra((xs) => [...xs, data]);
             else setFetched((qs) => [...(qs || []), data]);
             setDraft("");
-            notifySuccess("Answer sent — the creator is notified");
+            notifySuccess("Answer sent");
             onReplied?.();
         } catch (err) {
             notifyError(formatApiError(err));
@@ -145,7 +145,7 @@ export default function QuestionThread({
                         maxLength={2000}
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
-                        placeholder="Answer the creator — they'll see it here and on WhatsApp"
+                        placeholder="Your answer. The creator sees it here and on WhatsApp"
                         className="min-h-[64px] border-border bg-muted focus-visible:ring-ring"
                     />
                     <div className="mt-3 flex justify-end">
@@ -154,7 +154,7 @@ export default function QuestionThread({
                             onClick={reply}
                             disabled={sending || !draft.trim()}
                             data-testid={QUESTIONS.replySend}
-                            className="h-11 rounded-pill bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
+                            className="h-11 rounded-control bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
                         >
                             {sending ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />

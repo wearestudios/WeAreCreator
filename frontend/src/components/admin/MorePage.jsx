@@ -32,7 +32,7 @@ export default function MorePage({ role, counts }) {
             <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {moreGroupsFor(role).map((group) => (
                     <div key={group.key} data-testid={IDS.group(group.key)} className="app-card">
-                        <h2 className="app-figure mb-3 text-h2">{group.label}</h2>
+                        <h2 className="app-figure mb-3 text-h3">{group.label}</h2>
                         {group.sections.map((s) => (
                             <Link
                                 key={s.key}
@@ -52,7 +52,7 @@ export default function MorePage({ role, counts }) {
                 ))}
                 {sets.length > 0 && (
                     <div data-testid={IDS.group("saved")} className="app-card">
-                        <h2 className="app-figure mb-3 text-h2">Your saved lists</h2>
+                        <h2 className="app-figure mb-3 text-h3">Your saved lists</h2>
                         {sets.map(({ section, set }) => (
                             <button
                                 key={`${section.key}-${set.name}`}
@@ -76,7 +76,7 @@ export default function MorePage({ role, counts }) {
                 )}
             </div>
             <p className="mt-5 text-body text-muted-foreground">
-                Everything you do daily is in the top menu. These are the rest.
+                Your daily tools are in the top menu. Everything else is here.
             </p>
         </section>
     );

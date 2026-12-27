@@ -26,7 +26,7 @@ import { categoryLabel } from "@/lib/categories";
 import { businessTypeLabel } from "@/lib/businessTypes";
 import { formatCompensation, formatInr, isBarter, isTravelOnly } from "@/lib/compensation";
 import { formatDate } from "@/lib/time";
-import { StatBlock, Thumb } from "./ListDetail";
+import { StatBlock, StatRow, Thumb } from "./ListDetail";
 import { CALM, FOCUS, labelFor } from "./tokens";
 
 export const KIND_ICON = {
@@ -56,7 +56,7 @@ export function waited(ageing, since) {
     return days < 1 ? "today" : plural(days, "day");
 }
 
-/** One row of the list. Black when it is the one open beside it. */
+/** One row of the list. Outlined, with a black icon, when it is the one open. */
 export function DecisionRow({ kind, title, sub, wait, late, selected, badge, before, ids = {} }) {
     const Icon = KIND_ICON[kind] || User;
     return (
@@ -65,7 +65,7 @@ export function DecisionRow({ kind, title, sub, wait, late, selected, badge, bef
             <span
                 data-testid={ids.kind}
                 className={`grid h-12 w-12 flex-none place-items-center rounded-md ${
-                    selected ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                    selected ? "bg-foreground text-background" : "bg-muted text-foreground"
                 }`}
             >
                 <Icon aria-hidden className="h-5 w-5" />
@@ -78,9 +78,7 @@ export function DecisionRow({ kind, title, sub, wait, late, selected, badge, bef
                     {title}
                 </span>
                 <span
-                    className={`flex items-center gap-1.5 text-body ${
-                        selected ? "text-background" : "text-muted-foreground"
-                    }`}
+                    className="flex items-center gap-1.5 text-body text-muted-foreground"
                 >
                     <span className="truncate" data-testid={ids.secondary}>
                         {sub}
@@ -90,7 +88,7 @@ export function DecisionRow({ kind, title, sub, wait, late, selected, badge, bef
                         <span
                             data-testid={ids.age}
                             className={`flex-none whitespace-nowrap ${
-                                late ? `font-semibold ${selected ? "" : "text-foreground"}` : ""
+                                late ? "font-medium text-state-rejected" : ""
                             }`}
                         >
                             {late && (
@@ -136,11 +134,11 @@ export function DecisionDetail({
                     <Thumb
                         src={src}
                         name={name}
-                        className="h-16 w-16 rounded-pill text-[1.625rem] md:h-[5.25rem] md:w-[5.25rem] md:text-[2.125rem]"
+                        className="h-16 w-16 rounded-full text-[1.625rem] "
                     />
                 )}
                 <div className="min-w-0 flex-1 basis-40">
-                    <h2 className="app-figure text-balance text-[clamp(1.75rem,3vw,2.75rem)] leading-tight">
+                    <h2 className="app-figure text-balance text-h2 leading-tight">
                         {title || name}
                     </h2>
                     {sub && <p className="mt-1 text-body-lg text-muted-foreground">{sub}</p>}
@@ -152,7 +150,7 @@ export function DecisionDetail({
                         target="_blank"
                         rel="noreferrer"
                         data-testid={link.testid}
-                        className={`inline-flex h-12 flex-none items-center gap-2.5 rounded-pill border border-border bg-card px-6 text-body font-semibold hover:bg-muted ${CALM} ${FOCUS}`}
+                        className={`inline-flex h-12 flex-none items-center gap-2.5 rounded-control border border-line bg-card px-6 text-body font-semibold hover:bg-muted ${CALM} ${FOCUS}`}
                     >
                         {link.label}
                         <ArrowUpRight aria-hidden className="h-4 w-4" />
@@ -161,11 +159,11 @@ export function DecisionDetail({
             </div>
 
             {stats.length > 0 && (
-                <div className="mt-[1.375rem] flex flex-wrap gap-3">
-                    {stats.map((s, i) => (
-                        <StatBlock key={s.label} loud={i === 0} value={s.value} label={s.label} />
+                <StatRow className="mt-[1.375rem]">
+                    {stats.map((s) => (
+                        <StatBlock key={s.label} value={s.value} label={s.label} />
                     ))}
-                </div>
+                </StatRow>
             )}
 
             {note && (
@@ -179,7 +177,7 @@ export function DecisionDetail({
                         <li key={m.text} className="flex items-end gap-3">
                             <Thumb
                                 name={m.name || "?"}
-                                className="h-10 w-10 flex-none rounded-pill text-body"
+                                className="h-10 w-10 flex-none rounded-full text-body"
                             />
                             <p className="min-w-0 whitespace-pre-wrap break-words rounded-lg bg-muted px-4 py-3 text-body-lg">
                                 {m.text}
@@ -206,7 +204,7 @@ export function DecisionDetail({
                         )}
                         {c.ok === false && (
                             <Minus
-                                aria-label="Not there"
+                                aria-label="Not provided"
                                 className="h-5 w-5 flex-none text-muted-foreground"
                             />
                         )}
@@ -235,7 +233,7 @@ export function DecisionButton({ loud = false, as: As = "button", children, ...r
     return (
         <As
             type={As === "button" ? "button" : undefined}
-            className={`inline-flex h-14 min-w-[7.5rem] whitespace-nowrap items-center justify-center gap-2 rounded-pill border px-5 text-body-lg font-semibold disabled:opacity-40 ${CALM} ${FOCUS} ${
+            className={`inline-flex h-12 min-w-[7.5rem] whitespace-nowrap items-center justify-center gap-2 rounded-control border px-5 text-body-lg font-semibold disabled:opacity-40 ${CALM} ${FOCUS} ${
                 loud
                     ? "flex-[2] basis-48 border-primary bg-primary text-primary-foreground hover:bg-primary/90"
                     : "flex-1 border-border bg-card text-foreground hover:bg-muted"
@@ -267,14 +265,14 @@ function creatorDetail(r) {
             {
                 label: "Instagram",
                 value: r.follower_count_verified
-                    ? "Connected, numbers are real"
+                    ? "Connected, verified figures"
                     : handle
-                      ? "Not connected, they typed the number in"
+                      ? "Not connected, self-reported figures"
                       : "Not given",
                 ok: Boolean(r.follower_count_verified),
             },
             r.about && { label: "About", value: r.about },
-            r.niches?.length > 0 && { label: "Posts about", value: r.niches.join(", ") },
+            r.niches?.length > 0 && { label: "Topics", value: r.niches.join(", ") },
             (r.phone || r.email) && { label: "Contact", value: known([r.phone, r.email]) },
             r.city && { label: "Based in", value: known([r.address, r.city]) },
             r.created_at && { label: "Joined", value: formatDate(r.created_at) },
@@ -301,15 +299,15 @@ function brandDetail(r) {
         sub: known([r.category && categoryLabel(r.category), (r.areas || []).join(", ")]),
         link: /^https?:/.test(r.website || "") ? { href: r.website, label: "Open website" } : null,
         stats: [
-            { value: papers.length, label: papers.length === 1 ? "paper sent" : "papers sent" },
+            { value: papers.length, label: papers.length === 1 ? "document submitted" : "documents submitted" },
             {
                 value: r.campaigns_awaiting_review || 0,
-                label: "campaigns waiting on this",
+                label: "campaigns waiting for this",
             },
         ],
         checks: [
             {
-                label: "Papers",
+                label: "Documents",
                 value:
                     papers.length > 0
                         ? papers.map((d) => d.doc_label || d.original_name).join(", ")
@@ -338,12 +336,12 @@ function brandDetail(r) {
                 ]),
             },
             r.previous_verification_reason && {
-                label: "Turned down before",
+                label: "Declined before",
                 value: r.previous_verification_reason,
             },
             r.signed_up_at && { label: "Signed up", value: formatDate(r.signed_up_at) },
             r.terms_accepted_at && {
-                label: "Agreed to the terms",
+                label: "Terms accepted",
                 value: formatDate(r.terms_accepted_at),
             },
             r.reference && { label: "ID", value: r.reference },
@@ -368,7 +366,7 @@ function campaignDetail(r) {
         ],
         body: r.brief,
         checks: [
-            { label: "What they make", value: <DeliverableList campaign={r} className="mt-1" /> },
+            { label: "Deliverables", value: <DeliverableList campaign={r} className="mt-1" /> },
             (r.event_date || r.start_date) && {
                 label: "When",
                 value: r.event_date
@@ -387,7 +385,7 @@ function campaignDetail(r) {
             },
             r.category && { label: "Kind", value: categoryLabel(r.category) },
             r.previous_review_reason && {
-                label: "Sent back before",
+                label: "Returned before",
                 value: r.previous_review_reason,
             },
             r.reference && { label: "ID", value: r.reference },
@@ -408,7 +406,7 @@ function collaborationDetail(r) {
                     ? "no fee"
                     : r.agreed_amount != null
                       ? "agreed"
-                      : "they asked for",
+                      : "requested",
             },
             {
                 value:
@@ -419,8 +417,8 @@ function collaborationDetail(r) {
             },
         ],
         checks: [
-            { label: "Where it is", value: labelFor(r.state) },
-            r.pitch && { label: "What they said", value: r.pitch },
+            { label: "Location", value: labelFor(r.state) },
+            r.pitch && { label: "Message", value: r.pitch },
             r.scheduled_at && { label: "Shoot", value: formatDate(r.scheduled_at) },
             r.creator?.verification_status && {
                 label: "Verified creator",
@@ -442,8 +440,8 @@ function paymentDetail(r) {
         ].filter(Boolean),
         checks: [
             {
-                label: "Where to send it",
-                value: r.creator?.payout_ready ? "Details are in" : "Payout details are missing",
+                label: "Payout details",
+                value: r.creator?.payout_ready ? "Complete" : "Missing",
                 ok: Boolean(r.creator?.payout_ready),
             },
             r.payout_due_at && { label: "Due by", value: formatDate(r.payout_due_at) },
@@ -458,8 +456,8 @@ function questionDetail(r) {
         body: r.body,
         checks: [
             {
-                label: "Who answers",
-                value: r.execution_owner === "weare" ? "We do" : "The brand, or us",
+                label: "Handled by",
+                value: r.execution_owner === "weare" ? "We do" : "The brand or WeAre",
             },
         ],
     };

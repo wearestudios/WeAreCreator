@@ -277,7 +277,7 @@ class TestUnansweredPitches:
             )
 
         note = run(body)
-        assert "3 pitches" in note["body"]
+        assert "3 applications" in note["body"]
 
 
 class TestWhoHearsAboutIt:

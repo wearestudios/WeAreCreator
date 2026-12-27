@@ -87,7 +87,7 @@ export function ImpersonationBanner() {
                 {/* Said plainly. An admin who tries something and gets a refusal
                     should have already been told why. */}
                 <span className="text-meta">
-                    Read-only — nothing you do here can change anything
+                    Read-only. Nothing you do here changes any data.
                     {minutesLeft != null ? ` · ${minutesLeft}m left` : ""}
                 </span>
                 <button
@@ -95,7 +95,7 @@ export function ImpersonationBanner() {
                     onClick={stop}
                     disabled={leaving}
                     data-testid={IDS.stop}
-                    className="ml-auto inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full bg-scrim/85 px-4 py-1.5 text-eyebrow font-medium uppercase tracking-eyebrow text-brand-white transition-colors duration-200 hover:bg-scrim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-scrim focus-visible:ring-offset-2 focus-visible:ring-offset-primary disabled:opacity-60"
+                    className="ml-auto inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-control bg-scrim/85 px-4 py-1.5 text-eyebrow font-medium uppercase tracking-eyebrow text-brand-white transition-colors duration-200 hover:bg-scrim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-scrim focus-visible:ring-offset-2 focus-visible:ring-offset-primary disabled:opacity-60"
                 >
                     <LogOut className="h-3.5 w-3.5" />
                     {leaving ? "Leaving…" : "Stop"}

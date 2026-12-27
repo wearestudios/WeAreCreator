@@ -22,16 +22,16 @@ import { RATINGS as IDS } from "@/constants/testIds";
 /** What each side is being asked about, in their own words. */
 const PROMPT = {
     runner: {
-        title: "How did they do?",
+        title: "Rate this creator",
         blurb:
-            "Turning up, the work, and how easy it was to sort out. Only the WeAre team sees this — it is not on their profile and they never see the score.",
-        placeholder: "e.g. On time, brought a tripod, sent the cut the same night.",
+            "Consider attendance, the quality of the work and communication. Only the WeAre team sees this. It is not shown on their profile or to the creator.",
+        placeholder: "For example: arrived on time and delivered the same night.",
     },
     creator: {
-        title: "How was this campaign?",
+        title: "Rate this campaign",
         blurb:
-            "The brief, the venue, and whether it went the way you were told it would. Only the WeAre team sees this — the brand never sees your score.",
-        placeholder: "e.g. Brief was clear, but the venue wasn't expecting me.",
+            "Consider the campaign details, the venue and whether it matched what you were told. Only the WeAre team sees this. The brand never sees your score.",
+        placeholder: "For example: the details were clear, but the venue was not expecting me.",
     },
 };
 
@@ -99,10 +99,10 @@ export default function RateCollaboration({ collabId }) {
         setBusy(true);
         try {
             await api.post(`/ratings/${collabId}`, { score, note: note.trim() || null });
-            notifySuccess(existing ? "Rating updated" : "Thanks — noted");
+            notifySuccess(existing ? "Rating updated" : "Rating saved");
             await load();
         } catch (err) {
-            notifyError(err, { fallback: "That couldn't be saved." });
+            notifyError(err, { fallback: "The rating couldn't be saved." });
         } finally {
             setBusy(false);
         }

@@ -50,7 +50,7 @@ export function DeliverableList({ campaign, testid, className = "" }) {
                 <li
                     key={item.type}
                     data-testid={`deliverable-${item.type}`}
-                    className="inline-flex items-baseline gap-1.5 rounded-pill bg-muted px-4 py-2 text-meta"
+                    className="inline-flex items-baseline gap-1.5 rounded-chip bg-muted px-4 py-2 text-meta"
                 >
                     {/* The number leads and is the heavier of the two: the
                         format is the category, the count is the commitment.

@@ -81,7 +81,7 @@ export const Pill = ({ meta, value, testid, className = "" }) => {
         <span
             data-testid={testid}
             className={
-                "inline-flex items-center rounded-pill px-2.5 py-1 text-label " +
+                "inline-flex items-center rounded-chip px-2.5 py-1 text-label " +
                 m.tone +
                 " " +
                 className
@@ -127,7 +127,7 @@ export const RowSkeleton = () => (
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-3 w-1/3" />
         </div>
-        <Skeleton className="h-8 w-20 flex-none rounded-full" />
+        <Skeleton className="h-8 w-20 flex-none rounded-control" />
     </div>
 );
 
@@ -144,7 +144,7 @@ export const BigButton = ({ children, busy, className = "", ...props }) => (
     <Button
         {...props}
         disabled={busy || props.disabled}
-        className={`w-full rounded-pill text-body font-semibold ${TOUCH} ${className}`}
+        className={`w-full rounded-control text-body font-semibold ${TOUCH} ${className}`}
     >
         {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         {children}
@@ -222,8 +222,8 @@ export function attentionFor(campaign, now = new Date()) {
             severity: today ? "urgent" : "warn",
             text:
                 pending === 1
-                    ? "A booking is waiting on you"
-                    : `${pending} bookings are waiting on you`,
+                    ? "1 booking to confirm"
+                    : `${pending} bookings to confirm`,
         });
     }
 
@@ -236,14 +236,14 @@ export function attentionFor(campaign, now = new Date()) {
         out.push({
             key: "no-slots",
             severity: today ? "urgent" : "warn",
-            text: today ? "No times set up" : "No times set up yet",
+            text: today ? "No times set up" : "No times added yet",
         });
     } else if ((campaign.slot_booked || 0) < (campaign.slot_capacity || 0)) {
         const left = (campaign.slot_capacity || 0) - (campaign.slot_booked || 0);
         out.push({
             key: "places-left",
             severity: today ? "warn" : "info",
-            text: `${left} ${left === 1 ? "place" : "places"} still unbooked`,
+            text: `${left} ${left === 1 ? "place" : "places"} not booked`,
         });
     }
 
@@ -263,7 +263,7 @@ export function attentionFor(campaign, now = new Date()) {
         out.push({
             key: "no-venue",
             severity: "warn",
-            text: "No venue address on the brief",
+            text: "No venue address on the campaign",
         });
     }
     return out;

@@ -119,7 +119,7 @@ export default function CampaignQuestions({ campaignId }) {
                             data-testid={QUESTIONS.empty}
                             className="mt-4 text-body leading-relaxed text-muted-foreground"
                         >
-                            Wondering about timings, parking, a plus-one? Ask here. Only you and{" "}
+                            Ask about timings, parking or anything else. Only you and{" "}
                             {sideInline(thread.answered_by)} can see this thread.
                         </p>
                     ) : (
@@ -138,19 +138,19 @@ export default function CampaignQuestions({ campaignId }) {
                                 maxLength={2000}
                                 value={draft}
                                 onChange={(e) => setDraft(e.target.value)}
-                                placeholder={`Ask ${sideInline(thread.answered_by)} anything about this brief…`}
+                                placeholder={`Ask ${sideInline(thread.answered_by)} about this campaign`}
                                 className="min-h-[4.5rem] rounded-lg bg-card p-4"
                             />
                             <div className="mt-3 flex items-center justify-between gap-3">
                                 <p className="text-meta text-muted-foreground">
-                                    Answers land here and on WhatsApp.
+                                    Answers appear here and on WhatsApp.
                                 </p>
                                 <Button
                                     type="button"
                                     onClick={send}
                                     disabled={sending || !draft.trim()}
                                     data-testid={QUESTIONS.send}
-                                    className="h-11 rounded-pill bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
+                                    className="h-11 rounded-control bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
                                 >
                                     {sending ? (
                                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -165,7 +165,7 @@ export default function CampaignQuestions({ campaignId }) {
                         </div>
                     ) : (
                         <p className="mt-5 text-meta text-muted-foreground">
-                            This campaign has wrapped up, so the thread is closed.
+                            This campaign has ended, so questions are closed.
                         </p>
                     )}
                 </>

@@ -35,7 +35,7 @@ export default function AdminLogin() {
         <AuthFrame
             testId="admin-login-page"
             photo="auth-login"
-            line="Good to see you again."
+            line="WeAre Creators"
             title="Sign in"
             lead="For the WeAre team."
         >

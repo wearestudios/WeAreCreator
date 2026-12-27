@@ -313,7 +313,7 @@ class TestConfirmingTheAddress:
 
         err, row = run(body)
         assert err.status_code == 409
-        assert "book a slot" in err.detail
+        assert "Choose a time" in err.detail
         assert row["state"] == "commercial_agreed"
 
     def test_confirming_twice_says_so_rather_than_refusing_blankly(self):
@@ -407,7 +407,7 @@ class TestDispatching:
 
         err, row = run(body)
         assert err.status_code == 409
-        assert "hasn't confirmed their address" in err.detail
+        assert "has not confirmed their address" in err.detail
         assert row["state"] == "commercial_agreed"
 
     def test_a_creator_cannot_dispatch_to_themselves(self):
@@ -482,7 +482,7 @@ class TestConfirmingArrival:
 
         err, row = run(body)
         assert err.status_code == 409
-        assert "hasn't been sent yet" in err.detail
+        assert "has not been dispatched yet" in err.detail
         assert row["state"] == "address_confirmed"
 
 

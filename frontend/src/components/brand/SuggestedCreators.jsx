@@ -41,9 +41,9 @@ const COMPONENT_LABEL = {
     niche: "Niche match",
     genre: "Genre match",
     city: "In the area",
-    reach_fit: "Audience vs budget",
+    reach_fit: "Audience for budget",
     engagement: "Engagement",
-    delivery: "Delivered here before",
+    delivery: "Past delivery",
 };
 
 // The tier names come from `FOLLOWER_TIERS` now — there is no separate
@@ -61,7 +61,7 @@ const formatCompact = (n) => {
 
 const PAGE_SIZE = 6;
 const SMALL_PILL =
-    "inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill bg-card px-5 text-body font-medium text-foreground shadow-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "inline-flex min-h-[2.75rem] items-center gap-2 rounded-control bg-card px-5 text-body font-medium text-foreground shadow-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 function ScoreBreakdown({ row }) {
     const [open, setOpen] = useState(false);
@@ -76,7 +76,7 @@ function ScoreBreakdown({ row }) {
                 aria-expanded={open}
                 className="-my-2 inline-flex min-h-[2.75rem] items-center gap-1 py-2 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:my-0 md:min-h-0 md:py-0"
             >
-                Why this score
+                Score details
                 <ChevronDown
                     className={`h-3 w-3 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
                 />
@@ -179,7 +179,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
             } else {
                 // A partial send is reported, not swallowed: the invitation row
                 // exists either way and can be retried.
-                notifyError(outcome?.reason || "Couldn't send that invite.");
+                notifyError(outcome?.reason || "The invitation couldn't be sent.");
             }
             if (outcome?.status !== "failed") {
                 setInvited((s) => new Set(s).add(row.user_id));
@@ -209,14 +209,13 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                         data-testid={T.heading}
                         className="text-h2 font-semibold"
                     >
-                        Others who fit
+                        Other matching creators
                     </h2>
                     <p
                         data-testid={T.explainer}
                         className="mt-1 max-w-2xl text-body text-muted-foreground"
                     >
-                        Checked creators who suit this brief and have not applied yet.
-                        Tell us who you like and we will ask them.
+                        Verified creators who suit this campaign and have not applied yet. Tell us who you like and we will invite them.
                     </p>
                 </div>
                 <button
@@ -241,7 +240,7 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                                 the fee. One of those is worth arguing with;
                                 the other is worth correcting on the profile,
                                 and a brand can only tell if we say which. */}
-                            {tier.stated ? "You're looking for" : "This budget suits"}
+                            {tier.stated ? "You're looking for" : "Suited to this budget"}
                         </div>
                         <div className="text-foreground">
                             {tierName(tier.label)} creators
@@ -378,16 +377,14 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                     className="mt-5 flex items-center gap-2 text-meta text-muted-foreground"
                 >
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Finding people who fit…
+                    Finding matching creators…
                 </div>
             ) : rows.length === 0 ? (
                 <p
                     data-testid={T.empty}
                     className="mt-5 max-w-xl text-body leading-relaxed text-muted-foreground"
                 >
-                    Nobody left to suggest for this brief. Either everyone who fits has
-                    already applied or been invited, or the filters are narrower than the
-                    roster.
+                    No more creators to suggest. Everyone who fits has applied or been invited, or your filters are too narrow.
                 </p>
             ) : (
                 <>
@@ -412,10 +409,10 @@ export function SuggestedCreators({ campaignId, canInvite = false }) {
                                                 src={mediaUrl(row.profile_image_url)}
                                                 alt=""
                                                 loading="lazy"
-                                                className="aspect-square h-11 w-11 flex-none rounded-pill border border-border object-cover"
+                                                className="aspect-square h-11 w-11 flex-none rounded-full border border-border object-cover"
                                             />
                                         ) : (
-                                            <span className="h-11 w-11 flex-none rounded-pill border border-border bg-muted" />
+                                            <span className="h-11 w-11 flex-none rounded-full border border-border bg-muted" />
                                         )}
                                         <div className="min-w-0 flex-1">
                                             <div className="font-bold text-h3 leading-tight">

@@ -37,19 +37,18 @@ export const NotProfessionalHelp = ({ testid, message }) => (
             <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />
             <span>
                 {message ||
-                    "Instagram only shares stats with Professional accounts, and yours is still a personal one."}
+                    "Instagram shares statistics from professional accounts only. Yours is a personal account."}
             </span>
         </p>
         <ol className="mt-4 list-decimal space-y-1 pl-8 text-state-pending/90">
             <li>Open Instagram and go to your profile</li>
             <li>Tap the menu, then <span className="text-state-pending">Settings and privacy</span></li>
             <li>Tap <span className="text-state-pending">Account type and tools</span></li>
-            <li>Tap <span className="text-state-pending">Switch to professional account</span> and pick <span className="text-state-pending">Creator</span></li>
+            <li>Tap <span className="text-state-pending">Switch to professional account</span> and choose <span className="text-state-pending">Creator</span></li>
         </ol>
         <p className="mt-4 text-meta text-state-pending/80">
             {/* The actual worry, answered before they ask it. */}
-            It's free, your account stays public, and nothing about your posts or
-            followers changes.
+            It is free, your account stays public, and your posts and followers do not change.
         </p>
     </div>
 );
@@ -104,7 +103,7 @@ export default function InstagramConnect({ onChanged }) {
         try {
             await api.delete("/creator/instagram");
             await load();
-            notifySuccess("Instagram disconnected — back to your own figure");
+            notifySuccess("Instagram disconnected. Your self-reported follower count is shown again");
             onChanged?.();
         } catch (e) {
             setError(formatApiError(e));
@@ -133,7 +132,7 @@ export default function InstagramConnect({ onChanged }) {
             <div data-testid={IDS.skeleton} className="rounded-xl bg-card shadow-card p-6">
                 <Skeleton className="h-3 w-40" />
                 <Skeleton className="mt-4 h-6 w-2/3" />
-                <Skeleton className="mt-6 h-12 w-48 rounded-pill" />
+                <Skeleton className="mt-6 h-12 w-48 rounded-control" />
             </div>
         );
     }
@@ -152,16 +151,16 @@ export default function InstagramConnect({ onChanged }) {
                     </p>
                     <p data-testid={IDS.status} className="mt-3 font-bold text-h3 leading-tight">
                         {connected
-                            ? "Connected — your numbers are verified."
+                            ? "Connected. Your figures are verified."
                             : stale
-                            ? "Reconnect to keep your verified numbers."
-                            : "Connect to show brands verified numbers."}
+                            ? "Reconnect to keep your figures verified."
+                            : "Connect to show brands verified figures."}
                     </p>
                 </div>
                 {connected && (
                     <span
                         data-testid={IDS.badge}
-                        className="inline-flex flex-none items-center gap-1.5 rounded-pill border border-state-approved/40 bg-state-approved-wash px-2.5 py-1 text-label text-state-approved"
+                        className="inline-flex flex-none items-center gap-1.5 rounded-chip bg-state-approved-wash px-2.5 py-1 text-label text-state-approved"
                     >
                         <BadgeCheck className="h-3.5 w-3.5" />
                         Verified
@@ -186,7 +185,7 @@ export default function InstagramConnect({ onChanged }) {
                             refresh, instead of leaving it looking broken. */}
                         {data.stats_fetched_at
                             ? `Updated ${formatDateTime(data.stats_fetched_at)}. Refreshed automatically every 12 hours.`
-                            : "Waiting for the first reading."}
+                            : "Waiting for the first update."}
                     </p>
                 </>
             )}
@@ -196,8 +195,7 @@ export default function InstagramConnect({ onChanged }) {
                     data-testid={IDS.stale}
                     className="mt-4 rounded-md border border-state-pending/30 bg-state-pending-wash px-4 py-3 text-body leading-relaxed text-state-pending"
                 >
-                    {data.stale_reason || "Instagram access lapsed."} Your self-reported
-                    figure is showing in the meantime.
+                    {data.stale_reason || "Instagram access expired."} Your self-reported follower count is shown for now.
                 </p>
             )}
 
@@ -205,9 +203,7 @@ export default function InstagramConnect({ onChanged }) {
                 <p data-testid={IDS.unavailable} className="mt-4 text-body leading-relaxed text-muted-foreground">
                     {/* Honest about why the button is dead. "Coming soon" with
                         no reason reads as broken. */}
-                    Not switched on yet — our Instagram app is with Meta for review.
-                    Your self-reported follower count is fine in the meantime, and
-                    we'll let you know the moment this opens up.
+                    Not available yet. Meta is reviewing our Instagram app. Your self-reported follower count is shown until then, and we will tell you when this opens.
                 </p>
             )}
 
@@ -231,7 +227,7 @@ export default function InstagramConnect({ onChanged }) {
                         disabled={!data.configured || busy}
                         data-testid={stale ? IDS.reconnect : IDS.connect}
                         className={
-                            "h-12 rounded-pill " +
+                            "h-12 rounded-control " +
                             // A dimmed ember button still reads as tappable.
                             // While the app is in review this is genuinely
                             // inert, so it looks inert: no brand colour, no
@@ -249,7 +245,7 @@ export default function InstagramConnect({ onChanged }) {
                             <Lock className="mr-2 h-4 w-4" />
                         )}
                         {!data.configured
-                            ? "Connect Instagram (not open yet)"
+                            ? "Connect Instagram (not available yet)"
                             : stale
                             ? "Reconnect Instagram"
                             : "Connect Instagram"}
@@ -263,7 +259,7 @@ export default function InstagramConnect({ onChanged }) {
                             onClick={refresh}
                             disabled={busy}
                             data-testid={IDS.refresh}
-                            className="h-12 rounded-pill border-input bg-transparent hover:bg-muted"
+                            className="h-12 rounded-control border-input bg-transparent hover:bg-muted"
                         >
                             {busy ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -288,10 +284,7 @@ export default function InstagramConnect({ onChanged }) {
 
             <p data-testid={IDS.scopes} className="mt-5 text-meta leading-relaxed text-muted-foreground">
                 {/* Naming the limits is the whole reason somebody says yes. */}
-                We ask Instagram for two things only: your profile basics and your
-                insights. We can't post, message, or change anything on your
-                account, and you can disconnect here whenever you like. Instagram
-                requires a Professional (Business or Creator) account.
+                We read your profile basics and your insights, and nothing else. We can't post, message or change anything on your account, and you can disconnect at any time. Instagram requires a professional (business or creator) account.
             </p>
         </div>
     );

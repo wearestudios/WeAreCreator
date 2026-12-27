@@ -46,7 +46,7 @@ export default function ReceivedEvidence({ collabId, record, className = "" }) {
             urlRef.current = URL.createObjectURL(data);
             setSrc(urlRef.current);
         } catch (err) {
-            setError(formatApiError(err) || "That photo couldn't be opened.");
+            setError(formatApiError(err) || "The photo couldn't be opened.");
         } finally {
             setLoading(false);
         }
@@ -57,7 +57,7 @@ export default function ReceivedEvidence({ collabId, record, className = "" }) {
             data-testid={IDS.evidence}
             className={`rounded-md border border-border bg-muted/40 p-3 text-meta ${className}`}
         >
-            <p className="font-medium text-foreground">The evidence it was marked received on</p>
+            <p className="font-medium text-foreground">Proof of delivery</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
                 {evidence.tracking_url && (
                     <a
@@ -77,7 +77,7 @@ export default function ReceivedEvidence({ collabId, record, className = "" }) {
                         size="sm"
                         onClick={open}
                         disabled={loading}
-                        className="rounded-full"
+                        className="rounded-control"
                     >
                         {loading ? (
                             <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -93,7 +93,7 @@ export default function ReceivedEvidence({ collabId, record, className = "" }) {
                 <div className="mt-3 aspect-[4/3] w-full max-w-sm overflow-hidden rounded-md border border-border bg-muted">
                     <img
                         src={src}
-                        alt="The parcel, as attached when the delivery was marked received"
+                        alt="The parcel, attached when the delivery was marked received"
                         data-testid={IDS.evidenceImage}
                         className="h-full w-full object-contain"
                     />

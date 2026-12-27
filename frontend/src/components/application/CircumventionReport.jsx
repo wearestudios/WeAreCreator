@@ -50,8 +50,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
             >
                 <ShieldAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
-                    This collaboration is flagged as having gone off-platform and is
-                    waiting on a review. Nothing has happened to the creator.
+                    This collaboration has been reported as off-platform work and is awaiting review. The creator's account is not affected.
                 </span>
             </p>
         );
@@ -68,7 +67,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
                 reason,
                 evidence: evidence.trim(),
             });
-            notifySuccess("Flagged. Somebody here will look at it.");
+            notifySuccess("Report sent. An admin will review it.");
             setDialogOpen(false);
             setEvidence("");
             onReported?.();
@@ -89,7 +88,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
                         className="h-12 px-5"
                     >
                         <ShieldAlert className="mr-2 h-4 w-4" />
-                        Flag as off-platform
+                        Report off-platform work
                     </Button>
                 </DialogTrigger>
                 {/* The shared dialog primitive's own grain is kept. The
@@ -100,17 +99,15 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
                     have. */}
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Flag this as off-platform</DialogTitle>
+                        <DialogTitle>Report off-platform work</DialogTitle>
                         <DialogDescription>
-                            This raises a review item and nothing else. Nobody is
-                            suspended, nothing is cancelled, and the creator is not told
-                            — an admin reads it and decides.
+                            This sends a report for review and nothing else. No one is suspended, nothing is cancelled and the creator is not told. An admin decides.
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="circumvention-reason">What happened</Label>
+                            <Label htmlFor="circumvention-reason">Type of activity</Label>
                             <select
                                 id="circumvention-reason"
                                 data-testid={IDS.reportReason}
@@ -128,7 +125,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
 
                         <div className="space-y-1.5">
                             <Label htmlFor="circumvention-evidence">
-                                What you saw, and where
+                                Describe what happened and where
                             </Label>
                             <Textarea
                                 id="circumvention-evidence"
@@ -136,13 +133,12 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
                                 rows={4}
                                 value={evidence}
                                 onChange={(e) => setEvidence(e.target.value)}
-                                placeholder="The date, the conversation, who said what. Somebody has to decide whether a creator keeps their account on this."
+                                placeholder="The date, the conversation and who said what. An admin uses this to decide about the creator's account."
                             />
                             {/* **Required, and not a formality.** A reason code
                                 on its own is not something anybody can weigh. */}
                             <p className="text-meta text-muted-foreground">
-                                A reason code alone is not enough to decide on. Say what
-                                actually happened.
+                                Please describe what happened. A reason alone is not enough for a decision.
                             </p>
                         </div>
                     </div>
@@ -163,7 +159,7 @@ export default function CircumventionReport({ collabId, actions = {}, open, onRe
                             className="min-h-[2.75rem]"
                         >
                             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Send for review
+                            Submit for review
                         </Button>
                     </DialogFooter>
                 </DialogContent>

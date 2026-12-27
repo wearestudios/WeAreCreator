@@ -28,19 +28,19 @@ import { AlertTriangle, Clock } from "lucide-react";
  */
 const TONES = {
     calm: {
-        wrap: "border-border text-muted-foreground",
+        wrap: "bg-muted text-muted-foreground",
         Icon: Clock,
     },
     due: {
-        wrap: "border-border text-foreground/80",
+        wrap: "bg-muted text-foreground",
         Icon: Clock,
     },
     overdue: {
-        wrap: "border-state-pending/30 bg-state-pending-wash text-state-pending",
+        wrap: "bg-state-pending-wash text-state-pending",
         Icon: AlertTriangle,
     },
     critical: {
-        wrap: "border-state-rejected/40 bg-state-rejected-wash text-state-rejected",
+        wrap: "bg-state-rejected-wash text-state-rejected",
         Icon: AlertTriangle,
     },
 };
@@ -70,7 +70,7 @@ export default function AgeBadge({ ageing, iconOnly = false, className = "", tes
             data-tone={ageing.tone}
             title={[ageing.label, target].filter(Boolean).join(" · ")}
             className={
-                "inline-flex max-w-full items-center gap-1.5 rounded border px-1.5 py-0.5 " +
+                "inline-flex max-w-full items-center gap-1.5 rounded-chip px-2 py-0.5 " +
                 `text-meta leading-tight ${tone.wrap} ${className}`
             }
         >

@@ -45,26 +45,26 @@ import { CONTACT as IDS } from "@/constants/testIds";
 
 /** Every word on the page, in one object, under 200. */
 const COPY = {
-    heading: "Tell us what you're planning.",
-    line: "A real person reads every message, and answers within one working day.",
+    heading: "Talk to us about a campaign",
+    line: "We reply within one working day.",
 
     nameLabel: "Your name",
     phoneLabel: "WhatsApp number",
-    phoneHelp: "With the country code, so we can reply there.",
+    phoneHelp: "Include the country code. We reply on this number.",
     emailLabel: "Email (optional)",
-    roleLabel: "Who is writing",
+    roleLabel: "You are",
     messageLabel: "What is this about?",
     send: "Send",
     sending: "Sending…",
 
-    doneHeading: "Thanks, that reached us.",
-    doneLine: "We'll reply on WhatsApp within one working day. Here is what you sent.",
+    doneHeading: "Message received",
+    doneLine: "We will reply on WhatsApp within one working day. This is what you sent.",
 };
 
 const ROLES = [
-    { value: "brand", label: "I'm a brand" },
-    { value: "creator", label: "I'm a creator" },
-    { value: "other", label: "Something else" },
+    { value: "brand", label: "A brand" },
+    { value: "creator", label: "A creator" },
+    { value: "other", label: "Other" },
 ];
 
 const MESSAGE_MAX = 2000;
@@ -81,10 +81,10 @@ const MIN_SECONDS_ON_PAGE = 3;
 
 function problemsWith(v) {
     return {
-        name: v.name.trim() ? null : "Please tell us your name.",
+        name: v.name.trim() ? null : "Enter your name.",
         whatsapp: validatePhone(v.whatsapp),
-        role: v.role ? null : "Pick the one that fits.",
-        message: v.message.trim() ? null : "Please tell us what this is about.",
+        role: v.role ? null : "Choose one.",
+        message: v.message.trim() ? null : "Enter a message.",
     };
 }
 
@@ -189,7 +189,7 @@ export default function Contact() {
         <MarketingPage
             testid={IDS.page}
             title="Contact WeAre Creators"
-            description="Talk to the people who run WeAre Creators. Send a message, or reach either founder directly on WhatsApp. We answer within one working day."
+            description="Contact the WeAre Creators team. Send a message, or reach either founder directly on WhatsApp. We reply within one working day."
             path="/contact"
         >
             <div className={`${ROW} lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]`}>
@@ -229,7 +229,7 @@ export default function Contact() {
                            vanished, which is the one thing a confirmation has
                            to rule out. */
                         <div data-testid={IDS.done}>
-                            <span className="grid h-12 w-12 place-items-center rounded-pill bg-foreground text-background">
+                            <span className="grid h-12 w-12 place-items-center rounded-control bg-foreground text-background">
                                 <Check className="h-6 w-6" aria-hidden="true" />
                             </span>
                             <h2 className="site-h3 mt-5">{COPY.doneHeading}</h2>
@@ -271,7 +271,7 @@ export default function Contact() {
                                             data-testid={IDS.role(r.value)}
                                             aria-pressed={values.role === r.value}
                                             onClick={() => setValues((v) => ({ ...v, role: r.value }))}
-                                            className={`min-h-[2.875rem] rounded-pill px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
+                                            className={`min-h-[2.875rem] rounded-control px-5 text-body font-semibold transition-colors duration-150 ${FOCUS} ${
                                                 values.role === r.value
                                                     ? "bg-foreground text-background"
                                                     : "bg-muted text-foreground hover:bg-border"

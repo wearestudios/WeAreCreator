@@ -55,7 +55,7 @@ export default function QuestionThreadsPanel({ campaignId, className = "", empty
                 Creator questions
                 {Array.isArray(threads) && (
                     <span className="text-muted-foreground">
-                        · {threads.filter((t) => t.unanswered).length} waiting
+                        · {threads.filter((t) => t.unanswered).length} unanswered
                     </span>
                 )}
             </p>
@@ -74,8 +74,8 @@ export default function QuestionThreadsPanel({ campaignId, className = "", empty
                                     {t.creator?.name || "A creator"}
                                 </span>
                                 {t.unanswered && (
-                                    <span className="ml-2 rounded-pill bg-state-pending-wash px-2 py-0.5 text-label text-foreground">
-                                        Waiting on you
+                                    <span className="ml-2 rounded-chip bg-state-pending-wash px-2 py-0.5 text-label text-foreground">
+                                        Unanswered
                                     </span>
                                 )}
                             </p>

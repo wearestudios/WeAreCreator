@@ -71,7 +71,7 @@ function Group({ field, rows }) {
  */
 export default function BriefChecklist({
     details,
-    title = "What to check",
+    title = "Checklist",
     compact = false,
     className = "",
 }) {
@@ -92,7 +92,7 @@ export default function BriefChecklist({
                         data-testid={IDS.count}
                         className="text-meta text-muted-foreground"
                     >
-                        {count} {count === 1 ? "thing" : "things"} to get right
+                        {count} {count === 1 ? "thing" : "things"} to check
                     </p>
                 )}
             </div>

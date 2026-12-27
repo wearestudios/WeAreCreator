@@ -59,9 +59,9 @@ export default function CreatorWork() {
         );
 
     const lists = [
-        { value: "now", label: "Now", count: active.length },
-        { value: "waiting", label: "Waiting", count: waitingCount },
-        { value: "finished", label: "Finished", count: (groups.completed || []).length },
+        { value: "now", label: "Active", count: active.length },
+        { value: "waiting", label: "Applied", count: waitingCount },
+        { value: "finished", label: "Completed", count: (groups.completed || []).length },
     ];
 
     return (

@@ -209,7 +209,7 @@ class TestWhichCampaignsAreOursByRule:
             server._weare_run_reason("launch", 1, 15),
             server._weare_run_reason("personal_table", 40, 15),
         ):
-            assert "our team" in reason[1]
+            assert "our team" in reason[1].lower()
             assert "approve the work" in reason[1]
             assert "cannot" not in reason[1] and "not allowed" not in reason[1]
 

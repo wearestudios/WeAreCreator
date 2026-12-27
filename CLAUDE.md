@@ -999,7 +999,7 @@ shipped, whatever the tests say.
   wall at publish. The top is the thirty-second setup; below it are the fields a
   reviewer needs, the documents, and the submit.
 - Saving is partial and submitting is not, mirroring the server exactly: `Save`
-  writes whatever is filled in, `Send for verification` demands the set. The
+  writes whatever is filled in, `Submit for verification` demands the set. The
   button is disabled when it would 409, and **`missing_fields` is rendered as a
   list** — a grey button with no explanation is how a form becomes a support
   ticket.
@@ -1025,7 +1025,7 @@ shipped, whatever the tests say.
   screen.** It used to be pure server state: it named what the *stored* profile
   was missing and never looked at the form under it, so a brand filled every
   box — Category included, two sections up the same page — and was told the
-  boxes were empty, with `Send for verification` greyed out and the Save button
+  boxes were empty, with `Submit for verification` greyed out and the Save button
   that would have made the list agree 200px away in a different section. The
   labels stay the server's, so there is still one vocabulary. And **`Send for
   verification` saves first**, because the route judges the stored profile and
@@ -1321,7 +1321,7 @@ campaigns predate the field) and `PUBLIC_CAMPAIGN_QUERY` is the one filter,
 Home, `/for-brands`, `/for-creators`, `/about`, `/contact`, the sign-in and
 sign-up pages and the 404 are React routes. `/c/{id}`, `/brands/{id}`, `/work`,
 `/influencer-marketing/{slug}` and `/survey` are rendered by the backend.
-Rebuilt December 2026 from the mockups WeAre approved ("One accent"), in the
+Rebuilt December 2026 from the mockups WeAre approved, in the
 same colours, type, cards and buttons as the signed-in app. The rejected site
 had a hero slider, a process spine, drawn illustrations, a FAQ, a comparison
 table and a beam footer. They are deleted, not unmounted.
@@ -1424,7 +1424,7 @@ previews the site-wide card. `PageMeta.jsx` says how to buy that back.
 
 `backend/public_pages.py` is the look of the server's pages: colours, type,
 menu, footer and photographs, as pure functions over strings. **It carries the
-"one accent" values a second time** because it cannot read `index.css`, so a
+look's values a second time** because it cannot read `index.css`, so a
 colour that changes there changes here too.
 
 ### Writing in
@@ -4951,9 +4951,10 @@ The URL is the state.
 
 ### The look WeAre picked, and what it replaced
 
-Rebuilt December 2026 from mockups WeAre approved ("One accent"). The console
-was a rail of twenty-three links and a table on every screen, and the verdict
-was too many details and not modern. `test_admin_console.py`,
+Rebuilt December 2026, twice. The console was a rail of twenty-three links and
+a table on every screen, and the verdict was too many details and not modern;
+the second pass is the look WeAre calls "Look 11" (see "The app's look").
+`test_admin_console.py`, `test_overview_bands.py`, `test_campaign_board.py`,
 `test_new_console_reads.py` and `NewConsole.test.jsx` hold what follows.
 
 - **A top menu, `TopNav.jsx`, with the daily work on it.** Everything else is
@@ -4961,17 +4962,27 @@ was too many details and not modern. `test_admin_console.py`,
   hide a count**: `waitingUnder` sums what is behind More onto it. On a phone
   the same sections are a sheet. The bar spans the page's own width, which is
   what fixed the logo sitting 664px in on a wide screen.
-- **Overview is six tiles, and each links to the list it counted**, with a
-  brand and a campaign filter over them. A figure no list can show is not a
-  link.
+- **Overview is six figures, a board and the tasks**, with a brand and a
+  campaign filter over them. Each figure opens the list it counted, and a
+  figure no list can show is not a link.
+- **The board has four stages** (`BOARD_STAGES`: finding creators, shoot,
+  content review, payment) and every running campaign stands in one.
+  `_board_stage` is the only decider, read by the board and by the campaign's
+  own page: short of people is always "finding creators", and after that the
+  slowest creator decides. A closed campaign stays while somebody is owed.
+  A new collaboration state has to be put in one of its lists, or a test fails.
+- **A campaign is a photograph** (`components/app/Poster.jsx` on the board,
+  `campaign/CampaignPoster.jsx` on its page), on `.poster-shade`, and a plain
+  card where it has no cover.
 - **No tables and no windowing.** `CardList.jsx` is the one list: rows of
   cards, `sort` keys instead of column headers, and each row keeps the test id
   its screen already had. Lists page or cap at the server.
 - **List and detail** (`ListDetail.jsx`) for campaigns, creators and queues:
   a row opens beside the list on a laptop and over it on a phone, and always
   offers its full page. Creators, brands and case studies are card walls.
-- **A record page is a hero, tiles, then tabs.** The shared pieces are
-  `DetailPage.jsx`, `ListDetail.jsx`, `FieldCard.jsx` and `SelectCard.jsx`.
+- **A record page is a head, a strip of figures (`StatRow`), then tabs.** The
+  shared pieces are `DetailPage.jsx`, `ListDetail.jsx`, `FieldCard.jsx` and
+  `SelectCard.jsx`.
 - **The queue and the three reviews decide in one place**, `Decision.jsx`;
   enquiries and deletion requests are `Inbox.jsx`; settings are `Stepper.jsx`.
 - **One application page, with a desk around it for staff.** The shared
@@ -5340,46 +5351,50 @@ portals dialogs into `<body>`. `test_app_type.py` holds the type.
 
 ### Type
 
-- **Geist is the app's sans and Bricolage Grotesque its title face**, both
-  self-hosted by `scripts/build-fonts.py` with metric-matched fallbacks and a
-  separate small file for the rupee sign. Every page preloads
-  the same two.
-- **Inside the scope every family token is Geist**: `--font-sans`,
-  `--font-serif`, `--font-display`, `--font-label`, so a component shared with
-  a public page changes face with no fork. A rule naming a family outside the
-  tokens would escape this, and a test refuses one.
-- **Bricolage is reachable through three classes.** `.app-title` is the
-  screen's own title (28→42px, 700, on an `h1`/`h2`, carrying no size, weight,
-  tracking or leading of its own); the files allowed to use it are
-  `TITLE_OWNERS` in the test, each with a reason. `.app-figure` is a big
-  number, tabular. `.app-name` is the name on a card, 20px.
+- **Instrument Sans is the only family**, 400 to 700, for every word, title
+  and figure. Self-hosted by `scripts/build-fonts.py` with metric-matched
+  fallbacks, and preloaded on every page. It has no rupee sign, so that one
+  glyph is a small file cut from Geist, which stands at the same height.
+- `--font-sans` is the one token and `--font-serif` points at it. A rule
+  naming a family outside the tokens fails a test.
+- **Three classes carry the hierarchy.** `.app-title` is the screen's own
+  title (28→32px, 600, on an `h1`/`h2`, carrying no size, weight, tracking or
+  leading of its own); the files allowed to use it are `TITLE_OWNERS` in the
+  test, each with a reason. `.app-figure` is a big number, 600 and tabular,
+  about 26px. `.app-name` is the name on a card, 17px.
 - Body 15px, meta 13.5px, labels 12.5px (`text-label`, sentence case). Nothing
-  below 12px and nothing lighter than 400. A heading is Geist 600 through a
+  below 12px and nothing lighter than 400. A heading is 600 through a
   `:where()` rule a class can override.
 - A shared component's eyebrow reads as a label inside the scope; app-only
   files carry none. The three IFSC/PAN inputs keep `uppercase`, and the team
   screen's one-time password keeps a monospace face, because it is read aloud.
 
-### Colour: one accent
+### Colour, lines and corners
 
-WeAre's pick. A cool near-white page (#F6F6F7), white cards, near-black ink
-(#17171A), one grey (#63636B) and the logo's own red (#FF2731), which is the
-only colour in the product. The tokens are `html[data-surface="app"]` in
-`index.css`.
+WeAre's pick, 26 December 2026: "a mix of 3 and 9" with a quiet header, after
+turning down a dark red one as looking like a hobby project. A white page, ink
+(#17171A), one grey (#63636B), hairlines instead of shadows, and the logo's own
+red (#FF2731). The tokens are `html[data-surface="app"]` in `index.css`.
 
-- **Red is a fill or a mark, with ink on it.** Ink on the red is 4.76:1; white
-  on it is 3.76:1 and fails. So a primary button is red with black words.
-- **Selected is black** (`bg-foreground text-background`), never red.
-- **A state is a word first.** Good, moving and finished are ink on the quiet
-  grey (#EFEFF1); only what is waiting or wrong carries the red tint.
-- The grey is 5.95:1 on white and 5.18:1 on the quiet fill.
-- `.app-card` carries the one soft shadow on a page. Radii are 12 / 16 / 24 /
-  30px and controls are pills.
+- **Red is the one button to press, or something late.** It is a fill or a
+  mark with ink on it: ink on the red is 4.76:1, white on it is 3.76:1 and
+  fails. Charts and progress bars are ink.
+- **Selected is black** (`bg-foreground text-background`), never red. A picked
+  row is outlined in ink on `bg-wash`.
+- **A state is a word on its own label**: green is good or booked, amber is
+  waiting, red is late or wrong, grey is everything else. Four washes, each
+  with its own dark ink (`state-*`), never the colour without the word.
+- Two fills under it: `bg-wash` (#F5F5F6) for a column or a hover, `bg-muted`
+  (#EFEFF1) for a chip, an avatar and the open menu item.
+- Three lines: `border-border` round a card, `divider` between rows, and
+  `border-line` round an outlined button. **Nothing on the page has a shadow.**
+- Corners are 14px on a card, 12 on a photograph, 10 on a button, 6 on a
+  label. **There is no pill**: `rounded-full` is for circles.
 - An admin who chose dark gets a neutral dark set.
 
 ## Design system
 
-**There is one look, "one accent", on every page, signed in or not**: see "The
+**There is one look on every page, signed in or not**: see "The
 app's look" for its colours and type. `data-surface="app"` is written on
 `<html>` in `public/index.html`, so nothing decides it per route.
 `design_guidelines.json` is the older document; where the two disagree, the
@@ -5417,7 +5432,7 @@ this scale mechanically (`text-sm` with `leading-relaxed` is body, without it
 meta; uppercase `text-xs` is an eyebrow). Inside the app's look the values are
 the ones under "The app's look".
 
-**Radii come from `--radius-*`**, 12 / 16 / 24 / 30px and a pill. `rounded` (4px) is kept for controls too small for 10px — a 16px
+**Radii come from `--radius-*`**; the values are under "The app's look". `rounded` (4px) is kept for controls too small for 10px — a 16px
 checkbox at `rounded-sm` is a circle.
 
 **Focus** is a 2px `--ring` with a 2–3px offset everywhere, and never changes
@@ -5440,7 +5455,7 @@ own list route. `test_density.py` fails any other writer, any scope outside
   including `weare_team` — and only an admin's `/auth/me` carries the key.
   localStorage (`weare:admin-density`) caches it so a table's first paint is
   right; the account wins when it lands.
-- The control is a two-button pill with `aria-pressed`, in the account menu,
+- The control is a two-button group with `aria-pressed`, in the account menu,
   for an admin only.
 
 ### The three foundations
@@ -5475,7 +5490,7 @@ sites, so a new component gets them by using the ordinary classes.
 
 ### The fonts
 
-Geist for text and Bricolage Grotesque for headings and figures, everywhere.
+Instrument Sans, everywhere.
 Self-hosted in `public/fonts/`, built by `scripts/build-fonts.py`, declared
 once at the top of `src/index.css`, with metric-matched fallbacks and a small
 separate file for the rupee sign. No font is asked for from a third party.
@@ -5732,7 +5747,7 @@ follows.
   `_brand_sees_collab`, the same line the applicant board draws.
 - **Campaigns (`/brand/campaigns`) holds every control**: pause, copy, export,
   share, save as a template. The home page holds none.
-- **Take on and No appear only where the server says so** (`can_accept`,
+- **Accept and Decline appear only where the server says so** (`can_accept`,
   `can_decline`), on the shortlist and the board alike.
 - **Posting a brief is one page of cards** with a preview beside it. What most
   briefs never touch is folded into `More` rows that say what they hold. The

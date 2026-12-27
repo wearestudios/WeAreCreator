@@ -14,12 +14,12 @@ export const PAYOUT_METHODS = [
     {
         value: "upi",
         label: "UPI",
-        hint: "Fastest. Usually the same day.",
+        hint: "Fastest, usually the same day.",
     },
     {
         value: "bank",
         label: "Bank transfer",
-        hint: "Account number and IFSC. One to two working days.",
+        hint: "Account number and IFSC. Takes one to two working days.",
     },
 ];
 

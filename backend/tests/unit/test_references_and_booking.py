@@ -405,8 +405,8 @@ def test_the_scheduled_stage_says_which_of_the_two_it_is():
     assert waiting["stage"] == agreed["stage"] == "scheduled"
     # Said as the venue's move, and readable by the brand as well as the
     # creator — "your slot" was the wrong voice for one of them.
-    assert waiting["next_action"]["label"] == "Waiting for the venue to confirm the slot"
-    assert agreed["next_action"]["label"] == "Turn up on the day"
+    assert waiting["next_action"]["label"] == "Waiting for the venue to confirm the booking"
+    assert agreed["next_action"]["label"] == "Attend on the day"
 
 
 def test_the_confirm_button_is_offered_to_the_runner_and_nobody_else():
@@ -546,6 +546,8 @@ def test_the_brands_page_carries_what_the_decision_needs():
     ["BrandDetailPage.jsx", "CreatorDetailPage.jsx", "CampaignDetailPage.jsx", "CollaborationDetailPage.jsx"],
 )
 def test_every_entity_page_prints_its_reference(page):
+    # The campaign page's head is its own file.
+    page = {"CampaignDetailPage.jsx": "campaign/CampaignPoster.jsx"}.get(page, page)
     assert "reference" in no_comments(FRONTEND / "components" / "admin" / page)
 
 

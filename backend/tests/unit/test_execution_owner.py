@@ -241,7 +241,7 @@ def test_a_brand_may_not_change_who_runs_it_at_any_status(status):
     assert err.value.detail["code"] == "managed_by_weare"
     # The refusal is the offer, not a rule quoted back: a brand reading this
     # should hear what it is getting rather than what it may not do.
-    assert "runs every campaign" in err.value.detail["message"]
+    assert "manages every campaign" in err.value.detail["message"]
 
 
 def test_resending_the_same_owner_is_not_a_change():

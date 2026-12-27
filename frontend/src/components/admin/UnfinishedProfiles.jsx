@@ -51,7 +51,7 @@ export default function UnfinishedProfiles() {
             notifySuccess(sent === 1 ? "One reminder sent." : `${sent} reminders sent.`);
             await load();
         } catch (err) {
-            notifyError(err, { fallback: "The reminders didn't go." });
+            notifyError(err, { fallback: "The reminders couldn't be sent." });
         } finally {
             setBusy(false);
         }
@@ -59,25 +59,25 @@ export default function UnfinishedProfiles() {
 
     return (
         <div data-testid={IDS.page}>
-            <PageHead title="Gone quiet">
+            <PageHead title="Inactive">
                 <QuietTabs value="unfinished" counts={{ unfinished: rows?.length }} />
             </PageHead>
             {rows && rows.length === 0 ? (
                 <ListEmptyState
                     Icon={UserRoundPen}
                     testid={IDS.empty}
-                    emptyTitle="Nobody is stuck"
-                    emptyBody="Every creator who signed up has finished their profile."
+                    emptyTitle="No incomplete profiles"
+                    emptyBody="Every creator who signed up has completed their profile."
                 />
             ) : (
                 <>
                     <div className="app-card mb-5 flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <p className="text-body-lg font-semibold">
-                                They joined and never finished their profile
+                                Signed up but did not complete their profile
                             </p>
                             <p className="text-body">
-                                Each one is reminded on WhatsApp once, by itself
+                                Each creator gets one automatic WhatsApp reminder
                             </p>
                         </div>
                         <Button
@@ -87,13 +87,13 @@ export default function UnfinishedProfiles() {
                             className="h-12 px-6"
                         >
                             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Remind now
+                            Send reminders now
                         </Button>
                     </div>
                     <QuietList
                         rows={rows?.map((r) => ({
                             id: r.user_id,
-                            name: r.name || "No name yet",
+                            name: r.name || "Name not provided",
                             sub: r.city,
                             a: r.created_at ? formatDate(r.created_at) : "Not known",
                             b: r.phone || "No number",

@@ -41,7 +41,7 @@ export default function BrandInvoices({ userId, owing, override, onChanged }) {
                 // as why we lifted it.
                 reason: on ? reason.trim() : "Override cleared",
             });
-            notifySuccess(on ? "They can post again" : "Override cleared");
+            notifySuccess(on ? "This brand can create campaigns again" : "Override cleared");
             setAsking(false);
             setReason("");
             onChanged?.();
@@ -59,17 +59,16 @@ export default function BrandInvoices({ userId, owing, override, onChanged }) {
                     data-testid={IDS.overdue}
                     className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-meta"
                 >
-                    {owing.count} invoice{owing.count === 1 ? "" : "s"} past due —{" "}
+                    {owing.count} invoice{owing.count === 1 ? "" : "s"} overdue:{" "}
                     {formatInr(owing.total || 0)}, the oldest{" "}
                     {owing.worst_days} day{owing.worst_days === 1 ? "" : "s"} over.
                     {active
-                        ? " They can still post: an override is on."
-                        : " They cannot publish new campaigns until this is settled."}
+                        ? " New campaigns are allowed: an override is on."
+                        : " New campaigns are blocked until this is settled."}
                 </p>
             ) : (
                 <p className={`${TEXT.meta} text-muted-foreground`}>
-                    Nothing overdue. Invoices are marked issued and paid on each
-                    collaboration's own page.
+                    No overdue invoices. Invoices are marked sent and paid on each collaboration's page.
                 </p>
             )}
 
@@ -83,7 +82,7 @@ export default function BrandInvoices({ userId, owing, override, onChanged }) {
                         {override.reason}
                     </p>
                     <p className={`mt-1 ${TEXT.meta} text-muted-foreground`}>
-                        {override.by_name || "Somebody"}
+                        {override.by_name || "Someone"}
                         {override.at ? ` · ${formatDateTime(override.at)}` : ""}
                     </p>
                     <Button
@@ -95,7 +94,7 @@ export default function BrandInvoices({ userId, owing, override, onChanged }) {
                         className="mt-3 min-h-[2.75rem] border-input bg-transparent sm:min-h-0"
                     >
                         {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                        Put the block back
+                        Remove override
                     </Button>
                 </div>
             )}
@@ -111,7 +110,7 @@ export default function BrandInvoices({ userId, owing, override, onChanged }) {
                     data-testid={IDS.override}
                     className="min-h-[2.75rem] border-input bg-transparent sm:min-h-0"
                 >
-                    Let them post anyway
+                    Allow new campaigns
                 </Button>
             )}
 
@@ -122,7 +121,7 @@ export default function BrandInvoices({ userId, owing, override, onChanged }) {
                         maxLength={500}
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
-                        placeholder="Why. e.g. Invoice went to the wrong address, resent today."
+                        placeholder="Reason. For example: the invoice went to the wrong address and was resent today."
                         data-testid={IDS.overrideReason}
                         className="rounded-md border-border bg-background/60 text-body focus-visible:ring-ring"
                     />
@@ -135,7 +134,7 @@ export default function BrandInvoices({ userId, owing, override, onChanged }) {
                             className="min-h-[2.75rem] bg-primary text-primary-foreground hover:bg-primary-hover sm:min-h-0"
                         >
                             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                            Lift the block
+                            Allow
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
                             Cancel

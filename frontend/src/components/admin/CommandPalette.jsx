@@ -145,7 +145,7 @@ export function CommandPalette({ triggerClassName }) {
                     aria-describedby={undefined}
                     // Anchored high rather than centred: the list grows
                     // downwards, and a centred box jumps as results arrive.
-                    className="top-[8%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-[1.875rem] border border-border bg-card p-0"
+                    className="top-[8%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-xl border border-border bg-card p-0"
                 >
                     <DialogTitle className="sr-only">Search everything</DialogTitle>
 
@@ -170,20 +170,19 @@ export function CommandPalette({ triggerClassName }) {
                                 data-testid={IDS.hint}
                                 className="px-6 py-8 text-body text-muted-foreground"
                             >
-                                Type at least {MIN_CHARS} letters. Phone numbers and ids like
-                                CR10984738 work too.
+                                Type at least {MIN_CHARS} characters. Phone numbers and IDs like CR10984738 work too.
                             </p>
                         ) : loading && !data ? (
-                            <p className="px-6 py-8 text-body text-muted-foreground">Looking…</p>
+                            <p className="px-6 py-8 text-body text-muted-foreground">Searching…</p>
                         ) : flat.length === 0 ? (
                             <p
                                 data-testid={IDS.empty}
                                 className="px-6 py-8 text-body text-muted-foreground"
                             >
-                                Nothing matches “{term}”.
+                                No results for “{term}”.
                                 {data && data.matched_phone === false && /^\+?[\d\s-]+$/.test(term)
-                                    ? " A phone number needs its last 10 digits."
-                                    : " Try a name, a business, or a campaign title."}
+                                    ? " Enter the last 10 digits of a phone number."
+                                    : " Try a name, a business or a campaign title."}
                             </p>
                         ) : (
                             (data?.groups || []).map((g) => {
@@ -243,7 +242,7 @@ export function CommandPalette({ triggerClassName }) {
                                                                 )}
                                                             </span>
                                                             {item.badge && (
-                                                                <span className="flex-none rounded-pill bg-muted px-3 py-1 text-meta">
+                                                                <span className="flex-none rounded-chip bg-muted px-3 py-1 text-meta">
                                                                     {labelFor(item.badge)}
                                                                 </span>
                                                             )}

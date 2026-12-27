@@ -53,7 +53,7 @@ export default function Login() {
         <AuthFrame
             testId="login-page"
             photo="auth-login"
-            line="Good to see you again."
+            line="WeAre Creators"
             title="Sign in"
             lead={
                 <>

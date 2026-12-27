@@ -11,7 +11,7 @@ const FOCUS =
 
 /** The round buttons at the right of the bar: bell, account, a phone's "new". */
 export const ROUND = cn(
-    "grid h-11 w-11 flex-none place-items-center rounded-pill border border-border bg-card text-foreground transition-colors duration-150 hover:bg-muted lg:h-[3.25rem] lg:w-[3.25rem]",
+    "grid h-11 w-11 flex-none place-items-center rounded-control border border-line bg-card text-foreground transition-colors duration-150 hover:bg-muted lg:h-[3.25rem] lg:w-[3.25rem]",
     FOCUS,
 );
 
@@ -44,7 +44,7 @@ export default function PlacesBar({ places, home, ownBottomAction, action, accou
 
                     <nav
                         aria-label="Main"
-                        className="hidden items-center gap-1 rounded-pill border border-border bg-card p-1 md:flex"
+                        className="hidden items-center gap-1 rounded-control border border-line bg-card p-1 md:flex"
                     >
                         {places.map((place) => {
                             const here = place.here(pathname);
@@ -55,7 +55,7 @@ export default function PlacesBar({ places, home, ownBottomAction, action, accou
                                     data-testid={place.testId}
                                     aria-current={here ? "page" : undefined}
                                     className={cn(
-                                        "flex h-11 items-center rounded-pill px-3.5 text-body font-medium transition-colors duration-150 lg:px-5",
+                                        "flex h-11 items-center rounded-control px-3.5 text-body font-medium transition-colors duration-150 lg:px-5",
                                         FOCUS,
                                         here
                                             ? "bg-foreground text-background"
@@ -81,7 +81,7 @@ export default function PlacesBar({ places, home, ownBottomAction, action, accou
                     data-bottom-bar
                     data-testid={NAV.bottomBar}
                     aria-label="Main"
-                    className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-1 rounded-pill border border-border bg-card p-1.5 shadow-lg md:hidden"
+                    className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-1 rounded-control border border-line bg-card p-1.5 shadow-lg md:hidden"
                 >
                     {places.map((place) => {
                         const here = place.here(pathname);
@@ -94,7 +94,7 @@ export default function PlacesBar({ places, home, ownBottomAction, action, accou
                                 aria-label={place.label}
                                 aria-current={here ? "page" : undefined}
                                 className={cn(
-                                    "flex h-[3.25rem] min-w-[3.25rem] flex-1 items-center justify-center gap-2 rounded-pill text-body font-semibold transition-colors duration-150",
+                                    "flex h-[3.25rem] min-w-[3.25rem] flex-1 items-center justify-center gap-2 rounded-control text-body font-semibold transition-colors duration-150",
                                     FOCUS,
                                     here
                                         ? "flex-[1.7] bg-foreground text-background"

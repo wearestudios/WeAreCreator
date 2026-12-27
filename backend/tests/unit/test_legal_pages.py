@@ -152,7 +152,7 @@ def test_the_privacy_page_states_the_brand_contact_rule():
 def test_the_privacy_page_says_the_rule_changed():
     """Somebody who read this page a year ago acted on the old answer. Silently
     correcting it leaves them believing a brand has their number."""
-    assert says(PRIVACY, "used to be different")
+    assert says(PRIVACY, "Previously, contact details were shared")
 
 
 def test_the_privacy_page_keeps_the_map_pin_off_the_brand_surface():
@@ -165,7 +165,7 @@ def test_the_privacy_page_explains_why_staff_do_see_the_number():
     """The manager's roster and daysheet carry phone numbers by design. Claiming
     nobody sees them would be the mirror-image inaccuracy of the one we just
     fixed."""
-    assert says(PRIVACY, "WeAre team running a shoot does see your number")
+    assert says(PRIVACY, "WeAre team running a shoot can see your number")
 
 
 def test_document_access_is_described_as_logged():
@@ -183,7 +183,7 @@ def test_the_terms_describe_the_draft_gate():
     where the brand's first sight of the work is after the followers'."""
     assert says(TERMS, "draft")
     assert says(TERMS, "before publishing")
-    assert says(TERMS, "asks for changes")
+    assert says(TERMS, "requests changes")
 
 
 def test_the_terms_say_a_draft_is_held_privately():
@@ -196,7 +196,7 @@ def test_the_terms_put_the_fee_before_the_shoot():
     """The positioning across the whole site is "the rate is agreed in writing
     before anyone shoots". If the terms did not say it, the marketing pages
     would be the only place it appeared."""
-    assert says(TERMS, "agreed in writing before anyone shoots")
+    assert says(TERMS, "agreed in writing before the shoot")
 
 
 def test_the_terms_say_the_creator_keeps_the_whole_fee():
@@ -245,7 +245,7 @@ def test_the_terms_describe_re_review_after_a_material_edit():
     somebody said so first — and the surprise lands at the moment they try to
     apply."""
     assert says(TERMS, "material change")
-    assert says(TERMS, "Work already accepted carries on")
+    assert says(TERMS, "Work already accepted is not affected")
 
 
 def test_the_terms_say_the_creator_keeps_ownership_despite_the_draft_step():

@@ -30,8 +30,8 @@ import { CONTACT_ROLES, OTHER_ROLE } from "@/lib/contactRoles";
 import { NEXT_PARAM, safeNext, withNext } from "@/lib/nextPath";
 
 const ROLE_OPTIONS = [
-    { value: "creator", title: "I create", line: "Find paid briefs" },
-    { value: "brand", title: "I'm a brand", line: "Post a brief" },
+    { value: "creator", title: "Creator", line: "Find paid campaigns" },
+    { value: "brand", title: "Brand", line: "Create a campaign" },
 ];
 
 export default function Signup() {
@@ -87,15 +87,15 @@ export default function Signup() {
     const nameProblem = !name.trim()
         ? `${role === "brand" ? "Brand name" : "Your name"} is required.`
         : name.trim().length < 2
-          ? "That looks too short."
+          ? "This is too short."
           : null;
     const managerNameProblem =
-        isBrand && !managerName.trim() ? "We need the name of the person running this." : null;
+        isBrand && !managerName.trim() ? "Enter the name of the person who manages the account." : null;
     // Advice, not a refusal: the server does not require a work email, and a
     // café on Gmail is a real business.
     const managerEmailProblem =
         isBrand && !byEmail && managerEmail.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(managerEmail.trim())
-            ? "That doesn't look like an email address."
+            ? "Enter a valid email address."
             : null;
     const termsProblem = !acceptedTerms ? "Accept the terms to continue." : null;
 
@@ -118,8 +118,8 @@ export default function Signup() {
     const enter = (user) => {
         notifySuccess(
             user.verification_email === "sent"
-                ? "Account created. We've emailed you a link to confirm your address."
-                : "Account created — welcome to WeAre.",
+                ? "Account created. We have emailed you a link to confirm your address."
+                : "Account created. Welcome to WeAre.",
         );
         const home =
             user?.role === "creator"
@@ -177,7 +177,7 @@ export default function Signup() {
                 testId={SIGNUP.nameInput}
                 problemTestId={SIGNUP.nameError}
                 autoComplete={isBrand ? "organization" : "name"}
-                placeholder={isBrand ? "The name people know you by" : "Priya Rao"}
+                placeholder={isBrand ? "The name your audience knows" : "Priya Rao"}
                 value={name}
                 onChange={setName}
                 problem={nameProblem}
@@ -196,7 +196,7 @@ export default function Signup() {
                         value={managerName}
                         onChange={setManagerName}
                         problem={managerNameProblem}
-                        hint="One person runs the account. Creators and our team see this name."
+                        hint="One person manages the account. Creators and our team see this name."
                         required
                     />
                     <div className={BOX}>
@@ -204,7 +204,7 @@ export default function Signup() {
                             htmlFor="manager-designation"
                             className="block px-5 pt-3 text-meta text-muted-foreground"
                         >
-                            Your role there
+                            Your role
                         </label>
                         <Select value={roleOption} onValueChange={setRoleOption}>
                             <SelectTrigger
@@ -212,7 +212,7 @@ export default function Signup() {
                                 data-testid="signup-manager-designation-input"
                                 className="h-auto rounded-xl border-0 bg-transparent px-5 pb-3 pt-0.5 text-body-lg font-medium focus:ring-0 focus:ring-offset-0 sm:text-[1.125rem]"
                             >
-                                <SelectValue placeholder="Pick one" />
+                                <SelectValue placeholder="Choose one" />
                             </SelectTrigger>
                             <SelectContent>
                                 {CONTACT_ROLES.map((r) => (
@@ -274,7 +274,7 @@ export default function Signup() {
                     className="rounded-lg bg-muted p-5 text-meta leading-relaxed text-muted-foreground"
                 >
                     <span className="mb-1 block text-body font-semibold text-foreground">
-                        One rule worth reading
+                        Working on the platform
                     </span>
                     {CIRCUMVENTION_TERMS}
                 </p>
@@ -309,8 +309,8 @@ export default function Signup() {
         <AuthFrame
             testId="signup-page"
             photo="auth-signup"
-            line="Work that's agreed before it starts."
-            title="Join WeAre"
+            line="Paid campaigns, agreed in writing"
+            title="Create your account"
             lead={
                 <>
                     Already a member?{" "}
@@ -421,7 +421,7 @@ export default function Signup() {
                                 value={phone}
                                 onChange={setPhone}
                                 problem={validatePhone(phone)}
-                                hint="So our team can reach you about a campaign."
+                                hint="Our team uses this to contact you about campaigns."
                             />
                             {agreement}
                             <AuthError>{error}</AuthError>
@@ -468,15 +468,14 @@ export default function Signup() {
                                 accept_terms: acceptedTerms,
                             })}
                             onVerified={enter}
-                            hint="We'll WhatsApp a 6-digit code to verify this number."
+                            hint="We send a 6-digit code on WhatsApp to verify this number."
                             extraTop={<>{whoFields}{agreement}</>}
                         />
                     )}
                     <MethodSwitch available={methods.whatsapp && !google} method={method} setMethod={setMethod} />
 
                     <p className="mt-6 px-1 text-meta text-muted-foreground">
-                        It's free to join. Every profile is read by a person before a pitch reaches a
-                        brand.
+                        Joining is free. Our team reviews every profile before an application reaches a brand.
                     </p>
         </AuthFrame>
     );

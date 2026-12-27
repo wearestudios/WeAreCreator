@@ -24,16 +24,16 @@ export const shareCode = (campaign) =>
 export function whyNoShareLink(campaign) {
     if (!campaign || canShare(campaign)) return null;
     if (["closed", "completed"].includes(campaign.status)) {
-        return "This campaign is over, so its link no longer opens.";
+        return "This campaign has ended, so its link no longer opens.";
     }
     if (isPrivate(campaign)) {
-        return "This campaign is invite-only, so it has no public link. Invite creators to it instead.";
+        return "This campaign is invite-only and has no public link. Invite creators instead.";
     }
     if (campaign.status === "in_progress") {
-        return "Every place is filled, so the link no longer opens.";
+        return "All places are filled, so the link no longer opens.";
     }
     if (campaign.status === "paused") {
-        return "The link is off while this campaign is paused. Resume it and the link opens again.";
+        return "The link is off while this campaign is paused. Resume the campaign to turn it back on.";
     }
     if (campaign.status === "pending_review") {
         return "The link opens once this campaign is approved.";

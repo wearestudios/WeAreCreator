@@ -76,10 +76,10 @@ export default function QueueBanner({ className = "" }) {
             <div className="min-w-0 flex-1">
                 <p data-testid={IDS.message} className="text-body leading-relaxed">
                     {blocked
-                        ? `${pending} ${pending === 1 ? "action" : "actions"} still haven't gone through. They're saved — tell the WeAre team if this doesn't clear.`
+                        ? `${pending} ${pending === 1 ? "action has" : "actions have"} not been sent yet. They are saved on this phone. Tell the WeAre team if this doesn't clear.`
                         : queued
-                          ? `${pending} saved on this phone. ${pending === 1 ? "It goes" : "They go"} through on ${pending === 1 ? "its" : "their"} own when the signal is back.`
-                          : "No signal. Carry on: check-ins are saved and sent when it is back."}
+                          ? `${pending} saved on this phone. ${pending === 1 ? "It is" : "They are"} sent automatically when you are back online.`
+                          : "You are offline. Check-ins are saved and sent when you are back online."}
                 </p>
                 {queued && (
                     <button
@@ -87,7 +87,7 @@ export default function QueueBanner({ className = "" }) {
                         onClick={retry}
                         disabled={syncing}
                         data-testid={IDS.retry}
-                        className="mt-3 inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill border border-current/30 px-4 text-label opacity-90 transition-opacity duration-200 hover:opacity-100 disabled:opacity-60"
+                        className="mt-3 inline-flex min-h-[2.75rem] items-center gap-2 rounded-control border border-current/30 px-4 text-label opacity-90 transition-opacity duration-200 hover:opacity-100 disabled:opacity-60"
                     >
                         <RefreshCw className={"h-3.5 w-3.5 " + (syncing ? "animate-spin" : "")} />
                         {syncing ? "Syncing…" : "Try now"}

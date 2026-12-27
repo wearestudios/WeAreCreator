@@ -64,7 +64,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
             const u = (raw || "").trim();
             if (!u) continue;
             if (!/^https?:\/\/.+\..+/i.test(u)) {
-                setErr("Each link has to start with https://");
+                setErr("Each link must start with https://");
                 return;
             }
             if (!clean.includes(u)) clean.push(u);
@@ -72,18 +72,18 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
         const proofCount = (proof?.items || []).length;
         if (proof?.required && proofCount === 0) {
             setErr(
-                "Add a screenshot of each story first — a story link is dead " +
-                    "within a day, so that is what gets reviewed."
+                "Add a screenshot of each story first. Story links expire " +
+                    "after 24 hours, so the screenshots are what we review."
             );
             return;
         }
         // A link is required unless the screenshots *are* the delivery.
         if (clean.length === 0 && !(proof?.link_optional && proofCount > 0)) {
-            setErr("Paste at least one link to your published post or reel.");
+            setErr("Add at least one link to your published post or reel.");
             return;
         }
         if (clean.length > 25) {
-            setErr("You can send up to 25 links at a time.");
+            setErr("You can submit up to 25 links at a time.");
             return;
         }
         setBusy(true);
@@ -93,8 +93,8 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
             });
             notifySuccess(
                 clean.length === 1
-                    ? "Sent. We'll look at it and tell you."
-                    : "Sent. We'll look at them and tell you.",
+                    ? "Submitted. We will tell you once it has been reviewed."
+                    : "Submitted. We will tell you once they have been reviewed.",
             );
             onOpenChange(false);
             onSubmitted?.();
@@ -109,7 +109,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent data-testid={IDS.dialog} className="max-w-lg">
                 <DialogHeader className="text-left">
-                    <DialogTitle className="text-h2">Send your work</DialogTitle>
+                    <DialogTitle className="text-h2">Submit content</DialogTitle>
                     <DialogDescription className="text-body text-muted-foreground">
                         {collab?.campaign_title}
                     </DialogDescription>
@@ -145,7 +145,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                                             aria-label={`Remove link ${i + 1}`}
                                             data-testid={IDS.remove(i)}
                                             onClick={() => removeAt(i)}
-                                            className="absolute right-0.5 top-0.5 grid h-11 w-11 place-items-center rounded-pill text-muted-foreground transition-colors duration-150 hover:bg-muted"
+                                            className="absolute right-0.5 top-0.5 grid h-11 w-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:bg-muted"
                                         >
                                             <XIcon className="h-3.5 w-3.5" />
                                         </button>
@@ -158,7 +158,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                             data-testid={IDS.add}
                             onClick={addRow}
                             disabled={urls.length >= 25}
-                            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-pill bg-muted px-4 text-meta font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-40"
+                            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-control bg-muted px-4 text-meta font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-40"
                         >
                             <PlusIcon aria-hidden="true" className="h-4 w-4" />
                             Add another link
@@ -189,7 +189,7 @@ export default function SubmitContentDialog({ open, onOpenChange, collab, onSubm
                         className={PRIMARY_BUTTON}
                     >
                         {busy && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                        {busy ? "Sending…" : "Send for review"}
+                        {busy ? "Sending…" : "Submit for review"}
                     </Button>
                 </form>
             </DialogContent>

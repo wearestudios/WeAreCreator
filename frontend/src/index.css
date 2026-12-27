@@ -1,12 +1,11 @@
 /* ---------------------------------------------------------------------------
  * Fonts, self-hosted
  *
- * Two families for the whole product: Geist for every word, Bricolage
- * Grotesque for a screen's title and its big figures. They are files in
- * `public/fonts/`, built by `scripts/build-fonts.py` (sources and URLs in
- * `public/fonts/README.md`), and `backend/public_pages.py` declares the same
- * ones for the pages the backend renders. The second face of each is one
- * glyph, the rupee sign, which the latin files do not carry.
+ * One family for the whole product, Instrument Sans, in `public/fonts/`, built
+ * by `scripts/build-fonts.py` (sources and URLs in `public/fonts/README.md`).
+ * `backend/public_pages.py` declares the same files for the pages the backend
+ * renders. The second face is one glyph: the family has no rupee sign, so that
+ * one is Geist's, which stands at the same height.
  *
  * Latin only, and no request leaves for a third party.
  *
@@ -17,83 +16,49 @@
  * skipped, so each stack finds the one that exists.
  * ------------------------------------------------------------------------- */
 @font-face {
-    font-family: "Geist";
+    font-family: "Instrument Sans";
     font-style: normal;
-    font-weight: 400 800;
+    font-weight: 400 700;
     font-display: swap;
-    src: url("/fonts/geist-latin.woff2") format("woff2");
+    src: url("/fonts/instrument-sans-latin.woff2") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-    font-family: "Geist";
+    font-family: "Instrument Sans";
     font-style: normal;
-    font-weight: 400 800;
+    font-weight: 400 700;
     font-display: swap;
-    src: url("/fonts/geist-rupee.woff2") format("woff2");
-    unicode-range: U+20B9;
-}
-@font-face {
-    font-family: "Bricolage Grotesque";
-    font-style: normal;
-    font-weight: 500 800;
-    font-display: swap;
-    src: url("/fonts/bricolage-grotesque-latin.woff2") format("woff2");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: "Bricolage Grotesque";
-    font-style: normal;
-    font-weight: 500 800;
-    font-display: swap;
-    src: url("/fonts/bricolage-grotesque-rupee.woff2") format("woff2");
+    src: url("/fonts/instrument-sans-rupee.woff2") format("woff2");
     unicode-range: U+20B9;
 }
 
 /* The stacks, as tokens, so a family and its fallbacks are written once and
    `tailwind.config.js` reads the same values. */
 :root {
-    --font-sans: "Geist", "Geist Fallback", "Geist Fallback Android", ui-sans-serif, system-ui,
-        -apple-system, sans-serif;
+    --font-sans: "Instrument Sans", "Instrument Sans Fallback", "Instrument Sans Fallback Android",
+        ui-sans-serif, system-ui, -apple-system, sans-serif;
     /* `font-serif` is still a class on shared components, from when headings
        were set in one. It is the same sans. */
     --font-serif: var(--font-sans);
-    --font-title: "Bricolage Grotesque", "Bricolage Fallback", "Bricolage Fallback Android", ui-sans-serif,
-        system-ui, sans-serif;
 }
 
 /* The fallbacks. Values are the build script's output; re-run it and paste
    if a font file changes. */
 
 @font-face {
-    font-family: "Geist Fallback";
+    font-family: "Instrument Sans Fallback";
     src: local("Arial"), local("ArialMT"), local("Liberation Sans");
-    size-adjust: 104.13%;
-    ascent-override: 96.51%;
-    descent-override: 28.33%;
+    size-adjust: 102.25%;
+    ascent-override: 94.86%;
+    descent-override: 24.45%;
     line-gap-override: 0%;
 }
 @font-face {
-    font-family: "Geist Fallback Android";
+    font-family: "Instrument Sans Fallback Android";
     src: local("Roboto"), local("Roboto-Regular");
-    size-adjust: 104.76%;
-    ascent-override: 95.93%;
-    descent-override: 28.16%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "Bricolage Fallback";
-    src: local("Arial"), local("ArialMT"), local("Liberation Sans");
-    size-adjust: 105.95%;
-    ascent-override: 87.77%;
-    descent-override: 25.48%;
-    line-gap-override: 0%;
-}
-@font-face {
-    font-family: "Bricolage Fallback Android";
-    src: local("Roboto"), local("Roboto-Regular");
-    size-adjust: 106.6%;
-    ascent-override: 87.24%;
-    descent-override: 25.33%;
+    size-adjust: 102.88%;
+    ascent-override: 94.29%;
+    descent-override: 24.3%;
     line-gap-override: 0%;
 }
 
@@ -198,6 +163,7 @@
         /* The alpha base for the classes that still carry one at the call
          * site (`hover:border-tint/30`). A warm ink rather than navy, so an
          * alpha of it sits in the same family as the hairline. */
+        --line: var(--input);
         --tint: 36 20% 18%;
         --scrim: 217 40% 20%;
 
@@ -224,6 +190,7 @@
         --radius-sm: 10px;
         --radius-md: 14px;
         --radius-control: var(--radius-md);
+        --radius-chip: 6px;
         --control-h: 2.25rem;
         --control-h-sm: 2rem;
         --radius-lg: 20px;
@@ -279,6 +246,7 @@
         --input: 217 44% 18%;
         --ring: 357.2 100% 57.6%;
 
+        --line: var(--input);
         --tint: 0 0% 100%;
         --scrim: 217 70% 4%;
 
@@ -298,40 +266,42 @@
         --radius-sm: 4px;
         --radius-md: 6px;
         --radius-control: var(--radius-md);
+        --radius-chip: 6px;
         --radius-lg: 8px;
         --radius-xl: 8px;
         --radius: var(--radius-lg);
     }
 
     /* -----------------------------------------------------------------
-     * One accent: the whole product
+     * The look of the whole product
      *
-     * WeAre's pick, December 2026. A cool near-white ground, white cards,
-     * near-black ink and the logo's own red, which is the only colour in
-     * the product, public pages included: `html[data-surface="app"]` is in
-     * the markup of every page.
+     * WeAre's pick, December 2026 ("Look 11"). A white page, near-black ink,
+     * thin grey lines, photographs, and the logo's own red. Public pages
+     * included: `html[data-surface="app"]` is in the markup of every page.
      *
-     *   - **Red is a fill or a mark, with ink on it.** #17171A on #FF2731 is
-     *     4.76:1; white on it is 3.76:1 and fails. A red *word* is
-     *     `--accent-ink`, as on the public site.
-     *   - **Selected is black, never red**: `bg-foreground text-background`.
-     *     Red means "do this" or "look here", and a selected tab is neither.
-     *   - **A state is a word first.** The good, the moving and the finished
-     *     are ink on the quiet grey; only what is waiting on somebody or has
-     *     gone wrong carries the red tint. Five coloured chips down a list is
-     *     the noise this look replaced.
+     *   - **A line, not a shadow.** The page and the cards on it are both
+     *     white, so a card is its hairline. `--shadow-card` draws that line
+     *     without taking a pixel of layout.
+     *   - **Red is the one button to press, and anything late.** With ink on
+     *     it: #17171A on #FF2731 is 4.76:1, white on it is 3.76:1 and fails.
+     *     A red *word* is `--accent-ink`.
+     *   - **Selected is grey or underlined, never red filled.**
+     *   - **A state has one of four washes and always its word**: grey for
+     *     moving or finished, amber for waiting on somebody, green for
+     *     approved or paid, red for late or declined.
      * ----------------------------------------------------------------- */
     html[data-surface="app"] {
-        --background: 240 5.9% 96.7%; /* #F6F6F7 */
+        --background: 0 0% 100%;
         --card: 0 0% 100%;
         --popover: 0 0% 100%;
         --muted: 240 6.7% 94.1%; /* #EFEFF1 */
         --secondary: 240 6.7% 94.1%;
-        --wash: 240 9.1% 97.8%; /* #F9F9FA */
-        --card-elevated: 240 9.1% 97.8%;
-        --border: 240 6.4% 90.8%; /* #E6E6E9 */
-        --divider: 240 6.7% 94.1%;
-        --input: 240 5% 84%;
+        --wash: 240 5.3% 96.3%; /* #F5F5F6 */
+        --card-elevated: 240 5.3% 96.3%;
+        --border: 240 6.9% 88.6%; /* #E0E0E4 */
+        --divider: 240 7.7% 92.4%; /* #EAEAED */
+        --input: 240 3.5% 55.7%; /* #8A8A92, 3.43:1: a field is found by its line */
+        --line: 240 5.9% 80%; /* #C9C9CF, round a white button */
         --heading: 240 6.1% 9.6%; /* #17171A, 17.89:1 on white */
         --foreground: 240 6.1% 9.6%;
         --card-foreground: 240 6.1% 9.6%;
@@ -346,26 +316,27 @@
         --primary-hover: 357 100% 66%;
         --ring: 240 6.1% 9.6%;
         --tint: 240 6.1% 9.6%;
-        --scrim: 240 10% 12%;
+        --scrim: 240 8% 7.6%;
         --chart-quiet: 240 7.4% 89.4%; /* #E2E2E6, a bar that is not the point */
         --state-progress: 240 6.1% 9.6%;
         --state-progress-wash: 240 6.7% 94.1%;
-        --state-pending: 356.7 73.5% 36%;
-        --state-pending-wash: 357.2 100% 95.5%;
-        --state-approved: 240 6.1% 9.6%;
-        --state-approved-wash: 240 6.7% 94.1%;
-        --state-rejected: 356.6 73.5% 40%;
-        --state-rejected-wash: 357.2 100% 93.5%;
-        --state-done: 240 3.9% 38%;
+        --state-pending: 43.4 100% 14.5%; /* #4A3300 on #FBEBC8, 10.1:1 */
+        --state-pending-wash: 41.2 86.4% 88.4%;
+        --state-approved: 145 68.6% 13.7%; /* #0B3B22 on #DDF0E2, 10.6:1 */
+        --state-approved-wash: 135.8 38.8% 90.4%;
+        --state-rejected: 356.2 80.9% 30.8%; /* #8E0F17 on #FFDBDC, 7.4:1 */
+        --state-rejected-wash: 358.3 100% 92.9%;
+        --state-done: 240 3.9% 35%;
         --state-done-wash: 240 6.7% 94.1%;
-        --radius-sm: 12px;
-        --radius-md: 16px;
-        --radius-control: 9999px;
+        --radius-sm: 8px;
+        --radius-md: 10px;
+        --radius-control: 10px;
+        --radius-chip: 6px;
         --control-h: 2.75rem;
         --control-h-sm: 2.25rem;
-        --radius-lg: 24px;
-        --radius-xl: 30px;
-        --shadow-card: 0 1px 2px rgb(20 20 30 / 0.05), 0 10px 28px rgb(20 20 30 / 0.05);
+        --radius-lg: 12px;
+        --radius-xl: 14px;
+        --shadow-card: 0 0 0 1px hsl(var(--border));
     }
     /* The same look at night, for an admin who chose it. Neutral rather than
      * navy, so the one accent stays the only colour here too. */
@@ -379,7 +350,8 @@
         --card-elevated: 240 5% 15%;
         --border: 240 5% 20%;
         --divider: 240 5% 17%;
-        --input: 240 5% 28%;
+        --input: 240 5% 46%;
+        --line: 240 5% 34%;
         --heading: 240 9% 96%;
         --foreground: 240 9% 96%;
         --card-foreground: 240 9% 96%;
@@ -395,15 +367,14 @@
         --chart-quiet: 240 5% 26%;
         --state-progress: 240 9% 96%;
         --state-progress-wash: 240 5% 20%;
-        --state-pending: 357 100% 78%;
-        --state-pending-wash: 357 50% 18%;
-        --state-approved: 240 9% 96%;
-        --state-approved-wash: 240 5% 20%;
+        --state-pending: 42 90% 72%;
+        --state-pending-wash: 40 45% 17%;
+        --state-approved: 142 45% 74%;
+        --state-approved-wash: 145 30% 16%;
         --state-rejected: 357 100% 74%;
         --state-rejected-wash: 357 60% 20%;
         --state-done: 240 5% 70%;
         --state-done-wash: 240 5% 20%;
-        --shadow-card: none;
     }
 
     /* -----------------------------------------------------------------
@@ -469,7 +440,7 @@
          * overflows at phone width. */
         --text-eyebrow: 11px;
         --tracking-eyebrow: 0.18em;
-        /* The app's label: sentence case, Geist 600, never tracked. What
+        /* The app's label: sentence case, 600, never tracked. What
          * the eyebrow is inside `[data-surface="app"]`. */
         --text-label: 12.5px;
         --text-meta: 14px;
@@ -560,7 +531,7 @@
      * one look; it stays an attribute because the light and dark sets below
      * are written against it.
      *
-     * There is one sans. Bricolage Grotesque is reachable only through
+     * There is one face. A size is what tells a title from a line of text:
      * `.app-title`, the one title a screen may carry, `.app-figure`, its big
      * numbers, `.app-name`, and the public site's `.site-h1` to `.site-h3`.
      * Body 15px, meta 13.5px, labels 12.5px: nothing is set below 12px or
@@ -576,7 +547,7 @@
         --text-h2: clamp(1.375rem, 1.27rem + 0.44vw, 1.625rem); /* 22 → 26px */
         --text-h1: clamp(1.625rem, 1.47rem + 0.66vw, 2rem); /* 26 → 32px */
     }
-    /* A heading inside the app is Geist semibold. `:where` keeps this at one
+    /* A heading is semibold. `:where` keeps this at one
      * class of specificity, so `.app-title` and any weight utility on the
      * element still win over it. */
     [data-surface="app"] :where(h1, h2, h3, h4, h5) {
@@ -599,61 +570,52 @@
 
 @layer components {
     /* **The one title on an app screen**: the page's or the campaign's own,
-     * in Bricolage Grotesque at 28px or more. Its size is set here rather
-     * than by a utility so the floor is structural: an element carrying
-     * `app-title` carries no `text-*` size, and a test holds that. */
+     * at 28px or more. Its size is set here rather than by a utility so the
+     * floor is structural: an element carrying `app-title` carries no
+     * `text-*` size, and a test holds that. */
     .app-title {
-        font-family: var(--font-title);
-        font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.625rem); /* 28 → 42px */
-        font-weight: 700;
-        line-height: 1.02;
-        letter-spacing: -0.035em;
-        font-optical-sizing: auto;
-        font-variation-settings: normal;
+        font-size: clamp(1.75rem, 1.65rem + 0.45vw, 2rem); /* 28 → 32px */
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
     }
-    /* The public pages' three sizes, in the same title face. A headline, a
-     * section or a big card, and an ordinary card. On an h1, h2 or h3, and
-     * they carry their own size, weight and leading. */
+    /* The public pages' three sizes: a headline, a section or a big card, and
+     * an ordinary card. On an h1, h2 or h3, and they carry their own size,
+     * weight and leading. */
     .site-h1,
     .site-h2,
     .site-h3 {
-        font-family: var(--font-title);
-        font-weight: 700;
-        font-optical-sizing: auto;
-        font-variation-settings: normal;
+        font-weight: 600;
         text-wrap: balance;
     }
     .site-h1 {
-        font-size: clamp(2.625rem, 5.8vw, 5.25rem); /* 42 → 84px */
-        line-height: 0.98;
-        letter-spacing: -0.04em;
+        font-size: clamp(2.5rem, 5.3vw, 4.75rem); /* 40 → 76px */
+        line-height: 1.02;
+        letter-spacing: -0.03em;
     }
     .site-h2 {
-        font-size: clamp(2.125rem, 4.2vw, 3.75rem); /* 34 → 60px */
-        line-height: 1;
-        letter-spacing: -0.035em;
+        font-size: clamp(1.75rem, 2.4vw, 2.125rem); /* 28 → 34px */
+        line-height: 1.12;
+        letter-spacing: -0.02em;
     }
     .site-h3 {
-        font-size: clamp(1.75rem, 2.9vw, 2.625rem); /* 28 → 42px */
-        line-height: 1.04;
-        letter-spacing: -0.03em;
+        font-size: clamp(1.25rem, 1.6vw, 1.5rem); /* 20 → 24px */
+        line-height: 1.2;
+        letter-spacing: -0.015em;
     }
     /* A figure somebody reads as a number: a stat, a fee, a count. The size
      * is the caller's. */
     .app-figure {
-        font-family: var(--font-title);
-        font-weight: 700;
-        letter-spacing: -0.035em;
+        font-weight: 600;
+        letter-spacing: -0.02em;
         font-variant-numeric: tabular-nums;
-        font-variation-settings: normal;
     }
     /* The name on a card: a campaign, a person, a brand. */
     .app-name {
-        font-family: var(--font-title);
-        font-size: 1.25rem;
+        font-size: 1.0625rem;
         font-weight: 600;
-        letter-spacing: -0.015em;
-        line-height: 1.2;
+        letter-spacing: -0.01em;
+        line-height: 1.3;
     }
     /* The creator's menu floats over the foot of a phone. Whatever page it is
      * on, the last thing on that page has to scroll clear of it. */
@@ -663,8 +625,7 @@
         }
     }
 
-    /* The app's card, and the one shadow on a page rather than on something
-     * floating: soft enough to lift white off near-white and no more. */
+    /* The app's card: white on white, so its edge is a hairline. */
     .app-card {
         background: hsl(var(--card));
         color: hsl(var(--card-foreground));
@@ -680,12 +641,23 @@
 
     /* Behind words set over a photograph: white needs 4.5:1 on whatever the
      * picture is of, so the top and the foot are dark enough by themselves. */
+    /* A photograph that runs into the ink of the card it heads. */
+    .poster-shade {
+        background: linear-gradient(
+            to bottom,
+            hsl(var(--scrim) / 0.12),
+            hsl(var(--scrim) / 0.3) 40%,
+            hsl(var(--scrim) / 0.8) 72%,
+            hsl(var(--scrim))
+        );
+    }
     .shoot-shade {
         background: linear-gradient(
             to bottom,
-            hsl(var(--scrim) / 0.55),
-            hsl(var(--scrim) / 0.2) 40%,
-            hsl(var(--scrim) / 0.85)
+            hsl(var(--scrim) / 0.58),
+            hsl(var(--scrim) / 0.06) 34%,
+            hsl(var(--scrim) / 0.66) 62%,
+            hsl(var(--scrim) / 0.92)
         );
     }
 

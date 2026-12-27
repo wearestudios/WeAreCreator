@@ -198,7 +198,7 @@ class TestManagedByDefault:
             user, _ = await _brand(db)
             out = await server.create_brand_campaign(_post(), user)
             assert out["managed_note"] == server.MANAGED_BY_DEFAULT_SENTENCE
-            assert "end to end" in out["managed_note"]
+            assert "from start to finish" in out["managed_note"]
             # And the refund promise, which is the other half of what they are
             # being asked to trust at exactly this moment.
             assert out["refund_terms"] == server.REFUND_POLICY_TERMS
@@ -824,7 +824,7 @@ class TestRefundEligibility:
         assert out["eligible"] is True
         assert out["state"] == "eligible"
         assert out["reason"] == (
-            "Underfilled by 3; brand rejected 0 of 5 shortlisted — refund eligible."
+            "Short by 3. The brand declined 0 of 5 shortlisted creators. Eligible for a refund."
         )
 
     def test_rejecting_every_shortlisted_creator_forfeits_it(self):
@@ -834,7 +834,7 @@ class TestRefundEligibility:
         )
         assert out["eligible"] is False
         assert out["state"] == "forfeited"
-        assert "would have filled at 5 of 5" in out["reason"]
+        assert "could have filled 5 of 5" in out["reason"]
 
     def test_the_middle_is_answered_by_the_same_question(self):
         # **The case the policy's two examples do not name**, and the reason
@@ -900,7 +900,7 @@ class TestTheRefundDecision:
             _, campaign = await self._closed_short(db)
             out = await server.read_campaign_refund(str(campaign["_id"]), ADMIN)
             assert out["state"] == "eligible"
-            assert "Underfilled by 3" in out["reason"]
+            assert "Short by 3" in out["reason"]
             assert out["campaign_fee"] == 25000
 
         run(body)
@@ -1063,7 +1063,7 @@ class TestTheRefundDecision:
                 {"event": "campaign_fee_decision"}
             ).to_list(length=10)
             assert len(told) == 1
-            assert "Underfilled by 3" in told[0]["body"]
+            assert "Short by 3" in told[0]["body"]
 
             # The claim is the write, so a second pass sends nothing.
             await server._raise_refund_decision(
@@ -1101,7 +1101,7 @@ class TestTheRefundDecision:
         terms = server._build_terms({"title": "Tasting"}, {}, payout_default=server.CREATOR_PAYOUT_DAYS)
         assert terms["refund_terms"] == server.REFUND_POLICY_TERMS
         assert "refundable" in server.REFUND_POLICY_TERMS
-        assert "turn down" in server.REFUND_POLICY_TERMS
+        assert "declined" in server.REFUND_POLICY_TERMS
 
 
 # ---------------------------------------------------------------------------

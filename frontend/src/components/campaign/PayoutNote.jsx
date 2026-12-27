@@ -58,7 +58,7 @@ export function PayoutDue({ dueAt, className = "" }) {
 export default function PayoutNote({
     campaign,
     dueAt = null,
-    title = "When you are paid",
+    title = "Payment",
     className = "",
 }) {
     if (!campaign) return null;
@@ -84,9 +84,9 @@ export default function PayoutNote({
             <p className="flex items-center gap-2 text-body-lg font-semibold">
                 <BadgeIndianRupee className="h-4 w-4" />
                 {barter
-                    ? "What you get"
+                    ? "You receive"
                     : isTravelOnly(campaign)
-                      ? "When your allowance is paid"
+                      ? "Travel allowance payment"
                       : title}
             </p>
 

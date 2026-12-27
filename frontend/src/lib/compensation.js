@@ -26,22 +26,22 @@ export const ALL_COMPENSATION_OPTIONS = [
     {
         value: "fixed",
         label: "Fixed fee",
-        blurb: "The budget below is what each creator is paid.",
+        blurb: "The amount below is what each creator is paid.",
     },
     {
         value: "negotiated",
         label: "Negotiated",
-        blurb: "A guide price. You agree the real number with each creator.",
+        blurb: "A guide fee. The final fee is agreed with each creator.",
     },
     {
         value: "travel",
         label: "Travel allowance",
-        blurb: "No fee — each creator is paid a set amount for getting there.",
+        blurb: "No fee. Each creator is paid a set amount for travel.",
     },
     {
         value: "barter",
         label: "Barter",
-        blurb: "No fee — a meal, a stay or a product. Say what it is below.",
+        blurb: "No fee. The creator receives a meal, a stay or a product.",
     },
 ];
 

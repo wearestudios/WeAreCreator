@@ -236,7 +236,7 @@ function ReviewQueue({ config, onChanged }) {
             const failed = data.failed?.length || 0;
             notifySuccess(
                 failed
-                    ? `${done} done, ${failed} couldn't be — ${data.failed[0].error}`
+                    ? `${done} completed, ${failed} failed: ${data.failed[0].error}`
                     : `${done} ${bulk === "approve" ? "approved" : "rejected"}`,
             );
             setSelected(new Set());
@@ -244,7 +244,7 @@ function ReviewQueue({ config, onChanged }) {
             await load();
             onChanged?.();
         } catch (err) {
-            notifyError(err, { fallback: "That batch couldn't be sent." });
+            notifyError(err, { fallback: "The batch couldn't be submitted." });
         } finally {
             setBulkBusy(false);
         }
@@ -312,7 +312,7 @@ function ReviewQueue({ config, onChanged }) {
                         disabled={approvableIds.length === 0}
                         title={
                             approvableIds.length === 0
-                                ? "Everything selected is already live and awaiting a spot check — clear those one at a time."
+                                ? "Everything selected is already live. Check those one at a time."
                                 : undefined
                         }
                         data-testid={BULK.approve}
@@ -456,30 +456,22 @@ function ReviewQueue({ config, onChanged }) {
                 }
                 description={
                     bulk === "reject"
-                        ? `All ${selected.size} are told the same reason, and each decision is recorded separately.`
+                        ? `All ${selected.size} receive the same reason, and each decision is recorded separately.`
                         : // **The skipped ones are named, not silently dropped.**
                           // Ticking six and being told six went through when
                           // four did is the shape of this that costs somebody
                           // an afternoon of believing the queue is clear.
                           [
-                              `All ${bulkIds.length} go through one at a time, each one recorded and each person told.`,
+                              `All ${bulkIds.length} are processed one at a time. Each decision is recorded and each person is told.`,
                               bulkSkipped
-                                  ? `${bulkSkipped} of the ${selected.size} selected ${
-                                        bulkSkipped === 1 ? "is" : "are"
-                                    } already live and awaiting a spot check — ${
-                                        bulkSkipped === 1 ? "it is" : "they are"
-                                    } left out, because approving ${
-                                        bulkSkipped === 1 ? "it" : "them"
-                                    } is not a thing that can happen. Clear ${
-                                        bulkSkipped === 1 ? "it" : "them"
-                                    } one at a time.`
+                                  ? `${bulkSkipped} of the ${selected.size} selected ${bulkSkipped === 1 ? "is" : "are"} already live, so ${bulkSkipped === 1 ? "it is" : "they are"} not included. Check ${bulkSkipped === 1 ? "it" : "them"} one at a time.`
                                   : null,
                           ]
                               .filter(Boolean)
                               .join(" ")
                 }
                 requireReason={bulk === "reject"}
-                placeholder="What should they all know?"
+                placeholder="Message to everyone selected"
                 confirmLabel={bulk === "reject" ? config.rejectLabel : config.approveLabel}
                 onSubmit={runBulk}
             />
@@ -521,7 +513,7 @@ export function CreatorReviews({ onChanged }) {
                 endpoint: "/admin/creators/pending",
                 title: "New creators",
                 clearTitle: "No new creators",
-                emptyText: "Every creator who finished signing up has an answer.",
+                emptyText: "All new creators have been reviewed.",
                 idOf: (r) => r.user_id,
                 // **Where the whole record is.** A queue row is a summary and
                 // a peek is a preview; neither carries everything a decision
@@ -534,15 +526,15 @@ export function CreatorReviews({ onChanged }) {
                 // You cannot check a creator without looking at their feed.
                 extra: (r) => ({ link: instagramLink(r, IDS.instagram(r.user_id)) }),
                 approveLabel: "Verify",
-                rejectLabel: "Turn down",
+                rejectLabel: "Decline",
                 approvePath: (r) => `/admin/creators/${r.user_id}/approve`,
                 rejectPath: (r) => `/admin/creators/${r.user_id}/reject`,
                 approvedMessage: (r) => `${r.name || "Creator"} verified`,
                 rejectedMessage: (r) => `${r.name || "Creator"} rejected`,
-                rejectKicker: "Turn down creator",
-                rejectTitle: (r) => `Turn down ${r.name || "this creator"}?`,
+                rejectKicker: "Decline creator",
+                rejectTitle: (r) => `Decline ${r.name || "this creator"}?`,
                 rejectDescription:
-                    "They're told why, and campaigns stay closed to them until we approve. They can fix their profile and come back.",
+                    "The creator is told why and can't apply to campaigns until approved. They can update their profile and resubmit.",
             }}
         />
     );
@@ -561,7 +553,7 @@ export function CampaignReviews({ onChanged }) {
                 endpoint: "/admin/campaigns/pending",
                 title: "Campaigns to check",
                 clearTitle: "No campaigns to check",
-                emptyText: "Nothing submitted for review.",
+                emptyText: "No campaigns are waiting for review.",
                 idOf: (r) => r.id,
                 href: (r) => `/admin/campaigns/${r.id}`,
                 since: (r) => r.submitted_for_review_at || r.created_at,
@@ -573,7 +565,7 @@ export function CampaignReviews({ onChanged }) {
                 // What changes the answer, said above the brief.
                 noteFor: (r) =>
                     r.auto_published
-                        ? "This brand's campaigns go live on their own. Nobody has read this one yet."
+                        ? "This brand's campaigns are published without review. This one has not been checked yet."
                         : r.brand_verified
                           ? null
                           : "Verify the brand first, then this can go live",
@@ -586,7 +578,7 @@ export function CampaignReviews({ onChanged }) {
                         <span
                             data-testid={TRUST.autoBadge(r.id)}
                             className="flex-none"
-                            title="This brand publishes on submission. The brief is live; this is the read after the fact."
+                            title="This brand's campaigns go live without approval. This one is already live and has not been checked yet."
                         >
                             <StatusTag state="open" label="Live" chip />
                         </span>
@@ -600,36 +592,36 @@ export function CampaignReviews({ onChanged }) {
                 altPrimary: (r) =>
                     r.auto_published
                         ? {
-                              label: "Looks fine",
+                              label: "Mark as checked",
                               path: `/admin/campaigns/${r.id}/spot-check`,
-                              message: `“${r.title}” spot-checked`,
+                              message: `“${r.title}” marked as checked`,
                               testid: TRUST.spotCheck,
                               // Reject still works and is the right door, but
                               // on this row it does something different from
                               // what "Send back" means on the others: it takes
                               // a brief off the feed that creators can see now.
-                              rejectLabel: "Pull it down",
+                              rejectLabel: "Unpublish",
                           }
                         : null,
                 approveLabel: "Approve and publish",
-                rejectLabel: "Send back",
+                rejectLabel: "Request changes",
                 approvePath: (r) => `/admin/campaigns/${r.id}/approve`,
                 rejectPath: (r) => `/admin/campaigns/${r.id}/reject`,
                 approvedMessage: (r) => `“${r.title}” is live`,
-                rejectedMessage: (r) => `“${r.title}” sent back to the brand`,
-                rejectKicker: "Send back",
+                rejectedMessage: (r) => `“${r.title}” returned to the brand`,
+                rejectKicker: "Request changes",
                 rejectTitle: (r) =>
                     r?.auto_published
-                        ? `Pull “${r.title}” off the feed?`
-                        : `Send “${r.title}” back?`,
+                        ? `Unpublish “${r.title}”?`
+                        : `Return “${r.title}” to the brand?`,
                 rejectDescription: (r) =>
                     r?.auto_published
                         ? // Said plainly, because this is the one row where
                           // the button's ordinary meaning understates it:
                           // creators can see this brief right now, and some
                           // may already have pitched on it.
-                          "This campaign is live. Pulling it down takes it off the feed and returns it to the brand as a draft with your reason attached. Anyone looking at it will stop seeing it."
-                        : "It returns to the brand as a draft with your reason attached, so they can fix it and submit again.",
+                          "This campaign is live. Unpublishing removes it from the feed and returns it to the brand as a draft with your reason."
+                        : "It returns to the brand as a draft with your reason, so they can correct it and resubmit.",
             }}
         />
     );
@@ -650,7 +642,7 @@ export function BrandReviews({ onChanged }) {
                 filter: (r) => r.verification_state !== "rejected",
                 title: "New brands",
                 clearTitle: "No new brands",
-                emptyText: "Every brand that signed up has an answer.",
+                emptyText: "All new brands have been reviewed.",
                 idOf: (r) => r.user_id,
                 // The GST number, the registered address and the documents
                 // themselves all live on the brand's page. Deciding without
@@ -665,15 +657,15 @@ export function BrandReviews({ onChanged }) {
                         ? "Their campaigns cannot go live until you verify them"
                         : null,
                 approveLabel: "Verify",
-                rejectLabel: "Turn down",
+                rejectLabel: "Decline",
                 approvePath: (r) => `/admin/brands/${r.user_id}/verify`,
                 rejectPath: (r) => `/admin/brands/${r.user_id}/reject`,
                 approvedMessage: (r) => `${r.business_name || "Brand"} verified`,
                 rejectedMessage: (r) => `${r.business_name || "Brand"} rejected`,
-                rejectKicker: "Turn down brand",
-                rejectTitle: (r) => `Turn down ${r.business_name || "this brand"}?`,
+                rejectKicker: "Decline brand",
+                rejectTitle: (r) => `Decline ${r.business_name || "this brand"}?`,
                 rejectDescription:
-                    "They're told why, and any campaigns of theirs waiting for review go back to draft. They can fix it and reapply.",
+                    "The brand is told why, and any campaigns waiting for review return to draft. They can correct their details and resubmit.",
             }}
         />
     );

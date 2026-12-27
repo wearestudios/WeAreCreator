@@ -39,10 +39,10 @@ const WHO = {
 };
 
 const SOURCE = {
-    in_app: "In the app",
-    recorded_offline: "Agreed offline, recorded here",
+    in_app: "On the platform",
+    recorded_offline: "Agreed offline and recorded here",
     admin_adjustment: "Admin adjustment",
-    backfill: "Backfilled",
+    backfill: "Recorded later",
 };
 
 // The card on a creator's dashboard has room for the latest few; the full
@@ -90,7 +90,7 @@ export default function NegotiationHistory({ negotiation, compact = false, class
                             <p className="text-xs text-muted-foreground">
                                 {e.recorded_before_tracking ? (
                                     <span data-testid={IDS.backfilled(i)}>
-                                        Recorded before history tracking
+                                        Recorded before fee history was kept
                                     </span>
                                 ) : (
                                     formatDateTime(e.at)

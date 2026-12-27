@@ -31,7 +31,7 @@ export default function BrandResults() {
                 {!data && !error && (
                     <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {[0, 1, 2].map((i) => (
-                            <Skeleton key={i} className="aspect-[5/4] rounded-[1.75rem]" />
+                            <Skeleton key={i} className="aspect-[5/4] rounded-xl" />
                         ))}
                     </div>
                 )}
@@ -44,7 +44,7 @@ export default function BrandResults() {
                                 <Link
                                     to={`/brand/campaigns/${c.id}/results`}
                                     data-testid={IDS.campaign(c.id)}
-                                    className={cn("block rounded-[1.75rem]", FOCUS)}
+                                    className={cn("block rounded-xl", FOCUS)}
                                 >
                                     <BriefPhoto campaign={c} when={c.id === latest ? "Latest" : null}>
                                         <p className="text-h3 font-bold leading-tight">{c.title}</p>
@@ -66,7 +66,7 @@ export default function BrandResults() {
                         <BarChart3 className="h-7 w-7" aria-hidden="true" />
                         <p className="app-name">No results yet</p>
                         <p className="max-w-md text-body text-muted-foreground">
-                            Views, shares and what each creator did show up here once posts are live.
+                            Views, shares and results by creator appear here once posts are live.
                         </p>
                     </div>
                 )}

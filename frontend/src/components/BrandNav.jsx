@@ -60,14 +60,14 @@ export default function BrandNav({ user, onLogout }) {
                 <Link
                     to="/campaigns/new"
                     data-testid="nav-post-campaign"
-                    aria-label="Post a brief"
+                    aria-label="Create campaign"
                     className={cn(
                         ROUND,
                         "border-primary bg-primary text-primary-foreground hover:bg-primary/90 lg:flex lg:w-auto lg:items-center lg:gap-2 lg:px-6",
                     )}
                 >
                     <Plus className="h-5 w-5 flex-none" aria-hidden="true" />
-                    <span className="hidden text-body font-semibold lg:inline">Post a brief</span>
+                    <span className="hidden text-body font-semibold lg:inline">Create campaign</span>
                 </Link>
             }
             account={<AccountMenu user={user} links={LINKS} onLogout={onLogout} className={ROUND} />}

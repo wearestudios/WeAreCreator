@@ -417,8 +417,7 @@ def finalise(
     if mentions_barter(text):
         fields["compensation_type"] = None
         notices.append(
-            "Your description sounds like barter. Choose how this brief pays below — "
-            "we never pick barter for you."
+            "Your description mentions barter. Choose the payment type for this campaign below."
         )
     else:
         fields["compensation_type"] = "fixed"
@@ -436,7 +435,7 @@ def finalise(
     if "creators_needed" not in fields:
         missing.append("how many creators")
     if missing:
-        notices.append("Add " + " and ".join(missing) + " — the description didn't say, so we left them for you.")
+        notices.append("Add " + " and ".join(missing) + ". The description did not include this.")
     return {"fields": fields, "notices": notices, "dropped": dropped}
 
 

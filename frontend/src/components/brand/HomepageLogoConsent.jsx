@@ -40,11 +40,11 @@ export default function HomepageLogoConsent({ block, checked, onChange }) {
     let pending = null;
     if (checked && !eligible) {
         if (!approved) {
-            pending = "We will add it once someone here has checked it over.";
+            pending = "Our team will review it before it is shown.";
         } else if (!campaignsRun) {
             pending =
-                "It goes up once your first campaign is finished — the wall is " +
-                "businesses that have actually run one.";
+                "It appears after your first campaign is completed. Only " +
+                "businesses that have run a campaign are shown.";
         }
     }
 
@@ -82,8 +82,7 @@ export default function HomepageLogoConsent({ block, checked, onChange }) {
                     data-testid={IDS.consentLive}
                     className="mt-4 text-meta text-muted-foreground"
                 >
-                    Your logo is on the home page now. Unticking this removes it
-                    immediately.
+                    Your logo is on the home page. Clear this box to remove it immediately.
                 </p>
             )}
             {pending && (

@@ -1,6 +1,6 @@
 // A state, shown the same way everywhere.
 //
-// **A dot and a word, never a colour on its own.** Roughly one man in twelve
+// **A word, never a colour on its own.** Roughly one man in twelve
 // cannot separate the amber from the green, and a screenshot pasted into a
 // message loses whatever legend the screen had. The colour is the fast path
 // for everybody who can use it; the word is what the value actually is.
@@ -14,7 +14,7 @@ import { TEXT, labelFor, toneFor } from "@/components/admin/console/tokens";
 /**
  * @param {string}  state    a wire value — "pending_review", "in_progress"…
  * @param {string} [label]   an override, where the wire value is not the word
- * @param {boolean}[chip]    draw the pill background as well as the dot
+ * @param {boolean}[chip]    draw it as a label on its own ground
  */
 export function StatusTag({ state, label, chip = false, testid, className = "" }) {
     const tone = toneFor(state);
@@ -24,9 +24,8 @@ export function StatusTag({ state, label, chip = false, testid, className = "" }
         return (
             <span
                 data-testid={testid}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 ${TEXT.meta} ${tone.chip} ${className}`}
+                className={`inline-flex items-center rounded-chip px-2 py-0.5 ${TEXT.meta} ${tone.chip} ${className}`}
             >
-                <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
                 {text}
             </span>
         );

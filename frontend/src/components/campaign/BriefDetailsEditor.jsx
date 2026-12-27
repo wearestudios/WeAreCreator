@@ -103,7 +103,7 @@ function LineList({ field, rows, onChange }) {
                     {rows.map((line, i) => (
                         <li
                             key={line}
-                            className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-muted py-1 pl-3 pr-1.5 text-meta"
+                            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-muted py-1 pl-3 pr-1.5 text-meta"
                         >
                             {line}
                             <button
@@ -111,7 +111,7 @@ function LineList({ field, rows, onChange }) {
                                 aria-label={`Remove ${line}`}
                                 data-testid={IDS.remove(field, i)}
                                 onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                                className="rounded-pill p-1.5 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="rounded-control p-1.5 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                                 <X aria-hidden="true" className="h-3 w-3" />
                             </button>
@@ -145,7 +145,7 @@ function LineList({ field, rows, onChange }) {
                     data-testid={IDS.add(field)}
                     onClick={add}
                     disabled={full || !draft.trim()}
-                    className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-pill border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+                    className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-control border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                 >
                     <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                     Add
@@ -175,11 +175,11 @@ export default function BriefDetailsEditor({ value, onChange }) {
             >
                 <span>
                     <span className="block text-body-lg font-semibold">
-                        Rules and tags (optional)
+                        Requirements (optional)
                     </span>
                     <span className="block text-meta text-muted-foreground">
                         {filled > 0
-                            ? `${filled} thing${filled === 1 ? "" : "s"} a creator can tick off`
+                            ? `${filled} ${filled === 1 ? "requirement" : "requirements"} added`
                             : "Do's, don'ts, hashtags, who to tag, caption, assets"}
                     </span>
                 </span>
@@ -194,10 +194,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
             {open && (
                 <div className="mt-4 space-y-5 rounded-lg bg-muted p-4 sm:p-5">
                     <p className="text-meta leading-relaxed text-muted-foreground">
-                        Anything here shows on the brief as a checklist, before a
-                        creator applies — and again on the screen where their draft
-                        is reviewed. It is what stops a mismatch turning up after
-                        the shoot.
+                        Creators see these as a checklist before applying, and drafts are reviewed against them.
                     </p>
 
                     <div className="grid gap-5 sm:grid-cols-2">
@@ -238,8 +235,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                             Brand assets
                         </Label>
                         <p className="mt-1 text-meta text-muted-foreground">
-                            Links to a logo, a pack shot, a font. The label is what a
-                            creator sees.
+                            Links to a logo, product photo or font. Creators see the label.
                         </p>
                         <div className="mt-2 space-y-2">
                             {assets.map((asset, i) => (
@@ -284,7 +280,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                                                     brand_assets: assets.filter((_, j) => j !== i),
                                                 })
                                             }
-                                            className="rounded-pill p-3 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="rounded-control p-3 text-muted-foreground transition-colors duration-150 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             <X aria-hidden="true" className="h-4 w-4" />
                                         </button>
@@ -299,7 +295,7 @@ export default function BriefDetailsEditor({ value, onChange }) {
                             onClick={() =>
                                 set({ brand_assets: [...assets, { label: "", url: "" }] })
                             }
-                            className="mt-2 inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-pill border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+                            className="mt-2 inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-control border border-border px-4 text-label text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
                         >
                             <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                             Add a link

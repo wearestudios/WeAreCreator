@@ -40,7 +40,7 @@ const ANY = "__any__";
 const TYPE_LABEL = {
     launch: "Launch",
     group_event: "Group event",
-    personal_table: "Your own slot",
+    personal_table: "Choose your time",
 };
 const COMPENSATION_LABEL = {
     fixed: "Fixed fee",
@@ -63,10 +63,10 @@ const BUDGET_BUCKETS = [
 const SORT_OPTIONS = [
     // Ranked on the brief's confirmed tags against what you post, then on
     // niche words, city and neighbourhood — "matches your niche" first.
-    { value: "relevant", label: "Matches your niche" },
+    { value: "relevant", label: "Recommended" },
     { value: "newest", label: "Newest first" },
-    { value: "budget_desc", label: "Budget: high to low" },
-    { value: "budget_asc", label: "Budget: low to high" },
+    { value: "budget_desc", label: "Highest budget" },
+    { value: "budget_asc", label: "Lowest budget" },
 ];
 
 const DAY = { day: "numeric", month: "short", year: undefined };
@@ -98,7 +98,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     {isPrivate(c) && (
                         <span
                             data-testid={VISIBILITY.badge(c.id)}
-                            className="inline-flex items-center gap-1.5 rounded-pill bg-card px-2.5 py-1 text-label text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-chip bg-card px-2.5 py-1 text-label text-foreground"
                         >
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             Invite-only
@@ -107,7 +107,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     {c.status === "upcoming" && (
                         <span
                             data-testid={`status-tag-${c.status}`}
-                            className="rounded-pill bg-card px-2.5 py-1 text-label text-foreground"
+                            className="rounded-chip bg-card px-2.5 py-1 text-label text-foreground"
                         >
                             Opens soon
                         </span>
@@ -117,7 +117,7 @@ const CampaignCard = ({ c, index, settleKey }) => (
                     <Link
                         to={`/campaigns/${c.id}`}
                         data-testid={`campaign-card-open-${c.id}`}
-                        className="after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:rounded-[1.75rem] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                        className="after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
                     >
                         {c.title}
                     </Link>
@@ -153,7 +153,7 @@ const Pill = ({ on, onClick, testid, children }) => (
         onClick={onClick}
         data-testid={testid}
         className={cn(
-            "h-11 flex-none whitespace-nowrap rounded-pill first-letter:uppercase px-5 text-body font-semibold transition-colors duration-150",
+            "h-11 flex-none whitespace-nowrap rounded-control first-letter:uppercase px-5 text-body font-semibold transition-colors duration-150",
             on ? "bg-foreground text-background" : "bg-card shadow-card hover:bg-muted",
         )}
     >
@@ -166,7 +166,7 @@ const Choice = ({ name, value, onChange, any, options }) => (
     <Select value={value} onValueChange={onChange}>
         <SelectTrigger
             data-testid={`filter-${name}-trigger`}
-            className="h-12 w-full rounded-pill border-0 bg-muted px-5"
+            className="h-12 w-full rounded-control border-0 bg-muted px-5"
         >
             <SelectValue placeholder={any} />
         </SelectTrigger>
@@ -345,7 +345,7 @@ export default function Campaigns() {
         },
         {
             key: "compensation",
-            label: "Pays",
+            label: "Compensation",
             value: compensation === ANY ? "" : COMPENSATION_LABEL[compensation] || compensation,
             onRemove: () => setCompensation(ANY),
         },
@@ -385,7 +385,7 @@ export default function Campaigns() {
     return (
         <CreatorPage testid="campaigns-page">
             <h1 data-testid="campaigns-heading" className="app-title">
-                {isCreator ? "Briefs for you" : "Open briefs"}
+                {isCreator ? "Recommended campaigns" : "Live campaigns"}
             </h1>
 
             <div data-testid="campaigns-filters" className="mt-5 space-y-4">
@@ -397,11 +397,11 @@ export default function Campaigns() {
                         />
                         <Input
                             data-testid="filter-search-input"
-                            aria-label="Search briefs"
+                            aria-label="Search campaigns"
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
-                            placeholder="Search briefs"
-                            className="h-[3.25rem] rounded-pill border-0 bg-card pl-12 text-body shadow-card"
+                            placeholder="Search campaigns"
+                            className="h-[3.25rem] rounded-control border-0 bg-card pl-12 text-body shadow-card"
                         />
                     </div>
                     <button
@@ -411,7 +411,7 @@ export default function Campaigns() {
                         aria-label={showMore ? "Hide filters" : "More filters"}
                         onClick={() => setShowMore((v) => !v)}
                         className={cn(
-                            "grid h-[3.25rem] w-[3.25rem] flex-none place-items-center rounded-pill transition-colors duration-150",
+                            "grid h-[3.25rem] w-[3.25rem] flex-none place-items-center rounded-control transition-colors duration-150",
                             showMore || behind.length > 0
                                 ? "bg-foreground text-background"
                                 : "bg-card shadow-card hover:bg-muted",
@@ -440,7 +440,7 @@ export default function Campaigns() {
                             testid="feed-niche-only"
                             onClick={() => setNicheOnly((v) => !v)}
                         >
-                            Fits what you make
+                            Recommended
                         </Pill>
                     )}
                     {filters.categories.map((c) => (
@@ -479,7 +479,7 @@ export default function Campaigns() {
                                 name="type"
                                 value={campaignType}
                                 onChange={setCampaignType}
-                                any="Any kind of shoot"
+                                any="Any type"
                                 options={(filters.campaign_types || []).map((t) => ({
                                     value: t,
                                     label: TYPE_LABEL[t] || t,
@@ -489,7 +489,7 @@ export default function Campaigns() {
                                 name="compensation"
                                 value={compensation}
                                 onChange={setCompensation}
-                                any="Any pay"
+                                any="Any compensation"
                                 options={(filters.compensation_types || []).map((t) => ({
                                     value: t,
                                     label: COMPENSATION_LABEL[t] || t,
@@ -554,7 +554,7 @@ export default function Campaigns() {
                             key={i}
                             aria-hidden="true"
                             data-testid="campaigns-skeleton"
-                            className="aspect-[5/4] rounded-[1.75rem]"
+                            className="aspect-[5/4] rounded-xl"
                         />
                     ))}
                 {Array.isArray(items) && items.length === 0 && !error && (
@@ -564,10 +564,10 @@ export default function Campaigns() {
                             testid="campaigns-empty"
                             filtered={hasFilters}
                             onClearFilters={resetAll}
-                            emptyTitle="No briefs are open right now."
-                            emptyBody="They appear here the moment they go live. Check back in a day or two."
-                            filteredTitle="Nothing matches."
-                            filteredBody="Try a wider area, another kind of brief, or clear the filters."
+                            emptyTitle="No live campaigns right now."
+                            emptyBody="New campaigns appear here as soon as they go live."
+                            filteredTitle="No matching campaigns."
+                            filteredBody="Try a wider area or another type, or clear the filters."
                         />
                     </div>
                 )}

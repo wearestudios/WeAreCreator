@@ -30,7 +30,7 @@ import { formatInr } from "@/lib/compensation";
 const noticeText = (days) => {
     if (days == null) return null;
     if (days < 0) return `${Math.abs(days)} days after the shoot`;
-    if (days === 0) return "on the day";
+    if (days === 0) return "on the shoot day";
     return `${days} day${days === 1 ? "" : "s"} before`;
 };
 

@@ -21,7 +21,7 @@ export default function BarterLabel({ campaign, id, className = "" }) {
     return (
         <span
             data-testid={BARTER.label(id ?? campaign?.id)}
-            className={`inline-flex items-center gap-1.5 rounded-full border border-state-pending/40 bg-state-pending-wash px-2.5 py-1 text-label text-state-pending ${className}`}
+            className={`inline-flex items-center gap-1.5 rounded-chip bg-state-pending-wash px-2.5 py-1 text-label text-state-pending ${className}`}
         >
             <Icon className="h-3 w-3" aria-hidden="true" />
             {travel ? "Travel allowance only" : "Barter"}
