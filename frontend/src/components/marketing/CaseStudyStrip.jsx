@@ -25,7 +25,7 @@ const FEATURED = 3;
  * endpoint, whose job is to say what is published. */
 const FLOOR = 3;
 
-const TILE = "relative isolate flex min-h-[21rem] flex-1 flex-col justify-end overflow-hidden rounded-xl md:min-h-[26rem]";
+const TILE = "relative isolate flex min-h-[17rem] flex-1 flex-col justify-end overflow-hidden rounded-xl md:min-h-[23rem]";
 
 const CaseStudyCard = ({ study }) => (
     <li className="flex">
@@ -42,11 +42,11 @@ const CaseStudyCard = ({ study }) => (
                     className="absolute inset-0 -z-10 h-full w-full object-cover"
                 />
             )}
-            <span aria-hidden="true" className="site-shade absolute inset-0 -z-10" />
+            <span aria-hidden="true" className="poster-shade absolute inset-0 -z-10" />
             <p className="text-body font-medium">
                 {[study.brand_name, study.city].filter(Boolean).join(", ")}
             </p>
-            <h3 className="mt-1 text-2xl font-semibold leading-tight">{study.title}</h3>
+            <h3 className="site-h3 mt-1">{study.title}</h3>
             {study.headline_result && (
                 <p data-testid={IDS.caseStudyResult(study.slug)} className="mt-3 text-body-lg font-semibold">
                     {study.headline_result}

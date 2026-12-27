@@ -253,13 +253,13 @@ def test_the_logo_url_is_absolute():
     assert "https://api.example/uploads/brand-x.png" in html
 
 
-def test_a_brand_with_no_picture_gets_a_generated_cover():
-    """The same idea as a brief with no cover: a hue from the id, so a page
-    without a picture still looks like itself."""
+def test_a_brand_with_no_picture_gets_a_plain_panel():
+    """Grey with ink on it, as a brief with no cover is in the app. A generated
+    colour read as decoration, and a stock room would not be theirs."""
     html = server._brand_page_html(server._public_brand(profile()), [])
 
-    assert '<div class="photo fallback' in html or 'photo hero fallback' in html
-    assert "--h:" in html
+    assert '<div class="photo hero plain">' in html
+    assert "--h:" not in html
 
 
 def test_it_has_a_way_in():

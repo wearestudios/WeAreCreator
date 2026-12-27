@@ -6,7 +6,6 @@ import { notifySuccess } from "@/lib/feedback";
 import { useAuth, isBrandSide } from "@/context/AuthContext";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FOCUS } from "@/components/app/AppPage";
-import { BOX } from "@/components/app/FieldCard";
 import AuthFrame, { AUTH_LINK } from "@/components/auth/AuthFrame";
 import OtpForm, { normalizePhone, validatePhone } from "@/components/OtpForm";
 import {
@@ -199,10 +198,10 @@ export default function Signup() {
                         hint="One person manages the account. Creators and our team see this name."
                         required
                     />
-                    <div className={BOX}>
+                    <div>
                         <label
                             htmlFor="manager-designation"
-                            className="block px-5 pt-3 text-meta text-muted-foreground"
+                            className="mb-1.5 block text-body font-medium"
                         >
                             Your role
                         </label>
@@ -210,7 +209,7 @@ export default function Signup() {
                             <SelectTrigger
                                 id="manager-designation"
                                 data-testid="signup-manager-designation-input"
-                                className="h-auto rounded-xl border-0 bg-transparent px-5 pb-3 pt-0.5 text-body-lg font-medium focus:ring-0 focus:ring-offset-0 sm:text-[1.125rem]"
+                                className="h-[3.125rem] rounded-control border-border bg-card px-3.5 text-body-lg font-medium sm:text-[1.125rem]"
                             >
                                 <SelectValue placeholder="Choose one" />
                             </SelectTrigger>

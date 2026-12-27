@@ -43,8 +43,8 @@ const FooterLink = ({ label, to, external, testid }) =>
 
 export function MarketingFooter() {
     return (
-        <footer data-testid={IDS.root} data-track-self="" className="mx-auto w-full max-w-[96rem] px-3 pb-6 pt-10 md:px-7 md:pt-14">
-            <div className="flex flex-wrap items-start justify-between gap-10 border-t border-border px-1 pt-9">
+        <footer data-testid={IDS.root} data-track-self="" className="mx-auto w-full max-w-[96rem] px-4 pb-8 pt-14 md:px-8 md:pt-20">
+            <div className="flex flex-wrap items-start justify-between gap-10 border-t border-border pt-9">
                 <div>
                     <Link
                         to="/"

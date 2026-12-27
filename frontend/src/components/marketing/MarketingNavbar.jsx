@@ -17,16 +17,16 @@ import {
     SheetTrigger,
 } from "@/components/ui/sheet";
 import { MARKETING as IDS } from "@/constants/testIds";
+import { ASK } from "@/content/marketing";
 import { MARKETING_LINKS } from "@/lib/siteNav";
 import { cn } from "@/lib/utils";
 
-const LINK = `inline-flex min-h-[2.75rem] items-center rounded-sm text-body font-medium underline-offset-8 hover:underline ${FOCUS}`;
+const LINK = `inline-flex min-h-[2.75rem] items-center rounded-control px-3.5 text-body font-medium transition-colors duration-150 hover:bg-muted ${FOCUS}`;
 
-/** The page being read is underlined in the brand red: a mark, because red is
- * too light to be a word at this size. */
-const HERE = "underline decoration-primary decoration-[3px]";
+/** The page being read, as the signed-in menu marks it: on grey, and heavier. */
+const HERE = "bg-muted font-semibold";
 
-const JOIN = `inline-flex items-center justify-center rounded-control bg-foreground font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 ${FOCUS}`;
+const JOIN = `inline-flex items-center justify-center rounded-control bg-primary font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 ${FOCUS}`;
 
 export function MarketingNavbar() {
     const [open, setOpen] = useState(false);
@@ -38,19 +38,21 @@ export function MarketingNavbar() {
     }, [pathname, hash]);
 
     const here = (to) => (pathname === to ? "page" : undefined);
+    // The one button asks for what the page being read asks for.
+    const ask = pathname === "/for-creators" ? ASK.joinFree : ASK.postBrief;
 
     return (
-        <header data-testid={IDS.navbar} className="sticky top-0 z-40 bg-background">
-            <div className="mx-auto grid h-[4.25rem] w-full max-w-[96rem] grid-cols-[1fr_auto] items-center px-4 md:h-20 md:grid-cols-[1fr_auto_1fr] md:px-8">
+        <header data-testid={IDS.navbar} className="sticky top-0 z-40 border-b border-border bg-background">
+            <div className="mx-auto flex h-[4.25rem] w-full max-w-[96rem] items-center justify-between px-4 md:justify-start md:px-8">
                 <Link
                     to="/"
                     data-testid={IDS.navLogo}
-                    className={`inline-flex min-h-[2.75rem] items-center justify-self-start rounded-sm ${FOCUS}`}
+                    className={`inline-flex min-h-[2.75rem] items-center rounded-sm ${FOCUS}`}
                 >
                     <Logo variant="horizontal" height={34} />
                 </Link>
 
-                <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
+                <nav aria-label="Main" className="hidden items-center gap-1 md:ml-auto md:flex">
                     {MARKETING_LINKS.map((l) => (
                         <Link
                             key={l.to}
@@ -64,12 +66,12 @@ export function MarketingNavbar() {
                     ))}
                 </nav>
 
-                <div className="hidden items-center gap-5 justify-self-end md:flex">
+                <div className="hidden items-center gap-1 md:flex">
                     <Link to="/login" data-testid={IDS.navSignIn} className={LINK}>
                         Sign in
                     </Link>
-                    <Link to="/signup" data-testid={IDS.navJoin} className={`${JOIN} min-h-[3rem] px-6 text-body`}>
-                        Sign up
+                    <Link to={ask.to} data-testid={IDS.navJoin} className={`${JOIN} ml-3 min-h-[2.75rem] px-5 text-body`}>
+                        {ask.label}
                     </Link>
                 </div>
 
@@ -102,8 +104,8 @@ export function MarketingNavbar() {
                                         data-testid={`${l.testId}-mobile`}
                                         aria-current={here(l.to)}
                                         className={cn(
-                                            `flex min-h-[3.75rem] items-center rounded-sm border-b border-border text-xl font-semibold underline-offset-8 last:border-b-0 ${FOCUS}`,
-                                            here(l.to) && HERE,
+                                            `flex min-h-[3.75rem] items-center rounded-sm border-b border-border text-xl font-semibold last:border-b-0 ${FOCUS}`,
+                                            here(l.to) && "text-muted-foreground",
                                         )}
                                     >
                                         {l.label}
@@ -113,11 +115,11 @@ export function MarketingNavbar() {
                         </nav>
                         <SheetClose asChild>
                             <Link
-                                to="/signup"
+                                to={ask.to}
                                 data-testid={`${IDS.navJoin}-mobile`}
                                 className={`${JOIN} mt-4 min-h-[3.75rem] w-full text-body-lg`}
                             >
-                                Sign up
+                                {ask.label}
                             </Link>
                         </SheetClose>
                     </SheetContent>

@@ -25,7 +25,7 @@ const LABEL = {
 const ORDER = ["creators", "campaigns", "cities"];
 
 // Measured against the rendered card at 390 and 1440.
-const RESERVED = "min-h-[10.5rem] md:min-h-[13rem]";
+const RESERVED = "min-h-[9.5rem] md:min-h-[11rem]";
 
 /** `children` sits under the figures: the counted city, off the same floor. */
 export function ProofStrip({ children }) {
@@ -46,7 +46,7 @@ export function ProofStrip({ children }) {
             <div
                 aria-hidden="true"
                 data-testid={IDS.proofReserve}
-                className={`app-card ${RESERVED}`}
+                className={`rounded-xl bg-wash ${RESERVED}`}
             />
         );
     }
@@ -58,7 +58,7 @@ export function ProofStrip({ children }) {
         <section
             data-testid={IDS.proof}
             data-track-section="proof"
-            className={`app-card flex flex-col justify-between gap-5 md:p-8 ${RESERVED}`}
+            className={`flex flex-col justify-center gap-4 rounded-xl bg-wash p-5 md:p-8 ${RESERVED}`}
         >
             <dl className="grid grid-cols-3 gap-4">
                 {keys.map((k) => (
@@ -66,7 +66,7 @@ export function ProofStrip({ children }) {
                         <dt className="mt-2 text-body leading-snug text-muted-foreground md:text-body-lg">
                             {LABEL[k]}
                         </dt>
-                        <dd className="app-figure text-[2.5rem] md:text-[4.5rem]">
+                        <dd className="app-figure text-[2rem] leading-none md:text-[3.25rem]">
                             {stats[k].toLocaleString("en-IN")}
                         </dd>
                     </div>

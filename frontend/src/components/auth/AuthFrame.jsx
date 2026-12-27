@@ -13,7 +13,7 @@ export default function AuthFrame({ testId, photo = "auth-login", line, title, l
     return (
         <div
             data-testid={testId}
-            className="grid min-h-screen grid-cols-1 bg-background text-foreground md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-6 md:p-5"
+            className="grid min-h-screen grid-cols-1 bg-background text-foreground md:grid-cols-2"
         >
             {/* Eager only where it is on screen: a picture inside
                 `display: none` is still downloaded if it is eager. It sticks,
@@ -23,16 +23,16 @@ export default function AuthFrame({ testId, photo = "auth-login", line, title, l
                 sizes="50vw"
                 shade={false}
                 eager={wide}
-                className="hidden p-8 md:sticky md:top-5 md:flex md:h-[calc(100vh-2.5rem)]"
+                className="hidden rounded-none p-10 md:sticky md:top-0 md:flex md:h-screen"
             >
                 <span aria-hidden="true" className="shoot-shade absolute inset-0 -z-10" />
-                <Link to="/" data-testid="auth-logo" className={`absolute left-8 top-8 rounded-sm ${FOCUS}`}>
+                <Link to="/" data-testid="auth-logo" className={`absolute left-10 top-10 rounded-sm ${FOCUS}`}>
                     <Logo variant="horizontal" height={38} tone="white" />
                 </Link>
                 <p className="site-h2 max-w-[12ch] text-brand-white">{line}</p>
             </PhotoCard>
 
-            <main className="mx-auto flex w-full max-w-[29rem] flex-col justify-center px-4 py-8 md:px-0 md:py-10">
+            <main className="mx-auto flex w-full max-w-[27rem] flex-col justify-center px-4 py-8 md:px-6 md:py-10">
                 <Link
                     to="/"
                     className={`mb-10 inline-flex min-h-[2.75rem] items-center self-start rounded-sm md:hidden ${FOCUS}`}

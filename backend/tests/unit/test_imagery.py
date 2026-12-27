@@ -15,11 +15,9 @@ cover in an aspect-ratio container and every skeleton that stands in for one
 reserves the same box. A picture that lands and pushes the page down is the
 failure mode this feature would otherwise introduce everywhere at once.
 
-**No picture is a state, not a hole.** The fallback is generated from the
-campaign's id, so a brief with no cover still looks like itself rather than
-like every other coverless brief. `_cover_hue` and `coverHue` in
-`frontend/src/lib/cover.js` compute the same number, so the card in the app and
-the server-rendered share page of the same brief are the same colour.
+**No picture is a state, not a hole.** A brief with no cover is a
+plain panel in ink with its title on it, in the app and on the pages the server
+renders alike.
 """
 import inspect
 import re
@@ -204,43 +202,6 @@ def test_the_browser_is_told_the_limits_rather_than_copying_them():
     assert "ACCEPTED_IMAGE_MIMES" in src
 
 
-# --- The generated fallback -------------------------------------------------
-
-
-def test_the_hue_is_stable_for_an_id():
-    assert server._cover_hue("abc") == server._cover_hue("abc")
-
-
-def test_ids_that_differ_by_one_byte_are_far_apart():
-    """Consecutive ObjectIds differ only in the counter's last byte, and that is
-    exactly what a list of briefs posted the same afternoon looks like. The
-    first version summed character codes and put them two degrees apart — a row
-    of the same rectangle, which is what this feature exists to avoid."""
-    ids = [f"65a1b2c3d4e5f60718293a{n:02x}" for n in range(12)]
-    hues = [server._cover_hue(i) for i in ids]
-    gaps = [
-        min(abs(a - b), 360 - abs(a - b))
-        for a, b in zip(hues, hues[1:])
-    ]
-
-    assert len(set(hues)) >= 10, "too many collisions across neighbouring ids"
-    assert sum(gaps) / len(gaps) > 60, f"neighbouring hues are crowded: {hues}"
-
-
-def test_it_copes_with_no_seed_at_all():
-    assert 0 <= server._cover_hue("") < 360
-    assert 0 <= server._cover_hue(None) < 360
-
-
-def test_the_hue_never_moves():
-    """A colour a brief has already been shared under stays its colour."""
-    for seed, hue in [
-        ("k1", 249), ("k2", 72), ("", 358), ("Kaapi", 75),
-        ("65a1b2c3d4e5f60718293a01", 44), ("65a1b2c3d4e5f60718293a02", 221),
-    ]:
-        assert server._cover_hue(seed) == hue, f"{seed!r} no longer hashes to {hue}"
-
-
 # --- The shareable page -----------------------------------------------------
 
 
@@ -291,18 +252,21 @@ def test_the_declared_dimensions_only_describe_the_card_we_made():
 def test_the_page_reserves_the_box():
     """The box is sized by its class and the picture fills it absolutely, so a
     cover that never arrives leaves the space it claimed."""
-    assert '<div class="photo{tint}"' in source(server._share_page_html)
+    assert '<div class="photo{plain}"' in source(server._share_page_html)
     css = server.public_pages.SITE_CSS
     assert re.search(r"\.photo>img\{[^}]*position:absolute[^}]*object-fit:cover", css)
 
 
-def test_the_page_draws_a_generated_cover_when_there_is_none():
-    assert "_photo_fallback(cid, cover)" in source(server._share_page_html)
-    seed = "64b000000000000000000001"
-    klass, style = server._photo_fallback(seed, "")
-    assert "fallback" in klass
-    assert str(server._cover_hue(seed)) in style
-    assert server._photo_fallback(seed, "/uploads/x.png") == ("", "")
+def test_the_page_is_one_plain_column_when_there_is_no_cover():
+    """A full-height panel with nothing in it is a screen of nothing, so
+    without a picture the brief is a single column on white."""
+    src = source(server._share_page_html)
+    assert 'class="brief{"" if cover else " solo"}"' in src
+    assert "_photo_class(cover)" in src
+    assert server._photo_class("") == " plain"
+    assert server._photo_class("/uploads/x.png") == ""
+    css = server.public_pages.SITE_CSS
+    assert re.search(r"\.photo\.plain\{[^}]*color:#17171A", css)
 
 
 # --- Every surface that draws a campaign gets the field ---------------------
@@ -606,8 +570,9 @@ def test_home_reserves_the_space_its_images_will_fill():
     arrives moves nothing. `Photo` in `PublicParts` is the one place it is
     done, and the box carries a dark ground, so the white words on it stay
     readable without the picture too."""
-    assert '<PhotoHero photo="brands-full-room"' in component("pages", "Home.jsx")
+    home = component("pages", "Home.jsx")
+    assert re.search(r'<PhotoCard.*?className="min-h-\[', home, re.S)
     parts = component("components", "marketing", "PublicParts.jsx")
     img = parts.split("<img", 1)[1].split("/>", 1)[0]
     assert "absolute inset-0" in img and "aspect" not in img
-    assert "bg-scrim" in parts and "min-h-[" in parts
+    assert "bg-scrim" in parts

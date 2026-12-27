@@ -24,7 +24,7 @@ export function PosterChip({ tone = "quiet", children }) {
 }
 
 /** How far along, said in words under the line. `bar` is [done, of, what]. */
-function Progress({ bar, onPhoto }) {
+export function Progress({ bar, onPhoto }) {
     const [done, of, what] = bar;
     const share = of > 0 ? Math.min(done / of, 1) : 0;
     return (

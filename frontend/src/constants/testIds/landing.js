@@ -13,9 +13,10 @@ export const LANDING = {
 export const LANDING_PAGE = {
 	page: 'landing-page',
 	hero: 'hero-section',
-	// The two doors, and the ask in each.
-	doorBrands: 'landing-door-brands',
-	doorCreators: 'landing-door-creators',
+	// One example campaign at each stage.
+	board: 'landing-board',
+	stage: (n) => `landing-stage-${n}`,
+	creators: 'landing-for-creators',
 	ctaBrand: 'hero-cta-brand',
 	ctaCreator: 'hero-cta-creator',
 	steps: 'landing-steps',
