@@ -129,6 +129,7 @@ export default function PostCampaign() {
 
     const [brandProfile, setBrandProfile] = useState(null);
     const [loadingProfile, setLoadingProfile] = useState(true);
+    const [savedCampaigns, setSavedCampaigns] = useState([]);
     const [existing, setExisting] = useState(null);
 
     const [title, setTitle] = useState("");
@@ -300,6 +301,14 @@ export default function PostCampaign() {
     useEffect(() => {
         let cancelled = false;
         (async () => {
+            // A shortcut, not the page: failing to read it must not stop
+            // somebody posting a campaign the ordinary way.
+            const saved = isEditing
+                ? Promise.resolve([])
+                : api
+                      .get("/brand/campaign-templates")
+                      .then(({ data }) => data.templates || [])
+                      .catch(() => []);
             try {
                 const { data } = await api.get("/brand/profile");
                 if (cancelled) return;
@@ -422,7 +431,10 @@ export default function PostCampaign() {
                 }
             }
 
-            if (!cancelled) setLoadingProfile(false);
+            const templates = await saved;
+            if (cancelled) return;
+            setSavedCampaigns(templates);
+            setLoadingProfile(false);
         })();
         return () => {
             cancelled = true;
@@ -893,7 +905,7 @@ export default function PostCampaign() {
                     it would overwrite a live brief from a saved one. */}
                 {!isEditing && (
                     <div className="ml-auto">
-                        <CampaignTemplates onUse={applyTemplate} />
+                        <CampaignTemplates initial={savedCampaigns} onUse={applyTemplate} />
                     </div>
                 )}
             </div>

@@ -1,11 +1,11 @@
-// The brand's home: who is waiting for a yes, the next shoot, and what the
-// last one did.
+// The brand's home: who is waiting for a yes, where the campaigns stand, and
+// what the last few did.
 //
-// Two cards and three tiles. The campaigns with everything you can do to them,
-// the creators and the results each have a screen of their own a tap away, so
-// nothing here is a drawer. Every card is decided by the server (`data.home`)
-// and drops out when there is nothing to say, rather than drawing a nought.
-import React from "react";
+// The picture is the one thing to do. A creator can be accepted from here,
+// through the same two dialogs the campaign's own board uses. Every part is
+// decided by the server (`data.home`) and drops out when there is nothing to
+// say, rather than drawing a nought.
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageSquare, Sparkles } from "lucide-react";
 
@@ -17,25 +17,33 @@ import AppPage, {
     PRIMARY_BUTTON,
     RowLink,
     SECOND_BUTTON,
-    Tile,
 } from "@/components/app/AppPage";
+import Face from "@/components/app/Face";
+import Poster from "@/components/app/Poster";
 import { StandingNotice, StandingPill } from "@/components/brand/BrandStanding";
+import { AcceptDialog, DeclineDialog } from "@/components/brand/ChoiceDialogs";
 import useBrandDashboard from "@/components/brand/useBrandDashboard";
 import BriefPhoto from "@/components/campaign/BriefPhoto";
 import Settle from "@/components/motion/Settle";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BRAND_HOME as IDS } from "@/constants/testIds";
-import { categoryLabel } from "@/lib/categories";
-import { formatInr } from "@/lib/compensation";
+import { api } from "@/lib/api";
+import { budgetApplies } from "@/lib/budget";
+import { formatInr, isBarter, isTravelOnly } from "@/lib/compensation";
+import { notifyError, notifySuccess } from "@/lib/feedback";
 import { formatDate, formatTime, isToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const COUNT = new Intl.NumberFormat("en-IN");
-const people = (n) => (n === 1 ? "creator" : "creators");
+const RUNNING = ["open", "upcoming", "in_progress"];
+const CARD = "rounded-xl border border-border bg-card";
 
-const shootDay = (iso) =>
-    isToday(iso) ? "Today" : formatDate(iso, { weekday: "long", day: "numeric", month: "short", year: undefined });
+const shortDay = (iso) =>
+    isToday(iso)
+        ? "Today"
+        : formatDate(iso, { weekday: undefined, day: "numeric", month: "short", year: undefined });
+const seats = (c) => Number(c.creators_needed) || 1;
 
 // ---------------------------------------------------------------------------
 // The one thing
@@ -44,35 +52,40 @@ const shootDay = (iso) =>
 /**
  * What this brand is here for today. Somebody waiting for a yes comes first;
  * then the campaign we are filling for them; then the brief they have not
- * written or not sent.
+ * written or not sent. `campaign` is the one whose picture it stands on.
  */
 export const leadFor = (data) => {
+    const campaigns = data.campaigns || [];
     const waiting = data.home?.shortlist;
     if (waiting) {
+        const more = waiting.campaigns - 1;
         return {
-            title: "Your shortlist is ready",
-            figure: waiting.count,
-            line:
-                waiting.campaigns > 1
-                    ? `${people(waiting.count)} for ${waiting.title}. ${waiting.campaigns - 1} more ${
-                          waiting.campaigns === 2 ? "campaign is" : "campaigns are"
-                      } waiting too.`
-                    : `${people(waiting.count)} for ${waiting.title}`,
+            title: `${waiting.count} ${
+                waiting.count === 1 ? "creator" : "creators"
+            } ready for your approval`,
+            line: waiting.title,
+            note:
+                more > 0
+                    ? `${more} more ${more === 1 ? "campaign is" : "campaigns are"} waiting too.`
+                    : null,
             action: "Review shortlist",
             to: `/brand/campaigns/${waiting.campaign_id}/applicants`,
+            campaign: campaigns.find((c) => c.id === waiting.campaign_id) || null,
+            creators: waiting.creators || [],
         };
     }
-    const campaigns = data.campaigns || [];
-    const live = campaigns.find((c) => ["open", "upcoming", "in_progress"].includes(c.status));
+    const live = campaigns.find((c) => RUNNING.includes(c.status));
     if (live) {
-        const seats = Number(live.creators_needed) || 1;
         const taken = live.filled_slots ?? 0;
         return {
-            title: taken >= seats ? "Your creators are booked" : "We are finding your creators",
-            figure: `${taken} of ${seats}`,
-            line: `confirmed for ${live.title}`,
+            title:
+                taken >= seats(live)
+                    ? "Your creators are booked"
+                    : `${taken} of ${seats(live)} creators confirmed`,
+            line: live.title,
             action: "View creators",
             to: `/brand/campaigns/${live.id}/applicants`,
+            campaign: live,
         };
     }
     if (campaigns.some((c) => c.status === "pending_review")) {
@@ -101,87 +114,348 @@ export const leadFor = (data) => {
     };
 };
 
-const Lead = ({ lead, wide }) => (
-    <section
-        data-testid={IDS.lead}
-        className={cn(
-            "flex h-full flex-col justify-between gap-8 rounded-xl bg-card p-6 shadow-card md:p-8",
-            wide ? "min-h-[17rem]" : "min-h-[19rem] lg:min-h-[27rem]",
-        )}
+const about = (creator) =>
+    [
+        creator.instagram_handle && `@${String(creator.instagram_handle).replace(/^@/, "")}`,
+        typeof creator.follower_count === "number" &&
+            `${COUNT.format(creator.follower_count)} followers`,
+    ]
+        .filter(Boolean)
+        .join(", ");
+
+const WaitingRow = ({ row, showFee, busy, onAccept, onDecline }) => (
+    <li
+        data-testid={IDS.waiting(row.id)}
+        className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3.5"
     >
-        <h2 className="text-h2">{lead.title}</h2>
-        <div>
-            {lead.figure != null && (
-                <p
-                    data-testid={IDS.leadFigure}
-                    className={cn(
-                        "app-figure leading-none",
-                        typeof lead.figure === "number"
-                            ? "text-[6.5rem] md:text-[8.5rem]"
-                            : "text-[3.5rem] md:text-[4.5rem]",
-                    )}
-                >
-                    {lead.figure}
-                </p>
-            )}
-            <p className="mt-3 max-w-md text-body-lg text-muted-foreground">{lead.line}</p>
+        <Link
+            to={`/brand/applications/${row.id}`}
+            className={cn("flex min-w-0 flex-1 basis-48 items-center gap-3 rounded-lg", FOCUS)}
+        >
+            <Face name={row.creator.name} url={row.creator.profile_image_url} className="h-10 w-10" />
+            <span className="min-w-0">
+                <span className="block truncate text-body font-semibold">{row.creator.name}</span>
+                <span className="block truncate text-meta text-muted-foreground">
+                    {about(row.creator)}
+                </span>
+            </span>
+        </Link>
+        {showFee && row.quoted_rate != null && (
+            <span className="text-body font-semibold tabular-nums">{formatInr(row.quoted_rate)}</span>
+        )}
+        <span className="flex w-full gap-2 sm:w-auto">
             <Button
-                asChild
-                className={cn(
-                    lead.first ? PRIMARY_BUTTON : SECOND_BUTTON,
-                    "mt-6 w-full sm:w-auto sm:min-w-[11rem]",
-                )}
+                variant="outline"
+                disabled={busy}
+                onClick={() => onDecline(row)}
+                data-testid={IDS.decline(row.id)}
+                aria-label={`Decline ${row.creator.name}`}
+                className="h-11 flex-1 rounded-control border-line px-4 text-body font-semibold sm:flex-none"
             >
-                <Link to={lead.to} data-testid={IDS.leadAction}>
-                    {lead.action}
-                </Link>
+                Decline
             </Button>
-        </div>
-    </section>
+            <Button
+                disabled={busy}
+                onClick={() => onAccept(row)}
+                data-testid={IDS.accept(row.id)}
+                aria-label={`Accept ${row.creator.name}`}
+                className="h-11 flex-1 rounded-control bg-primary px-4 text-body font-semibold text-primary-foreground hover:bg-primary/90 sm:flex-none"
+            >
+                Accept
+            </Button>
+        </span>
+    </li>
 );
 
-const NextShoot = ({ shoot }) => {
-    const full = shoot.booked >= shoot.creators_needed;
-    return (
-        <Link
-            to={`/brand/campaigns/${shoot.campaign_id}/applicants`}
-            data-testid={IDS.nextShoot}
-            className={cn("block h-full rounded-xl", FOCUS)}
+const Lead = ({ lead, shoot, reload }) => {
+    const [dialog, setDialog] = useState({ kind: null, row: null });
+    const [busy, setBusy] = useState(false);
+    const close = () => setDialog({ kind: null, row: null });
+    const c = lead.campaign;
+    const rows = lead.creators || [];
+
+    const answer = async (path, body, message) => {
+        setBusy(true);
+        try {
+            await api.post(`/brand/collaborations/${dialog.row.id}/${path}`, body);
+            notifySuccess(message);
+            close();
+            await reload();
+        } catch (err) {
+            notifyError(err);
+            // Somebody else moved it, so the row on screen is out of date.
+            if (err?.response?.status === 409) await reload();
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const words = (
+        <>
+            <p className="text-body">
+                {[lead.line, shoot && `${shortDay(shoot.starts_at)}, ${formatTime(shoot.starts_at)}`]
+                    .filter(Boolean)
+                    .join(", ")}
+            </p>
+            <h2 data-testid={IDS.leadFigure} className="mt-1 text-h2 leading-tight">
+                {lead.title}
+            </h2>
+        </>
+    );
+    const button = (
+        <Button
+            asChild
+            className={cn(
+                lead.first || (c && rows.length === 0) ? PRIMARY_BUTTON : SECOND_BUTTON,
+                "w-full sm:w-auto sm:min-w-[11rem]",
+            )}
         >
-            <BriefPhoto
-                campaign={{
-                    id: shoot.campaign_id,
-                    title: shoot.title,
-                    category: shoot.category,
-                    cover_image_url: shoot.cover_image_url,
-                }}
-                ratio=""
-                priority
-                className="h-full min-h-[22rem] md:p-6 lg:min-h-[27rem]"
-                when={`${full ? shoot.booked : shoot.filled_slots} of ${shoot.creators_needed} ${
-                    full ? "booked" : "confirmed"
-                }`}
-            >
-                <p className="text-body-lg">
-                    {shootDay(shoot.starts_at)}, {formatTime(shoot.starts_at)}
-                </p>
-                <p className="mt-1 text-h1 font-bold leading-tight">{shoot.title}</p>
-            </BriefPhoto>
-        </Link>
+            <Link to={lead.to} data-testid={IDS.leadAction}>
+                {lead.action}
+            </Link>
+        </Button>
+    );
+
+    return (
+        <section data-testid={IDS.lead} className={cn(CARD, "overflow-hidden")}>
+            {c ? (
+                <BriefPhoto
+                    campaign={c}
+                    ratio="min-h-[17rem] lg:min-h-[21rem]"
+                    plainRatio=""
+                    priority
+                    className="rounded-none border-0 p-5 md:p-6"
+                >
+                    {words}
+                </BriefPhoto>
+            ) : (
+                <div className="p-6 md:p-8">
+                    <h2 className="text-h2">{lead.title}</h2>
+                    <p className="mt-2 max-w-md text-body text-muted-foreground">{lead.line}</p>
+                    <div className="mt-6">{button}</div>
+                </div>
+            )}
+            {c && (
+                <div className="px-5 pb-5 md:px-6">
+                    {rows.length > 0 && (
+                        <ul className="divide-y divide-divider">
+                            {rows.map((row) => (
+                                <WaitingRow
+                                    key={row.id}
+                                    row={row}
+                                    showFee={!isBarter(c)}
+                                    busy={busy}
+                                    onAccept={(r) => setDialog({ kind: "accept", row: r })}
+                                    onDecline={(r) => setDialog({ kind: "decline", row: r })}
+                                />
+                            ))}
+                        </ul>
+                    )}
+                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+                        {rows.length > 0 ? (
+                            <Link
+                                to={lead.to}
+                                data-testid={IDS.leadAction}
+                                className={cn(
+                                    "inline-flex min-h-[2.75rem] items-center rounded-sm text-body font-semibold underline underline-offset-4",
+                                    FOCUS,
+                                )}
+                            >
+                                View the full shortlist
+                            </Link>
+                        ) : (
+                            button
+                        )}
+                        {lead.note && (
+                            <p className="text-meta text-muted-foreground">{lead.note}</p>
+                        )}
+                    </div>
+                </div>
+            )}
+            {c && (
+                <>
+                    <AcceptDialog
+                        open={dialog.kind === "accept"}
+                        onOpenChange={(v) => !v && close()}
+                        applicant={dialog.row}
+                        travelOnly={isTravelOnly(c)}
+                        budget={isBarter(c) ? null : c.budget_per_creator}
+                        budgetBlock={budgetApplies(c) ? c.budget : null}
+                        busy={busy}
+                        onConfirm={(body) => answer("accept", body, "Creator accepted")}
+                    />
+                    <DeclineDialog
+                        open={dialog.kind === "decline"}
+                        onOpenChange={(v) => !v && close()}
+                        applicant={dialog.row}
+                        busy={busy}
+                        onConfirm={(reason) => answer("decline", { reason }, "Creator declined")}
+                    />
+                </>
+            )}
+        </section>
     );
 };
 
+// ---------------------------------------------------------------------------
+// Beside it
+// ---------------------------------------------------------------------------
+
+/** A figure in the strip. It opens the list it counted, or it is only read. */
+const Figure = ({ to, testid, label, value, note, late }) => {
+    const inside = (
+        <>
+            <span className="block text-meta text-muted-foreground">{label}</span>
+            <span data-testid={testid} className="app-figure mt-1 block text-[1.5rem] leading-tight">
+                {value}
+            </span>
+            {note && (
+                <span
+                    className={cn("mt-0.5 block text-meta", late && "font-medium text-state-rejected")}
+                >
+                    {note}
+                </span>
+            )}
+        </>
+    );
+    const box = "min-w-0 flex-1 basis-32 bg-card px-4 py-3.5";
+    return to ? (
+        <Link
+            to={to}
+            className={cn(box, "transition-colors duration-150 hover:bg-wash focus-visible:ring-inset", FOCUS)}
+        >
+            {inside}
+        </Link>
+    ) : (
+        <div className={box}>{inside}</div>
+    );
+};
+
+const Figures = ({ data }) => {
+    const invoice = data.home?.next_invoice;
+    const running = (data.campaigns || []).filter((c) => RUNNING.includes(c.status));
+    const places = running.reduce((n, c) => n + seats(c), 0);
+    const filled = running.reduce((n, c) => n + Math.min(c.filled_slots ?? 0, seats(c)), 0);
+    return (
+        <section
+            data-testid="brand-stats-panel"
+            className="flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-divider"
+        >
+            <Figure
+                to="/brand/campaigns"
+                testid={IDS.live}
+                label="Live campaigns"
+                value={data.totals?.live_campaigns ?? 0}
+            />
+            {places > 0 && (
+                <Figure
+                    to="/brand/shortlist"
+                    testid="brand-home-places"
+                    label="Places filled"
+                    value={`${filled} of ${places}`}
+                />
+            )}
+            {invoice && (
+                <Figure
+                    testid={IDS.invoice}
+                    label={invoice.count > 1 ? `${invoice.count} invoices` : "Next invoice"}
+                    value={formatInr(invoice.amount)}
+                    late={invoice.overdue}
+                    note={`${invoice.overdue ? "Was due" : "Due"} ${shortDay(invoice.due_at)}`}
+                />
+            )}
+        </section>
+    );
+};
+
+const Running = ({ campaigns, shoot }) => (
+    <ul className="grid gap-3 sm:grid-cols-2">
+        {campaigns.map((c, i) => {
+            const next = shoot?.campaign_id === c.id;
+            return (
+                <Settle as="li" key={c.id} index={i} className="grid min-w-0">
+                    <Poster
+                        to={`/brand/campaigns/${c.id}/applicants`}
+                        testid={next ? IDS.nextShoot : IDS.campaign(c.id)}
+                        title={c.title}
+                        sub={next ? null : c.area}
+                        cover={c.cover_image_url}
+                        chip={
+                            next
+                                ? {
+                                      tone: "good",
+                                      text: `${shortDay(shoot.starts_at)}, ${formatTime(shoot.starts_at)}`,
+                                  }
+                                : c.awaiting_decision > 0
+                                  ? { tone: "waiting", text: `${c.awaiting_decision} to approve` }
+                                  : null
+                        }
+                        bar={[Math.min(c.filled_slots ?? 0, seats(c)), seats(c), "places filled"]}
+                    />
+                </Settle>
+            );
+        })}
+    </ul>
+);
+
+const Results = ({ results }) => (
+    <section data-testid={IDS.results} className={cn(CARD, "px-5 py-4")}>
+        <div className="flex items-center justify-between gap-4">
+            <h2 className="app-name">Latest results</h2>
+            <Link
+                to="/brand/results"
+                className={cn(
+                    "inline-flex min-h-[2.75rem] items-center rounded-sm text-meta font-semibold underline underline-offset-4",
+                    FOCUS,
+                )}
+            >
+                View results
+            </Link>
+        </div>
+        <ul className="divide-y divide-divider">
+            {results.map((r, i) => (
+                <li key={r.campaign_id}>
+                    <Link
+                        to={`/brand/campaigns/${r.campaign_id}/results`}
+                        className={cn(
+                            "flex items-center justify-between gap-4 rounded-sm py-3 hover:bg-wash",
+                            FOCUS,
+                        )}
+                    >
+                        <span className="min-w-0">
+                            <span className="block truncate text-body font-semibold">{r.title}</span>
+                            <span className="block text-meta text-muted-foreground">
+                                {r.posts} {r.posts === 1 ? "post" : "posts"}
+                            </span>
+                        </span>
+                        <span
+                            data-testid={i === 0 ? IDS.views : undefined}
+                            className="flex-none text-body font-semibold tabular-nums"
+                        >
+                            {r.views != null
+                                ? `${COUNT.format(r.views)} views`
+                                : r.reach != null
+                                  ? `${COUNT.format(r.reach)} reached`
+                                  : "Not available yet"}
+                        </span>
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    </section>
+);
+
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]";
+
 const HomeSkeleton = () => (
     <div data-testid="brand-dashboard-skeleton" aria-hidden="true">
-        <Skeleton className="h-11 w-2/3 max-w-md" />
-        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-            <Skeleton className="min-h-[19rem] rounded-xl lg:min-h-[27rem]" />
-            <Skeleton className="min-h-[22rem] rounded-xl lg:min-h-[27rem]" />
-        </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="min-h-[8.5rem] rounded-xl" />
-            ))}
+        <Skeleton className="h-9 w-2/3 max-w-md" />
+        <div className={cn(COLUMNS, "mt-5")}>
+            <Skeleton className="h-[23rem] rounded-xl lg:h-[27rem]" />
+            <div className="space-y-4">
+                <Skeleton className="h-[5.5rem] rounded-xl" />
+                <Skeleton className="h-[13.5rem] rounded-xl" />
+            </div>
         </div>
     </div>
 );
@@ -191,16 +465,18 @@ const HomeSkeleton = () => (
 // ---------------------------------------------------------------------------
 
 export default function BrandDashboardView({ user, justOnboarded = false }) {
-    const { data, error } = useBrandDashboard();
+    const { data, error, load } = useBrandDashboard();
 
     const profileMissing = data && !data.profile?.business_name;
     const home = data?.home || {};
     const shoot = home.next_shoot;
-    const results = home.last_results;
-    const invoice = home.next_invoice;
-    const live = data?.totals?.live_campaigns ?? 0;
     const toReview = data?.totals?.content_to_review ?? 0;
-    const about = [categoryLabel(data?.profile?.category), data?.profile?.city].filter(Boolean);
+    const lead = data ? leadFor(data) : null;
+    // The next shoot first, then the newest; never the one already leading.
+    const others = (data?.campaigns || [])
+        .filter((c) => RUNNING.includes(c.status) && c.id !== lead?.campaign?.id)
+        .sort((a, b) => (b.id === shoot?.campaign_id) - (a.id === shoot?.campaign_id))
+        .slice(0, 2);
 
     return (
         <AppPage testid="dashboard-page">
@@ -219,9 +495,6 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                         {data.profile && (
                             <StandingPill verification={data.verification} block={data.publish_block} />
                         )}
-                        {about.length > 0 && (
-                            <p className="w-full text-body text-muted-foreground">{about.join(", ")}</p>
-                        )}
                     </header>
 
                     <div className="mt-5 space-y-4">
@@ -231,7 +504,7 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                         {justOnboarded && (
                             <section
                                 data-testid="brand-what-happens-next"
-                                className="rounded-xl bg-card p-6 shadow-card md:p-8"
+                                className={cn(CARD, "p-5 md:p-6")}
                             >
                                 <h2 className="text-h3">What happens next</h2>
                                 <ol className="mt-4 grid gap-4 text-body leading-relaxed md:grid-cols-3 md:gap-8">
@@ -264,24 +537,6 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                             />
                         )}
 
-                        <SafeSection name="BrandLead" label="the next step">
-                            <div
-                                className={cn(
-                                    "grid gap-4",
-                                    shoot && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]",
-                                )}
-                            >
-                                <Settle index={0} className="min-w-0">
-                                    <Lead lead={leadFor(data)} wide={!shoot} />
-                                </Settle>
-                                {shoot && (
-                                    <Settle index={1} className="min-w-0">
-                                        <NextShoot shoot={shoot} />
-                                    </Settle>
-                                )}
-                            </div>
-                        </SafeSection>
-
                         {toReview > 0 && (
                             <RowLink
                                 to="/brand/shortlist"
@@ -294,66 +549,26 @@ export default function BrandDashboardView({ user, justOnboarded = false }) {
                             />
                         )}
 
-                        <Settle index={2}>
-                            <section
-                                data-testid="brand-stats-panel"
-                                className="grid gap-4 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
-                            >
-                                {results && (
-                                    <Tile
-                                        to={`/brand/campaigns/${results.campaign_id}/results`}
-                                        testid={IDS.views}
-                                        label={
-                                            results.views == null && results.reach != null
-                                                ? "Reach, last campaign"
-                                                : "Views, last campaign"
+                        <div className={COLUMNS}>
+                            <SafeSection name="BrandLead" label="the next step">
+                                <Settle index={0} className="min-w-0">
+                                    <Lead
+                                        lead={lead}
+                                        shoot={
+                                            shoot && shoot.campaign_id === lead.campaign?.id
+                                                ? shoot
+                                                : null
                                         }
-                                        value={
-                                            results.views ?? results.reach
-                                                ? COUNT.format(results.views ?? results.reach)
-                                                : "Not available yet"
-                                        }
-                                        note={`${results.posts} ${results.posts === 1 ? "post" : "posts"} live, ${results.title}`}
+                                        reload={load}
                                     />
-                                )}
-                                <Tile
-                                    to="/brand/campaigns"
-                                    testid={IDS.live}
-                                    label="Live"
-                                    value={`${live} ${live === 1 ? "campaign" : "campaigns"}`}
-                                />
-                                {invoice && (
-                                    <div
-                                        data-testid={IDS.invoice}
-                                        className="flex min-h-[8.5rem] flex-col justify-between rounded-xl bg-card p-5 shadow-card"
-                                    >
-                                        <span className="text-body font-medium text-muted-foreground">
-                                            {invoice.count > 1 ? `${invoice.count} invoices` : "Next invoice"}
-                                        </span>
-                                        <span>
-                                            <span className="app-figure block text-h1 leading-none md:text-[2.25rem]">
-                                                {formatInr(invoice.amount)}
-                                            </span>
-                                            <span
-                                                className={cn(
-                                                    "mt-2 block text-meta",
-                                                    invoice.overdue
-                                                        ? "font-medium text-state-rejected"
-                                                        : "text-muted-foreground",
-                                                )}
-                                            >
-                                                {invoice.overdue ? "Was due" : "Due"}{" "}
-                                                {formatDate(invoice.due_at, {
-                                                    day: "numeric",
-                                                    month: "short",
-                                                    year: undefined,
-                                                })}
-                                            </span>
-                                        </span>
-                                    </div>
-                                )}
-                            </section>
-                        </Settle>
+                                </Settle>
+                            </SafeSection>
+                            <Settle index={1} className="min-w-0 space-y-4">
+                                <Figures data={data} />
+                                {others.length > 0 && <Running campaigns={others} shoot={shoot} />}
+                                {home.results?.length > 0 && <Results results={home.results} />}
+                            </Settle>
+                        </div>
                     </div>
                 </>
             )}

@@ -111,7 +111,7 @@ export default function SlotAnswer({ rows, onChanged }) {
                                 busy={busyId === r.collaboration_id}
                                 onClick={() => confirm(r)}
                                 data-testid={IDS.confirm(r.collaboration_id)}
-                                className="bg-primary text-primary-foreground hover:bg-primary-hover sm:flex-1"
+                                className="bg-foreground text-background hover:bg-foreground/85 sm:flex-1"
                             >
                                 <Check className="mr-2 h-4 w-4" />
                                 Confirm
@@ -122,7 +122,7 @@ export default function SlotAnswer({ rows, onChanged }) {
                                 disabled={busyId === r.collaboration_id}
                                 onClick={() => setDecliningFor(r)}
                                 data-testid={IDS.decline(r.collaboration_id)}
-                                className="border-0 bg-muted hover:bg-border sm:flex-1"
+                                className="border-line bg-card hover:bg-muted sm:flex-1"
                             >
                                 <X className="mr-2 h-4 w-4" />
                                 Decline

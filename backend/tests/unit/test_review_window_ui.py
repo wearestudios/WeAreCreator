@@ -113,7 +113,7 @@ def test_the_fee_note_says_who_will_read_it():
     assert "note: feeNote.trim()" in detail
     assert "creator and the brand both see this" in detail
     assert "actions.fee_note_required" in detail
-    accept = read("pages/BrandCampaignApplicants.jsx")
+    accept = read("components/brand/ChoiceDialogs.jsx")
     assert "Note for our team" not in accept
     assert "creator and our team both see this" in accept
     assert "creator sees this in the fee history" in read("components/brand/PartialDeliveryDialog.jsx")

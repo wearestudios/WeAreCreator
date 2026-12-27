@@ -1,6 +1,7 @@
 // Day-of mode: the checklist you work through while people are arriving.
 //
-// One column, one row per creator, one red button each. This is used
+// One column, one row per creator with its own button; the red one is the
+// code they can scan instead. This is used
 // one-handed at a door, so everything is thumb-sized and nothing is behind a
 // hover. Ringing somebody, moving them or reporting them missing is one tap on
 // their name; the two that cost something then open a sheet from the bottom.
@@ -14,11 +15,13 @@ import {
     UploadCloud,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import Face from "@/components/app/Face";
 import { cn } from "@/lib/utils";
-import { FOCUS, SECOND_BUTTON } from "@/components/app/AppPage";
+import { FOCUS, PRIMARY_BUTTON } from "@/components/app/AppPage";
 import { enqueue, shouldRetry } from "@/lib/offlineQueue";
 import { dayKey, todayKey } from "@/lib/time";
 import QueueBanner from "@/components/manager/QueueBanner";
+import Arrivals from "@/components/manager/Arrivals";
 import CheckInQr from "@/components/manager/CheckInQr";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -30,7 +33,6 @@ import {
 import {
     BigButton,
     EmptyState,
-    Face,
     RowListSkeleton,
     TOUCH,
     formatDay,
@@ -245,14 +247,14 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
             {/* Progress first: the only number that matters mid-shift. */}
             <div
                 data-testid={IDS.progress}
-                className="flex items-center justify-between gap-4 rounded-xl bg-card px-6 py-5 shadow-card"
             >
-                <p className="app-figure text-h1 leading-none">
-                    {here} of {total}
-                </p>
-                <p className="text-right text-body text-muted-foreground">
-                    {finished ? "everyone has arrived" : "checked in"}
-                    {missing > 0 && <span className="block">{missing} no-show</span>}
+                <Arrivals here={here} total={total} />
+                <p className="mt-2 text-body">
+                    <span className="app-figure">
+                        {here} of {total}
+                    </span>{" "}
+                    {finished ? "checked in, everyone has arrived" : "checked in"}
+                    {missing > 0 && `, ${missing} no-show`}
                 </p>
             </div>
 
@@ -261,7 +263,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                     No bookings on this campaign yet.
                 </EmptyState>
             ) : (
-                <ul className="divide-y divide-divider rounded-xl bg-card px-4 shadow-card">
+                <ul className="divide-y divide-divider rounded-xl border border-border bg-card px-4">
                     {visible.map((row) => {
                         const id = row.collaboration_id;
                         const open = openId === id;
@@ -312,10 +314,10 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                         <span
                                             data-testid={IDS.done(id)}
                                             className={cn(
-                                                "inline-flex h-11 flex-none items-center gap-1.5 rounded-control px-4 text-meta font-semibold",
+                                                "inline-flex flex-none items-center gap-1.5 rounded-chip px-2.5 py-1 text-meta font-semibold",
                                                 row.attendance === "no_show"
                                                     ? "bg-state-rejected-wash text-state-rejected"
-                                                    : "bg-muted",
+                                                    : "bg-state-approved-wash text-state-approved",
                                             )}
                                         >
                                             {row._queued ? (
@@ -343,7 +345,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                                             aria-label={`Check in ${row.name}`}
                                             data-testid={IDS.checkIn(id)}
                                             className={cn(
-                                                "h-12 flex-none rounded-control bg-primary px-6 text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover disabled:opacity-60",
+                                                "h-12 flex-none rounded-control border border-line bg-card px-5 text-body font-semibold transition-colors duration-150 hover:bg-muted disabled:opacity-60",
                                                 FOCUS,
                                             )}
                                         >
@@ -419,7 +421,7 @@ export default function DayOfMode({ roster, slots, loading, onChanged }) {
                         type="button"
                         onClick={() => setCodeOpen(true)}
                         data-testid={IDS.showCode}
-                        className={cn(SECOND_BUTTON, "w-full", FOCUS)}
+                        className={cn(PRIMARY_BUTTON, FOCUS)}
                     >
                         Show check-in code
                     </button>

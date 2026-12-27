@@ -79,7 +79,7 @@ export default function CampaignRow({ campaign: c }) {
             to={`/manager/campaigns/${c.id}`}
             data-testid={IDS.card(c.id)}
             className={cn(
-                "flex min-h-[5.5rem] items-center gap-4 rounded-xl bg-card p-3 pr-5 shadow-card transition-colors duration-150 hover:bg-muted",
+                "flex min-h-[4.75rem] items-center gap-4 rounded-xl border border-border bg-card p-3 pr-4 transition-colors duration-150 hover:bg-wash",
                 FOCUS,
             )}
         >
@@ -90,7 +90,7 @@ export default function CampaignRow({ campaign: c }) {
                 className="w-[4.25rem] flex-none border-0"
             />
             <span className="min-w-0 flex-1">
-                <span className="block truncate text-body-lg font-semibold">{c.title}</span>
+                <span className="block truncate text-body font-semibold">{c.title}</span>
                 <span className="mt-0.5 block text-meta text-muted-foreground">
                     <span data-testid={IDS.cardWhen(c.id)}>{whenLine(c)}</span>
                     {!flagged && <span data-testid={IDS.cardSlots(c.id)}>, {booked(c)}</span>}
@@ -104,7 +104,7 @@ export default function CampaignRow({ campaign: c }) {
                     </span>
                 )}
             </span>
-            <ArrowRight className="h-5 w-5 flex-none" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 flex-none text-muted-foreground" aria-hidden="true" />
         </Link>
     );
 }

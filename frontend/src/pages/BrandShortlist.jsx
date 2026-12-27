@@ -74,7 +74,7 @@ export default function BrandShortlist() {
                                         when={`${c.filled_slots ?? 0} of ${c.creators_needed} confirmed`}
                                         top={
                                             needsYou(c) > 0 ? (
-                                                <span className="rounded-chip bg-primary px-3.5 py-2 text-meta font-semibold text-primary-foreground">
+                                                <span className="rounded-chip bg-state-pending-wash px-3 py-1.5 text-meta font-semibold text-state-pending">
                                                     {line(c)}
                                                 </span>
                                             ) : null

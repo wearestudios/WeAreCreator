@@ -5,7 +5,6 @@
 // where a thumb reaches, and nothing important is behind a hover.
 import React from "react";
 import { Loader2 } from "lucide-react";
-import { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 // Aliased on the way in because the wrapper below keeps the shorter name —
@@ -91,24 +90,6 @@ export const Pill = ({ meta, value, testid, className = "" }) => {
         </span>
     );
 };
-
-/** A person's photo, or their first letter where there is none. */
-export const Face = ({ name, url, className = "h-12 w-12" }) => (
-    <span
-        aria-hidden="true"
-        className={`relative grid flex-none place-items-center overflow-hidden rounded-full bg-muted text-body font-semibold ${className}`}
-    >
-        {(name || "?").trim().charAt(0).toUpperCase()}
-        {url && (
-            <img
-                src={mediaUrl(url)}
-                alt=""
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover"
-            />
-        )}
-    </span>
-);
 
 export const EmptyState = ({ Icon, children, testid }) => (
     <div

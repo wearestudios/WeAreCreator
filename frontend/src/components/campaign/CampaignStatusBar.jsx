@@ -9,7 +9,7 @@ import { campaignStages } from "@/lib/campaignStage";
 
 const fill = (i, at, paused) => {
     if (i > at) return "bg-border";
-    return paused && i === at ? "bg-state-pending" : "bg-primary";
+    return paused && i === at ? "bg-state-pending" : "bg-foreground";
 };
 
 export default function CampaignStatusBar({ campaign, className = "" }) {
