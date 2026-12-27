@@ -98,19 +98,19 @@ const whenOf = (campaign) => {
 };
 
 const Fact = ({ label, figure, line, testid }) => (
-    <div className="flex min-h-[9rem] flex-col justify-between rounded-xl bg-card p-5 shadow-card">
-        <p className="text-body font-medium text-muted-foreground">{label}</p>
-        <div>
-            <p data-testid={testid} className="app-figure text-h2 leading-tight">
+    <div className="flex items-start justify-between gap-6 py-3.5">
+        <dt className="text-body text-muted-foreground">{label}</dt>
+        <dd className="min-w-0 text-right">
+            <span data-testid={testid} className="block text-body font-semibold tabular-nums">
                 {figure}
-            </p>
-            {line && <p className="mt-1 text-meta text-muted-foreground">{line}</p>}
-        </div>
+            </span>
+            {line && <span className="mt-0.5 block text-meta text-muted-foreground">{line}</span>}
+        </dd>
     </div>
 );
 
 const Card = ({ children, className = "" }) => (
-    <section className={`rounded-xl bg-card p-5 shadow-card md:p-6 ${className}`}>
+    <section className={`rounded-xl border border-border bg-card p-5 md:p-6 ${className}`}>
         {children}
     </section>
 );
@@ -122,7 +122,7 @@ function AppliedCard({ application, outstanding }) {
     // server's answer, the same sentence the held panel gives.
     const held = application.held || application.state === "held";
     return (
-        <div data-testid="applied-status-card" className="rounded-xl bg-card p-5 shadow-card">
+        <div data-testid="applied-status-card" className="rounded-xl border border-border bg-card p-5">
             <p className="flex items-center gap-2.5 text-h3">
                 <Check aria-hidden="true" className="h-5 w-5 flex-none" />
                 {held ? "Application on hold" : "Application sent"}
@@ -250,17 +250,14 @@ export default function CampaignDetail() {
         return (
             <CreatorPage testid="campaign-detail-loading">
                 <LoadingAnnouncement>Loading the campaign…</LoadingAnnouncement>
-                {/* The same boxes as the page: photograph, two facts, the card. */}
+                {/* The same boxes as the page: photograph, the facts, the card. */}
                 <div
                     data-testid="campaign-detail-skeleton"
                     aria-hidden="true"
                     className="space-y-4"
                 >
                     <Skeleton className="aspect-[4/5] rounded-xl sm:aspect-[16/9] lg:aspect-[5/2]" />
-                    <div className="grid grid-cols-2 gap-4">
-                        <Skeleton className="h-[9rem] rounded-xl" />
-                        <Skeleton className="h-[9rem] rounded-xl" />
-                    </div>
+                    <Skeleton className="h-[13rem] rounded-xl" />
                     <Skeleton className="h-[16rem] rounded-xl" />
                 </div>
             </CreatorPage>
@@ -273,7 +270,9 @@ export default function CampaignDetail() {
                 <Card className="mt-6">
                     <h1 className="app-title">Campaign not found</h1>
                     <p className="mt-3 text-body text-muted-foreground">
-                        {error || "It may have been closed or removed."}
+                        {error && error !== "Campaign not found"
+                                ? error
+                                : "It may have been closed or removed."}
                     </p>
                     <Button
                         onClick={() => navigate("/campaigns")}
@@ -298,6 +297,7 @@ export default function CampaignDetail() {
                 campaign={campaign}
                 priority
                 ratio="aspect-[4/5] sm:aspect-[16/9] lg:aspect-[5/2]"
+                plainRatio=""
                 className="md:p-6"
                 top={
                     <>
@@ -319,7 +319,7 @@ export default function CampaignDetail() {
                     {isPrivate(campaign) && (
                         <span
                             data-testid={VISIBILITY.badge(campaign.id)}
-                            className="inline-flex items-center gap-1.5 rounded-chip bg-card px-3 py-1.5 text-label text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-chip bg-muted px-2.5 py-1 text-meta font-semibold text-foreground"
                         >
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             Invite-only
@@ -328,7 +328,7 @@ export default function CampaignDetail() {
                     {campaign.status !== "open" && (
                         <span
                             data-testid={`detail-status-${campaign.status}`}
-                            className="rounded-chip bg-card px-3 py-1.5 text-label text-foreground"
+                            className="rounded-chip bg-muted px-2.5 py-1 text-meta font-semibold text-foreground"
                         >
                             {campaign.status === "upcoming" ? "Opens soon" : "Closed for applications"}
                         </span>
@@ -337,18 +337,18 @@ export default function CampaignDetail() {
                 <BrandName
                     brand={campaign}
                     avatar={false}
-                    className="mt-3 text-body-lg font-medium !text-brand-white"
+                    className="mt-3 text-body font-medium"
                 />
                 <h1
                     data-testid="detail-title"
-                    className="app-title mt-2 max-w-3xl !text-brand-white"
+                    className="app-title mt-1 max-w-3xl"
                 >
                     {campaign.title}
                 </h1>
                 {campaign.brand_tagline && (
                     <p
                         data-testid="detail-brand-tagline"
-                        className="mt-2 max-w-2xl text-body text-brand-white"
+                        className="mt-2 max-w-2xl text-body"
                     >
                         {campaign.brand_tagline}
                     </p>
@@ -373,14 +373,6 @@ export default function CampaignDetail() {
                         >
                             {campaign.brief}
                         </p>
-                        {campaign.area && (
-                            <p className="mt-4 text-body text-muted-foreground">
-                                In {campaign.area}
-                                {campaign.creators_needed > 1
-                                    ? `, with ${campaign.creators_needed} creators in all.`
-                                    : ", one creator."}
-                            </p>
-                        )}
                     </Card>
 
                     {/* **Above the terms, and before the button.** The checkable
@@ -431,13 +423,19 @@ export default function CampaignDetail() {
                 </div>
 
                 <aside className="order-first min-w-0 space-y-4 lg:sticky lg:top-24 lg:order-none lg:col-span-5">
-                    <div className="grid grid-cols-2 gap-4">
-                        <Fact {...pay} testid="detail-budget" />
-                        <Fact {...when} label="Dates" />
-                    </div>
+                    <Card className="!py-1.5">
+                        <dl className="divide-y divide-divider">
+                            <Fact {...pay} testid="detail-budget" />
+                            <Fact {...when} label="Dates" />
+                            {campaign.area && <Fact label="Area" figure={campaign.area} />}
+                            {campaign.creators_needed > 0 && (
+                                <Fact label="Creators" figure={campaign.creators_needed} />
+                            )}
+                        </dl>
+                    </Card>
 
                     {!isCreator && (
-                        <p className="flex items-start gap-3 rounded-xl bg-card p-5 text-body shadow-card">
+                        <p className="flex items-start gap-3 rounded-xl border border-border bg-card p-5 text-body">
                             <Info className="mt-0.5 h-5 w-5 flex-none" aria-hidden="true" />
                             This is the creator's view. Only creators can apply.
                         </p>
@@ -495,7 +493,7 @@ export default function CampaignDetail() {
                     {canPitch && campaign.apply_holds && (
                         <p
                             data-testid="detail-apply-holds"
-                            className="rounded-xl bg-card p-5 text-body leading-relaxed shadow-card"
+                            className="rounded-xl border border-border bg-card p-5 text-body leading-relaxed"
                         >
                             You can apply now. Your application goes to the brand as soon as you are verified.
                         </p>
@@ -504,11 +502,11 @@ export default function CampaignDetail() {
                     {/* Pinned to the foot of a phone, where the tab bar would
                         be; in place beside the brief from `lg`. */}
                     {canPitch && (
-                        <div className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 lg:static">
+                        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:static lg:border-0 lg:p-0">
                             <Button
                                 data-testid="detail-apply-btn"
                                 onClick={() => setDialogOpen(true)}
-                                className={`${PRIMARY_BUTTON} shadow-lg lg:shadow-none`}
+                                className={PRIMARY_BUTTON}
                             >
                                 Apply
                             </Button>

@@ -22,7 +22,7 @@ import {
     XCircle,
 } from "lucide-react";
 
-import CampaignCover from "@/components/CampaignCover";
+import BriefPhoto from "@/components/campaign/BriefPhoto";
 import ConfirmEmailNotice from "@/components/ConfirmEmailNotice";
 import { SafeSection } from "@/components/ErrorBoundary";
 import VerificationExpiry from "@/components/VerificationExpiry";
@@ -34,6 +34,7 @@ import CreatorPage, {
     RowLink,
     Tile,
 } from "@/components/creator/CreatorPage";
+import QuickTimes from "@/components/creator/QuickTimes";
 import { focusFor, jobLink } from "@/components/creator/focus";
 import { HomeSkeleton, Reveal } from "@/components/creator/shared";
 import useCreatorDashboard from "@/components/creator/useCreatorDashboard";
@@ -43,7 +44,7 @@ import {
     CREATOR_HERO as HERO_IDS,
     CREATOR_HOME as IDS,
 } from "@/constants/testIds";
-import { formatInr } from "@/lib/compensation";
+import { formatCompensation, formatInr } from "@/lib/compensation";
 
 // ---------------------------------------------------------------------------
 // Banners
@@ -219,7 +220,7 @@ const StatusBanners = ({ profile, completeness, justOnboarded }) => {
 
 const FocusAction = ({ focus }) => {
     const label = (
-        <Button tabIndex={-1} asChild className={PRIMARY_BUTTON + " md:w-auto md:min-w-[15rem]"}>
+        <Button tabIndex={-1} asChild className={PRIMARY_BUTTON}>
             <span>
                 {focus.directions && <MapPin aria-hidden="true" />}
                 {focus.action}
@@ -245,34 +246,71 @@ const FocusAction = ({ focus }) => {
     );
 };
 
-const Focus = ({ focus }) => (
-    <section
-        data-testid={IDS.focus}
-        className={
-            "relative flex flex-col justify-end overflow-hidden rounded-xl bg-foreground " +
+const Focus = ({ focus, onBooked }) => (
+    <section data-testid={IDS.focus}>
+        <BriefPhoto
+            campaign={focus.campaign}
+            ratio="min-h-[26rem] lg:min-h-[32rem]"
             // With no photograph to show, a tall card is an empty one.
-            (focus.campaign ? "min-h-[26rem] lg:min-h-[32rem]" : "min-h-[15rem] lg:min-h-[20rem]")
-        }
-    >
-        {focus.campaign && (
-            <div className="absolute inset-0">
-                <CampaignCover
-                    campaign={focus.campaign}
-                    ratio="h-full"
-                    rounded="rounded-none"
-                    className="border-0"
-                    priority
-                />
+            plainRatio=""
+            dim={Boolean(focus.booking)}
+            priority
+            className="p-5 md:p-7"
+        >
+            <p className="max-w-xl text-body">{focus.line}</p>
+            <h1 className="app-title mt-1">{focus.title}</h1>
+            <div className="mt-5 max-w-xl">
+                {focus.booking ? (
+                    <QuickTimes
+                        job={focus.id}
+                        campaignId={focus.campaign.id}
+                        moreTo={focus.to}
+                        onBooked={onBooked}
+                        fallback={<FocusAction focus={focus} />}
+                    />
+                ) : (
+                    <FocusAction focus={focus} />
+                )}
             </div>
-        )}
-        <div aria-hidden="true" className="shoot-shade absolute inset-0" />
-        <div className="relative p-5 md:p-8">
-            <h1 className="app-title !text-brand-white">{focus.title}</h1>
-            <p className="mt-1.5 max-w-xl text-body-lg text-brand-white">{focus.line}</p>
-            <div className="mt-5">
-                <FocusAction focus={focus} />
-            </div>
+        </BriefPhoto>
+    </section>
+);
+
+/** A few of the briefs that suit this creator, each opening its own page. */
+const Recommended = ({ campaigns }) => (
+    <section data-testid={IDS.recommended} className="min-w-0 lg:col-start-1 lg:row-start-2">
+        <div className="flex items-center justify-between gap-3">
+            <h2 className="text-h3">Recommended campaigns</h2>
+            <Link
+                to="/campaigns"
+                className="inline-flex min-h-[2.75rem] items-center text-meta font-medium underline underline-offset-4"
+            >
+                View all
+            </Link>
         </div>
+        <ul className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {campaigns.map((c) => (
+                <li key={c.id}>
+                    <Link
+                        to={`/campaigns/${c.id}`}
+                        data-testid={IDS.recommendedCard(c.id)}
+                        className="group block rounded-xl"
+                    >
+                        <BriefPhoto
+                            campaign={c}
+                            ratio="min-h-[13rem]"
+                            plainRatio="min-h-[9rem]"
+                            fee={formatCompensation(c).text}
+                        >
+                            <span className="app-name block group-hover:underline">{c.title}</span>
+                            <span className="mt-1 block truncate text-meta">
+                                {[c.brand_name, c.area].filter(Boolean).join(", ")}
+                            </span>
+                        </BriefPhoto>
+                    </Link>
+                </li>
+            ))}
+        </ul>
     </section>
 );
 
@@ -311,6 +349,7 @@ const needsFor = (data, focus) => {
                     title: row.campaign_title,
                 },
                 title: row.campaign_title || "Untitled campaign",
+                stages: row.process?.stages,
                 line: row.dispute?.state === "open" ? "On hold during review" : row.next_action?.label,
             }),
         );
@@ -390,6 +429,9 @@ export default function CreatorHome({ user, justOnboarded }) {
     );
     const focus = data ? focusFor(data) : null;
     const needs = data ? needsFor(data, focus) : [];
+    const recommended = (data?.suggested_campaigns || [])
+        .filter((c) => c.id !== focus.campaign?.id)
+        .slice(0, 4);
 
     return (
         <CreatorPage testid={IDS.page}>
@@ -406,14 +448,14 @@ export default function CreatorHome({ user, justOnboarded }) {
                         />
                     </SafeSection>
 
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start">
                         <SafeSection name="focus" label="This section couldn't load">
                             <Reveal index={0} className="min-w-0">
-                                <Focus focus={focus} />
+                                <Focus focus={focus} onBooked={load} />
                             </Reveal>
                         </SafeSection>
 
-                        <div className="min-w-0 space-y-4">
+                        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
                             <Reveal index={1} className="grid grid-cols-2 gap-4">
                                 <Tile
                                     to="/dashboard/payments"
@@ -464,6 +506,12 @@ export default function CreatorHome({ user, justOnboarded }) {
                                 </SafeSection>
                             )}
                         </div>
+
+                        {recommended.length > 0 && (
+                            <SafeSection name="recommended">
+                                <Recommended campaigns={recommended} />
+                            </SafeSection>
+                        )}
                     </div>
                 </div>
             )}

@@ -519,17 +519,28 @@ already has their answer.
 ## The creator's screens
 
 Rebuilt December 2026 from the mockups WeAre approved. The old dashboard held
-everything on one page behind tabs. It is four places now, `CreatorNav.jsx`: a
-bar under the thumb on a phone, across the top on a laptop. `test_creator_home.py`
-holds what follows.
+everything on one page behind tabs. It is five places now, `CreatorNav.jsx`
+(Home, Campaigns, My work, Payments, Account): words in a bar at the foot of a
+phone, beside the logo on a laptop. `test_creator_home.py` holds what follows.
 
 - **Home (`CreatorHome.jsx`) answers one question: what is next.** `focusFor`
   picks one job and the card carries its one button. Two tiles, then only what
-  is waiting on this creator. Banners lead: a blocked account is the situation.
+  is waiting on this creator, then a few briefs that suit them. Banners lead: a
+  blocked account is the situation.
+- **A time is booked on the home card.** `QuickTimes` shows three, spread over
+  days, off `timesFrom` and `bookTime` in `SlotPicker`, so the card can't offer
+  a time the picker wouldn't. No times, or a failed read, falls back to the
+  ordinary button.
+- **Progress is `StageBar`**: the server's eight stages as one line, with the
+  step in words. It maps nothing itself.
+- **A brief with no photograph is a plain white card in ink** (`BriefPhoto`),
+  and so is one whose picture never arrives. What sits inside inherits its
+  colour, so nothing in it names white or black. `CampaignCover`'s stand-in is
+  the brand's initial on grey.
 - **My work (`/dashboard/work`) is Now, Waiting and Finished**, the list in the
   URL. Each running job is one card with the shared `ProcessFlow`, one button in
   the `IDS.primary` slot, and the rest under "More about this job".
-- **Payments (`/dashboard/payments`)** and **Me (`/profile`, `/profile/:section`)**,
+- **Payments (`/dashboard/payments`)** and **Account (`/profile`, `/profile/:section`)**,
   which holds settings, terms and privacy. The feed and the brief are signed-in
   screens in the same frame, so they carry no footer.
 - **Pending money is the whole agreed fee.** It used to have our commission
@@ -1831,24 +1842,19 @@ picture would be the wrong trade.
 
 ### No picture is a state, not a hole
 
-`CampaignCover` draws either the image or a generated fallback — the brand's
-initial on a tint derived from the campaign's id — inside an `aspect-[16/9]`
-container. `BrandAvatar` is the same idea at avatar size, and mirrors
+`CampaignCover` draws either the image or the brand's initial on plain grey,
+inside an `aspect-[16/9]` container. `BrandAvatar` is the same idea at avatar size, and mirrors
 `CreatorAvatar` exactly: the two appear on the same screens, so two fallback
 treatments there would read as two kinds of account. A logo is `object-contain`
 where a photo is `object-cover`, because cropping a mark to fill a square cuts
 it in half.
 
-- `_cover_hue` and `coverHue` in `frontend/src/lib/cover.js` **must agree** —
-  the card in the app and the server-rendered share page of the same brief are
-  the same colour. Both are FNV-1a; the first version summed character codes and
-  was measured to be useless, putting ids that differ in their last byte (which
-  is what consecutive ObjectIds are) two degrees apart.
+- `_cover_hue` tints the server-rendered share page's own stand-in. It is FNV-1a:
+  summing character codes put neighbouring ObjectIds two degrees apart.
 - **The ratio is on the container, never on the `<img>`**, so an image that
   never arrives still occupies the space it claimed.
-- **The generated branch carries no `.media-frame`.** Both it and the gradient
-  set `background-image` and one would silently win — the same rule the design
-  foundations state for grain.
+- **The branch with no picture carries no `.media-frame`**, which says one is on
+  its way.
 - On CampaignDetail the cover sits **below** the title and the share row, not
   above them: a 16:9 band at the column's width pushes the eyebrow, the title
   and the brand off a phone screen, and those are what a creator is deciding on.

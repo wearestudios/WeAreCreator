@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Landmark, Wallet } from "lucide-react";
 
 import { SafeSection } from "@/components/ErrorBoundary";
-import CreatorPage, { BackLink, ErrorNote } from "@/components/creator/CreatorPage";
+import CreatorPage, { ErrorNote } from "@/components/creator/CreatorPage";
 import Earnings from "@/components/creator/Earnings";
 import { Reveal } from "@/components/creator/shared";
 import useCreatorDashboard from "@/components/creator/useCreatorDashboard";
@@ -25,7 +25,7 @@ const Method = ({ profile }) => {
                 aria-hidden="true"
                 className={
                     "grid h-12 w-12 flex-none place-items-center rounded-lg " +
-                    (ready ? "bg-muted" : "bg-primary text-primary-foreground")
+                    (ready ? "bg-muted" : "bg-state-pending-wash text-state-pending")
                 }
             >
                 <Icon className="h-5 w-5" />
@@ -36,7 +36,7 @@ const Method = ({ profile }) => {
             <Link
                 to={ready ? "/profile/pay" : "/onboarding/creator?step=pay"}
                 state={ready ? undefined : { back: "/dashboard/payments" }}
-                className="inline-flex min-h-[2.75rem] flex-none items-center rounded-control border border-border px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted"
+                className="inline-flex min-h-[2.75rem] flex-none items-center rounded-control border border-line px-5 text-meta font-semibold transition-colors duration-150 hover:bg-muted"
             >
                 {ready ? "View" : "Add"}
             </Link>
@@ -50,14 +50,11 @@ export default function CreatorPayments() {
 
     return (
         <CreatorPage testid={IDS.page}>
-            <header className="mb-5 flex items-center gap-4">
-                <BackLink to="/profile" label="Back to your account" />
-                <h1 className="app-title">Payments</h1>
-            </header>
+            <h1 className="app-title mb-5">Payments</h1>
 
             {loading && (
                 <div aria-hidden="true" className="space-y-6">
-                    <Skeleton className="h-[13rem] rounded-xl" />
+                    <Skeleton className="h-[9rem] rounded-xl" />
                     <Skeleton className="h-20 rounded-xl" />
                     <Skeleton className="h-20 rounded-xl" />
                 </div>

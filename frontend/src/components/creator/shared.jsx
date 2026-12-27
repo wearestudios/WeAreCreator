@@ -274,8 +274,8 @@ export const HomeSkeleton = ({ testid }) => (
         <Skeleton className="min-h-[26rem] rounded-xl lg:min-h-[32rem]" />
         <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-                <Skeleton className="min-h-[8.5rem] rounded-xl" />
-                <Skeleton className="min-h-[8.5rem] rounded-xl" />
+                <Skeleton className="min-h-[6.5rem] rounded-xl" />
+                <Skeleton className="min-h-[6.5rem] rounded-xl" />
             </div>
             <Skeleton className="h-[4.75rem] rounded-xl" />
             <Skeleton className="h-[4.75rem] rounded-xl" />

@@ -244,10 +244,10 @@ const ActiveCard = ({ collab, onBook, onSubmit, onDraft, onRefresh }) => {
         <li
             id={`job-${collab.id}`}
             data-testid={IDS.card(collab.id)}
-            className="scroll-mt-24 rounded-xl bg-card p-5 shadow-card md:p-6"
+            className="scroll-mt-24 rounded-xl border border-border bg-card p-4 md:p-6"
         >
-            <div className="flex items-center gap-4">
-                <span className="w-[4.5rem] flex-none">
+            <div className="flex items-center gap-3.5">
+                <span className="w-14 flex-none">
                     <CampaignCover
                         campaign={{
                             id: collab.campaign_id,

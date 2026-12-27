@@ -44,7 +44,20 @@ def test_home_leads_with_the_situation_then_what_is_next():
 def test_there_is_one_card_with_one_button():
     src = read("pages", "CreatorHome.jsx")
     assert home().count("<Focus ") == 1
-    assert src.count("<FocusAction ") == 1
+    # The second is what the times fall back to when there are none to show:
+    # one or the other is drawn, never both.
+    assert src.count("<FocusAction ") == 2
+    assert "fallback={<FocusAction focus={focus} />}" in src
+
+
+def test_a_time_can_be_booked_on_the_home_card():
+    """Through the picker's own list and its own request, so the card can never
+    offer a time the picker would not, and the button says what it books."""
+    quick = read("components", "creator", "QuickTimes.jsx")
+    assert 'import { bookTime, timesFrom } from "@/components/creator/SlotPicker"' in quick
+    assert "api.post" not in quick
+    assert "disabled={!picked || busy}" in quick
+    assert "`Book ${dayOf(picked.at)}, ${formatTime(picked.at)}`" in quick
 
 
 def test_home_holds_no_drawers():
@@ -84,8 +97,8 @@ def test_the_skeleton_is_the_shape_of_the_page():
     for cls in ("min-h-[26rem]", "lg:min-h-[32rem]",
                 "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"):
         assert cls in skeleton and cls in page, cls
-    assert "min-h-[8.5rem]" in skeleton
-    assert "min-h-[8.5rem]" in read("components", "app", "AppPage.jsx")
+    assert "min-h-[6.5rem]" in skeleton
+    assert "min-h-[6.5rem]" in read("components", "app", "AppPage.jsx")
 
 
 # --- My work -----------------------------------------------------------------

@@ -10,19 +10,28 @@ import { CREATOR_EARNINGS as IDS } from "@/constants/testIds";
 import { formatInr } from "@/lib/compensation";
 import { EmptyState, StatePill, formatDate } from "./shared";
 
+const Figure = ({ label, testid, className = "", children }) => (
+    <div className={`p-4 md:p-5 ${className}`}>
+        <dt className="text-meta text-muted-foreground">{label}</dt>
+        <dd data-testid={testid} className="app-figure mt-2 text-[1.625rem] leading-none md:text-[1.75rem]">
+            {children}
+        </dd>
+    </div>
+);
+
 const Group = ({ title, rows }) =>
     rows.length === 0 ? null : (
         <section>
-            <h2 className="text-h2">{title}</h2>
-            <ul className="mt-3 space-y-3">
+            <h2 className="text-h3">{title}</h2>
+            <ul className="mt-3 divide-y divide-divider overflow-hidden rounded-xl border border-border bg-card">
                 {rows.map((p) => (
                     <li
                         key={p.id}
                         data-testid={IDS.row(p.id)}
-                        className="flex items-center gap-4 rounded-xl bg-card px-5 py-4 shadow-card"
+                        className="flex items-center gap-4 px-4 py-3.5 md:px-5"
                     >
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-body-lg font-semibold">
+                            <p className="truncate text-body font-semibold">
                                 {p.campaign_title || "Untitled campaign"}
                             </p>
                             <p className="mt-0.5 truncate text-meta text-muted-foreground">
@@ -33,7 +42,7 @@ const Group = ({ title, rows }) =>
                         <div className="flex flex-none flex-col items-end gap-1.5">
                             <span
                                 data-testid={IDS.rowAmount(p.id)}
-                                className="app-figure text-h3 leading-none"
+                                className="app-figure text-body-lg leading-none"
                             >
                                 {formatInr(p.amount)}
                             </span>
@@ -75,23 +84,23 @@ export default function Earnings({ payments, inPaymentCollabs, earnings }) {
 
     return (
         <div className="space-y-6">
-            <section className="rounded-xl bg-card p-6 shadow-card md:p-8">
-                <p className="text-body font-medium text-muted-foreground">Payments due</p>
-                <p
-                    data-testid={IDS.pendingTotal}
-                    className="app-figure mt-2 text-[2.75rem] leading-none md:text-[3.5rem]"
-                >
-                    {formatInr(earnings?.pending_earnings ?? 0)}
-                </p>
-                <p className="mt-3 text-meta text-muted-foreground">
-                    All agreed fees not yet paid, including work you have not submitted yet.
-                </p>
-                <p className="mt-4 text-body">
-                    <span data-testid={IDS.paidTotal} className="font-semibold">
+            <section>
+                <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card md:grid-cols-3">
+                    <Figure label="Payments due" testid={IDS.pendingTotal}>
+                        {formatInr(earnings?.pending_earnings ?? 0)}
+                    </Figure>
+                    <Figure label="Paid to date" testid={IDS.paidTotal} className="border-l border-divider">
                         {formatInr(earnings?.lifetime_earned ?? 0)}
-                    </span>{" "}
-                    paid to date, from {earnings?.campaigns_completed ?? 0}{" "}
-                    {earnings?.campaigns_completed === 1 ? "campaign" : "campaigns"}. Our commission is charged to the brand and never deducted from your fee.
+                    </Figure>
+                    <Figure
+                        label="Campaigns completed"
+                        className="col-span-2 border-t border-divider md:col-span-1 md:border-l md:border-t-0"
+                    >
+                        {earnings?.campaigns_completed ?? 0}
+                    </Figure>
+                </dl>
+                <p className="mt-3 max-w-measure text-meta leading-relaxed text-muted-foreground">
+                    Payments due includes every agreed fee not yet paid. Our commission is charged to the brand and never deducted from your fee.
                 </p>
             </section>
 

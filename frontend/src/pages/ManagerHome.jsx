@@ -49,7 +49,7 @@ function Lead({ campaign: c, today }) {
                 <p data-testid={IDS.cardWhen(c.id)} className="text-body-lg">
                     {today ? whenLine(c) : `Next, ${whenLine(c)}`}
                 </p>
-                <h1 className="app-title mb-4 mt-1 !text-brand-white">
+                <h1 className="app-title mb-4 mt-1">
                     <Link to={`/manager/campaigns/${c.id}`} data-testid={IDS.cardOpen(c.id)}>
                         {c.title}
                     </Link>

@@ -5,7 +5,7 @@
 import { daysFromToday, formatDate, formatTime } from "@/lib/time";
 
 const TITLES = {
-    book_slot: ["Book your time", "Book a time"],
+    book_slot: ["Choose a time for your shoot", "Book a time"],
     confirm_address: ["Confirm your address", "Confirm address"],
     confirm_received: ["Has your parcel arrived?", "Mark as received"],
     submit_draft: ["Submit your draft", "Submit your draft"],
@@ -70,6 +70,7 @@ const jobFocus = (row) => {
         line: headline === title ? row.next_action?.label : `${title}, ${row.brand_name || "the brand"}`,
         action,
         to: jobLink(row),
+        booking: row.next_action?.action === "book_slot",
     };
 };
 

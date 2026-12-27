@@ -185,9 +185,11 @@ const standing = (profile) => {
     return BADGE[profile.verification_status] || BADGE.pending;
 };
 
-/** Who they are, over their own photo when there is one. */
+/** Who they are, where they stand, and the way into settings. */
 const NameCard = ({ profile }) => {
     const photo = profile.profile_image_url;
+    const name = profile.name || "Your name";
+    const verified = profile.verification_status === "verified";
     const about = [
         profile.follower_count != null && `${formatCompact(profile.follower_count)} followers`,
         profile.city,
@@ -197,47 +199,52 @@ const NameCard = ({ profile }) => {
     return (
         <section
             data-testid={HERO_IDS.section}
-            className={
-                "relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-xl p-5 shadow-card md:p-7 " +
-                (photo ? "min-h-[22rem] bg-foreground text-brand-white" : "bg-card")
-            }
+            className="flex items-start gap-4 rounded-xl border border-border bg-card p-4 md:p-5"
         >
-            {photo && (
-                <>
+            <span className="grid h-20 w-20 flex-none place-items-center overflow-hidden rounded-lg bg-muted">
+                {photo ? (
                     <img
                         src={mediaUrl(photo)}
                         alt=""
+                        width={80}
+                        height={80}
                         data-testid={HERO_IDS.photo}
-                        className="absolute inset-0 h-full w-full object-cover"
+                        className="h-full w-full object-cover"
                     />
-                    <div aria-hidden="true" className="shoot-shade absolute inset-0" />
-                </>
-            )}
-            <div className="relative flex items-center justify-between gap-3">
+                ) : (
+                    <span
+                        aria-hidden="true"
+                        data-testid={HERO_IDS.monogram}
+                        className="text-h2 font-semibold text-muted-foreground"
+                    >
+                        {name.charAt(0).toUpperCase()}
+                    </span>
+                )}
+            </span>
+            <div className="min-w-0 flex-1">
+                <h1 className="app-title break-words">
+                    <span data-testid={IDS.name}>{name}</span>
+                </h1>
+                {about && <p className="mt-1 text-body text-muted-foreground">{about}</p>}
                 <span
                     data-testid={IDS.status}
-                    className="inline-flex items-center gap-1.5 rounded-chip bg-muted px-3.5 py-2 text-meta font-semibold text-foreground"
+                    className={
+                        "mt-2.5 inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-meta font-semibold " +
+                        (verified ? "bg-state-approved-wash text-state-approved" : "bg-muted text-foreground")
+                    }
                 >
-                    {profile.verification_status === "verified" && (
-                        <BadgeCheck aria-hidden="true" className="h-4 w-4" />
-                    )}
+                    {verified && <BadgeCheck aria-hidden="true" className="h-4 w-4" />}
                     {standing(profile)}
                 </span>
-                <Link
-                    to="/profile/settings"
-                    data-testid={IDS.settings}
-                    aria-label="Settings"
-                    className="grid h-11 w-11 place-items-center rounded-control bg-muted text-foreground transition-colors duration-150 hover:bg-card"
-                >
-                    <SlidersHorizontal aria-hidden="true" className="h-5 w-5" />
-                </Link>
             </div>
-            <div className="relative">
-                <h1 className={"app-title" + (photo ? " !text-brand-white" : "")}>
-                    <span data-testid={IDS.name}>{profile.name || "Your name"}</span>
-                </h1>
-                {about && <p className="mt-1.5 text-body-lg">{about}</p>}
-            </div>
+            <Link
+                to="/profile/settings"
+                data-testid={IDS.settings}
+                aria-label="Settings"
+                className="grid h-11 w-11 flex-none place-items-center rounded-control border border-line text-foreground transition-colors duration-150 hover:bg-muted"
+            >
+                <SlidersHorizontal aria-hidden="true" className="h-5 w-5" />
+            </Link>
         </section>
     );
 };
@@ -269,7 +276,7 @@ const Hub = ({ profile }) => {
                         />
                     </div>
                 </div>
-                <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
+                <ul className="divide-y divide-divider overflow-hidden rounded-xl border border-border bg-card">
                     <Place
                         to="/profile/about"
                         title="Your profile"
@@ -514,7 +521,7 @@ const Settings = ({ profile, onProfile }) => {
                 />
             </Section>
 
-            <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
+            <ul className="divide-y divide-divider overflow-hidden rounded-xl border border-border bg-card">
                 <Place
                     to="/account/password"
                     title="Password"
